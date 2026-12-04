@@ -1086,7 +1086,7 @@
   <string name="codec_support_group_older">Formatos antiguos</string>
   <string name="pref_seekbar_show_chapters_title">Mostrar capítulos en la barra de progreso</string>
   <string name="pref_seekbar_show_chapters_summary">Divide la barra donde empiezan los capítulos, como aperturas y cierres</string>
-  <string name="pref_controls_position_title">Posición de los botones de control</string>
+  <string name="pref_controls_position_title">Posición de los botones de control (horizontal)</string>
   <string name="pref_controls_position_above">Encima de la barra de progreso</string>
   <string name="pref_controls_position_below">Debajo de la barra de progreso</string>
   <!-- Extract audio (1.5.2) -->

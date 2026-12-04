@@ -303,8 +303,9 @@ fun PlayerControls(
   // Chapter gaps on the seekbar: Settings > Player layout > "Show chapters on seekbar".
   val showChapterMarkers by appearancePreferences.showSeekbarChapters.collectAsState()
 
-  // Settings > Player layout > "Control buttons position". Below puts the button rows
-  // under the seekbar; Above (default) keeps the original stacking.
+  // Settings > Player layout > "Control buttons position (landscape)". Below puts the
+  // landscape button rows under the seekbar; Above (default) keeps the original stacking.
+  // Portrait ignores this setting.
   val controlsPosition by appearancePreferences.controlsPosition.collectAsState()
   val controlsBelowSeekbar = controlsPosition == ControlsPosition.Below
   val hasLandscapeBottomButtons = bottomLeftButtons.isNotEmpty() || bottomRightButtons.isNotEmpty()
@@ -534,11 +535,8 @@ fun PlayerControls(
             modifier = Modifier.constrainAs(playerPauseButton) {
               end.linkTo(parent.absoluteRight)
               start.linkTo(parent.absoluteLeft)
-              if (isCompactLayout) {
-                // Below: play/pause sits above the seekbar, button row beneath it.
-                if (controlsBelowSeekbar) bottom.linkTo(seekbar.top, spacing.large)
-                else bottom.linkTo(bottomRightControls.top, spacing.large)
-              } else { top.linkTo(parent.top); bottom.linkTo(parent.bottom) }
+              if (isCompactLayout) bottom.linkTo(bottomRightControls.top, spacing.large)
+              else { top.linkTo(parent.top); bottom.linkTo(parent.bottom) }
             },
           ) {
             // pausedForCache is read here (not at PlayerControls root) so buffering
@@ -797,8 +795,7 @@ fun PlayerControls(
             exit = if (!reduceMotion) slideOutVertically(playerControlsExitAnimationSpec()) { it } + fadeOut(playerControlsExitAnimationSpec()) else fadeOut(playerControlsExitAnimationSpec()),
             modifier = Modifier.constrainAs(seekbar) {
               if (isCompactLayout) {
-                if (controlsBelowSeekbar) bottom.linkTo(bottomRightControls.top, spacing.medium)
-                else bottom.linkTo(playerPauseButton.top, spacing.medium)
+                bottom.linkTo(playerPauseButton.top, spacing.medium)
               } else if (controlsBelowSeekbar && hasLandscapeBottomButtons) {
                 // Reserve one 48dp button row (+ gap) under the seekbar.
                 bottom.linkTo(parent.bottom, spacing.medium + 48.dp + spacing.small)

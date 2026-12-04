@@ -62,7 +62,7 @@ class AppearancePreferences(
   /** Split the seekbar at chapter starts (OP / Part A / ED…) when the file has chapters. */
   val showSeekbarChapters = preferenceStore.getBoolean("seekbar_show_chapters", true)
 
-  /** Whether the player button rows sit above (default) or below the seekbar. */
+  /** Whether the landscape player button rows sit above (default) or below the seekbar. */
   val controlsPosition = preferenceStore.getEnum("controls_position", ControlsPosition.Above)
 
   val topLeftControls =
