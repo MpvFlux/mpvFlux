@@ -53,6 +53,9 @@ class AppearancePreferences(
 
   val unlimitedNameLines = preferenceStore.getBoolean("unlimited_name_lines", false)
   val hidePlayerButtonsBackground = preferenceStore.getBoolean("hide_player_buttons_background", false)
+
+  /** Strength (0–100%) of the dimming drawn behind the player controls. 0 turns it off. */
+  val playerControlsScrimStrength = preferenceStore.getInt("player_controls_scrim_strength", 100)
   val showUnplayedOldVideoLabel = preferenceStore.getBoolean("show_unplayed_old_video_label", true)
   val unplayedOldVideoDays = preferenceStore.getInt("unplayed_old_video_days", 7)
   val showNetworkThumbnails = preferenceStore.getBoolean("show_network_thumbnails", false)

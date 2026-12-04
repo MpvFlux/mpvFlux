@@ -259,6 +259,26 @@ object PlayerControlsPreferencesScreen : Screen {
                   title = { Text(text = stringResource(id = R.string.pref_appearance_hide_player_buttons_background_title)) },
                   summary = { Text(text = stringResource(id = R.string.pref_appearance_hide_player_buttons_background_summary)) },
                 )
+
+                val scrimStrength by appearancePrefs.playerControlsScrimStrength.collectAsState()
+                PreferenceSlider(
+                  value = scrimStrength,
+                  onValueChangeFinished = { appearancePrefs.playerControlsScrimStrength.set(it) },
+                  min = 0,
+                  max = 100,
+                  step = 10,
+                  title = {
+                    Column {
+                      Text(text = stringResource(R.string.pref_appearance_player_scrim_strength_title))
+                      Text(
+                        text = stringResource(R.string.pref_appearance_player_scrim_strength_summary),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                      )
+                    }
+                  },
+                  valueLabel = { stringResource(R.string.value_percent, it) },
+                )
               }
             }
           }

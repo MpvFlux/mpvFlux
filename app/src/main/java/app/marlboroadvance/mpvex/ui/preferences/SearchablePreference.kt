@@ -142,6 +142,13 @@ object SearchablePreferences {
                 screen = PlayerControlsPreferencesScreen,
             ))
             add(SearchablePreference(
+                titleRes = R.string.pref_appearance_player_scrim_strength_title,
+                summaryRes = R.string.pref_appearance_player_scrim_strength_summary,
+                keywords = listOf("gradient", "overlay", "dim", "shadow", "scrim", "opacity", "controls", "player"),
+                category = "Appearance",
+                screen = PlayerControlsPreferencesScreen,
+            ))
+            add(SearchablePreference(
                 titleRes = R.string.pref_player_display_hide_player_control_time,
                 keywords = listOf("time", "hide", "controls", "disappear", "timeout", "ms"),
                 category = "Appearance",

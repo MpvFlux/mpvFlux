@@ -213,6 +213,7 @@ fun PlayerControls(
   val spacing = MaterialTheme.spacing
   val appearancePreferences = koinInject<AppearancePreferences>()
   val hideBackground by appearancePreferences.hidePlayerButtonsBackground.collectAsState()
+  val scrimStrength by appearancePreferences.playerControlsScrimStrength.collectAsState()
   val playerPreferences = koinInject<PlayerPreferences>()
   val reduceMotion by playerPreferences.reduceMotion.collectAsState()
   val audioPreferences = koinInject<AudioPreferences>()
@@ -402,7 +403,7 @@ fun PlayerControls(
         Box(
           modifier = Modifier
             .fillMaxSize()
-            .graphicsLayer { alpha = scrimAlpha },
+            .graphicsLayer { alpha = scrimAlpha * (scrimStrength.coerceIn(0, 100) / 100f) },
         ) {
           Box(
             modifier = Modifier

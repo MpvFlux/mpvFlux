@@ -28,6 +28,9 @@
   <string name="pref_appearance_unlimited_name_lines_summary">Shows long folder and video names without cutting them off</string>
   <string name="pref_appearance_hide_player_buttons_background_title">Hide player buttons background</string>
   <string name="pref_appearance_hide_player_buttons_background_summary">Removes the background behind player control buttons</string>
+  <string name="pref_appearance_player_scrim_strength_title">Player controls dimming</string>
+  <string name="pref_appearance_player_scrim_strength_summary">Darkening shown behind the controls. Low values can make text harder to read on bright video</string>
+  <string name="value_percent">%1$d%%</string>
   <string name="pref_appearance_category_file_browser">File Browser</string>
   <string name="pref_appearance_section_video_list">Video List</string>
   <string name="pref_appearance_section_watch_status">Watch Status</string>
