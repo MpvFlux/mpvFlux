@@ -28,7 +28,6 @@
   <string name="pref_appearance_show_unplayed_old_video_label_title">إظهار وسم للفيديوهات الجديدة غير المشغّلة</string>
   <string name="pref_appearance_show_unplayed_old_video_label_summary">عرض وسم \"جديد\" على الفيديوهات المضافة خلال عدد الأيام المحدد والتي لم تُشغَّل قط</string>
   <string name="pref_appearance_unplayed_old_video_days_title">حد الأيام لوسم الفيديو الجديد</string>
-  <string name="pref_appearance_unplayed_old_video_days_summary">ستُوسَم الفيديوهات المضافة خلال آخر %d يوماً والتي ليس لها سجل تشغيل بأنها جديدة</string>
   <string name="pref_appearance_show_network_thumbnails_title">إظهار الصور المصغّرة للشبكة (تجريبي)</string>
   <string name="pref_appearance_show_network_thumbnails_summary">إنشاء صور مصغّرة لبثوث الشبكة (قد يزيد استهلاك البيانات على شبكات الجوال)</string>
   <string name="pref_appearance_thumbnail_position_title">موضع إطار الصورة المصغّرة</string>
