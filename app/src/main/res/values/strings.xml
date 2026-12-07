@@ -1172,6 +1172,60 @@
   <string name="change">Change</string>
   <string name="generic_open">Open</string>
   <string name="nav_audio">Audio</string>
+  <string name="nav_network">Network</string>
+
+  <!-- Welcome / storage choice -->
+  <string name="welcome_title">Welcome to MpvFlux</string>
+  <string name="welcome_subtitle">Choose how you want to start. You can change this anytime in Settings.</string>
+  <string name="welcome_local_title">Play videos on this device</string>
+  <string name="welcome_local_description">Allow file access to browse folders and play your local videos.</string>
+  <string name="welcome_stream_title">Only stream from links</string>
+  <string name="welcome_stream_description">Play network streams without giving access to your files.</string>
+  <string name="welcome_recommended">Recommended</string>
+
+  <!-- Network tab -->
+  <string name="network_url_label">Stream link</string>
+  <string name="network_url_hint">https://example.com/video.m3u8</string>
+  <string name="network_url_supporting">HTTP, HTTPS, RTSP, RTMP and more</string>
+  <string name="network_url_invalid">Enter a valid stream link</string>
+  <string name="network_play">Play</string>
+  <string name="network_paste_link">Paste link</string>
+  <string name="network_clear_input">Clear</string>
+  <string name="network_recent_streams">Recent streams</string>
+  <string name="network_saved_streams">Saved streams</string>
+  <string name="network_empty_title">No streams yet</string>
+  <string name="network_empty_message">Paste a link above to start streaming. Streams you play show up here.</string>
+  <string name="network_more_options">More options</string>
+  <string name="network_copy_link">Copy link</string>
+  <string name="network_link_copied">Link copied</string>
+  <string name="network_remove">Remove</string>
+  <string name="network_removed">Removed from history</string>
+  <string name="network_clear_history">Clear history</string>
+  <string name="network_history_cleared">History cleared</string>
+  <string name="network_save_stream_title">Save stream</string>
+  <string name="network_edit_stream_title">Edit stream</string>
+  <string name="network_stream_name">Name</string>
+  <string name="network_stream_saved">Stream saved</string>
+  <string name="network_stream_deleted">Stream deleted</string>
+  <string name="network_edit">Edit</string>
+  <string name="grant_banner_title">Play your local videos too</string>
+  <string name="grant_banner_message">Allow file access to browse folders and play videos on this device.</string>
+  <string name="grant_banner_not_now">Not now</string>
+
+  <!-- Appearance: Home screen -->
+  <string name="pref_appearance_section_home_screen">Home screen</string>
+  <string name="pref_appearance_network_tab_title">Show Network tab</string>
+  <string name="pref_appearance_network_tab_summary">Play streams from links in their own tab</string>
+  <string name="pref_appearance_network_tab_locked_summary">Always shown while file access is off</string>
+  <string name="pref_appearance_storage_access_title">Allow file access</string>
+  <string name="pref_appearance_storage_access_summary">Needed to browse and play videos on this device</string>
+
+  <!-- Player opening -->
+  <string name="player_opening">Opening…</string>
+  <string name="player_open_failed_title">Couldn\'t open this video</string>
+  <string name="player_open_failed_message">Check the link or your connection and try again.</string>
+  <string name="player_open_retry">Retry</string>
+  <string name="player_open_close">Close</string>
   <string name="audio_tab_title">Extracted audio</string>
   <string name="audio_empty_title">No extracted audio yet</string>
   <string name="audio_empty_message">Long-press a video and tap the music note to save its audio here.</string>

@@ -9,6 +9,7 @@ import app.marlboroadvance.mpvex.database.dao.NetworkConnectionDao
 import app.marlboroadvance.mpvex.database.dao.PlaybackStateDao
 import app.marlboroadvance.mpvex.database.dao.PlaylistDao
 import app.marlboroadvance.mpvex.database.dao.RecentlyPlayedDao
+import app.marlboroadvance.mpvex.database.dao.SavedStreamDao
 import app.marlboroadvance.mpvex.database.dao.VideoMarkDao
 import app.marlboroadvance.mpvex.database.dao.VideoMetadataDao
 import app.marlboroadvance.mpvex.database.entities.FolderIndexEntity
@@ -17,6 +18,7 @@ import app.marlboroadvance.mpvex.database.entities.PlaybackStateEntity
 import app.marlboroadvance.mpvex.database.entities.PlaylistEntity
 import app.marlboroadvance.mpvex.database.entities.PlaylistItemEntity
 import app.marlboroadvance.mpvex.database.entities.RecentlyPlayedEntity
+import app.marlboroadvance.mpvex.database.entities.SavedStreamEntity
 import app.marlboroadvance.mpvex.database.entities.VideoMarkEntity
 import app.marlboroadvance.mpvex.database.entities.VideoMetadataEntity
 import app.marlboroadvance.mpvex.domain.network.NetworkConnection
@@ -32,8 +34,9 @@ import app.marlboroadvance.mpvex.domain.network.NetworkConnection
     VideoMarkEntity::class,
     FolderIndexEntity::class,
     FolderVideoEntity::class,
+    SavedStreamEntity::class,
   ],
-  version = 12,
+  version = 13,
   exportSchema = true,
 )
 @TypeConverters(NetworkProtocolConverter::class)
@@ -51,4 +54,6 @@ abstract class MpvExDatabase : RoomDatabase() {
   abstract fun videoMarkDao(): VideoMarkDao
 
   abstract fun folderIndexDao(): FolderIndexDao
+
+  abstract fun savedStreamDao(): SavedStreamDao
 }

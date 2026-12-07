@@ -57,7 +57,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.runtime.rememberUpdatedState
+import app.marlboroadvance.mpvex.preferences.AppearancePreferences
 import app.marlboroadvance.mpvex.preferences.BrowserPreferences
+import app.marlboroadvance.mpvex.ui.browser.network.NetworkScreen
+import app.marlboroadvance.mpvex.ui.browser.states.PermissionDeniedState
+import app.marlboroadvance.mpvex.utils.permission.StorageMode
+import app.marlboroadvance.mpvex.utils.permission.rememberStorageAccessRequest
+import app.marlboroadvance.mpvex.utils.permission.rememberStorageMode
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.ui.browser.audio.ExtractedAudioScreen
@@ -72,40 +86,59 @@ import org.koin.compose.koinInject
 
 @Serializable
 object MainScreen : Screen {
-  private var persistentSelectedTab: Int = 0
+  // Remembered by tab, not index: the tab list changes with storage mode and settings.
+  private var persistentSelectedTab: MainTab = MainTab.Home
 
   @OptIn(ExperimentalMaterial3ExpressiveApi::class)
   @Composable
   override fun Content() {
     val browserPreferences = koinInject<BrowserPreferences>()
+    val appearancePreferences = koinInject<AppearancePreferences>()
     // The Audio tab appears after the first extraction and can be hidden in Settings.
     val showAudioTab by browserPreferences.showAudioTab.collectAsState()
-    val pageCount = if (showAudioTab) 4 else 3
+    val showNetworkTab by appearancePreferences.showNetworkTab.collectAsState()
+    val storageMode = rememberStorageMode()
+    val requestStorageAccess = rememberStorageAccessRequest()
+
+    // The bar hides only on the welcome choice screen. Driven here, not by the Home tab,
+    // because streaming-only mode has no Home tab.
+    LaunchedEffect(storageMode) {
+      NavigationBarState.updatePermissionState(denied = storageMode == StorageMode.NeedsChoice)
+    }
+
+    val navItems = remember(storageMode, showNetworkTab, showAudioTab) {
+      when (storageMode) {
+        StorageMode.NeedsChoice -> listOf(MainTab.Home)
+        // Network can't be hidden here, or the home screen would be empty.
+        StorageMode.StreamingOnly -> listOf(MainTab.Network, MainTab.Recents)
+        StorageMode.Full -> listOfNotNull(
+          MainTab.Home,
+          MainTab.Recents,
+          MainTab.Playlists,
+          if (showNetworkTab) MainTab.Network else null,
+          if (showAudioTab) MainTab.Audio else null,
+        )
+      }
+    }
+
+    // The pager reads the list from snapshot state, so its page count, keys and content always
+    // see the same list. Captured lambdas could pair a new page count with the old list and index
+    // past its end when tabs are added (e.g. welcome screen -> streaming-only).
+    val currentNavItems by rememberUpdatedState(navItems)
     val pagerState = rememberPagerState(
-      initialPage = persistentSelectedTab.coerceAtMost(pageCount - 1),
-      pageCount = { pageCount }
+      initialPage = navItems.indexOf(persistentSelectedTab).coerceAtLeast(0),
+      pageCount = { currentNavItems.size }
     )
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(pagerState.currentPage) {
-      persistentSelectedTab = pagerState.currentPage
+      navItems.getOrNull(pagerState.currentPage)?.let { persistentSelectedTab = it }
     }
 
-    val navItems = remember(showAudioTab) {
-      listOfNotNull(
-        NavItem(Icons.Filled.Home, Icons.Outlined.Home, R.string.home),
-        NavItem(Icons.Filled.History, Icons.Outlined.History, R.string.recents),
-        NavItem(
-          Icons.AutoMirrored.Filled.PlaylistPlay,
-          Icons.AutoMirrored.Outlined.PlaylistPlay,
-          R.string.playlists,
-        ),
-        if (showAudioTab) {
-          NavItem(Icons.Filled.LibraryMusic, Icons.Outlined.LibraryMusic, R.string.nav_audio)
-        } else {
-          null
-        },
-      )
+    // Keep the same tab selected when the list changes; fall back to the first if it's gone.
+    LaunchedEffect(navItems) {
+      val target = navItems.indexOf(persistentSelectedTab).coerceAtLeast(0)
+      if (pagerState.currentPage != target) pagerState.scrollToPage(target)
     }
 
     // Material 3 adaptive navigation: the floating bar on phones in portrait, a navigation
@@ -119,6 +152,7 @@ object MainScreen : Screen {
     // Standard motion for navigation chrome (no bounce); unselected colours are M3 defaults.
     val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val scaleSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val primary = MaterialTheme.colorScheme.primary
     val onPrimaryContainer = MaterialTheme.colorScheme.onPrimaryContainer
     val primaryContainer = MaterialTheme.colorScheme.primaryContainer
@@ -240,18 +274,42 @@ object MainScreen : Screen {
               Spacer(Modifier.weight(1f))
             }
           }
-          HorizontalPager(
-            state = pagerState,
+          // Welcome -> app is one transition (fade + gentle scale, standard motion) instead of the
+          // pager swapping its only page in place. The welcome screen is drawn here, not by the
+          // Home tab, so while it fades out it keeps showing the welcome choice.
+          AnimatedContent(
+            targetState = storageMode == StorageMode.NeedsChoice,
             modifier = Modifier
               .weight(1f)
               .fillMaxHeight(),
-            beyondViewportPageCount = 1
-          ) { targetTab ->
-            when (targetTab) {
-              0 -> FolderListScreen.Content()
-              1 -> RecentlyPlayedScreen.Content()
-              2 -> PlaylistScreen.Content()
-              3 -> ExtractedAudioScreen.Content()
+            transitionSpec = {
+              (fadeIn(effectsSpec) + scaleIn(scaleSpec, initialScale = 0.92f)) togetherWith
+                (fadeOut(effectsSpec) + scaleOut(scaleSpec, targetScale = 1.05f))
+            },
+            label = "welcome_to_app",
+          ) { showWelcome ->
+            if (showWelcome) {
+              PermissionDeniedState(
+                onRequestPermission = requestStorageAccess,
+                onContinueWithoutAccess = { browserPreferences.storageChoiceMade.set(true) },
+              )
+            } else {
+              HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                beyondViewportPageCount = 1,
+                // Index fallback keeps a transient out-of-range page from crashing.
+                key = { page -> currentNavItems.getOrNull(page) ?: page },
+              ) { page ->
+                when (currentNavItems.getOrNull(page)) {
+                  null -> Unit
+                  MainTab.Home -> FolderListScreen.Content()
+                  MainTab.Recents -> RecentlyPlayedScreen.Content()
+                  MainTab.Playlists -> PlaylistScreen.Content()
+                  MainTab.Network -> NetworkScreen.Content()
+                  MainTab.Audio -> ExtractedAudioScreen.Content()
+                }
+              }
             }
           }
         }
@@ -262,8 +320,14 @@ object MainScreen : Screen {
 
 val LocalNavigationBarHeight = compositionLocalOf { 0.dp }
 
-private data class NavItem(
+internal enum class MainTab(
   val selectedIcon: ImageVector,
   val unselectedIcon: ImageVector,
   @StringRes val labelRes: Int,
-)
+) {
+  Home(Icons.Filled.Home, Icons.Outlined.Home, R.string.home),
+  Recents(Icons.Filled.History, Icons.Outlined.History, R.string.recents),
+  Playlists(Icons.AutoMirrored.Filled.PlaylistPlay, Icons.AutoMirrored.Outlined.PlaylistPlay, R.string.playlists),
+  Network(Icons.Filled.Language, Icons.Outlined.Language, R.string.nav_network),
+  Audio(Icons.Filled.LibraryMusic, Icons.Outlined.LibraryMusic, R.string.nav_audio),
+}

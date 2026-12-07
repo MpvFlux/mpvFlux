@@ -61,6 +61,26 @@ class PlayerObserver(
 
   override fun event(eventId: Int, data: MPVNode) {
     if (activity.player.isExiting) return
-    activity.runOnUiThread { if (!activity.player.isExiting) activity.event(eventId) }
+    // Read the node here: it's only valid during this callback.
+    val endReason = if (eventId == MPVLib.MpvEvent.MPV_EVENT_END_FILE) endFileReason(data) else null
+    activity.runOnUiThread {
+      if (activity.player.isExiting) return@runOnUiThread
+      if (endReason != null) activity.onEndFile(endReason)
+      activity.event(eventId)
+    }
+  }
+
+  /** mpv sends the end-file reason as a string or as its enum number. */
+  private fun endFileReason(data: MPVNode): String {
+    val node = runCatching { data.get("reason") }.getOrNull() ?: return "unknown"
+    runCatching { node.asString() }.getOrNull()?.let { return it }
+    return when (runCatching { node.asInt() }.getOrNull()) {
+      0L -> "eof"
+      2L -> "stop"
+      3L -> "quit"
+      4L -> "error"
+      5L -> "redirect"
+      else -> "unknown"
+    }
   }
 }

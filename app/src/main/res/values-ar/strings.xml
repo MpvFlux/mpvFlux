@@ -1104,6 +1104,60 @@
   <string name="change">تغيير</string>
   <string name="generic_open">فتح</string>
   <string name="nav_audio">الصوت</string>
+  <string name="nav_network">الشبكة</string>
+
+  <!-- Welcome / storage choice -->
+  <string name="welcome_title">مرحبًا بك في MpvFlux</string>
+  <string name="welcome_subtitle">اختر طريقة البدء. يمكنك تغيير ذلك في أي وقت من الإعدادات.</string>
+  <string name="welcome_local_title">تشغيل الفيديوهات على هذا الجهاز</string>
+  <string name="welcome_local_description">اسمح بالوصول إلى الملفات لتصفح المجلدات وتشغيل فيديوهاتك المحلية.</string>
+  <string name="welcome_stream_title">البث من الروابط فقط</string>
+  <string name="welcome_stream_description">شغّل البث عبر الشبكة دون منح الوصول إلى ملفاتك.</string>
+  <string name="welcome_recommended">موصى به</string>
+
+  <!-- Network tab -->
+  <string name="network_url_label">رابط البث</string>
+  <string name="network_url_hint">https://example.com/video.m3u8</string>
+  <string name="network_url_supporting">HTTP وHTTPS وRTSP وRTMP وغيرها</string>
+  <string name="network_url_invalid">أدخل رابط بث صالحًا</string>
+  <string name="network_play">تشغيل</string>
+  <string name="network_paste_link">لصق الرابط</string>
+  <string name="network_clear_input">مسح</string>
+  <string name="network_recent_streams">البث الأخير</string>
+  <string name="network_saved_streams">البث المحفوظ</string>
+  <string name="network_empty_title">لا يوجد بث بعد</string>
+  <string name="network_empty_message">الصق رابطًا في الأعلى لبدء البث. سيظهر هنا ما تشغّله.</string>
+  <string name="network_more_options">خيارات إضافية</string>
+  <string name="network_copy_link">نسخ الرابط</string>
+  <string name="network_link_copied">تم نسخ الرابط</string>
+  <string name="network_remove">إزالة</string>
+  <string name="network_removed">تمت الإزالة من السجل</string>
+  <string name="network_clear_history">مسح السجل</string>
+  <string name="network_history_cleared">تم مسح السجل</string>
+  <string name="network_save_stream_title">حفظ البث</string>
+  <string name="network_edit_stream_title">تعديل البث</string>
+  <string name="network_stream_name">الاسم</string>
+  <string name="network_stream_saved">تم حفظ البث</string>
+  <string name="network_stream_deleted">تم حذف البث</string>
+  <string name="network_edit">تعديل</string>
+  <string name="grant_banner_title">شغّل فيديوهاتك المحلية أيضًا</string>
+  <string name="grant_banner_message">اسمح بالوصول إلى الملفات لتصفح المجلدات وتشغيل الفيديوهات على هذا الجهاز.</string>
+  <string name="grant_banner_not_now">ليس الآن</string>
+
+  <!-- Appearance: Home screen -->
+  <string name="pref_appearance_section_home_screen">الشاشة الرئيسية</string>
+  <string name="pref_appearance_network_tab_title">إظهار تبويب الشبكة</string>
+  <string name="pref_appearance_network_tab_summary">شغّل البث من الروابط في تبويب خاص</string>
+  <string name="pref_appearance_network_tab_locked_summary">يظهر دائمًا عند إيقاف الوصول إلى الملفات</string>
+  <string name="pref_appearance_storage_access_title">السماح بالوصول إلى الملفات</string>
+  <string name="pref_appearance_storage_access_summary">مطلوب لتصفح الفيديوهات وتشغيلها على هذا الجهاز</string>
+
+  <!-- Player opening -->
+  <string name="player_opening">جارٍ الفتح…</string>
+  <string name="player_open_failed_title">تعذّر فتح هذا الفيديو</string>
+  <string name="player_open_failed_message">تحقق من الرابط أو من اتصالك وحاول مرة أخرى.</string>
+  <string name="player_open_retry">إعادة المحاولة</string>
+  <string name="player_open_close">إغلاق</string>
   <string name="audio_tab_title">الصوت المستخرج</string>
   <string name="audio_empty_title">لا يوجد صوت مستخرج بعد</string>
   <string name="audio_empty_message">اضغط مطوّلاً على فيديو ثم اضغط على النغمة الموسيقية لحفظ صوته هنا.</string>

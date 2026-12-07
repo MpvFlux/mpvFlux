@@ -1115,6 +1115,60 @@
   <string name="change">Cambiar</string>
   <string name="generic_open">Abrir</string>
   <string name="nav_audio">Audio</string>
+  <string name="nav_network">Red</string>
+
+  <!-- Welcome / storage choice -->
+  <string name="welcome_title">Bienvenido a MpvFlux</string>
+  <string name="welcome_subtitle">Elige cómo quieres empezar. Puedes cambiarlo cuando quieras en Ajustes.</string>
+  <string name="welcome_local_title">Reproducir videos de este dispositivo</string>
+  <string name="welcome_local_description">Permite el acceso a archivos para explorar carpetas y reproducir tus videos locales.</string>
+  <string name="welcome_stream_title">Solo transmitir desde enlaces</string>
+  <string name="welcome_stream_description">Reproduce transmisiones de red sin dar acceso a tus archivos.</string>
+  <string name="welcome_recommended">Recomendado</string>
+
+  <!-- Network tab -->
+  <string name="network_url_label">Enlace de transmisión</string>
+  <string name="network_url_hint">https://example.com/video.m3u8</string>
+  <string name="network_url_supporting">HTTP, HTTPS, RTSP, RTMP y más</string>
+  <string name="network_url_invalid">Introduce un enlace de transmisión válido</string>
+  <string name="network_play">Reproducir</string>
+  <string name="network_paste_link">Pegar enlace</string>
+  <string name="network_clear_input">Borrar</string>
+  <string name="network_recent_streams">Transmisiones recientes</string>
+  <string name="network_saved_streams">Transmisiones guardadas</string>
+  <string name="network_empty_title">Aún no hay transmisiones</string>
+  <string name="network_empty_message">Pega un enlace arriba para empezar. Las transmisiones que reproduzcas aparecerán aquí.</string>
+  <string name="network_more_options">Más opciones</string>
+  <string name="network_copy_link">Copiar enlace</string>
+  <string name="network_link_copied">Enlace copiado</string>
+  <string name="network_remove">Quitar</string>
+  <string name="network_removed">Quitado del historial</string>
+  <string name="network_clear_history">Borrar historial</string>
+  <string name="network_history_cleared">Historial borrado</string>
+  <string name="network_save_stream_title">Guardar transmisión</string>
+  <string name="network_edit_stream_title">Editar transmisión</string>
+  <string name="network_stream_name">Nombre</string>
+  <string name="network_stream_saved">Transmisión guardada</string>
+  <string name="network_stream_deleted">Transmisión eliminada</string>
+  <string name="network_edit">Editar</string>
+  <string name="grant_banner_title">Reproduce también tus videos locales</string>
+  <string name="grant_banner_message">Permite el acceso a archivos para explorar carpetas y reproducir videos de este dispositivo.</string>
+  <string name="grant_banner_not_now">Ahora no</string>
+
+  <!-- Appearance: Home screen -->
+  <string name="pref_appearance_section_home_screen">Pantalla de inicio</string>
+  <string name="pref_appearance_network_tab_title">Mostrar pestaña Red</string>
+  <string name="pref_appearance_network_tab_summary">Reproduce transmisiones desde enlaces en su propia pestaña</string>
+  <string name="pref_appearance_network_tab_locked_summary">Siempre visible mientras el acceso a archivos esté desactivado</string>
+  <string name="pref_appearance_storage_access_title">Permitir acceso a archivos</string>
+  <string name="pref_appearance_storage_access_summary">Necesario para explorar y reproducir videos de este dispositivo</string>
+
+  <!-- Player opening -->
+  <string name="player_opening">Abriendo…</string>
+  <string name="player_open_failed_title">No se pudo abrir este video</string>
+  <string name="player_open_failed_message">Revisa el enlace o tu conexión e inténtalo de nuevo.</string>
+  <string name="player_open_retry">Reintentar</string>
+  <string name="player_open_close">Cerrar</string>
   <string name="audio_tab_title">Audio extraído</string>
   <string name="audio_empty_title">Aún no hay audio extraído</string>
   <string name="audio_empty_message">Mantén presionado un video y toca la nota musical para guardar su audio aquí.</string>

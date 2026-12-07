@@ -52,6 +52,16 @@ class BrowserPreferences(
 
   // Audio tab in the navigation bar; turned on after the first successful extraction
   val showAudioTab = preferenceStore.getBoolean("show_audio_tab", false)
+
+  // Onboarding: true once the user picked "Grant access" or "Continue without access"
+  val storageChoiceMade = preferenceStore.getBoolean("storage_choice_made", false)
+
+  // Streaming-only mode: user dismissed the "Grant access" banner with "Not now"
+  val hideGrantAccessBanner = preferenceStore.getBoolean("hide_grant_access_banner", false)
+
+  // Android 10 and below: the runtime storage dialog was shown at least once. With no rationale
+  // afterwards it was permanently denied, so the request opens the app's settings page instead.
+  val storagePermissionAsked = preferenceStore.getBoolean("storage_permission_asked", false)
 }
 
 /**

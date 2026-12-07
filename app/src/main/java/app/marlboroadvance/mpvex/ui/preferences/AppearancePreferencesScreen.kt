@@ -45,6 +45,8 @@ import app.marlboroadvance.mpvex.ui.theme.spacing
 import app.marlboroadvance.mpvex.ui.theme.DarkMode
 import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
+import app.marlboroadvance.mpvex.utils.permission.rememberStorageAccess
+import app.marlboroadvance.mpvex.utils.permission.rememberStorageAccessRequest
 import kotlinx.serialization.Serializable
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
 import org.koin.compose.koinInject
@@ -137,6 +139,52 @@ object AppearancePreferencesScreen : Screen {
                       }
                     }
 
+                    // Home screen: which tabs show in the bottom bar.
+                    item {
+                      PreferenceSection(
+                            title = stringResource(R.string.pref_appearance_section_home_screen),
+                            startInset = PreferenceHeaderStartInsetNoIcon,
+                        ) {
+                          PreferenceCard {
+                              val showAudioTab by browserPreferences.showAudioTab.collectAsState()
+                              SwitchPreference(
+                                  value = showAudioTab,
+                                  onValueChange = { browserPreferences.showAudioTab.set(it) },
+                                  title = { Text(text = stringResource(R.string.pref_audio_show_tab_title)) },
+                                  summary = { Text(text = stringResource(R.string.pref_audio_show_tab_summary)) },
+                              )
+
+                              val showNetworkTab by preferences.showNetworkTab.collectAsState()
+                              val hasStorageAccess by rememberStorageAccess()
+                              val requestStorageAccess = rememberStorageAccessRequest()
+                              // Without storage access Network is the main screen, so it can't be hidden.
+                              SwitchPreference(
+                                  value = showNetworkTab || !hasStorageAccess,
+                                  onValueChange = { preferences.showNetworkTab.set(it) },
+                                  title = { Text(text = stringResource(R.string.pref_appearance_network_tab_title)) },
+                                  summary = {
+                                      Text(
+                                          text = stringResource(
+                                              if (hasStorageAccess) R.string.pref_appearance_network_tab_summary
+                                              else R.string.pref_appearance_network_tab_locked_summary,
+                                          ),
+                                      )
+                                  },
+                                  enabled = hasStorageAccess,
+                              )
+
+                              if (!hasStorageAccess) {
+                                  PreferenceItem(
+                                      title = stringResource(R.string.pref_appearance_storage_access_title),
+                                      summary = stringResource(R.string.pref_appearance_storage_access_summary),
+                                      onClick = requestStorageAccess,
+                                      showChevron = true,
+                                  )
+                              }
+                          }
+                      }
+                    }
+
                     // Video list: behavior and tabs of the library list (audio tab merged in).
                     item {
                       PreferenceSection(
@@ -158,14 +206,6 @@ object AppearancePreferencesScreen : Screen {
                                   onValueChange = { gesturePreferences.tapThumbnailToSelect.set(it) },
                                   title = { Text(text = stringResource(R.string.pref_gesture_tap_thumbnail_to_select_title)) },
                                   summary = { Text(text = stringResource(R.string.pref_gesture_tap_thumbnail_to_select_summary)) },
-                              )
-
-                              val showAudioTab by browserPreferences.showAudioTab.collectAsState()
-                              SwitchPreference(
-                                  value = showAudioTab,
-                                  onValueChange = { browserPreferences.showAudioTab.set(it) },
-                                  title = { Text(text = stringResource(R.string.pref_audio_show_tab_title)) },
-                                  summary = { Text(text = stringResource(R.string.pref_audio_show_tab_summary)) },
                               )
                           }
                       }

@@ -60,6 +60,8 @@ import app.marlboroadvance.mpvex.preferences.GesturePreferences
 import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.preferences.SubtitlesPreferences
 import app.marlboroadvance.mpvex.ui.player.controls.PlayerControls
+import app.marlboroadvance.mpvex.ui.player.controls.PlayerLoadingOverlay
+import app.marlboroadvance.mpvex.ui.player.controls.PlayerOpenState
 import app.marlboroadvance.mpvex.ui.theme.MpvexTheme
 import app.marlboroadvance.mpvex.utils.history.RecentlyPlayedOps
 import app.marlboroadvance.mpvex.utils.media.HttpUtils
@@ -73,7 +75,10 @@ import `is`.xyz.mpv.MPVNode
 import `is`.xyz.mpv.Utils
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -271,6 +276,15 @@ class PlayerActivity :
 
   /** True from [beginFileLoad] until [finishFileLoad] for the same load. */
   @Volatile private var loadingFile = false
+
+  /** Drives the black "Opening…" / error overlay while a file or stream opens. */
+  private val openState = MutableStateFlow(PlayerOpenState.Idle)
+  private var openStarted = false
+  private var openLoaded = false
+  private var openTimeoutJob: Job? = null
+
+  /** What was last handed to mpv, so Retry can load it again. */
+  private var lastLoadUri: String? = null
 
   /** Set when the user (or audio focus / noisy route) changed the pause state mid-load. */
   @Volatile private var pauseChangedDuringLoad = false
@@ -491,6 +505,7 @@ class PlayerActivity :
     setHttpHeadersFromExtras(intent.extras)
 
     getPlayableUri(intent)?.let {
+      lastLoadUri = it
       beginFileLoad()
       player.playFile(it)
     }
@@ -578,6 +593,15 @@ class PlayerActivity :
               finish()
             },
             modifier = Modifier,
+          )
+          val currentOpenState by openState.collectAsState()
+          PlayerLoadingOverlay(
+            state = currentOpenState,
+            onRetry = ::retryOpen,
+            onClose = {
+              isUserFinishing = true
+              finish()
+            },
           )
         }
       }
@@ -1519,12 +1543,19 @@ class PlayerActivity :
 
   internal fun event(eventId: Int) {
     when (eventId) {
+      MPVLib.MpvEvent.MPV_EVENT_START_FILE -> {
+        openStarted = true
+        openLoaded = false
+      }
+
       MPVLib.MpvEvent.MPV_EVENT_FILE_LOADED -> {
+        openLoaded = true
         handleFileLoaded()
         isReady = true
       }
 
       MPVLib.MpvEvent.MPV_EVENT_PLAYBACK_RESTART -> {
+        if (openState.value == PlayerOpenState.Opening && openLoaded) endOpening(failed = false)
         player.isExiting = false
         if (!isReady) {
           isReady = true
@@ -1985,6 +2016,7 @@ class PlayerActivity :
   private fun beginFileLoad() {
     loadGeneration++
     loadingFile = true
+    startOpening()
     pauseChangedDuringLoad = false
     // If mpv is already paused, setting pause=true again fires no event, so the hold is
     // confirmed right away; otherwise it is confirmed by the pause=true event.
@@ -2003,6 +2035,53 @@ class PlayerActivity :
     } else {
       identifier to lifecycleScope.async(Dispatchers.IO) {
         runCatching { playbackStateRepository.getVideoDataByTitle(identifier) }.getOrNull()
+      }
+    }
+  }
+
+  /** Shows the opening overlay and fails it if nothing plays within [OPEN_TIMEOUT_MS]. */
+  private fun startOpening() {
+    openStarted = false
+    openLoaded = false
+    openState.value = PlayerOpenState.Opening
+    openTimeoutJob?.cancel()
+    openTimeoutJob = lifecycleScope.launch {
+      delay(OPEN_TIMEOUT_MS)
+      if (openState.value == PlayerOpenState.Opening) endOpening(failed = true)
+    }
+  }
+
+  private fun endOpening(failed: Boolean) {
+    openTimeoutJob?.cancel()
+    openTimeoutJob = null
+    openState.value = if (failed) PlayerOpenState.Failed else PlayerOpenState.Idle
+  }
+
+  private fun retryOpen() {
+    val uri = lastLoadUri ?: return
+    beginFileLoad()
+    lifecycleScope.launch(Dispatchers.Default) {
+      MPVLib.command("stop")
+      MPVLib.command("loadfile", uri)
+    }
+  }
+
+  /** Called on the main thread for mpv's end-file event while a file is opening. */
+  internal fun onEndFile(reason: String) {
+    if (openState.value != PlayerOpenState.Opening || !openStarted || openLoaded) return
+    when (reason) {
+      "error" -> endOpening(failed = true)
+      // A redirect opens the target next; stop/quit come from us replacing the file.
+      "redirect", "stop", "quit" -> Unit
+      else -> {
+        // e.g. eof right after start: a stream that ended before giving any frames.
+        val generation = loadGeneration
+        lifecycleScope.launch {
+          delay(END_FILE_IDLE_CHECK_MS)
+          if (generation != loadGeneration || openState.value != PlayerOpenState.Opening) return@launch
+          val idle = runCatching { MPVLib.getPropertyBoolean("idle-active") }.getOrNull() == true
+          if (idle) endOpening(failed = true)
+        }
       }
     }
   }
@@ -2251,8 +2330,11 @@ class PlayerActivity :
       }
       currentUri?.let { viewModel.calculateVideoHash(it) }
 
+      lastLoadUri = uri
       beginFileLoad()
       lifecycleScope.launch(Dispatchers.Default) {
+        // Stop the previous file/stream first so its frames and network reads end now.
+        MPVLib.command("stop")
         MPVLib.command("loadfile", uri)
       }
     }
@@ -2665,6 +2747,7 @@ class PlayerActivity :
     lifecycleScope.launch(Dispatchers.Default) {
       // Step 1: Open content FD and load file as fast as possible
       val playableUri = uri.openContentFd(this@PlayerActivity) ?: uri.toString()
+      lastLoadUri = playableUri
       MPVLib.command("loadfile", playableUri)
 
       // Step 2: Handle heavy background tasks after engine has been poked
@@ -2931,6 +3014,12 @@ class PlayerActivity :
     private const val MAX_MPV_VOLUME = 100
     private const val MILLISECONDS_TO_SECONDS = 1000
     private const val DELAY_DIVISOR = 1000.0
+
+    // No first frame within this time → show the "couldn't open" card.
+    private const val OPEN_TIMEOUT_MS = 20_000L
+
+    // After end-file, wait this long before checking that mpv really went idle.
+    private const val END_FILE_IDLE_CHECK_MS = 500L
 
     // Key of the last mpv config folder sync in this app process (see syncFromUserMpvDirectory).
     @Volatile

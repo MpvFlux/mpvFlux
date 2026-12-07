@@ -18,6 +18,7 @@ import app.marlboroadvance.mpvex.domain.recentlyplayed.repository.RecentlyPlayed
 import app.marlboroadvance.mpvex.domain.thumbnail.ThumbnailRepository
 import app.marlboroadvance.mpvex.preferences.BrowserPreferences
 import app.marlboroadvance.mpvex.utils.permission.PermissionUtils
+import app.marlboroadvance.mpvex.utils.permission.hasStorageAccess
 import app.marlboroadvance.mpvex.utils.storage.VideoScanUtils
 
 
@@ -50,6 +51,13 @@ class RecentlyPlayedViewModel(application: Application) : AndroidViewModel(appli
   private val _isLoading = MutableStateFlow(true)
   val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
+  // Without storage access only network streams can play, so local entries are hidden.
+  private val storageAccess = MutableStateFlow(hasStorageAccess(application))
+
+  fun setStorageAccess(granted: Boolean) {
+    storageAccess.value = granted
+  }
+
   init {
     // Observe recently played changes and update automatically. Runs on IO because the
     // per-emission rebuild (loadRecentVideosFromEntities) does DB lookups + metadata extraction.
@@ -62,12 +70,13 @@ class RecentlyPlayedViewModel(application: Application) : AndroidViewModel(appli
       kotlinx.coroutines.flow.combine(
         recentlyPlayedRepository.observeRecentlyPlayed(limit = 50),
         db.recentlyPlayedDao().observeRecentlyPlayedPlaylists(limit = 50),
-      ) { entities, playlists ->
-        Pair(entities, playlists)
+        storageAccess,
+      ) { entities, playlists, hasAccess ->
+        Triple(entities, playlists, hasAccess)
       }
         .distinctUntilChanged()
-        .collectLatest { (entities, playlists) ->
-          loadRecentVideosFromEntities(entities, playlists)
+        .collectLatest { (entities, playlists, hasAccess) ->
+          loadRecentVideosFromEntities(entities, playlists, hasAccess)
         }
     }
   }
@@ -75,6 +84,7 @@ class RecentlyPlayedViewModel(application: Application) : AndroidViewModel(appli
   private suspend fun loadRecentVideosFromEntities(
     allRecentEntities: List<RecentlyPlayedEntity>,
     recentPlaylists: List<app.marlboroadvance.mpvex.database.dao.RecentlyPlayedDao.RecentlyPlayedPlaylistInfo>,
+    hasAccess: Boolean = true,
   ) {
     try {
       val items = mutableListOf<RecentlyPlayedItem>()
@@ -111,7 +121,7 @@ class RecentlyPlayedViewModel(application: Application) : AndroidViewModel(appli
         val playlist = playlistRepository.getPlaylistById(playlistInfo.playlistId)
         
         // Skip M3U/network playlists - only include local playlists
-        if (playlist != null && !playlist.isM3uPlaylist) {
+        if (hasAccess && playlist != null && !playlist.isM3uPlaylist) {
           val playlistVideos = playlistMap[playlistInfo.playlistId] ?: emptyList()
           val mostRecent = playlistVideos.maxByOrNull { it.second }
           if (mostRecent != null) {
@@ -147,6 +157,8 @@ class RecentlyPlayedViewModel(application: Application) : AndroidViewModel(appli
         val video = if (isNetworkUri) {
           // For network URLs, create video object directly using parsed title from entity
           createNetworkVideoFromUrl(filePath, entity?.videoTitle, entity)
+        } else if (!hasAccess) {
+          null
         } else {
           // For local files, check if they exist
           val file = File(filePath)

@@ -109,6 +109,7 @@ import app.marlboroadvance.mpvex.ui.preferences.openSetting
 import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import app.marlboroadvance.mpvex.utils.permission.PermissionUtils
+import app.marlboroadvance.mpvex.utils.permission.rememberStorageAccessRequest
 import app.marlboroadvance.mpvex.utils.sort.SortUtils
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionStatus
@@ -252,10 +253,14 @@ object FolderListScreen : Screen {
       onPermissionGranted = { viewModel.onPermissionGranted() },
     )
 
+    // Bar visibility per storage mode, and the welcome screen, are handled by MainScreen.
+    val requestStorageAccess = rememberStorageAccessRequest()
+
+    // Granting counts as a choice, so a later revoke lands in streaming-only mode.
     LaunchedEffect(permissionState.status) {
-      NavigationBarState.updatePermissionState(
-        denied = permissionState.status is PermissionStatus.Denied
-      )
+      if (permissionState.status == PermissionStatus.Granted) {
+        browserPreferences.storageChoiceMade.set(true)
+      }
     }
 
     BackHandler(enabled = selectionManager.isInSelectionMode) {
@@ -359,7 +364,8 @@ object FolderListScreen : Screen {
             )
           }
           is PermissionStatus.Denied -> {
-            PermissionDeniedState(onRequestPermission = { permissionState.launchPermissionRequest() })
+            // Shared request: also handles "denied permanently" on Android 10 and below.
+            PermissionDeniedState(onRequestPermission = requestStorageAccess)
           }
         }
 

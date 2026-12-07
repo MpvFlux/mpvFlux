@@ -85,6 +85,8 @@ object RecentlyPlayedScreen : Screen {
     val backStack = LocalBackStack.current
     val viewModel: RecentlyPlayedViewModel =
       viewModel(factory = RecentlyPlayedViewModel.factory(context.applicationContext as android.app.Application))
+    val hasStorageAccess by app.marlboroadvance.mpvex.utils.permission.rememberStorageAccess()
+    LaunchedEffect(hasStorageAccess) { viewModel.setStorageAccess(hasStorageAccess) }
 
     val recentItems by viewModel.recentItems.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()

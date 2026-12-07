@@ -172,27 +172,10 @@ object PermissionUtils {
     val effectivePermissionState =
       remember(permissionState.status, lifecycleTrigger) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-          if (android.os.Environment.isExternalStorageManager()) {
-            object : PermissionState {
-              override val permission = permissionState.permission
-              override val status = PermissionStatus.Granted
-
-              override fun launchPermissionRequest() = permissionState.launchPermissionRequest()
-            }
-          } else {
-            object : PermissionState {
-              override val permission = permissionState.permission
-              override val status = PermissionStatus.Denied(false)
-
-              override fun launchPermissionRequest() = permissionState.launchPermissionRequest()
-            }
-          }
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-          android.os.Environment.isExternalStorageManager()
-        ) {
+          val granted = hasStorageAccess(context)
           object : PermissionState {
             override val permission = permissionState.permission
-            override val status = PermissionStatus.Granted
+            override val status = if (granted) PermissionStatus.Granted else PermissionStatus.Denied(false)
 
             override fun launchPermissionRequest() = permissionState.launchPermissionRequest()
           }

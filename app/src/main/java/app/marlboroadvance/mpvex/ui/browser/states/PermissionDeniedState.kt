@@ -30,6 +30,20 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.semantics
+import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -59,6 +73,8 @@ import app.marlboroadvance.mpvex.R
 fun PermissionDeniedState(
   onRequestPermission: () -> Unit,
   modifier: Modifier = Modifier,
+  // Non-null turns this into the welcome choice screen with a "Continue without access" option.
+  onContinueWithoutAccess: (() -> Unit)? = null,
 ) {
   val context = LocalContext.current
   var showExplanationDialog by remember { mutableStateOf(false) }
@@ -67,7 +83,14 @@ fun PermissionDeniedState(
   // light/dark mode and dynamic color.
   val colors = MaterialTheme.colorScheme
 
-  Box(
+  if (onContinueWithoutAccess != null) {
+    WelcomeChoiceContent(
+      onGrantAccess = onRequestPermission,
+      onContinueWithoutAccess = onContinueWithoutAccess,
+      onWhyClick = { showExplanationDialog = true },
+      modifier = modifier,
+    )
+  } else Box(
     modifier = modifier.fillMaxSize().background(colors.surface)
   ) {
     Column(
@@ -277,5 +300,181 @@ fun PermissionDeniedState(
       },
       shape = MaterialTheme.shapes.extraLarge,
     )
+  }
+}
+
+/**
+ * First-run welcome: a compact header and two tappable option cards, kept to a readable width
+ * and clear of the status/navigation bars. Centered on tall screens, scrolls on short ones.
+ */
+@Composable
+private fun WelcomeChoiceContent(
+  onGrantAccess: () -> Unit,
+  onContinueWithoutAccess: () -> Unit,
+  onWhyClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val colors = MaterialTheme.colorScheme
+
+  BoxWithConstraints(
+    modifier = modifier
+      .fillMaxSize()
+      .background(colors.surface)
+      .windowInsetsPadding(WindowInsets.safeDrawing),
+  ) {
+    val minHeight = maxHeight
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .verticalScroll(rememberScrollState())
+        .heightIn(min = minHeight)
+        .padding(horizontal = MaterialTheme.spacing.large, vertical = MaterialTheme.spacing.large),
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.Center,
+    ) {
+      Column(
+        modifier = Modifier.readableContentWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+      ) {
+        // Hero: the screen's one expressive shape, sized to leave room for the choices.
+        Box(contentAlignment = Alignment.Center) {
+          Box(
+            modifier = Modifier
+              .size(MaterialTheme.spacing.largest * 2)
+              .clip(MaterialShapes.Cookie9Sided.toShape())
+              .background(colors.primaryContainer),
+          )
+          Icon(
+            imageVector = Icons.Rounded.VideoLibrary,
+            contentDescription = null,
+            modifier = Modifier.size(MaterialTheme.spacing.largest),
+            tint = colors.onPrimaryContainer,
+          )
+        }
+
+        Spacer(modifier = Modifier.height(MaterialTheme.spacing.large))
+
+        Column(
+          modifier = Modifier.semantics(mergeDescendants = true) {},
+          horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+          Text(
+            text = stringResource(R.string.welcome_title),
+            style = MaterialTheme.typography.headlineMediumEmphasized,
+            textAlign = TextAlign.Center,
+            color = colors.onSurface,
+          )
+          Spacer(modifier = Modifier.height(MaterialTheme.spacing.smaller))
+          Text(
+            text = stringResource(R.string.welcome_subtitle),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+            color = colors.onSurfaceVariant,
+          )
+        }
+
+        Spacer(modifier = Modifier.height(MaterialTheme.spacing.larger))
+
+        WelcomeOption(
+          icon = Icons.Rounded.FolderOpen,
+          title = stringResource(R.string.welcome_local_title),
+          description = stringResource(R.string.welcome_local_description),
+          badge = stringResource(R.string.welcome_recommended),
+          emphasized = true,
+          onClick = onGrantAccess,
+        )
+
+        Spacer(modifier = Modifier.height(MaterialTheme.spacing.small))
+
+        WelcomeOption(
+          icon = Icons.Rounded.Language,
+          title = stringResource(R.string.welcome_stream_title),
+          description = stringResource(R.string.welcome_stream_description),
+          badge = null,
+          emphasized = false,
+          onClick = onContinueWithoutAccess,
+        )
+
+        Spacer(modifier = Modifier.height(MaterialTheme.spacing.medium))
+
+        TextButton(onClick = onWhyClick, shapes = ButtonDefaults.shapes()) {
+          Icon(
+            imageVector = Icons.Outlined.Info,
+            contentDescription = null,
+            modifier = Modifier.size(ButtonDefaults.IconSize),
+          )
+          Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
+          Text(stringResource(R.string.why_is_this_needed))
+        }
+      }
+    }
+  }
+}
+
+/** A tappable welcome choice: icon, title (+ optional badge), description and a chevron. */
+@Composable
+private fun WelcomeOption(
+  icon: ImageVector,
+  title: String,
+  description: String,
+  badge: String?,
+  emphasized: Boolean,
+  onClick: () -> Unit,
+) {
+  val colors = MaterialTheme.colorScheme
+  val containerColor = if (emphasized) colors.primaryContainer else colors.surfaceContainerHigh
+  val contentColor = if (emphasized) colors.onPrimaryContainer else colors.onSurface
+  val secondaryColor = if (emphasized) colors.onPrimaryContainer else colors.onSurfaceVariant
+
+  Surface(
+    onClick = onClick,
+    modifier = Modifier.fillMaxWidth(),
+    shape = MaterialTheme.shapes.large,
+    color = containerColor,
+    contentColor = contentColor,
+  ) {
+    Row(
+      modifier = Modifier.padding(MaterialTheme.spacing.medium),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
+    ) {
+      Surface(
+        modifier = Modifier.size(MaterialTheme.spacing.extraLarge),
+        shape = CircleShape,
+        color = if (emphasized) colors.primary else colors.secondaryContainer,
+        contentColor = if (emphasized) colors.onPrimary else colors.onSecondaryContainer,
+      ) {
+        Box(contentAlignment = Alignment.Center) {
+          Icon(imageVector = icon, contentDescription = null)
+        }
+      }
+
+      Column(
+        modifier = Modifier.weight(1f),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+      ) {
+        Text(text = title, style = MaterialTheme.typography.titleMedium)
+        if (badge != null) {
+          Surface(
+            shape = MaterialTheme.shapes.extraSmall,
+            color = colors.primary,
+            contentColor = colors.onPrimary,
+          ) {
+            Text(
+              text = badge,
+              style = MaterialTheme.typography.labelSmall,
+              modifier = Modifier.padding(horizontal = MaterialTheme.spacing.smaller),
+            )
+          }
+        }
+        Text(text = description, style = MaterialTheme.typography.bodyMedium, color = secondaryColor)
+      }
+
+      Icon(
+        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+        contentDescription = null,
+        tint = secondaryColor,
+      )
+    }
   }
 }
