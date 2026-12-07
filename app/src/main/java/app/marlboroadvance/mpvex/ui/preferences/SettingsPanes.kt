@@ -44,15 +44,28 @@ private val SettingsDetailScreens: Set<Screen> = setOf(
  * Nav3 entry metadata for the two-pane settings layout: the settings home is the list pane,
  * the screens in [SettingsDetailScreens] are detail panes, anything else gets no metadata and
  * stays single-pane.
+ *
+ * Only applied when the window shows two panes ([twoPane]). On a single-pane window the list and
+ * detail would share one scaffold scene, whose own back handler swaps panes instantly; without
+ * metadata they are normal screens and get NavDisplay's predictive-back transition instead.
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
-fun settingsPaneMetadata(route: Screen): Map<String, Any> = when {
-    route == PreferencesScreen -> ListDetailSceneStrategy.listPane(
-        detailPlaceholder = { SettingsDetailPlaceholder() },
-    )
-    route in SettingsDetailScreens -> ListDetailSceneStrategy.detailPane()
+fun settingsPaneMetadata(route: Screen, twoPane: Boolean): Map<String, Any> = when {
+    !twoPane -> emptyMap()
+    route == PreferencesScreen -> ListPaneMetadata
+    route in SettingsDetailScreens -> DetailPaneMetadata
     else -> emptyMap()
 }
+
+// Built once so a rebuilt NavEntry gets an equal metadata map. A fresh map per call makes the
+// entry (and its scene) unequal after a pop, which restarts the predictive-back transition.
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+private val ListPaneMetadata: Map<String, Any> by lazy {
+    ListDetailSceneStrategy.listPane(detailPlaceholder = { SettingsDetailPlaceholder() })
+}
+
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+private val DetailPaneMetadata: Map<String, Any> by lazy { ListDetailSceneStrategy.detailPane() }
 
 /**
  * Opens a settings screen from the settings list. If a detail screen is already showing (the
