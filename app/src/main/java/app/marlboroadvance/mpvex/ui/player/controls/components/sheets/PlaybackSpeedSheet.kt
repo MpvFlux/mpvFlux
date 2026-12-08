@@ -121,7 +121,7 @@ fun PlaybackSpeedSheet(
       ) {
          RepeatingIconButton(
            onClick = { onSpeedChange((speed - 0.05f).coerceAtLeast(0.05f)) },
-           modifier = Modifier.size(40.dp)
+           modifier = Modifier.size(SheetDimens.MinTouchTarget)
         ) {
            Icon(Icons.Default.Remove, stringResource(R.string.cd_decrease_speed), modifier = Modifier.size(MaterialTheme.spacing.large))
         }
@@ -139,7 +139,7 @@ fun PlaybackSpeedSheet(
           
         RepeatingIconButton(
            onClick = { onSpeedChange((speed + 0.05f).coerceAtMost(4.0f)) },
-           modifier = Modifier.size(40.dp)
+           modifier = Modifier.size(SheetDimens.MinTouchTarget)
         ) {
            Icon(Icons.Default.Add, stringResource(R.string.cd_increase_speed), modifier = Modifier.size(MaterialTheme.spacing.large))
         }

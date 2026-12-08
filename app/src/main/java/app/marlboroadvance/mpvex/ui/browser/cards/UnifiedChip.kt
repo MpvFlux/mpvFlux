@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -11,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.CircleShape
@@ -25,6 +25,7 @@ private val ChipBorderWidth = 1.dp
 /** Chip sizes. At the default font size each matches the old fixed height; larger fonts make it taller. */
 enum class UnifiedChipSize { Compact, Medium, Large }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun UnifiedChip(
   text: String,
@@ -78,9 +79,9 @@ fun UnifiedChip(
     UnifiedChipSize.Large -> ChipMinHeightLarge
   }
   val textStyle = when (size) {
-    UnifiedChipSize.Compact -> MaterialTheme.typography.labelSmall
-    UnifiedChipSize.Medium -> MaterialTheme.typography.labelMedium
-    UnifiedChipSize.Large -> MaterialTheme.typography.labelLarge
+    UnifiedChipSize.Compact -> if (bold) MaterialTheme.typography.labelSmallEmphasized else MaterialTheme.typography.labelSmall
+    UnifiedChipSize.Medium -> if (bold) MaterialTheme.typography.labelMediumEmphasized else MaterialTheme.typography.labelMedium
+    UnifiedChipSize.Large -> if (bold) MaterialTheme.typography.labelLargeEmphasized else MaterialTheme.typography.labelLarge
   }
 
   Surface(
@@ -98,7 +99,6 @@ fun UnifiedChip(
       Text(
         text = text,
         style = textStyle,
-        fontWeight = if (bold) FontWeight.SemiBold else null,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )

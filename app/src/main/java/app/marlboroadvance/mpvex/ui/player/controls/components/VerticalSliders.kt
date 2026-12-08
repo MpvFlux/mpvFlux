@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package app.marlboroadvance.mpvex.ui.player.controls.components
 
 import app.marlboroadvance.mpvex.ui.theme.spacing
@@ -35,7 +37,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
@@ -73,7 +74,7 @@ private val SliderCapsuleWidth = 56.dp
 private val SliderCapsuleHeight = 200.dp
 private val SliderInnerPadding = 4.dp
 private val SliderIconSize = 24.dp
-private val SliderIconBottomPadding = 14.dp
+private val SliderIconBottomPadding = 12.dp
 
 /** Fraction of the inner track the icon zone occupies; past it the fill sits behind the icon. */
 private const val IconCoveredThreshold = 0.16f
@@ -129,8 +130,7 @@ fun VerticalSlider(
       ) {
         Text(
           text = label,
-          style = MaterialTheme.typography.labelLarge.copy(
-            fontWeight = FontWeight.SemiBold,
+          style = MaterialTheme.typography.labelLargeEmphasized.copy(
             fontFeatureSettings = "tnum",
           ),
           color = MaterialTheme.colorScheme.onSurface,

@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
 import androidx.compose.animation.AnimatedContent
@@ -175,14 +177,14 @@ internal object SheetDimens {
   // --- Settings panels (delay, subtitle, video) ---------------------------
   val PanelHeaderIconSize = 24.dp
   val PanelSectionIconSize = 18.dp
-  val PanelRowPaddingVertical = 14.dp
+  val PanelRowPaddingVertical = 12.dp
   val PanelToggleIconSize = 32.dp
   val PanelCardsEndInset = 32.dp
   val PanelPreferenceIconWidth = 64.dp
   val ZeroMarkWidth = 2.dp
   val ZeroMarkHeight = 10.dp
   val PreviewMinHeight = 88.dp
-  val PreviewTextPaddingHorizontal = 6.dp
+  val PreviewTextPaddingHorizontal = 8.dp
   val PreviewTextPaddingVertical = 2.dp
   const val PreviewScrimAlpha = 0.85f
 
@@ -545,8 +547,7 @@ fun SheetStatusBadge(
       )
       Text(
         text  = text,
-        style = MaterialTheme.typography.labelSmall.copy(
-          fontWeight          = FontWeight.ExtraBold,
+        style = MaterialTheme.typography.labelSmallEmphasized.copy(
           fontFeatureSettings = "tnum",
         ),
         color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -717,8 +718,7 @@ fun TrackSelectableBar(
         TrackBadge(isSelected = isSelected) {
           Text(
             text  = id.toString().padStart(2, '0'),
-            style = MaterialTheme.typography.labelSmall.copy(
-              fontWeight          = FontWeight.Bold,
+            style = MaterialTheme.typography.labelSmallEmphasized.copy(
               fontFeatureSettings = "tnum",
             ),
             color = trackBadgeContentColor(isSelected),

@@ -270,6 +270,7 @@ fun LoadingDialog(
   }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun StatusCard(
   message: String,
@@ -291,9 +292,8 @@ private fun StatusCard(
       }
       Text(
         text = message,
-        style = MaterialTheme.typography.bodyLarge,
+        style = MaterialTheme.typography.bodyLargeEmphasized,
         color = contentColor,
-        fontWeight = FontWeight.Bold,
       )
     }
   }
@@ -315,23 +315,21 @@ private fun ProgressSection(
       Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)) {
         Text(
           text = label,
-          style = MaterialTheme.typography.labelLarge,
+          style = MaterialTheme.typography.labelLargeEmphasized,
           color = MaterialTheme.colorScheme.primary,
-          fontWeight = FontWeight.Bold
         )
         // Wrapped in remember derived state to avoid frequent label recompositions
         val percentageText by remember(progressProvider) { derivedStateOf { "${(progressProvider() * 100).toInt().coerceIn(0, 100)}%" } }
         Text(
           text = percentageText,
-          style = MaterialTheme.typography.labelMedium,
+          style = MaterialTheme.typography.labelMediumEmphasized,
           color = MaterialTheme.colorScheme.primary,
-          fontWeight = FontWeight.SemiBold
         )
       }
       val detailsText by remember(detailsProvider) { derivedStateOf { detailsProvider() } }
       Text(
         text = detailsText,
-        style = MaterialTheme.typography.labelSmall,
+        style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant
       )
     }

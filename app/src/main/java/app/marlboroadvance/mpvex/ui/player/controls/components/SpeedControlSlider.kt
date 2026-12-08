@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package app.marlboroadvance.mpvex.ui.player.controls.components
 
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -44,7 +46,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.ui.player.controls.PlayerChrome
 import app.marlboroadvance.mpvex.ui.theme.spacing
@@ -120,8 +121,7 @@ fun SpeedControlSlider(
                   val isCurrentSpeed = index == matchedIndex
                   Text(
                     text = speedControlLabels[index],
-                    style = if (isCurrentSpeed) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelSmall,
-                    fontWeight = if (isCurrentSpeed) FontWeight.Bold else FontWeight.Normal,
+                    style = if (isCurrentSpeed) MaterialTheme.typography.labelMediumEmphasized else MaterialTheme.typography.labelSmall,
                     color = if (isCurrentSpeed) primaryColor else dimColor,
                   )
                 }
@@ -181,8 +181,7 @@ fun SpeedControlSlider(
           )
           Text(
             text = "${currentSpeed.format()}x Speed Playing",
-            fontWeight = FontWeight.Bold,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyLargeEmphasized,
             modifier = Modifier.padding(start = MaterialTheme.spacing.extraSmall),
           )
         }
@@ -225,8 +224,7 @@ fun CompactSpeedIndicator(
     )
     Text(
       text = "${currentSpeed.format()}x",
-      fontWeight = FontWeight.Bold,
-      style = MaterialTheme.typography.bodyLarge,
+      style = MaterialTheme.typography.bodyLargeEmphasized,
       modifier = Modifier.padding(start = MaterialTheme.spacing.extraSmall),
       color = MaterialTheme.colorScheme.onSurface // Explicitly set color
     )

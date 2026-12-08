@@ -56,7 +56,7 @@ fun ReleaseNotes(
   val linkColor = MaterialTheme.colorScheme.primary
   val codeBackground = MaterialTheme.colorScheme.surfaceContainerHighest
 
-  Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+  Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
     blocks.take(maxBlocks).forEach { block ->
       when (block) {
         is Block.Heading -> Text(

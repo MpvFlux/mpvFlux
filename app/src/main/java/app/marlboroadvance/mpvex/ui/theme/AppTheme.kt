@@ -419,7 +419,7 @@ enum class AppTheme(
       surfaceContainerHigh = tint(0.08f),
       surfaceContainerHighest = tint(0.11f),
     ).withFixedRoles()
-    return if (this == Monochrome) scheme.asStrictMonochrome(ink = Color.Black, paper = Color.White) else scheme
+    return if (this == Monochrome) scheme.asMonochrome(dark = false) else scheme
   }
 
   /**
@@ -467,10 +467,10 @@ enum class AppTheme(
       surfaceContainerHigh = tint(0.08f),
       surfaceContainerHighest = tint(0.11f),
     ).withFixedRoles()
-    return if (this == Monochrome) scheme.asStrictMonochrome(ink = Color.White, paper = Color.Black) else scheme
+    return if (this == Monochrome) scheme.asMonochrome(dark = true) else scheme
   }
 
-  /** The AMOLED (pure black) scheme. Monochrome's dark scheme is already pure black. */
+  /** The AMOLED (pure black) scheme. Monochrome's dark scheme already has a pure black background. */
   fun getAmoledColorScheme(): ColorScheme {
     val dark = getDarkColorScheme()
     if (this == Monochrome) return dark
@@ -514,40 +514,24 @@ enum class AppTheme(
 }
 
 /**
- * Monochrome allows only pure black and pure white. The accent and neutral roles already
- * come that way from [ThemeRoles]; this covers the roles built outside that table.
- * Every surface is [paper], including the tint, so tonal elevation cannot produce gray.
+ * Monochrome keeps pure black and white for background, text and accents (from [ThemeRoles]).
+ * Raised surfaces step through neutral grays so cards, sheets and menus separate from the
+ * page; the tint matches the background so tonal elevation adds no color. Error roles stay
+ * the shared red so destructive and failed states still stand out.
  */
-private fun ColorScheme.asStrictMonochrome(ink: Color, paper: Color): ColorScheme = copy(
-  background = paper,
-  onBackground = ink,
-  surface = paper,
-  surfaceVariant = paper,
-  surfaceTint = paper,
-  surfaceDim = paper,
-  surfaceBright = paper,
-  surfaceContainerLowest = paper,
-  surfaceContainerLow = paper,
-  surfaceContainer = paper,
-  surfaceContainerHigh = paper,
-  surfaceContainerHighest = paper,
-  error = ink,
-  onError = paper,
-  errorContainer = ink,
-  onErrorContainer = paper,
-  primaryFixed = Color.Black,
-  primaryFixedDim = Color.Black,
-  onPrimaryFixed = Color.White,
-  onPrimaryFixedVariant = Color.White,
-  secondaryFixed = Color.Black,
-  secondaryFixedDim = Color.Black,
-  onSecondaryFixed = Color.White,
-  onSecondaryFixedVariant = Color.White,
-  tertiaryFixed = Color.Black,
-  tertiaryFixedDim = Color.Black,
-  onTertiaryFixed = Color.White,
-  onTertiaryFixedVariant = Color.White,
-)
+private fun ColorScheme.asMonochrome(dark: Boolean): ColorScheme {
+  val paper = if (dark) Color.Black else Color.White
+  return copy(
+    background = paper,
+    surface = paper,
+    surfaceTint = paper,
+    surfaceContainerLowest = paper,
+    surfaceContainerLow = if (dark) Color(0xFF0E0E0E) else Color(0xFFF7F7F7),
+    surfaceContainer = if (dark) Color(0xFF141414) else Color(0xFFF2F2F2),
+    surfaceContainerHigh = if (dark) Color(0xFF1B1B1B) else Color(0xFFECECEC),
+    surfaceContainerHighest = if (dark) Color(0xFF222222) else Color(0xFFE6E6E6),
+  )
+}
 
 // Extension functions for color manipulation
 private fun Color.darken(factor: Float): Color {

@@ -26,7 +26,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
@@ -234,7 +233,7 @@ object GesturePreferencesScreen : Screen {
                           annotatedString = buildAnnotatedString {
                               append(currentString)
                               addStyle(
-                                style = SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary),
+                                style = SpanStyle(color = MaterialTheme.colorScheme.primary),
                                 start = startIndex,
                                 end = endIndex,
                               )
@@ -345,7 +344,7 @@ object GesturePreferencesScreen : Screen {
                     CustomKeyCodes.MediaNext,
                   ).map { it.keyCode }
                 val mediaInfoText = stringResource(R.string.pref_gesture_media_custom_info)
-                val keyCodeStyle = SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                val keyCodeStyle = SpanStyle(color = MaterialTheme.colorScheme.primary)
 
                 FooterPreference(
                   summary = {

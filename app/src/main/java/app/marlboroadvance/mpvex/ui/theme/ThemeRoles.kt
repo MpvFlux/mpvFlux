@@ -9,7 +9,9 @@ import androidx.compose.ui.graphics.Color
 //    (primary also against surfaceContainerHighest).
 //    Otherwise a passing tone of the same hue is used.
 //  - Containers are tone 90 (light) / 30 (dark).
-//  - YinYang is pure grayscale. Monochrome is strictly #000000 and #FFFFFF.
+//  - YinYang is soft grayscale. Monochrome is high-contrast: pure black and white for
+//    background, text and accents, neutral grays only for containers, secondary text
+//    and dividers.
 // There are no automated palette tests, so check contrast by hand after changing a value.
 
 internal class ThemeRoles(
@@ -761,25 +763,25 @@ internal fun AppTheme.lightRoles(): ThemeRoles = when (this) {
   AppTheme.Monochrome -> ThemeRoles(
     primary = Color(0xFF000000),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFF000000),
-    onPrimaryContainer = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFE6E6E6),
+    onPrimaryContainer = Color(0xFF000000),
     secondary = Color(0xFF000000),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFF000000),
-    onSecondaryContainer = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFE6E6E6),
+    onSecondaryContainer = Color(0xFF000000),
     tertiary = Color(0xFF000000),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFF000000),
-    onTertiaryContainer = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFE6E6E6),
+    onTertiaryContainer = Color(0xFF000000),
     onSurface = Color(0xFF000000),
-    surfaceVariant = Color(0xFFFFFFFF),
-    onSurfaceVariant = Color(0xFF000000),
-    outline = Color(0xFF000000),
-    outlineVariant = Color(0xFF000000),
+    surfaceVariant = Color(0xFFE6E6E6),
+    onSurfaceVariant = Color(0xFF5C5C5C),
+    outline = Color(0xFF767676),
+    outlineVariant = Color(0xFFD4D4D4),
     inverseSurface = Color(0xFF000000),
     inverseOnSurface = Color(0xFFFFFFFF),
     inversePrimary = Color(0xFFFFFFFF),
-    surfaceDim = Color(0xFFFFFFFF),
+    surfaceDim = Color(0xFFE0E0E0),
     surfaceBright = Color(0xFFFFFFFF),
   )
 }
@@ -1508,26 +1510,26 @@ internal fun AppTheme.darkRoles(): ThemeRoles = when (this) {
   AppTheme.Monochrome -> ThemeRoles(
     primary = Color(0xFFFFFFFF),
     onPrimary = Color(0xFF000000),
-    primaryContainer = Color(0xFFFFFFFF),
-    onPrimaryContainer = Color(0xFF000000),
+    primaryContainer = Color(0xFF2A2A2A),
+    onPrimaryContainer = Color(0xFFFFFFFF),
     secondary = Color(0xFFFFFFFF),
     onSecondary = Color(0xFF000000),
-    secondaryContainer = Color(0xFFFFFFFF),
-    onSecondaryContainer = Color(0xFF000000),
+    secondaryContainer = Color(0xFF2A2A2A),
+    onSecondaryContainer = Color(0xFFFFFFFF),
     tertiary = Color(0xFFFFFFFF),
     onTertiary = Color(0xFF000000),
-    tertiaryContainer = Color(0xFFFFFFFF),
-    onTertiaryContainer = Color(0xFF000000),
+    tertiaryContainer = Color(0xFF2A2A2A),
+    onTertiaryContainer = Color(0xFFFFFFFF),
     onSurface = Color(0xFFFFFFFF),
-    surfaceVariant = Color(0xFF000000),
-    onSurfaceVariant = Color(0xFFFFFFFF),
-    outline = Color(0xFFFFFFFF),
-    outlineVariant = Color(0xFFFFFFFF),
+    surfaceVariant = Color(0xFF222222),
+    onSurfaceVariant = Color(0xFFA8A8A8),
+    outline = Color(0xFF8C8C8C),
+    outlineVariant = Color(0xFF333333),
     inverseSurface = Color(0xFFFFFFFF),
     inverseOnSurface = Color(0xFF000000),
     inversePrimary = Color(0xFF000000),
     surfaceDim = Color(0xFF000000),
-    surfaceBright = Color(0xFF000000),
+    surfaceBright = Color(0xFF222222),
   )
 }
 

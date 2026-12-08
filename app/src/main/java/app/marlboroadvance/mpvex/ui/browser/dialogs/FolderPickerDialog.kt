@@ -32,6 +32,7 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -57,7 +58,7 @@ import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.utils.storage.StorageVolumeUtils
 import java.io.File
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FolderPickerDialog(
   modifier: Modifier = Modifier,
@@ -147,9 +148,8 @@ fun FolderPickerDialog(
         Column(modifier = Modifier.weight(1f)) {
           Text(
             text = stringResource(R.string.folder_picker_title_format, titlePrefix),
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMediumEmphasized,
             color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold,
           )
           Text(
             text = displayName,
@@ -351,7 +351,7 @@ private fun CreateFolderDialog(
 
   AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text(stringResource(R.string.dialog_create_folder_title), fontWeight = FontWeight.Bold) },
+    title = { Text(stringResource(R.string.dialog_create_folder_title)) },
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
         OutlinedTextField(
@@ -389,7 +389,7 @@ private fun CreateFolderDialog(
         },
         shape = CircleShape,
       ) {
-        Text(stringResource(R.string.create), fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.create))
       }
     },
     dismissButton = {

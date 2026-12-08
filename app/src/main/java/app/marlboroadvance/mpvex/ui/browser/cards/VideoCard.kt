@@ -91,7 +91,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -456,15 +455,14 @@ private fun ThumbnailPill(
   modifier: Modifier = Modifier,
 ) {
   val baseStyle = when (overlay.tier) {
-    ThumbnailTier.Small -> MaterialTheme.typography.labelSmall
-    ThumbnailTier.Regular -> MaterialTheme.typography.labelMedium
-    ThumbnailTier.Large -> MaterialTheme.typography.labelLarge
+    ThumbnailTier.Small -> MaterialTheme.typography.labelSmallEmphasized
+    ThumbnailTier.Regular -> MaterialTheme.typography.labelMediumEmphasized
+    ThumbnailTier.Large -> MaterialTheme.typography.labelLargeEmphasized
   }
   Surface(modifier = modifier, color = container, contentColor = content, shape = CircleShape) {
     Text(
       text = text,
       style = baseStyle.copy(fontFeatureSettings = "tnum"),
-      fontWeight = FontWeight.SemiBold,
       maxLines = 1,
       modifier = Modifier.padding(
         horizontal = overlay.pillHorizontalPadding,

@@ -48,8 +48,8 @@ object PlayerChrome {
   /** Faint white fill for pills sitting on the black audio-only backdrop. */
   const val SubtleOverlayAlpha = 0.12f
 
-  /** Vertical padding for small pills/chips (no 6dp spacing token exists). */
-  val PillVerticalPadding: Dp = 6.dp
+  /** Vertical padding for small pills/chips (4dp, on the 4/8 grid). */
+  val PillVerticalPadding: Dp = 4.dp
 
   val RimWidth: Dp = 1.dp
 

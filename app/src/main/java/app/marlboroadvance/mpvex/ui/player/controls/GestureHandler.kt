@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package app.marlboroadvance.mpvex.ui.player.controls
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -43,7 +45,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import `is`.xyz.mpv.MPVLib
@@ -842,8 +843,7 @@ fun DoubleTapToSeekOvals(
                     Spacer(modifier = Modifier.width(MaterialTheme.spacing.smaller))
                     Text(
                         text = text ?: abs(amount).toString(),
-                        fontSize = MaterialTheme.typography.titleLarge.fontSize,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleLargeEmphasized,
                         textAlign = TextAlign.Center,
                         color = Color.White,
                         modifier = Modifier.scale(scale)
@@ -851,8 +851,7 @@ fun DoubleTapToSeekOvals(
                 } else {
                     Text(
                         text = text ?: abs(amount).toString(),
-                        fontSize = MaterialTheme.typography.titleLarge.fontSize,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleLargeEmphasized,
                         textAlign = TextAlign.Center,
                         color = Color.White,
                         modifier = Modifier.scale(scale)

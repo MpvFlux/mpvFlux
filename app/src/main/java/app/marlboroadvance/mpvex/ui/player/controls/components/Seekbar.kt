@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package app.marlboroadvance.mpvex.ui.player.controls.components
 
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -694,8 +696,7 @@ internal fun SeekBubble(
         ) {
             Text(
                 text = Utils.prettyTime(position.toInt()) + (chapterName?.let { " · $it" } ?: ""),
-                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.labelLargeEmphasized.copy(fontFeatureSettings = "tnum"),
                 maxLines = 1,
             )
             Text(

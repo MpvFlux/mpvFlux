@@ -205,7 +205,7 @@ fun RenderPlayerButton(
       Row(
         modifier              = modifier.wrapContentWidth(Alignment.Start),
         verticalAlignment     = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
       ) {
         // Single-line capsule (48dp, same height as the icon buttons): title, then the
         // playlist counter and a chevron when tapping opens the playlist. Without a
@@ -231,9 +231,9 @@ fun RenderPlayerButton(
             )
             .heightIn(min = 48.dp)
             .padding(
-              start  = 18.dp,
+              start  = 16.dp,
               // The playlist chip sits close to the capsule's rounded end.
-              end    = if (hasPlaylistChip) 10.dp else 18.dp,
+              end    = if (hasPlaylistChip) 8.dp else 16.dp,
               top    = 8.dp,
               bottom = 8.dp,
             ),
@@ -288,10 +288,10 @@ fun RenderPlayerButton(
             ) {
               Row(
                 modifier = Modifier.padding(
-                  start  = if (playlistCounter != null) 10.dp else 4.dp,
-                  end    = if (playlistModeEnabled) 4.dp else 10.dp,
-                  top    = 3.dp,
-                  bottom = 3.dp,
+                  start  = if (playlistCounter != null) 8.dp else 4.dp,
+                  end    = if (playlistModeEnabled) 4.dp else 8.dp,
+                  top    = 4.dp,
+                  bottom = 4.dp,
                 ),
                 verticalAlignment     = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -828,7 +828,7 @@ internal fun PlayerValueChip(
     Row(
       modifier              = Modifier.padding(start = MaterialTheme.spacing.small, end = MaterialTheme.spacing.medium),
       verticalAlignment     = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(6.dp),
+      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
     ) {
       Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(20.dp))
       Text(text = text, style = chipValueLabelStyle(), maxLines = 1)

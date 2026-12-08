@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -958,11 +959,17 @@ private fun FileSystemBrowserContent(
     }
 
     error != null -> {
+      val retryScope = rememberCoroutineScope()
       EmptyState(
         icon = Icons.Filled.Folder,
         title = stringResource(R.string.error_loading_directory),
         message = error,
         modifier = modifier.fillMaxSize(),
+        action = {
+          FilledTonalButton(onClick = { retryScope.launch { onRefresh() } }) {
+            Text(stringResource(R.string.media_info_retry))
+          }
+        },
       )
     }
 
@@ -1273,6 +1280,7 @@ fun FileSystemSortBottomSheet(
 /**
  * Breadcrumb navigation item
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BreadcrumbNavigation(
   breadcrumbs: List<app.marlboroadvance.mpvex.domain.browser.PathComponent>,
@@ -1296,8 +1304,7 @@ private fun BreadcrumbNavigation(
       ) {
         Text(
           text = component.name,
-          style = MaterialTheme.typography.labelLarge,
-          fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+          style = MaterialTheme.typography.labelLargeEmphasized,
         )
       }
       

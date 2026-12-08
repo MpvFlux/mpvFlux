@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
 import android.graphics.Bitmap
@@ -72,7 +74,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
@@ -152,7 +153,7 @@ private object PlaylistDimens {
   const val ThumbnailDimmedAlpha = 0.6f
   val DurationPillInset = Grid.extraSmall
   val DurationPillLift = 12.dp
-  val DurationPillPaddingHorizontal = 5.dp
+  val DurationPillPaddingHorizontal = 4.dp
   val DurationPillPaddingVertical = 1.dp
   const val DurationPillAlpha = 0.72f
   val ProgressInset = Grid.extraSmall
@@ -581,8 +582,7 @@ private fun Thumbnail(
       ) {
         Text(
           text = duration,
-          style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-          fontWeight = FontWeight.SemiBold,
+          style = MaterialTheme.typography.labelSmallEmphasized.copy(fontFeatureSettings = "tnum"),
           modifier = Modifier.padding(
             horizontal = PlaylistDimens.DurationPillPaddingHorizontal,
             vertical = PlaylistDimens.DurationPillPaddingVertical,

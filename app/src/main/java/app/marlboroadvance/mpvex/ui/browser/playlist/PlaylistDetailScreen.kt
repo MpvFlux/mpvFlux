@@ -30,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.marlboroadvance.mpvex.preferences.BrowserPreferences
@@ -379,7 +378,7 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
             text = { Text(stringResource(R.string.dialog_remove_from_playlist_message), style = MaterialTheme.typography.bodyMedium) },
             confirmButton = {
               TextButton(onClick = { selectionManager.deleteSelected(); deleteDialogOpen.value = false }) {
-                Text(stringResource(R.string.remove), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.remove), color = MaterialTheme.colorScheme.error)
               }
             },
             dismissButton = { TextButton(onClick = { deleteDialogOpen.value = false }) { Text(stringResource(R.string.cancel)) } },
@@ -510,7 +509,7 @@ private fun StreamUrlDialog(url: String, onDismiss: () -> Unit, onCopy: () -> Un
       TextButton(onClick = { onCopy(); onDismiss() }) {
         Icon(Icons.Filled.ContentCopy, contentDescription = null, Modifier.size(18.dp))
         Spacer(Modifier.width(MaterialTheme.spacing.smaller))
-        Text(stringResource(R.string.copy), fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.copy))
       }
     },
     dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
