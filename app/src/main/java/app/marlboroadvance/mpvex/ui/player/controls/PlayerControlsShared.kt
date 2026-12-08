@@ -9,6 +9,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import app.marlboroadvance.mpvex.preferences.getPlayerButtonLabel
 import app.marlboroadvance.mpvex.ui.player.VideoAspect
@@ -551,6 +553,12 @@ fun RenderPlayerButton(
         hideBackground = hideBackground,
         buttonSize     = buttonSize,
         modifier       = modifier,
+        onLongClick    = {
+          viewModel.resetVideoZoom()
+          viewModel.resetVideoPan()
+          viewModel.playerUpdate.update { PlayerUpdates.VideoZoom }
+        },
+        onLongClickLabel = stringResource(R.string.cd_reset_zoom),
       )
     }
 
@@ -805,14 +813,59 @@ internal fun PlayerValueChip(
   buttonSize: Dp,
   modifier: Modifier = Modifier,
   highlighted: Boolean = false,
+  onLongClick: (() -> Unit)? = null,
+  onLongClickLabel: String? = null,
 ) {
   val clickEvent = LocalPlayerButtonsClickEvent.current
+  val haptic = LocalHapticFeedback.current
+  val longPressTimeout = LocalViewConfiguration.current.longPressTimeoutMillis
+  val interactionSource = remember { MutableInteractionSource() }
+  var longPressHandled by remember { mutableStateOf(false) }
+
+  // Same press-watching long-press as [PlayerIconButton]: Surface has no long-click.
+  if (onLongClick != null) {
+    val currentOnLongClick by rememberUpdatedState(onLongClick)
+    LaunchedEffect(interactionSource) {
+      interactionSource.interactions.collectLatest { interaction ->
+        if (interaction is PressInteraction.Press) {
+          longPressHandled = false
+          delay(longPressTimeout)
+          longPressHandled = true
+          haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+          clickEvent()
+          currentOnLongClick()
+        } else if (interaction is PressInteraction.Cancel) {
+          longPressHandled = false
+        }
+      }
+    }
+  }
+
   Surface(
     onClick      = {
-      clickEvent()
-      onClick()
+      if (longPressHandled) {
+        longPressHandled = false
+      } else {
+        clickEvent()
+        onClick()
+      }
     },
-    modifier     = modifier.height(buttonSize),
+    modifier     = modifier
+      .height(buttonSize)
+      .then(
+        if (onLongClick != null) {
+          Modifier.semantics {
+            // `this.` picks the semantics action, not the shadowing parameter.
+            this.onLongClick(label = onLongClickLabel) {
+              onLongClick.invoke()
+              true
+            }
+          }
+        } else {
+          Modifier
+        },
+      ),
+    interactionSource = interactionSource,
     shape        = CircleShape,
     color        = when {
       highlighted -> MaterialTheme.colorScheme.primaryContainer
