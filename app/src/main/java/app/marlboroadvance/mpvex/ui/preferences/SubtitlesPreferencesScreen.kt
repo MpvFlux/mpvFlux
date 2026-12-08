@@ -451,11 +451,8 @@ object SubtitlesPreferencesScreen : Screen {
                   style = MaterialTheme.typography.bodySmall,
                   color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(
-                  text = stringResource(R.string.wyzie_host),
-                  style = MaterialTheme.typography.bodySmallEmphasized,
-                  color = MaterialTheme.colorScheme.primary,
-                  modifier = Modifier.clickable(role = Role.Button) {
+                TextButton(
+                  onClick = {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(context.getString(R.string.wyzie_url)))
                     runCatching { context.startActivity(intent) }.onFailure {
                       screenScope.launch {
@@ -463,7 +460,12 @@ object SubtitlesPreferencesScreen : Screen {
                       }
                     }
                   },
-                )
+                ) {
+                  Text(
+                    text = stringResource(R.string.wyzie_host),
+                    style = MaterialTheme.typography.bodySmallEmphasized,
+                  )
+                }
               }
             }
           }

@@ -166,7 +166,8 @@ object PreferencesScreen : Screen {
                     )
                 }
 
-                if (searchQuery.isBlank()) {
+                // Keyed on the debounced query so the list never goes blank while typing.
+                if (debouncedSearchQuery.isBlank()) {
                     item {
                       PreferenceSection(title = stringResource(R.string.pref_section_interface)) {
                           PreferenceCard {

@@ -35,6 +35,8 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -340,7 +342,7 @@ private fun BlacklistedFolderItem(
   )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AddFolderBottomSheet(
   folders: List<VideoFolder>,
@@ -419,17 +421,17 @@ private fun AddFolderBottomSheet(
             .height(ComponentSize.sheetListHeight),
           contentAlignment = Alignment.Center,
         ) {
-          Text(stringResource(R.string.pref_folders_loading), style = MaterialTheme.typography.bodyLarge)
+          LoadingIndicator(modifier = Modifier.size(IconSize.hero))
         }
       } else if (availableFolders.isEmpty()) {
-        Box(
+        EmptyState(
+          icon = Icons.Outlined.Folder,
+          title = stringResource(R.string.pref_folders_no_folders),
+          message = stringResource(R.string.pref_folders_no_folders_message),
           modifier = Modifier
             .fillMaxWidth()
             .height(ComponentSize.sheetListHeight),
-          contentAlignment = Alignment.Center,
-        ) {
-          Text(stringResource(R.string.pref_folders_no_folders), style = MaterialTheme.typography.bodyLarge)
-        }
+        )
       } else {
         LazyColumn(
           modifier = Modifier
