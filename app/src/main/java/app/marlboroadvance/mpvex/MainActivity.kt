@@ -46,8 +46,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavBackStack
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import app.marlboroadvance.mpvex.preferences.AppearancePreferences
@@ -285,8 +287,15 @@ class MainActivity : ComponentActivity() {
     ) {
       NavDisplay(
         backStack = typedBackstack,
-        onBack = { safeBack() },
+        // Not debounced: a completed back gesture must always pop, so the stack matches the
+        // animation. NavDisplay only calls this when there is more than one entry.
+        onBack = { typedBackstack.removeLastOrNull() },
         sceneStrategies = listOf(listDetailStrategy),
+        // ViewModels belong to their back-stack entry and are cleared when it is popped.
+        entryDecorators = listOf(
+          rememberSaveableStateHolderNavEntryDecorator(),
+          rememberViewModelStoreNavEntryDecorator(),
+        ),
         entryProvider = { route ->
           NavEntry(route, metadata = settingsPaneMetadata(route, twoPane)) {
             PredictiveBackCard { route.Content() }
