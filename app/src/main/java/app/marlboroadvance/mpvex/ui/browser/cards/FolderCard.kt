@@ -52,11 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -71,8 +67,8 @@ import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.domain.media.model.VideoFolder
 import app.marlboroadvance.mpvex.utils.storage.VideoScanUtils
 
-private val RingInset = 3.dp
-private val RingStroke = 2.dp
+// Sample text for loading chips: sized like a real size/duration chip but drawn invisibly.
+private const val PlaceholderChipText = "00.0 GB"
 
 @Immutable
 data class FolderCardSettings(
@@ -95,6 +91,10 @@ fun FolderCard(
   onThumbClick: () -> Unit = {},
   customIcon: ImageVector? = null,
   customChipContent: (@Composable () -> Unit)? = null,
+  // Shows placeholder chips while the folder's size and duration are still being scanned.
+  isScanning: Boolean = false,
+  // Optional preview (e.g. a video frame) drawn in the tile instead of the folder icon.
+  thumbnail: (@Composable () -> Unit)? = null,
   // Sizes for this screen, shared with video rows. Lists can compute this once.
   dimens: BrowserCardDimens = rememberBrowserCardDimens(),
   // Position of this row in the list, so SegmentedListItem rounds the outer corners of the group.
@@ -105,6 +105,15 @@ fun FolderCard(
   val externalLabel = stringResource(R.string.generic_external)
   val displayPath = remember(folder.path, folder.name, internalLabel, externalLabel) {
     shortenPath(folder.path, folder.name, internalLabel, externalLabel)
+  }
+  // Date rides on the path line as plain text, so the chips stay on one row.
+  val context = LocalContext.current
+  val dateText = remember(folder.lastModified, settings.showDateChip) {
+    if (settings.showDateChip && folder.lastModified > 0) formatDate(context, folder.lastModified) else null
+  }
+  val detailLine = remember(displayPath, dateText, settings.showFolderPath) {
+    listOfNotNull(displayPath.takeIf { settings.showFolderPath && it.isNotEmpty() }, dateText)
+      .joinToString(" · ")
   }
 
   // Drives the tile colours only; the row container and its selection state come from
@@ -123,6 +132,7 @@ fun FolderCard(
         isSelected = isSelected,
         selectionTransition = selectionTransition,
         customIcon = customIcon,
+        thumbnail = thumbnail,
         onThumbClick = onThumbClick,
         onLongClick = onLongClick,
         dimens = dimens,
@@ -130,15 +140,15 @@ fun FolderCard(
     },
     supportingContent = {
       Column(verticalArrangement = Arrangement.spacedBy(dimens.detailsSpacing)) {
-        if (settings.showFolderPath && displayPath.isNotEmpty()) {
+        if (detailLine.isNotEmpty()) {
           Text(
-            text = displayPath,
+            text = detailLine,
             style = MaterialTheme.typography.bodyMedium,
             maxLines = dimens.folderPathMaxLines,
             overflow = TextOverflow.Ellipsis,
           )
         }
-        FolderMetadataChips(folder, settings, customChipContent, dimens, isSelected)
+        FolderMetadataChips(folder, settings, customChipContent, dimens, isSelected, isScanning)
       }
     },
   ) {
@@ -156,6 +166,7 @@ private fun FolderIconContainer(
   isSelected: Boolean,
   selectionTransition: Transition<Boolean>,
   customIcon: ImageVector?,
+  thumbnail: (@Composable () -> Unit)?,
   onThumbClick: () -> Unit,
   onLongClick: (() -> Unit)?,
   dimens: BrowserCardDimens,
@@ -174,35 +185,16 @@ private fun FolderIconContainer(
   ) { selected ->
     if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
   }
-  // Inset outline ring that fades in with the selection.
-  val ringColor by selectionTransition.animateColor(
-    transitionSpec = { tween(durationMillis = BrowserCardMotion.SelectionMillis) },
-    label = "folder_tile_ring",
-  ) { selected ->
-    val ring = MaterialTheme.colorScheme.onSecondaryContainer
-    if (selected) ring else ring.copy(alpha = 0f)
-  }
   val selectLabel = stringResource(R.string.select)
   val tileShape = MaterialTheme.shapes.large
+  // Tile is 48dp or more on every size tier; the floor keeps it a valid touch target.
+  val tileSize = maxOf(dimens.folderTileSize, BrowserCardMotion.MinTouchTarget)
 
   Box(
     modifier = Modifier
-      // Tile is 48dp or more on every size tier; the floor keeps it a valid touch target.
-      .size(maxOf(dimens.folderTileSize, BrowserCardMotion.MinTouchTarget))
+      .size(tileSize)
       .clip(tileShape)
-      .drawBehind {
-        drawRect(tileColor)
-        val inset = RingInset.toPx()
-        // Ring follows the tile's own corner, pulled in by the inset.
-        val ringRadius = tileShape.topStart.toPx(size, this) - inset
-        drawRoundRect(
-          color = ringColor,
-          topLeft = Offset(inset, inset),
-          size = Size(size.width - inset * 2, size.height - inset * 2),
-          cornerRadius = CornerRadius(ringRadius),
-          style = Stroke(width = RingStroke.toPx()),
-        )
-      }
+      .drawBehind { drawRect(tileColor) }
       .combinedClickable(
         onClick = onThumbClick,
         onClickLabel = selectLabel,
@@ -233,13 +225,18 @@ private fun FolderIconContainer(
       contentAlignment = Alignment.Center,
       label = "folder_tile_icon",
     ) { selected ->
-      Icon(
-        imageVector = if (selected) Icons.Rounded.Check else customIcon ?: Icons.Filled.Folder,
-        // The row itself already reports "selected" to screen readers.
-        contentDescription = null,
-        modifier = Modifier.size(dimens.folderIconSize),
-        tint = iconTint,
-      )
+      if (!selected && thumbnail != null) {
+        // Preview fills the tile; the tile's clip keeps its corners.
+        Box(modifier = Modifier.size(tileSize), contentAlignment = Alignment.Center) { thumbnail() }
+      } else {
+        Icon(
+          imageVector = if (selected) Icons.Rounded.Check else customIcon ?: Icons.Filled.Folder,
+          // The row itself already reports "selected" to screen readers.
+          contentDescription = null,
+          modifier = Modifier.size(dimens.folderIconSize),
+          tint = iconTint,
+        )
+      }
     }
   }
 }
@@ -252,6 +249,7 @@ private fun FolderMetadataChips(
   customChipContent: (@Composable () -> Unit)?,
   dimens: BrowserCardDimens,
   isSelected: Boolean,
+  isScanning: Boolean,
 ) {
   val context = LocalContext.current
 
@@ -270,17 +268,12 @@ private fun FolderMetadataChips(
       null
     }
   }
-  val dateText = remember(folder.lastModified, settings.showDateChip) {
-    if (settings.showDateChip && folder.lastModified > 0) {
-      formatDate(context, folder.lastModified)
-    } else {
-      null
-    }
-  }
-
+  // One row only, in priority order (count, custom, size, duration): chips that don't fit
+  // are dropped so every folder row keeps the same height.
   FlowRow(
     horizontalArrangement = Arrangement.spacedBy(dimens.chipSpacing),
     verticalArrangement = Arrangement.spacedBy(dimens.chipSpacing),
+    maxLines = 1,
   ) {
     if (settings.showTotalVideosChip && folder.videoCount > 0) {
       UnifiedChip(
@@ -295,16 +288,27 @@ private fun FolderMetadataChips(
 
     if (sizeText != null) {
       UnifiedChip(text = sizeText, isSelected = isSelected, size = dimens.chipSize)
+    } else if (isScanning && settings.showTotalSizeChip) {
+      PlaceholderChip(isSelected, dimens.chipSize)
     }
 
     if (durationText != null) {
       UnifiedChip(text = durationText, isSelected = isSelected, size = dimens.chipSize)
-    }
-
-    if (dateText != null) {
-      UnifiedChip(text = dateText, isSelected = isSelected, size = dimens.chipSize)
+    } else if (isScanning && settings.showTotalDurationChip) {
+      PlaceholderChip(isSelected, dimens.chipSize)
     }
   }
+}
+
+/** Empty chip of real-chip size, so values arriving after a scan don't move the row. */
+@Composable
+private fun PlaceholderChip(isSelected: Boolean, size: UnifiedChipSize) {
+  UnifiedChip(
+    text = PlaceholderChipText,
+    isSelected = isSelected,
+    size = size,
+    contentOverride = Color.Transparent,
+  )
 }
 
 /**

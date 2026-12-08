@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.CircleShape
 import app.marlboroadvance.mpvex.ui.theme.spacing
 
-private val ChipMinHeightCompact = 22.dp
+private val ChipMinHeightCompact = 24.dp
 private val ChipMinHeightMedium = 24.dp
 private val ChipMinHeightLarge = 32.dp
 private val ChipBorderWidth = 1.dp
@@ -46,7 +46,7 @@ fun UnifiedChip(
   val colors = MaterialTheme.colorScheme
   val containerColor = containerOverride ?: when {
     isOutlined -> Color.Transparent
-    isSelected && isAccent -> colors.primary
+    // Accent stays in the text only, so the row's check tile remains the strongest signal.
     isSelected -> colors.surface
     isTertiary -> colors.tertiary
     isPrimary -> colors.primaryContainer
@@ -54,7 +54,7 @@ fun UnifiedChip(
     else -> colors.surfaceContainerHighest
   }
   val labelColor = contentOverride ?: when {
-    isSelected && isAccent && !isOutlined -> colors.onPrimary
+    isSelected && isAccent && !isOutlined -> colors.primary
     isSelected && !isOutlined -> colors.onSurface
     isTertiary && !isOutlined -> colors.onTertiary
     isPrimary -> colors.onPrimaryContainer
@@ -93,7 +93,7 @@ fun UnifiedChip(
     Box(
       modifier = Modifier
         .heightIn(min = minHeight)
-        .padding(horizontal = horizontalPadding, vertical = spacing.extraSmall / 2),
+        .padding(horizontal = horizontalPadding, vertical = spacing.extraSmall),
       contentAlignment = Alignment.Center,
     ) {
       Text(
