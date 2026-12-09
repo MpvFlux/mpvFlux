@@ -15,6 +15,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -39,6 +40,16 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import android.provider.Settings
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import kotlin.math.roundToInt
 
 fun percentage(
@@ -75,9 +86,15 @@ private val SliderCapsuleHeight = 200.dp
 private val SliderInnerPadding = 4.dp
 private val SliderIconSize = 24.dp
 private val SliderIconBottomPadding = 12.dp
+private val SliderBorderWidth = 1.dp
+private val SliderCrossStroke = 2.dp
 
-/** Fraction of the inner track the icon zone occupies; past it the fill sits behind the icon. */
-private const val IconCoveredThreshold = 0.16f
+/**
+ * Fraction of the inner track at the icon's vertical centre:
+ * (icon bottom padding + half icon - inner padding) / inner track height = 20dp / 192dp.
+ * Once the fill passes it the icon is mostly over the fill, so its tint flips to onPrimary.
+ */
+private const val IconCoveredThreshold = 0.105f
 
 @Composable
 fun VerticalSlider(
@@ -94,6 +111,37 @@ fun VerticalSlider(
   val coercedValue = value.coerceIn(range)
   val currentPercentage = percentage(coercedValue, range)
   val capsuleColor = MaterialTheme.colorScheme.surfaceContainerHigh
+  val borderColor = MaterialTheme.colorScheme.outlineVariant
+
+  // The value pill carries the boost signal: tertiary container while boosted.
+  val pillColor by animateColorAsState(
+    targetValue = if (isBoost) MaterialTheme.colorScheme.tertiaryContainer else capsuleColor,
+    animationSpec = tween(150),
+    label = "vsliderpillcolor",
+  )
+  val pillTextColor by animateColorAsState(
+    targetValue = if (isBoost) {
+      MaterialTheme.colorScheme.onTertiaryContainer
+    } else {
+      MaterialTheme.colorScheme.onSurface
+    },
+    animationSpec = tween(150),
+    label = "vsliderpilltext",
+  )
+
+  // One-shot scale pulse when boost starts; skipped when system animations are off.
+  val animationsEnabled = Settings.Global.getFloat(
+    LocalContext.current.contentResolver,
+    Settings.Global.ANIMATOR_DURATION_SCALE,
+    1f,
+  ) != 0f
+  val pillScale = remember { Animatable(1f) }
+  LaunchedEffect(isBoost) {
+    if (isBoost && animationsEnabled) {
+      pillScale.animateTo(1.08f, spring(stiffness = Spring.StiffnessMedium))
+      pillScale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+    }
+  }
 
   // Fill height glides; the gesture's value (and the label) update immediately.
   val fillFraction by animateFloatAsState(
@@ -114,7 +162,10 @@ fun VerticalSlider(
   )
 
   Column(
-    modifier = modifier,
+    modifier = modifier.semantics(mergeDescendants = true) {
+      progressBarRangeInfo = ProgressBarRangeInfo(coercedValue, range)
+      if (label != null) stateDescription = label
+    },
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     // Value indicator: a small tonal pill at a stable position above the capsule, so
@@ -123,8 +174,13 @@ fun VerticalSlider(
       Box(
         modifier = Modifier
           .padding(bottom = MaterialTheme.spacing.smaller)
+          .graphicsLayer {
+            scaleX = pillScale.value
+            scaleY = pillScale.value
+          }
           .clip(CircleShape)
-          .background(capsuleColor)
+          .background(pillColor)
+          .border(SliderBorderWidth, borderColor, CircleShape)
           .padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.extraSmall),
         contentAlignment = Alignment.Center,
       ) {
@@ -133,7 +189,7 @@ fun VerticalSlider(
           style = MaterialTheme.typography.labelLargeEmphasized.copy(
             fontFeatureSettings = "tnum",
           ),
-          color = MaterialTheme.colorScheme.onSurface,
+          color = pillTextColor,
           textAlign = TextAlign.Center,
           maxLines = 1,
         )
@@ -145,7 +201,8 @@ fun VerticalSlider(
         .width(SliderCapsuleWidth)
         .height(SliderCapsuleHeight)
         .clip(CircleShape)
-        .background(capsuleColor),
+        .background(capsuleColor)
+        .border(SliderBorderWidth, borderColor, CircleShape),
       contentAlignment = Alignment.BottomCenter,
     ) {
       // Inner track, inset so the fill reads as floating inside the capsule.
@@ -161,26 +218,26 @@ fun VerticalSlider(
             .fillMaxWidth()
             .fillMaxHeight(fillFraction)
             .background(MaterialTheme.colorScheme.primary),
-        )
-
-        // Volume boost above 100%: a tertiary overlay growing from the bottom, so the
-        // boosted amount is clearly told apart from the (full) primary fill under it.
-        if (overflowRange != null && overflowValue != null) {
-          Box(
-            Modifier
-              .fillMaxWidth()
-              .fillMaxHeight(overflowFraction)
-              .background(MaterialTheme.colorScheme.tertiary),
-          )
+          contentAlignment = Alignment.TopCenter,
+        ) {
+          // Volume boost above 100%: a tertiary band capping the top of the fill, so the
+          // boosted amount reads as extra capacity beyond it rather than a recolored base.
+          if (overflowRange != null && overflowValue != null) {
+            Box(
+              Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(overflowFraction)
+                .background(MaterialTheme.colorScheme.tertiary),
+            )
+          }
         }
       }
 
       if (icon != null) {
         // The icon sits near the capsule's bottom; its tint follows whatever is behind
-        // it (track, primary fill or tertiary boost) so it stays readable at any level.
+        // it (track or primary fill) so it stays readable at any level.
         val iconTint by animateColorAsState(
           targetValue = when {
-            isBoost && overflowFraction > IconCoveredThreshold -> MaterialTheme.colorScheme.onTertiary
             fillFraction > IconCoveredThreshold -> MaterialTheme.colorScheme.onPrimary
             else -> MaterialTheme.colorScheme.onSurfaceVariant
           },
@@ -207,7 +264,7 @@ fun VerticalSlider(
                     color = crossColor,
                     start = Offset(size.width * 0.05f, size.height * 0.05f),
                     end = Offset(size.width * 0.95f, size.height * 0.95f),
-                    strokeWidth = 2.5.dp.toPx(),
+                    strokeWidth = SliderCrossStroke.toPx(),
                     cap = StrokeCap.Round,
                   )
                 }
@@ -310,7 +367,7 @@ val getVolumeSliderText: @Composable (Int, Int, Int, Int, Boolean) -> String =
   { volume, mpvVolume, boostVolume, percentage, displayAsPercentage ->
     when {
       mpvVolume > 100 -> {
-        if (displayAsPercentage) "${percentage + boostVolume}%" else "${volume}+${boostVolume}"
+        if (displayAsPercentage) "${percentage + boostVolume}%" else "$volume +$boostVolume"
       }
       else -> {
         if (displayAsPercentage) "$percentage%" else "$volume"
