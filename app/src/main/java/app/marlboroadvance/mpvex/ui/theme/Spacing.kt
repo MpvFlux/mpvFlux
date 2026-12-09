@@ -16,10 +16,15 @@ data class Spacing(
   val larger: Dp = 32.dp,
   val extraLarge: Dp = 48.dp,
   val largest: Dp = 64.dp,
-)
+) {
+  companion object {
+    /** Shared instance for non-composable contexts (file-level vals, objects). */
+    val Default = Spacing()
+  }
+}
 
 @Suppress("CompositionLocalAllowlist")
-val LocalSpacing = compositionLocalOf { Spacing() }
+val LocalSpacing = compositionLocalOf { Spacing.Default }
 
 val MaterialTheme.spacing
   @Composable

@@ -106,7 +106,7 @@ import org.koin.compose.koinInject
  * Single source of truth for every size, alpha and motion value used by the player sheets
  * (Chapters, Audio, Subtitles, Decoders, ...). Tweak a value here and every sheet follows.
  */
-private val Grid = Spacing()
+private val Grid = Spacing.Default
 
 internal object SheetDimens {
   // --- Overlay host -------------------------------------------------------

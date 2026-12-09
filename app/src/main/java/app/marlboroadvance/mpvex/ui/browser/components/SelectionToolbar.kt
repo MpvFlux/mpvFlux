@@ -93,7 +93,7 @@ object SelectionToolbarDefaults {
   const val MaxVisibleActions = 4
 
   /** Space a list needs at the bottom so its last item can scroll above the toolbar. */
-  val ContentClearance: Dp = Spacing().largest + FloatingToolbarDefaults.ScreenOffset + Spacing().medium
+  val ContentClearance: Dp = Spacing.Default.largest + FloatingToolbarDefaults.ScreenOffset + Spacing.Default.medium
 
   /** [ContentClearance] plus the system navigation bar inset. */
   @Composable

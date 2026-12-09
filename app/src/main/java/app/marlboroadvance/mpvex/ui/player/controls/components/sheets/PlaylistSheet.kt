@@ -94,7 +94,7 @@ import java.nio.charset.StandardCharsets
  * Every size, alpha and timing used by the playlist sheet, in one place.
  * Tweak a value here and the whole sheet follows.
  */
-private val Grid = Spacing()
+private val Grid = Spacing.Default
 
 private object PlaylistDimens {
   // --- Sheet frame --------------------------------------------------------

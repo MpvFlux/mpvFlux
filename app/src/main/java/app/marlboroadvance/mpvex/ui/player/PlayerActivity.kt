@@ -591,7 +591,7 @@ class PlayerActivity :
       TextSubtitleLayer(viewModel = viewModel)
     }
     binding.controls.setContent {
-      MpvexTheme {
+      MpvexTheme(useExpressiveMotion = true) {
         val showStatusBar by remember { playerPreferences.showSystemStatusBar.changes() }
           .collectAsState(initial = playerPreferences.showSystemStatusBar.get())
         Box(modifier = Modifier.fillMaxSize()) {

@@ -33,7 +33,8 @@ val LocalAmoledMode = staticCompositionLocalOf { false }
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MpvexTheme(
-    useExpressiveMotion: Boolean = true,
+    // Standard motion keeps dense lists and preferences calm; the player passes true.
+    useExpressiveMotion: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val preferences = koinInject<AppearancePreferences>()
@@ -78,7 +79,7 @@ fun MpvexTheme(
     }
 
     CompositionLocalProvider(
-        LocalSpacing provides Spacing(),
+        LocalSpacing provides Spacing.Default,
         LocalAmoledMode provides (useDarkTheme && amoledMode),
     ) {
         MaterialExpressiveTheme(
