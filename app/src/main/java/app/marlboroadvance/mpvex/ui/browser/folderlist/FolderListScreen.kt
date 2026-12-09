@@ -100,6 +100,7 @@ import app.marlboroadvance.mpvex.ui.browser.selection.rememberSelectionManager
 import app.marlboroadvance.mpvex.ui.browser.sheets.SortBottomSheet
 import app.marlboroadvance.mpvex.ui.browser.sheets.rememberSortOrderLabels
 import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
+import app.marlboroadvance.mpvex.ui.browser.states.ErrorState
 import app.marlboroadvance.mpvex.ui.browser.states.LoadingState
 import app.marlboroadvance.mpvex.ui.browser.states.PermissionDeniedState
 import app.marlboroadvance.mpvex.ui.browser.videolist.VideoListScreen
@@ -148,6 +149,7 @@ object FolderListScreen : Screen {
 
     val videoFolders by viewModel.videoFolders.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+    val loadError by viewModel.loadError.collectAsStateWithLifecycle()
     val isRescanning by viewModel.isRescanning.collectAsStateWithLifecycle()
     val hasCompletedInitialLoad by viewModel.hasCompletedInitialLoad.collectAsStateWithLifecycle()
     val hasCheckedIndex by viewModel.hasCheckedIndex.collectAsStateWithLifecycle()
@@ -335,6 +337,7 @@ object FolderListScreen : Screen {
               folders = sortedFolders,
               noSearchResults = noSearchResults,
               isLoading = isLoading,
+              loadError = loadError,
               isRescanning = isRescanning,
               hasCompletedInitialLoad = hasCompletedInitialLoad,
               hasCheckedIndex = hasCheckedIndex,
@@ -509,6 +512,7 @@ private fun FolderListContent(
   folders: List<VideoFolder>,
   noSearchResults: Boolean,
   isLoading: Boolean,
+  loadError: Boolean,
   isRescanning: Boolean,
   hasCompletedInitialLoad: Boolean,
   hasCheckedIndex: Boolean,
@@ -549,6 +553,7 @@ private fun FolderListContent(
   val pane =
     when {
       noSearchResults -> FolderListPane.NoResults
+      loadError && folders.isEmpty() && !isRescanning -> FolderListPane.Error
       (isRescanning && folders.isEmpty()) || (showFullScreenLoading && showScanningScreen) -> FolderListPane.Scanning
       showFullScreenLoading -> FolderListPane.Pending
       showEmpty -> FolderListPane.Empty
@@ -588,6 +593,13 @@ private fun FolderListContent(
           message = stringResource(R.string.no_results_found_message),
           bottomPadding = navigationBarHeight,
           modifier = Modifier.fillMaxSize(),
+        )
+
+        FolderListPane.Error -> ErrorState(
+          title = stringResource(R.string.error_loading_folders),
+          message = stringResource(R.string.error_loading_folders_message),
+          onRetry = onRescan,
+          bottomPadding = navigationBarHeight,
         )
 
         FolderListPane.Scanning -> LoadingState(
@@ -665,7 +677,7 @@ private fun FolderListContent(
 }
 
 /** What the folder list area currently shows; changes animate with a fade-through. */
-private enum class FolderListPane { NoResults, Scanning, Pending, Empty, List }
+private enum class FolderListPane { NoResults, Error, Scanning, Pending, Empty, List }
 
 @Composable
 private fun FolderSortDialog(

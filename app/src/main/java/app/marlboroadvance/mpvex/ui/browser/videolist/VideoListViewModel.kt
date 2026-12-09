@@ -76,6 +76,10 @@ class VideoListViewModel(
   val videosWithPlaybackInfo: StateFlow<List<VideoWithPlaybackInfo>> = _videosWithPlaybackInfo.asStateFlow()
 
   private val _isLoading = MutableStateFlow(true)
+
+  // True when the last load threw, so the screen shows a retry state instead of "no videos".
+  private val _loadError = MutableStateFlow(false)
+  val loadError: StateFlow<Boolean> = _loadError.asStateFlow()
   val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
   // The spinner is for the first load only; an emptied folder is a finished result, not a load.
@@ -166,7 +170,7 @@ class VideoListViewModel(
     Log.d(tag, "Refreshing video list for bucket: $bucketId")
     
     // Only show full loading state until the first load has finished
-    if (!hasLoadedOnce) {
+    if (!hasLoadedOnce || _loadError.value) {
       _isLoading.value = true
     }
     
@@ -221,6 +225,7 @@ class VideoListViewModel(
   }
 
   private fun loadVideos() {
+    _loadError.value = false
     viewModelScope.launch(Dispatchers.IO) {
       try {
         // Step 1: Immediate load from MediaStore (fast)
@@ -291,6 +296,7 @@ class VideoListViewModel(
         }
       } catch (e: Exception) {
         Log.e(tag, "Error loading videos for bucket $bucketId", e)
+        _loadError.value = true
         _videos.value = emptyList()
       } finally {
         hasLoadedOnce = true

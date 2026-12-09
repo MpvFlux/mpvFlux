@@ -52,6 +52,11 @@ class FolderListViewModel(
   private val _isLoading = MutableStateFlow(false)
   val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
+  private val _loadError = MutableStateFlow(false)
+
+  /** True when the last scan or index load threw, so the screen shows a retry state. */
+  val loadError: StateFlow<Boolean> = _loadError.asStateFlow()
+
   private val _isScanning = MutableStateFlow(false)
   val isScanning: StateFlow<Boolean> = _isScanning.asStateFlow()
 
@@ -217,6 +222,7 @@ class FolderListViewModel(
   private fun performFullSystemScan(): Job {
     currentScanJob?.cancel()
     val job = viewModelScope.launch {
+      _loadError.value = false
       _isScanning.value = true
       try {
         withContext(Dispatchers.IO) {
@@ -228,6 +234,7 @@ class FolderListViewModel(
       } catch (e: Exception) {
         if (e is CancellationException) throw e
         Log.e(TAG, "Full system scan failed", e)
+        _loadError.value = true
       } finally {
         _isScanning.value = false
         _isLoading.value = false
@@ -336,6 +343,7 @@ class FolderListViewModel(
   fun loadVideoFolders(forceShowScanning: Boolean = false) {
     currentScanJob?.cancel()
     currentScanJob = viewModelScope.launch {
+      _loadError.value = false
       val indexEmpty = folderIndex.isEmpty()
       if (indexEmpty) _isLoading.value = true
       if (indexEmpty || forceShowScanning) _isScanning.value = true
@@ -346,6 +354,7 @@ class FolderListViewModel(
       } catch (e: Exception) {
         if (e is CancellationException) throw e
         Log.e(TAG, "Error loading folders", e)
+        _loadError.value = true
       } finally {
         _isLoading.value = false
         _isScanning.value = false

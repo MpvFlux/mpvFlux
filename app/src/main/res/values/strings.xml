@@ -885,6 +885,11 @@
   <string name="tree_view">Tree View</string>
   <string name="copy_to">Copy to</string>
   <string name="error_loading_directory">Error loading directory</string>
+  <string name="action_retry">Retry</string>
+  <string name="error_loading_videos">Couldn\'t load videos</string>
+  <string name="error_loading_videos_message">Something went wrong while reading this folder. Try again.</string>
+  <string name="error_loading_folders">Couldn\'t load folders</string>
+  <string name="error_loading_folders_message">Something went wrong while scanning for videos. Try again.</string>
   <string name="empty_folder">Empty folder</string>
   <string name="empty_folder_message">This folder contains no videos or subfolders</string>
   <string name="sort_view_options">Sort &amp; View Options</string>

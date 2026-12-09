@@ -98,6 +98,7 @@ import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackSta
 import app.marlboroadvance.mpvex.ui.browser.selection.rememberSelectionManager
 import app.marlboroadvance.mpvex.ui.browser.sheets.MarkAsHost
 import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
+import app.marlboroadvance.mpvex.ui.browser.states.ErrorState
 import app.marlboroadvance.mpvex.LocalSafeBack
 import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
 import app.marlboroadvance.mpvex.utils.media.CopyPasteOps
@@ -138,6 +139,7 @@ data class VideoListScreen(
       )
     val videosWithPlaybackInfo by viewModel.videosWithPlaybackInfo.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+    val loadError by viewModel.loadError.collectAsStateWithLifecycle()
     val recentlyPlayedFilePath by viewModel.recentlyPlayedFilePath.collectAsStateWithLifecycle()
     val lastPlayedInFolderPath by viewModel.lastPlayedInFolderPath.collectAsStateWithLifecycle()
     val showSubtitleIndicator by browserPreferences.showSubtitleIndicator.collectAsState()
@@ -413,6 +415,8 @@ data class VideoListScreen(
           noSearchResults = noSearchResults,
           videoCardSettings = videoCardSettings,
           isLoading = isLoading && videosWithPlaybackInfo.isEmpty(),
+          loadError = loadError,
+          onRetry = { viewModel.refresh() },
           isRefreshing = isRefreshing,
           recentlyPlayedFilePath = lastPlayedInFolderPath ?: recentlyPlayedFilePath,
           autoScrollToLastPlayed = autoScrollToLastPlayed,
@@ -700,6 +704,8 @@ private fun VideoListContent(
   noSearchResults: Boolean,
   videoCardSettings: app.marlboroadvance.mpvex.ui.browser.cards.VideoCardSettings,
   isLoading: Boolean,
+  loadError: Boolean,
+  onRetry: () -> Unit,
   isRefreshing: androidx.compose.runtime.MutableState<Boolean>,
   recentlyPlayedFilePath: String?,
   autoScrollToLastPlayed: Boolean,
@@ -747,6 +753,14 @@ private fun VideoListContent(
       Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         LoadingIndicator(modifier = Modifier.size(LoadingIndicatorSize), color = MaterialTheme.colorScheme.primary)
       }
+    }
+    loadError && videosWithInfo.isEmpty() -> {
+      ErrorState(
+        title = stringResource(R.string.error_loading_videos),
+        message = stringResource(R.string.error_loading_videos_message),
+        onRetry = onRetry,
+        modifier = modifier.fillMaxSize(),
+      )
     }
     videosWithInfo.isEmpty() && !isLoading && !noSearchResults -> {
       EmptyState(

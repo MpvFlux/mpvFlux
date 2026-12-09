@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DriveFileRenameOutline
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MoreVert
@@ -36,6 +37,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,7 +56,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.BrowserPreferences
 import app.marlboroadvance.mpvex.ui.browser.LocalNavigationBarHeight
+import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackHost
 import app.marlboroadvance.mpvex.ui.browser.components.BrowserTopBar
+import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import app.marlboroadvance.mpvex.ui.browser.dialogs.DeleteConfirmationDialog
 import app.marlboroadvance.mpvex.ui.browser.dialogs.RenameDialog
 import app.marlboroadvance.mpvex.ui.browser.sheets.rememberAudioFolderPicker
@@ -89,6 +93,22 @@ object ExtractedAudioScreen {
       }
       lifecycleOwner.lifecycle.addObserver(observer)
       onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val feedback = rememberActionFeedbackState()
+    LaunchedEffect(viewModel) {
+      viewModel.events.collect { event ->
+        when (event) {
+          ExtractedAudioViewModel.Event.Renamed ->
+            feedback.show(context.getString(R.string.rename_success), Icons.Rounded.DriveFileRenameOutline)
+          ExtractedAudioViewModel.Event.RenameFailed ->
+            feedback.show(context.getString(R.string.rename_failed), Icons.Rounded.ErrorOutline, isError = true)
+          ExtractedAudioViewModel.Event.Deleted ->
+            feedback.show(context.resources.getQuantityString(R.plurals.delete_result_items, 1, 1), Icons.Rounded.Delete)
+          ExtractedAudioViewModel.Event.DeleteFailed ->
+            feedback.show(context.getString(R.string.delete_result_failed), Icons.Rounded.ErrorOutline, isError = true)
+        }
+      }
     }
 
     var renameTarget by remember { mutableStateOf<AudioFolderStore.AudioFile?>(null) }
@@ -160,6 +180,7 @@ object ExtractedAudioScreen {
             }
           }
         }
+        ActionFeedbackHost(feedback)
       }
     }
 

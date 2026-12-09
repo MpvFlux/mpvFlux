@@ -76,6 +76,7 @@ object PlaylistScreen : Screen {
     )
 
     val playlistsWithCount by viewModel.playlistsWithCount.collectAsStateWithLifecycle()
+    val hasCompletedInitialLoad by viewModel.hasCompletedInitialLoad.collectAsStateWithLifecycle()
     val feedback = rememberActionFeedbackState()
 
     val selectionManager = rememberSelectionManager(
@@ -156,7 +157,9 @@ object PlaylistScreen : Screen {
       }
     ) { padding ->
       Box(modifier = Modifier.padding(padding).fillMaxSize()) {
-        if (playlistsWithCount.isEmpty()) {
+        if (playlistsWithCount.isEmpty() && !hasCompletedInitialLoad) {
+          // First read of the database is still running: show nothing instead of a brief "empty".
+        } else if (playlistsWithCount.isEmpty()) {
           EmptyState(
             icon = Icons.AutoMirrored.Filled.PlaylistPlay,
             title = stringResource(R.string.playlists_empty_title),

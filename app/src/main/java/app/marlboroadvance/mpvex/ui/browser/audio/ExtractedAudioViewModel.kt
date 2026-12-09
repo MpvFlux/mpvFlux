@@ -11,8 +11,11 @@ import app.marlboroadvance.mpvex.utils.media.AudioExtractionManager
 import app.marlboroadvance.mpvex.utils.storage.AudioFolderStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -35,6 +38,12 @@ class ExtractedAudioViewModel(
 
   private val _state = MutableStateFlow(UiState())
   val state: StateFlow<UiState> = _state.asStateFlow()
+
+  /** Result of a rename or delete, for the screen to confirm with a snackbar. */
+  enum class Event { Renamed, RenameFailed, Deleted, DeleteFailed }
+
+  private val _events = MutableSharedFlow<Event>(extraBufferCapacity = 1)
+  val events: SharedFlow<Event> = _events.asSharedFlow()
 
   private var loadJob: Job? = null
 
@@ -70,7 +79,8 @@ class ExtractedAudioViewModel(
 
   fun delete(file: AudioFolderStore.AudioFile) {
     viewModelScope.launch {
-      withContext(Dispatchers.IO) { AudioFolderStore.delete(getApplication(), file.uri) }
+      val deleted = withContext(Dispatchers.IO) { AudioFolderStore.delete(getApplication(), file.uri) }
+      _events.tryEmit(if (deleted) Event.Deleted else Event.DeleteFailed)
       refresh()
     }
   }
@@ -78,9 +88,10 @@ class ExtractedAudioViewModel(
   fun rename(file: AudioFolderStore.AudioFile, newName: String) {
     if (newName.isBlank() || newName == file.name) return
     viewModelScope.launch {
-      withContext(Dispatchers.IO) {
+      val renamed = withContext(Dispatchers.IO) {
         AudioFolderStore.rename(getApplication(), file.uri, AudioFolderStore.sanitize(newName))
       }
+      _events.tryEmit(if (renamed != null) Event.Renamed else Event.RenameFailed)
       refresh()
     }
   }
