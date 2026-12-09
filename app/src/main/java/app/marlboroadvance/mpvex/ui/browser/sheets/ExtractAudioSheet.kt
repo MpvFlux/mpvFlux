@@ -2,6 +2,8 @@
 
 package app.marlboroadvance.mpvex.ui.browser.sheets
 
+import app.marlboroadvance.mpvex.ui.theme.ComponentSize
+import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import android.content.Context
 import android.net.Uri
@@ -67,7 +69,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.domain.media.model.Video
@@ -227,7 +228,7 @@ private fun StopConfirmContent(state: State.Running, onKeepGoing: () -> Unit, on
   Row(verticalAlignment = Alignment.CenterVertically) {
     Box(
       modifier = Modifier
-        .size(48.dp)
+        .size(ComponentSize.containerLarge)
         .clip(CircleShape)
         .background(MaterialTheme.colorScheme.errorContainer),
       contentAlignment = Alignment.Center,
@@ -365,7 +366,7 @@ private fun PickContent(
       verticalAlignment = Alignment.CenterVertically,
       modifier = Modifier.padding(top = MaterialTheme.spacing.large),
     ) {
-      LoadingIndicator(modifier = Modifier.size(32.dp))
+      LoadingIndicator(modifier = Modifier.size(IconSize.extraLarge))
       Spacer(Modifier.width(MaterialTheme.spacing.small))
       Text(stringResource(R.string.extract_audio_reading_tracks), style = MaterialTheme.typography.bodyMedium)
     }
@@ -393,7 +394,7 @@ private fun PickContent(
                   role = Role.RadioButton,
                   onClick = { selected = track },
                 )
-                .heightIn(min = 48.dp)
+                .heightIn(min = ComponentSize.containerLarge)
                 .padding(vertical = MaterialTheme.spacing.extraSmall),
             ) {
               RadioButton(selected = selected == track, onClick = null, enabled = track.isSupported)
@@ -524,7 +525,7 @@ private fun DoneContent(state: State.Done, onDismiss: () -> Unit) {
   Row(verticalAlignment = Alignment.CenterVertically) {
     Box(
       modifier = Modifier
-        .size(48.dp)
+        .size(ComponentSize.containerLarge)
         .clip(CircleShape)
         .background(MaterialTheme.colorScheme.primaryContainer),
       contentAlignment = Alignment.Center,
@@ -601,7 +602,7 @@ private fun CancelledContent(state: State.Cancelled) {
   Row(verticalAlignment = Alignment.CenterVertically) {
     Box(
       modifier = Modifier
-        .size(48.dp)
+        .size(ComponentSize.containerLarge)
         .clip(CircleShape)
         .background(MaterialTheme.colorScheme.secondaryContainer),
       contentAlignment = Alignment.Center,
@@ -642,7 +643,7 @@ private fun StatTile(item: StatItem, modifier: Modifier = Modifier) {
       item.icon,
       contentDescription = null,
       tint = MaterialTheme.colorScheme.primary,
-      modifier = Modifier.size(20.dp),
+      modifier = Modifier.size(IconSize.small),
     )
     Text(
       text = item.value,
@@ -663,7 +664,7 @@ private fun StatTile(item: StatItem, modifier: Modifier = Modifier) {
 @Composable
 private fun DetailLine(icon: ImageVector, label: String, value: String) {
   Row(verticalAlignment = Alignment.CenterVertically) {
-    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(IconSize.small))
     Spacer(Modifier.width(MaterialTheme.spacing.small))
     Column(Modifier.weight(1f)) {
       Text(

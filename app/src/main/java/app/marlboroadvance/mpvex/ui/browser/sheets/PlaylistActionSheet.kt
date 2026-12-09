@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.browser.sheets
 
+import app.marlboroadvance.mpvex.ui.theme.ComponentSize
+import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.ui.res.stringResource
 import app.marlboroadvance.mpvex.R
@@ -50,7 +52,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.database.repository.PlaylistRepository
 import kotlinx.coroutines.launch
 
@@ -163,7 +164,7 @@ private fun MainOptionsContent(
       onClick = onCreateClick,
       modifier = Modifier
         .fillMaxWidth()
-        .heightIn(min = 48.dp),
+        .heightIn(min = ComponentSize.containerLarge),
       shape = MaterialTheme.shapes.extraLarge,
       colors = CardDefaults.cardColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -180,7 +181,7 @@ private fun MainOptionsContent(
           imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
           contentDescription = null,
           tint = MaterialTheme.colorScheme.primary,
-          modifier = Modifier.size(24.dp),
+          modifier = Modifier.size(IconSize.medium),
         )
         Column(modifier = Modifier.weight(1f)) {
           Text(
@@ -238,12 +239,12 @@ private fun CreatePlaylistContent(
           containerColor = MaterialTheme.colorScheme.primaryContainer,
           contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         ),
-        modifier = Modifier.size(56.dp)
+        modifier = Modifier.size(ComponentSize.containerHero)
       ) {
         Icon(
           imageVector = Icons.Default.Check,
           contentDescription = stringResource(R.string.create),
-          modifier = Modifier.size(32.dp)
+          modifier = Modifier.size(IconSize.extraLarge)
         )
       }
     }
