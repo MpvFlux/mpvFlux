@@ -73,7 +73,7 @@ import app.marlboroadvance.mpvex.utils.media.MediaUtils
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import my.nanihadesuka.compose.LazyColumnScrollbar
-import my.nanihadesuka.compose.ScrollbarSettings
+import app.marlboroadvance.mpvex.ui.browser.components.browserScrollbarSettings
 import org.koin.compose.koinInject
 
 @Serializable
@@ -425,10 +425,7 @@ private fun RecentItemsContent(
     Box(modifier = Modifier.fillMaxSize().padding(bottom = navigationBarHeight)) {
       LazyColumnScrollbar(
         state = listState,
-        settings = ScrollbarSettings(
-          thumbUnselectedColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f * scrollbarAlpha),
-          thumbSelectedColor = MaterialTheme.colorScheme.primary.copy(alpha = scrollbarAlpha),
-        ),
+        settings = browserScrollbarSettings(scrollbarAlpha),
       ) {
         LazyColumn(
           state = listState,
@@ -443,6 +440,12 @@ private fun RecentItemsContent(
               when (val item = recentItems[index]) {
                 is RecentlyPlayedItem.VideoItem -> "video_${item.video.id}_${item.timestamp}"
                 is RecentlyPlayedItem.PlaylistItem -> "playlist_${item.playlist.id}_${item.timestamp}"
+              }
+            },
+            contentType = { index ->
+              when (recentItems[index]) {
+                is RecentlyPlayedItem.VideoItem -> "video"
+                is RecentlyPlayedItem.PlaylistItem -> "playlist"
               }
             },
           ) { index ->

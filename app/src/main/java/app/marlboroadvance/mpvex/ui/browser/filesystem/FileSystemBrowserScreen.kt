@@ -110,7 +110,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import my.nanihadesuka.compose.LazyColumnScrollbar
-import my.nanihadesuka.compose.ScrollbarSettings
+import app.marlboroadvance.mpvex.ui.browser.components.browserScrollbarSettings
 import org.koin.compose.koinInject
 import app.marlboroadvance.mpvex.R
 
@@ -1048,6 +1048,7 @@ private fun FileSystemBrowserContent(
             itemsIndexed(
               items = folderEntries,
               key = { _, it -> it.path },
+              contentType = { _, _ -> "folder" },
             ) { folderIndex, folder ->
               val isSelected by remember(folderSelectionManager, folder.path) {
                 derivedStateOf { folderSelectionManager.isSelected(folder) }
@@ -1083,6 +1084,7 @@ private fun FileSystemBrowserContent(
             itemsIndexed(
               items = videoEntries,
               key = { _, it -> "${it.video.id}_${it.video.path}" },
+              contentType = { _, _ -> "video" },
             ) { videoIndex, videoFile ->
               val isSelected by remember(videoSelectionManager, videoFile.video.id) {
                 derivedStateOf { videoSelectionManager.isSelected(videoFile.video) }
@@ -1121,10 +1123,7 @@ private fun FileSystemBrowserContent(
           ) {
             LazyColumnScrollbar(
               state = listState,
-              settings = ScrollbarSettings(
-                thumbUnselectedColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f * scrollbarAlpha),
-                thumbSelectedColor = MaterialTheme.colorScheme.primary.copy(alpha = scrollbarAlpha),
-              ),
+              settings = browserScrollbarSettings(scrollbarAlpha),
             ) {
               // Empty content - scrollbar only
             }

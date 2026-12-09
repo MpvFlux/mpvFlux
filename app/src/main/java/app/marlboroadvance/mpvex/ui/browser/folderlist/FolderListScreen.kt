@@ -116,7 +116,7 @@ import com.google.accompanist.permissions.PermissionStatus
 import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import my.nanihadesuka.compose.LazyColumnScrollbar
-import my.nanihadesuka.compose.ScrollbarSettings
+import app.marlboroadvance.mpvex.ui.browser.components.browserScrollbarSettings
 import org.koin.compose.koinInject
 
 @Serializable
@@ -655,10 +655,7 @@ private fun FolderListContent(
           Box(modifier = Modifier.fillMaxSize().padding(bottom = navigationBarHeight)) {
             LazyColumnScrollbar(
               state = listState,
-              settings = ScrollbarSettings(
-                thumbUnselectedColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f * scrollbarAlpha),
-                thumbSelectedColor = MaterialTheme.colorScheme.primary.copy(alpha = scrollbarAlpha),
-              ),
+              settings = browserScrollbarSettings(scrollbarAlpha),
             ) {}
           }
         }

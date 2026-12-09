@@ -66,7 +66,7 @@ import app.marlboroadvance.mpvex.utils.media.MediaUtils
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import my.nanihadesuka.compose.LazyColumnScrollbar
-import my.nanihadesuka.compose.ScrollbarSettings
+import app.marlboroadvance.mpvex.ui.browser.components.browserScrollbarSettings
 import org.koin.compose.koinInject
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -437,10 +437,7 @@ private fun PlaylistVideoListContent(
 
     LazyColumnScrollbar(
       state = listState,
-      settings = ScrollbarSettings(
-          thumbUnselectedColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
-          thumbSelectedColor = MaterialTheme.colorScheme.primary,
-      ),
+      settings = browserScrollbarSettings(),
       modifier = modifier.fillMaxSize(),
     ) {
       LazyColumn(
