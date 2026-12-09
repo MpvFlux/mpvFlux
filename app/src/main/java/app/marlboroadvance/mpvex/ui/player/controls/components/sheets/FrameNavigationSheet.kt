@@ -56,6 +56,7 @@ import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.components.PlayerSheet
+import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import `is`.xyz.mpv.MPVLib
 import kotlinx.coroutines.Dispatchers
@@ -266,7 +267,7 @@ private fun FrameNavigationCard(
   Card(
     modifier =
       modifier
-        .widthIn(max = 520.dp)
+        .widthIn(max = CardMaxWidth)
         .animateContentSize(),
     colors = panelCardsColors,
   ) {
@@ -484,7 +485,7 @@ private fun ControlButtons(
   ) {
     Button(
       onClick = onPreviousFrame,
-      modifier = Modifier.size(56.dp),
+      modifier = Modifier.size(ComponentSize.containerHero),
       enabled = !isSnapshotLoading && !isFrameStepping,
       colors = buttonColors,
       contentPadding = PaddingValues(0.dp),
@@ -498,7 +499,7 @@ private fun ControlButtons(
 
     Button(
       onClick = onPlayPause,
-      modifier = Modifier.size(56.dp),
+      modifier = Modifier.size(ComponentSize.containerHero),
       enabled = !isSnapshotLoading && !isFrameStepping,
       colors = buttonColors,
       contentPadding = PaddingValues(0.dp),
@@ -512,7 +513,7 @@ private fun ControlButtons(
 
     Button(
       onClick = onNextFrame,
-      modifier = Modifier.size(56.dp),
+      modifier = Modifier.size(ComponentSize.containerHero),
       enabled = !isSnapshotLoading && !isFrameStepping,
       colors = buttonColors,
       contentPadding = PaddingValues(0.dp),
@@ -526,7 +527,7 @@ private fun ControlButtons(
 
     Button(
       onClick = onSnapshot,
-      modifier = Modifier.size(56.dp),
+      modifier = Modifier.size(ComponentSize.containerHero),
       enabled = !isSnapshotLoading && !isFrameStepping,
       colors = buttonColors,
       contentPadding = PaddingValues(0.dp),
@@ -727,3 +728,5 @@ private suspend fun takeSnapshot(
     }
   }
 }
+
+private val CardMaxWidth = 520.dp

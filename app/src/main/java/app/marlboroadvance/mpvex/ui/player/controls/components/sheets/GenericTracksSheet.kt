@@ -357,6 +357,7 @@ fun <T> GenericTracksSheet(
   lazyListState: LazyListState? = null,
   header: @Composable () -> Unit = {},
   track: @Composable (T) -> Unit = {},
+  trackKey: ((T) -> Any)? = null,
   footer: @Composable () -> Unit = {},
 ) {
   GenericTracksSheetContent(
@@ -365,6 +366,7 @@ fun <T> GenericTracksSheet(
     lazyListState = lazyListState,
     header        = header,
     track         = track,
+    trackKey      = trackKey,
     footer        = footer,
   )
 }
@@ -380,6 +382,7 @@ private fun <T> GenericTracksSheetContent(
   lazyListState: LazyListState? = null,
   header: @Composable () -> Unit = {},
   track: @Composable (T) -> Unit = {},
+  trackKey: ((T) -> Any)? = null,
   footer: @Composable () -> Unit = {},
 ) {
   val listState = lazyListState ?: rememberLazyListState()
@@ -402,7 +405,7 @@ private fun <T> GenericTracksSheetContent(
       ),
       verticalArrangement = Arrangement.spacedBy(SheetDimens.ListItemSpacing)
     ) {
-      items(tracks) {
+      items(tracks, key = trackKey) {
         track(it)
       }
     }

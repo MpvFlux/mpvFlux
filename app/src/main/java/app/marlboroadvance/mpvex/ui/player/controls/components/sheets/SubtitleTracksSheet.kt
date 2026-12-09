@@ -65,6 +65,13 @@ fun SubtitlesSheet(
 
   GenericTracksSheet(
     tracks = items,
+    trackKey = { item ->
+      when (item) {
+        SubtitleItem.Off -> "off"
+        is SubtitleItem.Track -> "track_${item.node.id}"
+        is SubtitleItem.Header -> "header_${item.title}"
+      }
+    },
     header = {
       Column {
         SheetHeader(

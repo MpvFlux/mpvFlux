@@ -145,6 +145,8 @@ fun PlaybackSpeedSheet(
         }
       }
 
+      val sortedPresets = remember(speedPresets) { speedPresets.sorted() }
+
       // Chips and Add/Remove Button
       Row(
           modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.medium),
@@ -156,7 +158,7 @@ fun PlaybackSpeedSheet(
             contentPadding = PaddingValues(end = MaterialTheme.spacing.small),
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
           ) {
-            items(speedPresets.sorted()) { presetSpeed ->
+            items(sortedPresets, key = { it }) { presetSpeed ->
               val isDefault = defaultPresets.any { kotlin.math.abs(it - presetSpeed) < 0.001f }
               
               FilterChip(
@@ -178,8 +180,8 @@ fun PlaybackSpeedSheet(
 
             // Add / Remove Preset Buttons
             val buttonModifier = Modifier
-                .height(32.dp)
-                .width(110.dp)
+                .height(SpeedSheetDimens.ActionButtonHeight)
+                .width(SpeedSheetDimens.ActionButtonWidth)
             
             val isCurrentSpeedSaved = remember(speed, speedPresets) { speedPresets.any { kotlin.math.abs(it - speed) < 0.001f } }
             val isDefaultPreset = remember(speed) { defaultPresets.any { kotlin.math.abs(it - speed) < 0.001f } }
@@ -256,3 +258,8 @@ fun Float.toFixed(precision: Int = 1): Float {
   return (this * factor).roundToInt() / factor
 }
 
+
+private object SpeedSheetDimens {
+  val ActionButtonHeight = 32.dp
+  val ActionButtonWidth = 110.dp
+}

@@ -31,12 +31,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.components.PlayerSheet
 import app.marlboroadvance.mpvex.presentation.components.SliderItem
+import app.marlboroadvance.mpvex.ui.theme.ComponentSize
+import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import `is`.xyz.mpv.MPVLib
 import kotlinx.coroutines.Dispatchers
@@ -133,9 +134,9 @@ private fun ZoomVideoSheet(
           val newZoom = (zoom - 0.01f).coerceAtLeast(-1f)
           onZoomChange(newZoom)
         },
-        modifier = Modifier.size(36.dp),
+        modifier = Modifier.size(ComponentSize.containerLarge),
       ) {
-        Icon(Icons.Default.Remove, contentDescription = stringResource(R.string.decrease_zoom), modifier = Modifier.size(18.dp))
+        Icon(Icons.Default.Remove, contentDescription = stringResource(R.string.decrease_zoom), modifier = Modifier.size(IconSize.small))
       }
 
       SliderItem(
@@ -153,9 +154,9 @@ private fun ZoomVideoSheet(
           val newZoom = (zoom + 0.01f).coerceAtMost(3f)
           onZoomChange(newZoom)
         },
-        modifier = Modifier.size(36.dp),
+        modifier = Modifier.size(ComponentSize.containerLarge),
       ) {
-        Icon(Icons.Default.Add, contentDescription = stringResource(R.string.increase_zoom), modifier = Modifier.size(18.dp))
+        Icon(Icons.Default.Add, contentDescription = stringResource(R.string.increase_zoom), modifier = Modifier.size(IconSize.small))
       }
     }
 

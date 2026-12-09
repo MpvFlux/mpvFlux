@@ -156,7 +156,7 @@ private fun AudioTracksSheetContent(
           contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.medium),
           verticalArrangement = Arrangement.spacedBy(SheetDimens.ListItemSpacing)
         ) {
-          items(AudioChannels.entries.toTypedArray()) { channel ->
+          items(AudioChannels.entries.toTypedArray(), key = { it.name }) { channel ->
             val isSelected = audioChannels == channel
             TrackSelectableBar(
               id = AudioChannels.entries.indexOf(channel) + 1,
@@ -242,7 +242,16 @@ private fun AudioTracksSheetContent(
           ),
           verticalArrangement = Arrangement.spacedBy(SheetDimens.ListItemSpacing)
         ) {
-          items(audioItems) { item ->
+          items(
+            audioItems,
+            key = { item ->
+              when (item) {
+                is AudioItem.Track -> "track_${item.node.id}"
+                is AudioItem.Header -> "header_${item.title}"
+              }
+            },
+            contentType = { item -> if (item is AudioItem.Track) "track" else "header" },
+          ) { item ->
             when (item) {
               is AudioItem.Track -> {
                 val node = item.node

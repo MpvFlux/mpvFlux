@@ -25,6 +25,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.repository.wyzie.WyzieSubtitle
+import app.marlboroadvance.mpvex.ui.theme.ComponentSize
+import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import app.marlboroadvance.mpvex.utils.media.MediaInfoParser
 import kotlinx.collections.immutable.ImmutableList
@@ -128,7 +130,7 @@ fun OnlineSubtitleSearchSheet(
             Icon(
               Icons.Default.AutoFixHigh,
               contentDescription = null,
-              modifier = Modifier.size(14.dp),
+              modifier = Modifier.size(OnlineSheetDimens.InlineIconSize),
               tint = MaterialTheme.colorScheme.primary
             )
             Spacer(Modifier.width(MaterialTheme.spacing.extraSmall))
@@ -218,12 +220,12 @@ fun OnlineSubtitleSearchSheet(
             modifier = Modifier
               .fillMaxWidth()
               .padding(horizontal = MaterialTheme.spacing.medium)
-              .heightIn(max = 200.dp),
+              .heightIn(max = OnlineSheetDimens.ResultsMaxHeight),
             shape = MaterialTheme.shapes.medium.copy(topStart = CornerSize(0.dp), topEnd = CornerSize(0.dp)),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
           ) {
             androidx.compose.foundation.lazy.LazyColumn {
-              items(mediaSearchResults.size) { index ->
+              items(mediaSearchResults.size, key = { mediaSearchResults[it].id }) { index ->
                 val result = mediaSearchResults[index]
                 TmdbResultRow(
                   result = result,
@@ -292,7 +294,7 @@ fun OnlineSubtitleSearchSheet(
                         imageVector = if (isOnlineSectionExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(IconSize.small)
                     )
                 }
             }
@@ -439,7 +441,7 @@ fun SeriesDetailsSection(
                   FilledTonalButton(
                       onClick = { seasonDropdownExpanded.value = true },
                       contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.small, vertical = 0.dp),
-                      modifier = Modifier.height(38.dp),
+                      modifier = Modifier.height(OnlineSheetDimens.FilterButtonHeight),
                       shape = MaterialTheme.shapes.small
                   ) {
                       Text(
@@ -447,12 +449,12 @@ fun SeriesDetailsSection(
                           style = MaterialTheme.typography.labelLargeEmphasized,
                           maxLines = 1
                       )
-                      Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(20.dp))
+                      Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(IconSize.small))
                   }
                   DropdownMenu(
                       expanded = seasonDropdownExpanded.value,
                       onDismissRequest = { seasonDropdownExpanded.value = false },
-                      modifier = Modifier.heightIn(max = 300.dp),
+                      modifier = Modifier.heightIn(max = OnlineSheetDimens.MenuMaxHeight),
                       shape = MaterialTheme.shapes.medium,
                       containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                   ) {
@@ -482,12 +484,12 @@ fun SeriesDetailsSection(
                       onClick = { episodeDropdownExpanded.value = true },
                       enabled = selectedSeason != null && !isFetchingEpisodes,
                       contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.small, vertical = 0.dp),
-                      modifier = Modifier.height(38.dp),
+                      modifier = Modifier.height(OnlineSheetDimens.FilterButtonHeight),
                       shape = MaterialTheme.shapes.small
                   ) {
                       if (isFetchingEpisodes) {
                           LoadingIndicator(
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(IconSize.small),
                             color = MaterialTheme.colorScheme.primary
                           )
                           Spacer(Modifier.width(MaterialTheme.spacing.smaller))
@@ -497,12 +499,12 @@ fun SeriesDetailsSection(
                           style = MaterialTheme.typography.labelLargeEmphasized,
                           maxLines = 1
                       )
-                      Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(20.dp))
+                      Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(IconSize.small))
                   }
                   DropdownMenu(
                       expanded = episodeDropdownExpanded.value,
                       onDismissRequest = { episodeDropdownExpanded.value = false },
-                      modifier = Modifier.heightIn(max = 300.dp).widthIn(min = 200.dp),
+                      modifier = Modifier.heightIn(max = OnlineSheetDimens.MenuMaxHeight).widthIn(min = ComponentSize.menuMinWidth),
                       shape = MaterialTheme.shapes.medium,
                       containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                   ) {
@@ -545,4 +547,11 @@ fun SeriesDetailsSection(
             }
         }
     }
+}
+
+private object OnlineSheetDimens {
+  val InlineIconSize = 14.dp
+  val ResultsMaxHeight = 200.dp
+  val FilterButtonHeight = 38.dp
+  val MenuMaxHeight = 300.dp
 }
