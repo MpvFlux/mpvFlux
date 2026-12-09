@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -33,6 +33,7 @@ import app.marlboroadvance.mpvex.preferences.SubtitlesPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.ui.player.PlayerViewModel
 import app.marlboroadvance.mpvex.ui.player.TrackNode
+import app.marlboroadvance.mpvex.ui.player.controls.PlayerChrome
 import app.marlboroadvance.mpvex.ui.player.controls.components.panels.SubtitlesBorderStyle
 import `is`.xyz.mpv.MPVLib
 import org.koin.compose.koinInject
@@ -232,7 +233,7 @@ private fun SubtitleText(
   )
 
   val opaqueBox = style.borderStyle == SubtitlesBorderStyle.OpaqueBox
-  val shadowColor = if (style.backgroundColor.alpha > 0f) style.backgroundColor else Color.Black.copy(alpha = 0.6f)
+  val shadowColor = if (style.backgroundColor.alpha > 0f) style.backgroundColor else Color.Black.copy(alpha = PlayerChrome.ScrimAlpha)
   val shadow = if (metrics.shadowPx > 0f) {
     Shadow(color = shadowColor, offset = Offset(metrics.shadowPx, metrics.shadowPx), blurRadius = 0f)
   } else {
@@ -242,10 +243,10 @@ private fun SubtitleText(
   val boxModifier = when {
     // libass "opaque box" fills the box with the outline color.
     opaqueBox -> Modifier
-      .background(style.borderColor, RoundedCornerShape(4.dp))
+      .background(style.borderColor, MaterialTheme.shapes.extraSmall)
       .padding(horizontal = 6.dp, vertical = 2.dp)
     style.backgroundColor.alpha > 0f && metrics.shadowPx <= 0f -> Modifier
-      .background(style.backgroundColor, RoundedCornerShape(4.dp))
+      .background(style.backgroundColor, MaterialTheme.shapes.extraSmall)
       .padding(horizontal = 6.dp, vertical = 2.dp)
     else -> Modifier
   }

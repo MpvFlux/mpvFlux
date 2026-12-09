@@ -439,7 +439,7 @@ private fun AddFolderBottomSheet(
             .height(ComponentSize.sheetListHeightTall),
           verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)
         ) {
-          items(availableFolders) { folder ->
+          items(availableFolders, key = { it.path }) { folder ->
             Surface(
                 onClick = { selectionState = selectionState.toggle(folder.path) },
                 shape = MaterialTheme.shapes.large,
