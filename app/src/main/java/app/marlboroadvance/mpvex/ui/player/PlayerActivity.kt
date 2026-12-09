@@ -285,6 +285,18 @@ class PlayerActivity :
 
   /** What was last handed to mpv, so Retry can load it again. */
   private var lastLoadUri: String? = null
+    set(value) {
+      field = value
+      isStream.value = isNetworkUri(value)
+    }
+
+  /** True when the current source is a network stream; local files never show loading UI. */
+  private val isStream = MutableStateFlow(false)
+
+  private fun isNetworkUri(uri: String?): Boolean {
+    val scheme = uri?.substringBefore("://", "")?.lowercase().orEmpty()
+    return scheme.isNotEmpty() && scheme !in LOCAL_SCHEMES
+  }
 
   /** Set when the user (or audio focus / noisy route) changed the pause state mid-load. */
   @Volatile private var pauseChangedDuringLoad = false
@@ -585,8 +597,10 @@ class PlayerActivity :
         Box(modifier = Modifier.fillMaxSize()) {
           // Drawn first so it sits underneath the controls.
           if (showStatusBar) StatusBarScrim()
+          val currentIsStream by isStream.collectAsState()
           PlayerControls(
             viewModel = viewModel,
+            isStream = currentIsStream,
             onBackPress = {
               saveVideoProgress(isImmediate = true)
               isUserFinishing = true
@@ -597,6 +611,7 @@ class PlayerActivity :
           val currentOpenState by openState.collectAsState()
           PlayerLoadingOverlay(
             state = currentOpenState,
+            isStream = currentIsStream,
             onRetry = ::retryOpen,
             onClose = {
               isUserFinishing = true
@@ -3017,6 +3032,7 @@ class PlayerActivity :
 
     // No first frame within this time → show the "couldn't open" card.
     private const val OPEN_TIMEOUT_MS = 20_000L
+    private val LOCAL_SCHEMES = setOf("file", "content", "fd", "fdclose")
 
     // After end-file, wait this long before checking that mpv really went idle.
     private const val END_FILE_IDLE_CHECK_MS = 500L

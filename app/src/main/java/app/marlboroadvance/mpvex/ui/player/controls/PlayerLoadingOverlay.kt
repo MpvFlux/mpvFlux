@@ -67,13 +67,15 @@ fun PlayerLoadingOverlay(
   onRetry: () -> Unit,
   onClose: () -> Unit,
   modifier: Modifier = Modifier,
+  isStream: Boolean = false,
 ) {
   var visible by remember { mutableStateOf(false) }
-  LaunchedEffect(state) {
+  LaunchedEffect(state, isStream) {
     when (state) {
       PlayerOpenState.Idle -> visible = false
       PlayerOpenState.Failed -> visible = true
-      PlayerOpenState.Opening -> {
+      // Local files never show the opening spinner; only network streams do.
+      PlayerOpenState.Opening -> if (isStream) {
         delay(SHOW_DELAY_MS)
         visible = true
       }

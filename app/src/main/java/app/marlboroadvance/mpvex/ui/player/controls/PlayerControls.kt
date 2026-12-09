@@ -209,6 +209,7 @@ fun PlayerControls(
   viewModel: PlayerViewModel,
   onBackPress: () -> Unit,
   modifier: Modifier = Modifier,
+  isStream: Boolean = false,
 ) {
   val spacing = MaterialTheme.spacing
   val appearancePreferences = koinInject<AppearancePreferences>()
@@ -545,7 +546,7 @@ fun PlayerControls(
             val pausedForCache by MPVLib.propBoolean["paused-for-cache"].collectAsState()
             val showLoadingCircle by playerPreferences.showLoadingCircle.collectAsState()
 
-            val isBuffering = pausedForCache == true && showLoadingCircle
+            val isBuffering = pausedForCache == true && showLoadingCircle && isStream
             val showSkip = playlistMode && viewModel.hasPlaylistSupport()
 
             val prevInteraction = remember { MutableInteractionSource() }
