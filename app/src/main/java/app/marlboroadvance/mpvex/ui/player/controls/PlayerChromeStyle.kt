@@ -48,6 +48,12 @@ object PlayerChrome {
   /** Faint white fill for pills sitting on the black audio-only backdrop. */
   const val SubtleOverlayAlpha = 0.12f
 
+  /** Top and bottom edge scrims that keep chrome readable over bright video. */
+  const val EdgeScrimAlpha = 0.55f
+
+  /** Centre-out vignette behind the transport cluster. */
+  const val VignetteAlpha = 0.20f
+
   /** Vertical padding for small pills/chips (4dp, on the 4/8 grid). */
   val PillVerticalPadding: Dp = 4.dp
 

@@ -11,6 +11,7 @@ import app.marlboroadvance.mpvex.preferences.PlayerButton
 import app.marlboroadvance.mpvex.ui.player.PlayerActivity
 import app.marlboroadvance.mpvex.ui.player.PlayerViewModel
 import app.marlboroadvance.mpvex.ui.player.Sheets
+import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import dev.vivvvek.seeker.Segment
 
@@ -103,7 +104,7 @@ fun TopRightPlayerControlsLandscape(
         onOpenSheet = onOpenSheet,
         viewModel = viewModel,
         activity = activity,
-        buttonSize = 48.dp,
+        buttonSize = ComponentSize.containerLarge,
       )
     }
   }
@@ -145,7 +146,7 @@ fun BottomRightPlayerControlsLandscape(
         onOpenSheet = onOpenSheet,
         viewModel = viewModel,
         activity = activity,
-        buttonSize = 48.dp,
+        buttonSize = ComponentSize.containerLarge,
       )
     }
   }
@@ -187,7 +188,7 @@ fun BottomLeftPlayerControlsLandscape(
         onOpenSheet = onOpenSheet,
         viewModel = viewModel,
         activity = activity,
-        buttonSize = 48.dp,
+        buttonSize = ComponentSize.containerLarge,
       )
     }
   }

@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components
 
+import app.marlboroadvance.mpvex.ui.theme.Alpha
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -60,7 +61,7 @@ fun AudioOnlyBackdrop(
         } else {
           Modifier.background(
             Brush.radialGradient(
-              colors = listOf(colors.primary.copy(alpha = 0.28f), Color.Transparent),
+              colors = listOf(colors.primary.copy(alpha = Alpha.backdropGlow), Color.Transparent),
             ),
           )
         },

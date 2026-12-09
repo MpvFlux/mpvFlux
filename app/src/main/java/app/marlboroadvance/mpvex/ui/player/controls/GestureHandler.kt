@@ -58,6 +58,7 @@ import app.marlboroadvance.mpvex.ui.player.Panels
 import app.marlboroadvance.mpvex.ui.player.PlayerUpdates
 import app.marlboroadvance.mpvex.ui.player.PlayerViewModel
 import app.marlboroadvance.mpvex.ui.player.SingleActionGesture
+import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import app.marlboroadvance.mpvex.ui.theme.playerRippleConfiguration
 import kotlinx.coroutines.delay
@@ -837,7 +838,7 @@ fun DoubleTapToSeekOvals(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                         contentDescription = null,
-                        modifier = Modifier.size(48.dp),
+                        modifier = Modifier.size(IconSize.hero),
                         tint = Color.White,
                     )
                     Spacer(modifier = Modifier.width(MaterialTheme.spacing.smaller))
@@ -860,7 +861,7 @@ fun DoubleTapToSeekOvals(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
-                        modifier = Modifier.size(48.dp),
+                        modifier = Modifier.size(IconSize.hero),
                         tint = Color.White,
                     )
                 }

@@ -128,6 +128,8 @@ import app.marlboroadvance.mpvex.ui.player.controls.components.VolumeSlider
 import app.marlboroadvance.mpvex.ui.player.controls.components.SeekbarWithTimers
 import app.marlboroadvance.mpvex.preferences.ControlsPosition
 import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.toFixed
+import app.marlboroadvance.mpvex.ui.theme.ComponentSize
+import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.MpvexTheme
 import app.marlboroadvance.mpvex.ui.theme.playerRippleConfiguration
 import app.marlboroadvance.mpvex.ui.theme.spacing
@@ -411,10 +413,10 @@ fun PlayerControls(
               .fillMaxSize()
               .background(
                 Brush.verticalGradient(
-                  0.0f to scrimColor.copy(alpha = 0.55f),
+                  0.0f to scrimColor.copy(alpha = PlayerChrome.EdgeScrimAlpha),
                   0.15f to Color.Transparent,
                   0.85f to Color.Transparent,
-                  1.0f to scrimColor.copy(alpha = 0.55f),
+                  1.0f to scrimColor.copy(alpha = PlayerChrome.EdgeScrimAlpha),
                 )
               )
           )
@@ -424,7 +426,7 @@ fun PlayerControls(
               .background(
                 Brush.radialGradient(
                   colors = listOf(
-                    scrimColor.copy(alpha = 0.20f),
+                    scrimColor.copy(alpha = PlayerChrome.VignetteAlpha),
                     Color.Transparent,
                   ),
                 )
@@ -622,7 +624,7 @@ fun PlayerControls(
                 Box(
                   modifier = Modifier
                     .graphicsLayer { scaleX = prevScale; scaleY = prevScale }
-                    .size(48.dp)
+                    .size(ComponentSize.containerLarge)
                     .clip(CircleShape)
                     .playerGlass(CircleShape, hideBackground, GlassWeight.Strong)
                     // Only a real disabled state fades (M3 0.38). Buffering is shown on the
@@ -653,7 +655,7 @@ fun PlayerControls(
                     imageVector        = ImageVector.vectorResource(R.drawable.ic_sym_skip_previous_fill),
                     contentDescription = null,
                     tint               = transportContentColor,
-                    modifier           = Modifier.size(24.dp),
+                    modifier           = Modifier.size(IconSize.medium),
                   )
                 }
               }
@@ -752,7 +754,7 @@ fun PlayerControls(
                 Box(
                   modifier = Modifier
                     .graphicsLayer { scaleX = nextScale; scaleY = nextScale }
-                    .size(48.dp)
+                    .size(ComponentSize.containerLarge)
                     .clip(CircleShape)
                     .playerGlass(CircleShape, hideBackground, GlassWeight.Strong)
                     // Only a real disabled state fades (M3 0.38). Buffering is shown on the
@@ -784,7 +786,7 @@ fun PlayerControls(
                     imageVector        = ImageVector.vectorResource(R.drawable.ic_sym_skip_next_fill),
                     contentDescription = null,
                     tint               = transportContentColor,
-                    modifier           = Modifier.size(24.dp),
+                    modifier           = Modifier.size(IconSize.medium),
                   )
                 }
               }

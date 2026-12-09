@@ -83,6 +83,7 @@ import app.marlboroadvance.mpvex.ui.player.controls.LocalPlayerButtonsClickEvent
 import app.marlboroadvance.mpvex.ui.player.controls.playerChromeContentColor
 import app.marlboroadvance.mpvex.ui.player.controls.playerGlass
 import app.marlboroadvance.mpvex.ui.player.controls.PlayerChrome
+import app.marlboroadvance.mpvex.ui.theme.Alpha
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import dev.vivvvek.seeker.Segment
 import `is`.xyz.mpv.Utils
@@ -400,12 +401,12 @@ private fun StandardSeekbarImpl(
 ) {
     // Until the duration is known the bar is dimmed and not interactive.
     val ready = duration > 0f
-    val activeColor = MaterialTheme.colorScheme.primary.let { if (ready) it else it.copy(alpha = 0.38f) }
+    val activeColor = MaterialTheme.colorScheme.primary.let { if (ready) it else it.copy(alpha = Alpha.disabled) }
     // The unplayed part is a lower-emphasis take on the same accent, so it follows
     // dynamic colour in both light and dark themes.
     val inactiveColor = seekbarInactiveColor(activeColor)
     // Faint dark backing under the unplayed track so it stays visible over bright frames.
-    val scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.16f)
+    val scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = Alpha.scrim)
     val reduceMotion = rememberReduceMotion()
     // A-B loop markers use the theme's tertiary so they follow dynamic colour.
     val loopColor = MaterialTheme.colorScheme.tertiary
@@ -517,7 +518,7 @@ private fun StandardSeekbarImpl(
                 if (duration > 0f && (loopStart != null || loopEnd != null)) {
                     if (loopStart != null) { val startPx = (loopStart / duration).coerceIn(0f, 1f) * size.width; drawLine(color = loopColor, start = Offset(startPx, 0f), end = Offset(startPx, size.height), strokeWidth = 2.dp.toPx()) }
                     if (loopEnd != null) { val endPx = (loopEnd / duration).coerceIn(0f, 1f) * size.width; drawLine(color = loopColor, start = Offset(endPx, 0f), end = Offset(endPx, size.height), strokeWidth = 2.dp.toPx()) }
-                    if (loopStart != null && loopEnd != null) { val minPx = (minOf(loopStart, loopEnd) / duration).coerceIn(0f, 1f) * size.width; val maxPx = (maxOf(loopStart, loopEnd) / duration).coerceIn(0f, 1f) * size.width; drawRect(color = loopColor.copy(alpha = 0.3f), topLeft = Offset(minPx, 0f), size = Size(maxPx - minPx, size.height)) }
+                    if (loopStart != null && loopEnd != null) { val minPx = (minOf(loopStart, loopEnd) / duration).coerceIn(0f, 1f) * size.width; val maxPx = (maxOf(loopStart, loopEnd) / duration).coerceIn(0f, 1f) * size.width; drawRect(color = loopColor.copy(alpha = Alpha.loopRange), topLeft = Offset(minPx, 0f), size = Size(maxPx - minPx, size.height)) }
                 }
             }
         },

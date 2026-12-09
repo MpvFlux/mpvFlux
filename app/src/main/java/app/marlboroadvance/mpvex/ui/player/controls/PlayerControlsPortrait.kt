@@ -17,6 +17,7 @@ import app.marlboroadvance.mpvex.preferences.PlayerButton
 import app.marlboroadvance.mpvex.ui.player.PlayerActivity
 import app.marlboroadvance.mpvex.ui.player.PlayerViewModel
 import app.marlboroadvance.mpvex.ui.player.Sheets
+import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import dev.vivvvek.seeker.Segment
 
@@ -51,7 +52,7 @@ fun TopPlayerControlsPortrait(
         onOpenSheet = onOpenSheet,
         viewModel = viewModel,
         activity = activity,
-        buttonSize = 48.dp,
+        buttonSize = ComponentSize.containerLarge,
       )
 
       RenderPlayerButton(
@@ -123,7 +124,7 @@ fun BottomPlayerControlsPortrait(
         activity = activity,
         decoder = decoder,
         playbackSpeed = playbackSpeed,
-        buttonSize = 48.dp,
+        buttonSize = ComponentSize.containerLarge,
       )
     }
   }

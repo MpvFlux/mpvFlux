@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.player.controls
 
+import app.marlboroadvance.mpvex.ui.theme.ComponentSize
+import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.foundation.MarqueeSpacing
 import androidx.compose.foundation.basicMarquee
@@ -61,7 +63,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.os.ConfigurationCompat
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.draw.rotate
@@ -123,7 +125,7 @@ fun RenderPlayerButton(
   viewModel: PlayerViewModel,
   activity: PlayerActivity,
   modifier: Modifier = Modifier,
-  buttonSize: Dp = 48.dp,
+  buttonSize: Dp = ComponentSize.containerLarge,
   isPlaying: Boolean = true,
 ) {
   val clickEvent = LocalPlayerButtonsClickEvent.current
@@ -231,13 +233,13 @@ fun RenderPlayerButton(
                 Modifier
               },
             )
-            .heightIn(min = 48.dp)
+            .heightIn(min = ComponentSize.containerLarge)
             .padding(
-              start  = 16.dp,
+              start  = MaterialTheme.spacing.medium,
               // The playlist chip sits close to the capsule's rounded end.
-              end    = if (hasPlaylistChip) 8.dp else 16.dp,
-              top    = 8.dp,
-              bottom = 8.dp,
+              end    = if (hasPlaylistChip) MaterialTheme.spacing.smaller else MaterialTheme.spacing.medium,
+              top    = MaterialTheme.spacing.smaller,
+              bottom = MaterialTheme.spacing.smaller,
             ),
           verticalAlignment     = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
@@ -290,10 +292,10 @@ fun RenderPlayerButton(
             ) {
               Row(
                 modifier = Modifier.padding(
-                  start  = if (playlistCounter != null) 8.dp else 4.dp,
-                  end    = if (playlistModeEnabled) 4.dp else 8.dp,
-                  top    = 4.dp,
-                  bottom = 4.dp,
+                  start  = if (playlistCounter != null) MaterialTheme.spacing.smaller else MaterialTheme.spacing.extraSmall,
+                  end    = if (playlistModeEnabled) MaterialTheme.spacing.extraSmall else MaterialTheme.spacing.smaller,
+                  top    = MaterialTheme.spacing.extraSmall,
+                  bottom = MaterialTheme.spacing.extraSmall,
                 ),
                 verticalAlignment     = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -506,7 +508,7 @@ fun RenderPlayerButton(
           )
           if (isSnapshotLoading) {
             Box(modifier = Modifier.size(buttonSize), contentAlignment = Alignment.Center) {
-              CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+              LoadingIndicator(modifier = Modifier.size(IconSize.medium))
             }
           } else {
             PlayerGroupIconButton(
@@ -883,7 +885,7 @@ internal fun PlayerValueChip(
       verticalAlignment     = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
     ) {
-      Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(20.dp))
+      Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(IconSize.small))
       Text(text = text, style = chipValueLabelStyle(), maxLines = 1)
     }
   }
@@ -931,7 +933,7 @@ private fun PlayerGroupIconButton(
     modifier = Modifier.size(buttonSize),
     shapes   = IconButtonDefaults.shapes(),
   ) {
-    Icon(imageVector = icon, contentDescription = contentDescription, modifier = Modifier.size(20.dp))
+    Icon(imageVector = icon, contentDescription = contentDescription, modifier = Modifier.size(IconSize.small))
   }
 }
 
