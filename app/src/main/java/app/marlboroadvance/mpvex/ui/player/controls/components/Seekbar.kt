@@ -2,14 +2,32 @@
 
 package app.marlboroadvance.mpvex.ui.player.controls.components
 
+import android.provider.Settings
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import kotlin.math.abs
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.offset
@@ -102,6 +120,14 @@ fun SeekbarWithTimers(
     LaunchedEffect(isUserInteracting) {
         if (isUserInteracting) dragStartPosition = position
     }
+    // 1 = normal scrub; below 1 while the finger is held away from the bar (fine scrub).
+    var fineScrubRate by remember { mutableFloatStateOf(1f) }
+    val reduceMotion = rememberReduceMotion()
+    // One confirming tick when playback reaches the end.
+    val atEnd = duration > 0f && position >= duration - 1f && !isUserInteracting
+    LaunchedEffect(atEnd) {
+        if (atEnd) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+    }
     // A light tick when a drag crosses into another chapter.
     val dragChapter = if (isUserInteracting && chapters.size > 1) {
         chapters.indexOfLast { it.start <= userPosition }
@@ -176,6 +202,7 @@ fun SeekbarWithTimers(
                 onSeekFinished = { scope.launch { animatedPosition.snapTo(userPosition) }; isUserInteracting = false; onValueChangeFinished() },
                 loopStart = loopStart,
                 loopEnd = loopEnd,
+                onFineScrubRate = { fineScrubRate = it },
             )
 
             // Time bubble above the thumb while dragging. It pops out of the handle: the
@@ -193,13 +220,14 @@ fun SeekbarWithTimers(
                     startPosition = dragStartPosition,
                     chapters = chapters,
                     thumbSlotWidth = seekbarMetrics(seekbarStyle).thumbWidth,
+                    fineScrubRate = fineScrubRate,
                     popModifier = Modifier.animateEnterExit(
-                        enter = scaleIn(
+                        enter = if (reduceMotion) EnterTransition.None else scaleIn(
                             animationSpec = spring(dampingRatio = SeekbarSprings.FastSpatialDamping, stiffness = SeekbarSprings.FastSpatialStiffness),
                             initialScale = 0.5f,
                             transformOrigin = TransformOrigin(0.5f, 1f),
                         ),
-                        exit = scaleOut(
+                        exit = if (reduceMotion) ExitTransition.None else scaleOut(
                             animationSpec = tween(150),
                             targetScale = 0.8f,
                             transformOrigin = TransformOrigin(0.5f, 1f),
@@ -235,6 +263,7 @@ private fun AnimatedSeekbar(
     onSeekFinished: () -> Unit,
     loopStart: Float?,
     loopEnd: Float?,
+    onFineScrubRate: (Float) -> Unit,
 ) {
     StandardSeekbarImpl(
         position = position,
@@ -247,7 +276,17 @@ private fun AnimatedSeekbar(
         onSeekFinished = onSeekFinished,
         loopStart = loopStart,
         loopEnd = loopEnd,
+        onFineScrubRate = onFineScrubRate,
     )
+}
+
+/** True when the system animation scale is 0 (reduced motion): decorative springs are skipped. */
+@Composable
+private fun rememberReduceMotion(): Boolean {
+    val context = LocalContext.current
+    return remember(context) {
+        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    }
 }
 
 @Composable
@@ -357,11 +396,17 @@ private fun StandardSeekbarImpl(
     loopStart: Float?,
     loopEnd: Float?,
     modifier: Modifier = Modifier,
+    onFineScrubRate: (Float) -> Unit = {},
 ) {
-    val activeColor = MaterialTheme.colorScheme.primary
+    // Until the duration is known the bar is dimmed and not interactive.
+    val ready = duration > 0f
+    val activeColor = MaterialTheme.colorScheme.primary.let { if (ready) it else it.copy(alpha = 0.38f) }
     // The unplayed part is a lower-emphasis take on the same accent, so it follows
     // dynamic colour in both light and dark themes.
     val inactiveColor = seekbarInactiveColor(activeColor)
+    // Faint dark backing under the unplayed track so it stays visible over bright frames.
+    val scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.16f)
+    val reduceMotion = rememberReduceMotion()
     // A-B loop markers use the theme's tertiary so they follow dynamic colour.
     val loopColor = MaterialTheme.colorScheme.tertiary
     val interactionSource = remember { MutableInteractionSource() }
@@ -373,15 +418,23 @@ private fun StandardSeekbarImpl(
     //  - Standard widens subtly (5 -> 7dp) while scrubbing.
     //  - Expressive stretches slightly taller (30 -> 34dp) while scrubbing.
     //  - Thick stays put; its presence is the track itself.
+    // Each style's *Drag* metric equals its resting one where it shouldn't react, so no
+    // per-style branching is needed here.
     val thumbWidth by animateDpAsState(
-        targetValue = if (isScrubbing && seekbarStyle == SeekbarStyle.Standard) metrics.thumbDragWidth else metrics.thumbWidth,
-        animationSpec = spring(dampingRatio = SeekbarSprings.FastSpatialDamping, stiffness = SeekbarSprings.FastSpatialStiffness),
+        targetValue = if (isScrubbing) metrics.thumbDragWidth else metrics.thumbWidth,
+        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = SeekbarSprings.FastSpatialDamping, stiffness = SeekbarSprings.FastSpatialStiffness),
         label = "seekThumbWidth",
     )
     val thumbHeight by animateDpAsState(
-        targetValue = if (isScrubbing && seekbarStyle == SeekbarStyle.Expressive) metrics.thumbDragHeight else metrics.thumbHeight,
-        animationSpec = spring(dampingRatio = SeekbarSprings.FastSpatialDamping, stiffness = SeekbarSprings.FastSpatialStiffness),
+        targetValue = if (isScrubbing) metrics.thumbDragHeight else metrics.thumbHeight,
+        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = SeekbarSprings.FastSpatialDamping, stiffness = SeekbarSprings.FastSpatialStiffness),
         label = "seekThumbHeight",
+    )
+    // Soft accent glow behind the thumb while scrubbing; read in the draw phase only.
+    val glow by animateFloatAsState(
+        targetValue = if (isScrubbing && ready) 1f else 0f,
+        animationSpec = if (reduceMotion) snap() else tween(150),
+        label = "seekThumbGlow",
     )
 
     // Material3 1.5.0: a Slider with custom thumb/track takes a SliderState. The range is part of
@@ -394,12 +447,59 @@ private fun StandardSeekbarImpl(
         snapshotFlow { position() }.collect { if (sliderState.value != it) sliderState.value = it }
     }
     val chapterCache = remember(chapters, duration) { ChapterFractionCache() }
+    val fine = remember { FineScrub() }
+    // Whole seconds only, read inside the semantics block, so TalkBack updates ~1 Hz
+    // without recomposing per frame.
+    val spokenSeconds = remember(sliderState) { derivedStateOf { sliderState.value.toInt() } }
 
-    Slider(state = sliderState, onValueChange = onSeek, onValueChangeFinished = onSeekFinished, modifier = modifier.fillMaxWidth().height(48.dp), interactionSource = interactionSource,
+    Slider(
+        state = sliderState,
+        onValueChange = { onSeek(fine.map(it, seekRange)) },
+        onValueChangeFinished = { fine.reset(); onFineScrubRate(1f); onSeekFinished() },
+        enabled = ready,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .semantics {
+                contentDescription = "Seek"
+                stateDescription = "${Utils.prettyTime(spokenSeconds.value)} of ${Utils.prettyTime(duration.toInt())}"
+            }
+            // Watches the pointer (without consuming) so holding the finger away from the
+            // bar slows the scrub: 1x near the bar, then 0.5x, 0.25x and 0.1x further away.
+            .pointerInput(fine) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    do {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        val distance = (abs(change.position.y - size.height / 2f) - size.height / 2f).coerceAtLeast(0f)
+                        val rate = when {
+                            distance < 32.dp.toPx() -> 1f
+                            distance < 96.dp.toPx() -> 0.5f
+                            distance < 160.dp.toPx() -> 0.25f
+                            else -> 0.1f
+                        }
+                        if (rate != fine.rate) {
+                            fine.rate = rate
+                            onFineScrubRate(rate)
+                        }
+                    } while (change.pressed)
+                    if (fine.rate != 1f) onFineScrubRate(1f)
+                    fine.rate = 1f
+                }
+            },
+        interactionSource = interactionSource,
         track = { sliderState ->
             Canvas(modifier = Modifier.fillMaxWidth().height(metrics.activeTrackHeight)) {
                 val range = (sliderState.trackRange.endInclusive - sliderState.trackRange.start).takeIf { it > 0f } ?: 1f
                 val fraction = ((sliderState.value - sliderState.trackRange.start) / range).coerceIn(0f, 1f)
+                val scrimHeight = metrics.inactiveTrackHeight.toPx()
+                drawRoundRect(
+                    color = scrimColor,
+                    topLeft = Offset(0f, (size.height - scrimHeight) / 2f),
+                    size = Size(size.width, scrimHeight),
+                    cornerRadius = CornerRadius(scrimHeight / 2f),
+                )
                 drawSeekTrack(
                     fraction = fraction,
                     chapterFractions = chapterCache.get(chapters, duration, size.width, 12.dp.toPx()),
@@ -427,6 +527,21 @@ private fun StandardSeekbarImpl(
                 modifier = Modifier
                     .width(thumbWidth)
                     .height(thumbHeight)
+                    .drawBehind {
+                        val g = glow
+                        if (g > 0f) {
+                            val radius = 24.dp.toPx()
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(activeColor.copy(alpha = 0.35f * g), Color.Transparent),
+                                    center = center,
+                                    radius = radius,
+                                ),
+                                radius = radius,
+                                center = center,
+                            )
+                        }
+                    }
                     .background(activeColor, CircleShape),
             )
         }
@@ -434,14 +549,44 @@ private fun StandardSeekbarImpl(
 }
 
 /**
+ * Maps the slider's raw (finger-driven) value to the scrub position. At rate 1 it is the raw
+ * value; at a lower rate movement is scaled from an anchor set when the rate changed, so the
+ * thumb never jumps when you slide your finger up or down.
+ */
+private class FineScrub {
+    var rate = 1f
+    private var applied = 1f
+    private var anchorRaw = 0f
+    private var anchorOut = 0f
+    private var lastOut = 0f
+
+    fun map(raw: Float, range: ClosedFloatingPointRange<Float>): Float {
+        if (rate != applied) {
+            anchorRaw = raw
+            anchorOut = lastOut
+            applied = rate
+        }
+        val out = if (rate >= 1f) raw else (anchorOut + (raw - anchorRaw) * rate).coerceIn(range.start, range.endInclusive)
+        lastOut = out
+        return out
+    }
+
+    fun reset() {
+        rate = 1f
+        applied = 1f
+    }
+}
+
+/**
  * Per-style seekbar geometry.
  *
- * Standard   - slim, minimal M3: 6dp track, 5x24dp pill thumb (widens to 7dp on drag).
- * Thick      - bold media-player track: 14dp track, 7x24dp pill thumb.
- * Expressive - M3 Expressive-inspired asymmetric timeline: the played side runs 18dp
- *              tall against an 8dp unplayed side, both centred on the same axis, with a
- *              7x30dp pill thumb. (A custom style inspired by M3 Expressive, not an
- *              official slider preset.)
+ * Standard   - slim, minimal M3: 4dp track, 4x24dp pill thumb (widens to 8dp on drag).
+ * Thick      - bold media-player track: 12dp track, 8x24dp pill thumb (widens to 12dp on drag).
+ * Expressive - M3 Expressive-inspired asymmetric timeline: the played side runs 16dp
+ *              tall against an 8dp unplayed side, both centred on the same axis, with an
+ *              8x32dp pill thumb (grows to 36dp on drag). (A custom style inspired by
+ *              M3 Expressive, not an official slider preset.)
+ * All values sit on the 4dp grid.
  */
 internal data class SeekbarMetrics(
     val activeTrackHeight: Dp,
@@ -458,19 +603,19 @@ internal data class SeekbarMetrics(
 
 internal fun seekbarMetrics(style: SeekbarStyle): SeekbarMetrics = when (style) {
     SeekbarStyle.Standard -> SeekbarMetrics(
-        activeTrackHeight = 6.dp, inactiveTrackHeight = 6.dp,
-        thumbWidth = 5.dp, thumbDragWidth = 7.dp, thumbHeight = 24.dp, thumbDragHeight = 24.dp,
-        thumbClearance = 4.dp, chapterGapHalf = 1.dp, innerCorner = 2.dp, stopDotRadius = 2.dp,
+        activeTrackHeight = 4.dp, inactiveTrackHeight = 4.dp,
+        thumbWidth = 4.dp, thumbDragWidth = 8.dp, thumbHeight = 24.dp, thumbDragHeight = 24.dp,
+        thumbClearance = 4.dp, chapterGapHalf = 2.dp, innerCorner = 2.dp, stopDotRadius = 2.dp,
     )
     SeekbarStyle.Thick -> SeekbarMetrics(
-        activeTrackHeight = 14.dp, inactiveTrackHeight = 14.dp,
-        thumbWidth = 7.dp, thumbDragWidth = 7.dp, thumbHeight = 24.dp, thumbDragHeight = 24.dp,
-        thumbClearance = 4.dp, chapterGapHalf = 1.5.dp, innerCorner = 3.dp, stopDotRadius = 3.dp,
+        activeTrackHeight = 12.dp, inactiveTrackHeight = 12.dp,
+        thumbWidth = 8.dp, thumbDragWidth = 12.dp, thumbHeight = 24.dp, thumbDragHeight = 24.dp,
+        thumbClearance = 4.dp, chapterGapHalf = 2.dp, innerCorner = 4.dp, stopDotRadius = 4.dp,
     )
     SeekbarStyle.Expressive -> SeekbarMetrics(
-        activeTrackHeight = 18.dp, inactiveTrackHeight = 8.dp,
-        thumbWidth = 7.dp, thumbDragWidth = 7.dp, thumbHeight = 30.dp, thumbDragHeight = 34.dp,
-        thumbClearance = 5.dp, chapterGapHalf = 1.5.dp, innerCorner = 3.dp, stopDotRadius = 2.5.dp,
+        activeTrackHeight = 16.dp, inactiveTrackHeight = 8.dp,
+        thumbWidth = 8.dp, thumbDragWidth = 8.dp, thumbHeight = 32.dp, thumbDragHeight = 36.dp,
+        thumbClearance = 4.dp, chapterGapHalf = 2.dp, innerCorner = 4.dp, stopDotRadius = 4.dp,
     )
 }
 
@@ -488,8 +633,8 @@ internal object SeekbarSprings {
     const val DefaultSpatialStiffness = 380f
 }
 
-/** Unplayed-track colour: the accent at 30%, a lower-emphasis theme-derived tone. */
-internal fun seekbarInactiveColor(activeColor: Color) = activeColor.copy(alpha = 0.3f)
+/** Unplayed-track colour: the accent at 40%, a lower-emphasis tone that still reads over video. */
+internal fun seekbarInactiveColor(activeColor: Color) = activeColor.copy(alpha = 0.4f * activeColor.alpha)
 
 /** Chapter starts as fractions of [duration], skipping a chapter at the very start. */
 internal fun chapterFractions(chapters: List<Segment>, duration: Float): List<Float> {
@@ -628,11 +773,11 @@ fun SeekbarStylePreview(style: SeekbarStyle, modifier: Modifier = Modifier, show
         val fraction = 0.4f
         // Mini metrics, ~0.7x of the real styles so all three fit a 28dp strip.
         val (activeH, inactiveH, thumbH) = when (style) {
-            SeekbarStyle.Standard -> Triple(5.dp.toPx(), 5.dp.toPx(), 17.dp.toPx())
-            SeekbarStyle.Thick -> Triple(10.dp.toPx(), 10.dp.toPx(), 17.dp.toPx())
-            SeekbarStyle.Expressive -> Triple(13.dp.toPx(), 6.dp.toPx(), 21.dp.toPx())
+            SeekbarStyle.Standard -> Triple(4.dp.toPx(), 4.dp.toPx(), 16.dp.toPx())
+            SeekbarStyle.Thick -> Triple(8.dp.toPx(), 8.dp.toPx(), 16.dp.toPx())
+            SeekbarStyle.Expressive -> Triple(12.dp.toPx(), 4.dp.toPx(), 20.dp.toPx())
         }
-        val thumbW = 5.dp.toPx()
+        val thumbW = 4.dp.toPx()
         drawSeekTrack(
             fraction = fraction,
             chapterFractions = if (showChapters) listOf(0.18f, 0.72f) else emptyList(),
@@ -641,8 +786,8 @@ fun SeekbarStylePreview(style: SeekbarStyle, modifier: Modifier = Modifier, show
             activeTrackHeightPx = activeH,
             inactiveTrackHeightPx = inactiveH,
             innerCornerPx = 2.dp.toPx(),
-            chapterGapHalfPx = 1.dp.toPx(),
-            thumbGapHalfPx = thumbW / 2f + 3.dp.toPx(),
+            chapterGapHalfPx = 2.dp.toPx(),
+            thumbGapHalfPx = thumbW / 2f + 4.dp.toPx(),
             stopDotRadiusPx = 2.dp.toPx(),
         )
         // The style's pill thumb, standing taller than the track.
@@ -671,16 +816,18 @@ internal fun SeekBubble(
     modifier: Modifier = Modifier,
     /** Applied to the bubble itself after it's positioned, e.g. a pop-in scale. */
     popModifier: Modifier = Modifier,
+    /** Below 1 while a fine scrub is active; shows a "Fine 0.5x" hint. */
+    fineScrubRate: Float = 1f,
 ) {
     val fraction = if (duration > 0f) (position / duration).coerceIn(0f, 1f) else 0f
     val chapterName = chapters.lastOrNull { it.start <= position }?.name?.takeIf { it.isNotBlank() && chapters.size > 1 }
     val delta = position - startPosition
     val deltaText = (if (delta >= 0) "+" else "-") + Utils.prettyTime(kotlin.math.abs(delta).toInt())
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.inverseSurface,
-        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-        modifier = modifier.layout { measurable, constraints ->
+    // Shadow tinted with the accent instead of neutral grey/black.
+    val shadowTint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+    // The outer Box is the full-width positioning layer; the Surface inside carries the shadow.
+    Box(
+        modifier = modifier.semantics(mergeDescendants = true) {}.layout { measurable, constraints ->
             val placeable = measurable.measure(constraints.copy(minWidth = 0))
             val slot = thumbSlotWidth.roundToPx()
             val trackWidth = (constraints.maxWidth - slot).coerceAtLeast(0)
@@ -689,22 +836,39 @@ internal fun SeekBubble(
             layout(constraints.maxWidth, placeable.height) { placeable.place(x, 0) }
         }.then(popModifier),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = MaterialTheme.spacing.small, vertical = PlayerChrome.PillVerticalPadding),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.inverseSurface,
+            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+            modifier = Modifier.shadow(8.dp, CircleShape, ambientColor = shadowTint, spotColor = shadowTint),
         ) {
-            Text(
-                text = Utils.prettyTime(position.toInt()) + (chapterName?.let { " · $it" } ?: ""),
-                style = MaterialTheme.typography.labelLargeEmphasized.copy(fontFeatureSettings = "tnum"),
-                maxLines = 1,
-            )
-            Text(
-                text = deltaText,
-                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                color = MaterialTheme.colorScheme.inversePrimary,
-                maxLines = 1,
-            )
+            Row(
+                modifier = Modifier.padding(horizontal = MaterialTheme.spacing.small, vertical = PlayerChrome.PillVerticalPadding),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+            ) {
+                // Two weights only: Medium for the value, Normal for secondary text.
+                Text(
+                    text = Utils.prettyTime(position.toInt()) + (chapterName?.let { " · $it" } ?: ""),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),
+                    maxLines = 1,
+                )
+                // Secondary text is the same neutral at lower opacity, not a second hue.
+                Text(
+                    text = deltaText,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.7f),
+                    maxLines = 1,
+                )
+                if (fineScrubRate < 1f) {
+                    Text(
+                        text = "Fine ${fineScrubRate}x",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum"),
+                        color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.7f),
+                        maxLines = 1,
+                    )
+                }
+            }
         }
     }
 }
