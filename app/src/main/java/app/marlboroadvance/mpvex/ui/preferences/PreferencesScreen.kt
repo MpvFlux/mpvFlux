@@ -381,11 +381,12 @@ fun SearchField(
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
     modifier: Modifier = Modifier,
+    placeholder: String = stringResource(R.string.settings_search_hint),
 ) {
     TextField(
         value = query,
         onValueChange = onQueryChange,
-        placeholder = { Text(text = stringResource(R.string.settings_search_hint)) },
+        placeholder = { Text(text = placeholder) },
         leadingIcon = {
             Icon(imageVector = Icons.Outlined.Search, contentDescription = null)
         },

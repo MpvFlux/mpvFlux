@@ -36,6 +36,15 @@ object MpvSession {
   @Volatile
   private var pendingTeardown: Future<*>? = null
 
+  /** True from just before the player's MPVLib.create() until its teardown is requested. */
+  @Volatile
+  private var playerInstanceExists = false
+
+  /** Call right before MPVLib.create(). */
+  fun markCreating() {
+    playerInstanceExists = true
+  }
+
   /** Call right after MPVLib.create()/init() succeeded. */
   fun markCreated() {
     isAlive = true
@@ -49,9 +58,27 @@ object MpvSession {
     }
   }
 
+  /**
+   * Runs [block] on the mpv worker thread and returns its result. Main thread only.
+   *
+   * With `hasPlayer` true the player's instance stays alive until [block] returns. With it
+   * false there is no instance: [block] may create one, and must destroy it before returning;
+   * a player opened meanwhile waits for it in [awaitPendingTeardown].
+   *
+   * Returns null if a player instance exists but never finished starting.
+   */
+  fun <T> submitQuery(block: (hasPlayer: Boolean) -> T): Future<T>? {
+    val hasPlayer = isAlive
+    if (!hasPlayer && playerInstanceExists) return null
+    val future = worker.submit<T> { block(hasPlayer) }
+    if (!hasPlayer) pendingTeardown = future
+    return future
+  }
+
   /** Marks mpv as dead now and runs [block] (which destroys it) on the worker thread. */
   fun teardown(block: () -> Unit) {
     isAlive = false
+    playerInstanceExists = false
     pendingTeardown =
       worker.submit {
         runCatching(block).onFailure { e -> Log.e(TAG, "mpv teardown failed", e) }

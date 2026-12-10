@@ -253,7 +253,7 @@ internal object MediaInfoFormatter {
     val width = digits(v.width)
     val height = digits(v.height)
     val codecLabel = v.format.clean() ?: codec
-    return when (val result = HardwareDecoderSupport.check(codec, profile, width, height)) {
+    return when (val result = HardwareDecoderSupport.check(codec, profile, width, height, digits(v.bitDepth))) {
       HardwareDecoderSupport.Result.Available -> DecoderVerdict.Hardware
       HardwareDecoderSupport.Result.Unknown -> null
       is HardwareDecoderSupport.Result.Unavailable ->
@@ -261,6 +261,8 @@ internal object MediaInfoFormatter {
           when (result.reason) {
             HardwareDecoderSupport.Reason.NoHardwareDecoder ->
               context.getString(R.string.decoder_reason_no_hw, codecLabel)
+            HardwareDecoderSupport.Reason.NotUsableByPlayer ->
+              context.getString(R.string.decoder_reason_player, codecLabel)
             HardwareDecoderSupport.Reason.ProfileNotSupported ->
               context.getString(R.string.decoder_reason_profile, codecLabel, profile.orEmpty())
             HardwareDecoderSupport.Reason.ResolutionTooHigh ->

@@ -42,13 +42,16 @@ fun DecodersSheet(
       profile = runCatching { MPVLib.getPropertyString("current-tracks/video/codec-profile") }.getOrNull(),
       width = runCatching { MPVLib.getPropertyInt("video-params/w") }.getOrNull() ?: 0,
       height = runCatching { MPVLib.getPropertyInt("video-params/h") }.getOrNull() ?: 0,
+      bitDepth = currentBitDepth(),
     )
   }
 
   // MediaCodecList is queried off the main thread; results are cached per codec/profile/size.
   val support by produceState<HardwareDecoderSupport.Result>(HardwareDecoderSupport.Result.Unknown, videoInfo) {
     value = withContext(Dispatchers.Default) {
-      HardwareDecoderSupport.check(videoInfo.codec, videoInfo.profile, videoInfo.width, videoInfo.height)
+      HardwareDecoderSupport.check(
+        videoInfo.codec, videoInfo.profile, videoInfo.width, videoInfo.height, videoInfo.bitDepth,
+      )
     }
   }
   val unavailable = support as? HardwareDecoderSupport.Result.Unavailable
@@ -58,6 +61,8 @@ fun DecodersSheet(
     when (it.reason) {
       HardwareDecoderSupport.Reason.NoHardwareDecoder ->
         stringResource(R.string.decoder_reason_no_hw, codecLabel)
+      HardwareDecoderSupport.Reason.NotUsableByPlayer ->
+        stringResource(R.string.decoder_reason_player, codecLabel)
       HardwareDecoderSupport.Reason.ProfileNotSupported ->
         stringResource(R.string.decoder_reason_profile, codecLabel, videoInfo.profile.orEmpty())
       HardwareDecoderSupport.Reason.ResolutionTooHigh ->
@@ -113,11 +118,28 @@ fun DecodersSheet(
   )
 }
 
+/**
+ * Bits per colour channel of the playing video, read from its pixel format ("yuv420p10",
+ * "p010"). With hardware decoding the plain pixelformat is just "mediacodec", so the
+ * track's own format and the hardware one are tried first.
+ */
+private fun currentBitDepth(): Int {
+  val format = listOf(
+    "current-tracks/video/format-name",
+    "video-params/hw-pixelformat",
+    "video-params/pixelformat",
+  ).firstNotNullOfOrNull { name ->
+    runCatching { MPVLib.getPropertyString(name) }.getOrNull()?.takeIf { it != "mediacodec" }
+  } ?: return 0
+  return Regex("p0?(1[02])").find(format)?.groupValues?.get(1)?.toInt() ?: 8
+}
+
 private data class VideoCodecInfo(
   val codec: String?,
   val profile: String?,
   val width: Int,
   val height: Int,
+  val bitDepth: Int,
 ) {
   fun displayCodec(): String =
     when (codec?.lowercase()) {

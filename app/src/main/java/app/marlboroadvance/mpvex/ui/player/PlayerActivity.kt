@@ -1011,10 +1011,12 @@ class PlayerActivity :
     // creating a second instance while the old one exists kills the process.
     MpvSession.awaitPendingTeardown()
 
+    MpvSession.markCreating()
     player.initialize(filesDir.path, cacheDir.path)
     mpvInitialized = true
     MpvSession.markCreated()
     Log.d(TAG, "MPV initialized")
+    app.marlboroadvance.mpvex.utils.media.DecoderListRepository.cacheFromPlayer(this)
 
     MPVLib.addObserver(playerObserver)
   }

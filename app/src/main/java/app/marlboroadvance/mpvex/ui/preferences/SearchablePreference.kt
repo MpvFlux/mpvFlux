@@ -519,7 +519,7 @@ object SearchablePreferences {
             add(SearchablePreference(
                 titleRes = R.string.codec_support_title,
                 summaryRes = R.string.codec_support_row_summary,
-                keywords = listOf("codec", "hardware", "decoder", "hevc", "av1", "hi10p", "hdr", "10-bit", "support"),
+                keywords = listOf("codec", "video", "hardware", "software", "decoder", "ffmpeg", "hevc", "av1", "10-bit"),
                 category = "Decoder",
                 screen = DeviceCodecSupportScreen,
             ))
