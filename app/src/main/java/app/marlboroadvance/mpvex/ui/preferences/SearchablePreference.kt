@@ -414,6 +414,12 @@ object SearchablePreferences {
                 screen = PlayerControlsPreferencesScreen,
             ))
             add(SearchablePreference(
+                titleRes = R.string.pref_seekbar_timer_color_title,
+                keywords = listOf("timer", "color", "colour", "time", "duration", "seekbar"),
+                category = "Layout",
+                screen = PlayerControlsPreferencesScreen,
+            ))
+            add(SearchablePreference(
                 titleRes = R.string.pref_player_show_file_extension_title,
                 keywords = listOf("file", "extension", "name", "title"),
                 category = "Layout",

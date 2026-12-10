@@ -809,6 +809,7 @@ fun PlayerControls(
           ) {
             val invertDuration by playerPreferences.invertDuration.collectAsState()
             val seekbarStyle by appearancePreferences.seekbarStyle.collectAsState()
+            val timerColor by appearancePreferences.seekbarTimerColor.collectAsState()
             var wasPlayerAlreadyPaused by remember { mutableStateOf(false) }
 
             SeekbarWithTimers(
@@ -839,6 +840,7 @@ fun PlayerControls(
               chapters = if (showChapterMarkers) chaptersImm else persistentListOf(),
               paused = paused ?: false,
               seekbarStyle = seekbarStyle,
+              timerColor = timerColor,
               loopStart = abLoopA?.toFloat(),
               loopEnd = abLoopB?.toFloat(),
               hideBackground = hideBackground,

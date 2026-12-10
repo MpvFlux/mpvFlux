@@ -42,6 +42,15 @@ enum class ControlsPosition {
   Below,
 }
 
+/**
+ * Text colour of the two seekbar timers. Stored by name, so new entries must be appended
+ * rather than renamed to keep existing saved preferences valid.
+ */
+enum class TimerColor {
+  Primary,
+  White,
+}
+
 class AppearancePreferences(
   preferenceStore: PreferenceStore,
 ) {
@@ -66,6 +75,8 @@ class AppearancePreferences(
   val showNetworkTab = preferenceStore.getBoolean("show_network_tab", true)
   val thumbnailPosition = preferenceStore.getEnum("thumbnail_position", ThumbnailPosition.Smart)
   val seekbarStyle = preferenceStore.getEnum("seekbar_style", SeekbarStyle.Thick)
+
+  val seekbarTimerColor = preferenceStore.getEnum("seekbar_timer_color", TimerColor.White)
 
   /** Split the seekbar at chapter starts (OP / Part A / ED…) when the file has chapters. */
   val showSeekbarChapters = preferenceStore.getBoolean("seekbar_show_chapters", true)

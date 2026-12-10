@@ -52,6 +52,7 @@ import app.marlboroadvance.mpvex.preferences.ControlsPosition
 import app.marlboroadvance.mpvex.preferences.PlayerButton
 import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.preferences.SeekbarStyle
+import app.marlboroadvance.mpvex.preferences.TimerColor
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
@@ -175,6 +176,9 @@ object PlayerControlsPreferencesScreen : Screen {
               val seekbarStyle by appearancePrefs.seekbarStyle.collectAsState()
               val showSeekbarChapters by appearancePrefs.showSeekbarChapters.collectAsState()
               val controlsPosition by appearancePrefs.controlsPosition.collectAsState()
+              val timerColor by appearancePrefs.seekbarTimerColor.collectAsState()
+              val primaryText = stringResource(R.string.pref_seekbar_timer_color_primary)
+              val whiteText = stringResource(R.string.pref_seekbar_timer_color_white)
               val aboveText = stringResource(R.string.pref_controls_position_above)
               val belowText = stringResource(R.string.pref_controls_position_below)
 
@@ -200,6 +204,13 @@ object PlayerControlsPreferencesScreen : Screen {
                       text = stringResource(R.string.pref_seekbar_show_chapters_summary),
                     )
                   },
+                )
+                PreferenceChoice(
+                  options = TimerColor.entries.toList(),
+                  selected = timerColor,
+                  onSelect = { appearancePrefs.seekbarTimerColor.set(it) },
+                  label = { if (it == TimerColor.Primary) primaryText else whiteText },
+                  title = { Text(text = stringResource(R.string.pref_seekbar_timer_color_title)) },
                 )
                 PreferenceChoice(
                   options = ControlsPosition.entries.toList(),

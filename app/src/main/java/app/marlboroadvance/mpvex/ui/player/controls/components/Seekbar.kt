@@ -13,11 +13,11 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -79,9 +79,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.preferences.SeekbarStyle
+import app.marlboroadvance.mpvex.preferences.TimerColor
 import app.marlboroadvance.mpvex.ui.player.controls.LocalPlayerButtonsClickEvent
-import app.marlboroadvance.mpvex.ui.player.controls.playerChromeContentColor
-import app.marlboroadvance.mpvex.ui.player.controls.playerGlass
 import app.marlboroadvance.mpvex.ui.player.controls.PlayerChrome
 import app.marlboroadvance.mpvex.ui.theme.Alpha
 import app.marlboroadvance.mpvex.ui.theme.spacing
@@ -107,6 +106,7 @@ fun SeekbarWithTimers(
     loopEnd: Float? = null,
     modifier: Modifier = Modifier,
     hideBackground: Boolean = false,
+    timerColor: TimerColor = TimerColor.White,
 ) {
     val clickEvent = LocalPlayerButtonsClickEvent.current
     val haptics = LocalHapticFeedback.current
@@ -179,6 +179,7 @@ fun SeekbarWithTimers(
                 }
             },
             hideBackground = hideBackground,
+            timerColor = timerColor,
             modifier = Modifier.widthIn(min = 72.dp),
         )
 
@@ -224,7 +225,7 @@ fun SeekbarWithTimers(
                     fineScrubRate = fineScrubRate,
                     popModifier = Modifier.animateEnterExit(
                         enter = if (reduceMotion) EnterTransition.None else scaleIn(
-                            animationSpec = spring(dampingRatio = SeekbarSprings.FastSpatialDamping, stiffness = SeekbarSprings.FastSpatialStiffness),
+                            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                             initialScale = 0.5f,
                             transformOrigin = TransformOrigin(0.5f, 1f),
                         ),
@@ -246,6 +247,7 @@ fun SeekbarWithTimers(
                 durationTimerOnCLick()
             },
             hideBackground = hideBackground,
+            timerColor = timerColor,
             modifier = Modifier.widthIn(min = 72.dp),
         )
     }
@@ -297,10 +299,11 @@ fun VideoTimer(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     hideBackground: Boolean = false,
+    timerColor: TimerColor = TimerColor.White,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    // Same round Standard-glass pill as the player's icon buttons; follows
-    // "hide button background" like every other control.
+    // A round dark pill in both themes, so white and the light accent stay readable over
+    // video. Follows "hide button background" like every other control.
     val shape = CircleShape
     // Outer box = 48dp touch target; inner pill keeps its compact look and shows the
     // ripple. With no onClick the timer is plain text (no ripple, nothing to press).
@@ -320,7 +323,14 @@ fun VideoTimer(
         Box(
             modifier = Modifier
                 .wrapContentHeight()
-                .playerGlass(shape, hideBackground)
+                .clip(shape)
+                .then(
+                    if (hideBackground) {
+                        Modifier
+                    } else {
+                        Modifier.background(Color.Black.copy(alpha = PlayerChrome.ScrimAlpha))
+                    },
+                )
                 .then(if (onClick != null) Modifier.indication(interactionSource, ripple()) else Modifier)
                 .padding(horizontal = MaterialTheme.spacing.small, vertical = PlayerChrome.PillVerticalPadding),
             contentAlignment = Alignment.Center,
@@ -334,7 +344,11 @@ fun VideoTimer(
                     fontWeight = FontWeight.Medium,
                     fontFeatureSettings = "tnum",
                 ),
-                color = playerChromeContentColor(hideBackground),
+                color = when (timerColor) {
+                    // The light tone of the theme's primary, the same in light and dark theme.
+                    TimerColor.Primary -> MaterialTheme.colorScheme.primaryFixedDim
+                    TimerColor.White -> Color.White
+                },
                 textAlign = TextAlign.Center,
             )
         }
@@ -401,7 +415,8 @@ private fun StandardSeekbarImpl(
 ) {
     // Until the duration is known the bar is dimmed and not interactive.
     val ready = duration > 0f
-    val activeColor = MaterialTheme.colorScheme.primary.let { if (ready) it else it.copy(alpha = Alpha.disabled) }
+    // primaryFixedDim stays light in both themes, so the played track reads over dimmed video.
+    val activeColor = MaterialTheme.colorScheme.primaryFixedDim.let { if (ready) it else it.copy(alpha = Alpha.disabled) }
     // The unplayed part is a lower-emphasis take on the same accent, so it follows
     // dynamic colour in both light and dark themes.
     val inactiveColor = seekbarInactiveColor(activeColor)
@@ -415,20 +430,16 @@ private fun StandardSeekbarImpl(
     // Track geometry never changes while dragging: nothing shrinks or grows, so the bar
     // never jumps under the finger. Only the thumb reacts (below), plus the time bubble.
 
-    // Thumb micro-interaction, M3 Expressive fast-spatial spring:
-    //  - Standard widens subtly (5 -> 7dp) while scrubbing.
-    //  - Expressive stretches slightly taller (30 -> 34dp) while scrubbing.
-    //  - Thick stays put; its presence is the track itself.
-    // Each style's *Drag* metric equals its resting one where it shouldn't react, so no
-    // per-style branching is needed here.
+    // Thumb micro-interaction on the theme's fast spatial spring. While scrubbing, the
+    // Standard and Thick pills widen and Expressive's pill grows taller.
     val thumbWidth by animateDpAsState(
         targetValue = if (isScrubbing) metrics.thumbDragWidth else metrics.thumbWidth,
-        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = SeekbarSprings.FastSpatialDamping, stiffness = SeekbarSprings.FastSpatialStiffness),
+        animationSpec = if (reduceMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "seekThumbWidth",
     )
     val thumbHeight by animateDpAsState(
         targetValue = if (isScrubbing) metrics.thumbDragHeight else metrics.thumbHeight,
-        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = SeekbarSprings.FastSpatialDamping, stiffness = SeekbarSprings.FastSpatialStiffness),
+        animationSpec = if (reduceMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "seekThumbHeight",
     )
     // Soft accent glow behind the thumb while scrubbing; read in the draw phase only.
@@ -581,13 +592,13 @@ private class FineScrub {
 /**
  * Per-style seekbar geometry.
  *
- * Standard   - slim, minimal M3: 4dp track, 4x24dp pill thumb (widens to 8dp on drag).
- * Thick      - bold media-player track: 12dp track, 8x24dp pill thumb (widens to 12dp on drag).
+ * Standard   - slim, minimal M3: 4dp track, 6x28dp pill thumb (widens to 8dp on drag).
+ * Thick      - bold media-player track: 16dp track, chunky 8x32dp pill thumb (widens to
+ *              12dp on drag).
  * Expressive - M3 Expressive-inspired asymmetric timeline: the played side runs 16dp
- *              tall against an 8dp unplayed side, both centred on the same axis, with an
- *              8x32dp pill thumb (grows to 36dp on drag). (A custom style inspired by
+ *              tall against an 8dp unplayed side, both centred on the same axis, with a
+ *              6x36dp pill thumb (grows to 40dp on drag). (A custom style inspired by
  *              M3 Expressive, not an official slider preset.)
- * All values sit on the 4dp grid.
  */
 internal data class SeekbarMetrics(
     val activeTrackHeight: Dp,
@@ -605,33 +616,19 @@ internal data class SeekbarMetrics(
 internal fun seekbarMetrics(style: SeekbarStyle): SeekbarMetrics = when (style) {
     SeekbarStyle.Standard -> SeekbarMetrics(
         activeTrackHeight = 4.dp, inactiveTrackHeight = 4.dp,
-        thumbWidth = 4.dp, thumbDragWidth = 8.dp, thumbHeight = 24.dp, thumbDragHeight = 24.dp,
+        thumbWidth = 6.dp, thumbDragWidth = 8.dp, thumbHeight = 28.dp, thumbDragHeight = 28.dp,
         thumbClearance = 4.dp, chapterGapHalf = 2.dp, innerCorner = 2.dp, stopDotRadius = 2.dp,
     )
     SeekbarStyle.Thick -> SeekbarMetrics(
-        activeTrackHeight = 12.dp, inactiveTrackHeight = 12.dp,
-        thumbWidth = 8.dp, thumbDragWidth = 12.dp, thumbHeight = 24.dp, thumbDragHeight = 24.dp,
-        thumbClearance = 4.dp, chapterGapHalf = 2.dp, innerCorner = 4.dp, stopDotRadius = 4.dp,
+        activeTrackHeight = 16.dp, inactiveTrackHeight = 16.dp,
+        thumbWidth = 8.dp, thumbDragWidth = 12.dp, thumbHeight = 32.dp, thumbDragHeight = 32.dp,
+        thumbClearance = 4.dp, chapterGapHalf = 2.dp, innerCorner = 2.dp, stopDotRadius = 4.dp,
     )
     SeekbarStyle.Expressive -> SeekbarMetrics(
         activeTrackHeight = 16.dp, inactiveTrackHeight = 8.dp,
-        thumbWidth = 8.dp, thumbDragWidth = 8.dp, thumbHeight = 32.dp, thumbDragHeight = 36.dp,
-        thumbClearance = 4.dp, chapterGapHalf = 2.dp, innerCorner = 4.dp, stopDotRadius = 4.dp,
+        thumbWidth = 6.dp, thumbDragWidth = 6.dp, thumbHeight = 36.dp, thumbDragHeight = 40.dp,
+        thumbClearance = 4.dp, chapterGapHalf = 2.dp, innerCorner = 2.dp, stopDotRadius = 4.dp,
     )
-}
-
-/**
- * M3 Expressive spring values (same as MotionScheme.expressive()), kept here so the
- * seekbar doesn't need the experimental expressive API.
- */
-internal object SeekbarSprings {
-    /** Small, quick, bouncy moves: the handle and the bubble. */
-    const val FastSpatialDamping = 0.6f
-    const val FastSpatialStiffness = 800f
-
-    /** Larger, calmer moves. */
-    const val DefaultSpatialDamping = 0.8f
-    const val DefaultSpatialStiffness = 380f
 }
 
 /** Unplayed-track colour: the accent at 40%, a lower-emphasis tone that still reads over video. */
@@ -774,11 +771,14 @@ fun SeekbarStylePreview(style: SeekbarStyle, modifier: Modifier = Modifier, show
         val fraction = 0.4f
         // Mini metrics, ~0.7x of the real styles so all three fit a 28dp strip.
         val (activeH, inactiveH, thumbH) = when (style) {
-            SeekbarStyle.Standard -> Triple(4.dp.toPx(), 4.dp.toPx(), 16.dp.toPx())
-            SeekbarStyle.Thick -> Triple(8.dp.toPx(), 8.dp.toPx(), 16.dp.toPx())
-            SeekbarStyle.Expressive -> Triple(12.dp.toPx(), 4.dp.toPx(), 20.dp.toPx())
+            SeekbarStyle.Standard -> Triple(4.dp.toPx(), 4.dp.toPx(), 20.dp.toPx())
+            SeekbarStyle.Thick -> Triple(12.dp.toPx(), 12.dp.toPx(), 22.dp.toPx())
+            SeekbarStyle.Expressive -> Triple(12.dp.toPx(), 4.dp.toPx(), 26.dp.toPx())
         }
-        val thumbW = 4.dp.toPx()
+        val thumbW = when (style) {
+            SeekbarStyle.Thick -> 6.dp.toPx()
+            SeekbarStyle.Standard, SeekbarStyle.Expressive -> 4.dp.toPx()
+        }
         drawSeekTrack(
             fraction = fraction,
             chapterFractions = if (showChapters) listOf(0.18f, 0.72f) else emptyList(),

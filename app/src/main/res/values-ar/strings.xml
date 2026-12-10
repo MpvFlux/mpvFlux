@@ -1090,6 +1090,9 @@
   <string name="codec_support_cat_video_older">أقدم</string>
   <string name="pref_seekbar_show_chapters_title">إظهار الفصول على شريط التقدم</string>
   <string name="pref_seekbar_show_chapters_summary">تقسيم شريط التقدم عند بدايات الفصول، مثل المقدمة والخاتمة</string>
+  <string name="pref_seekbar_timer_color_title">لون المؤقت</string>
+  <string name="pref_seekbar_timer_color_primary">اللون الأساسي</string>
+  <string name="pref_seekbar_timer_color_white">أبيض</string>
   <string name="pref_controls_position_title">موضع أزرار التحكم</string>
   <string name="pref_controls_position_above">فوق شريط التقدم</string>
   <string name="pref_controls_position_below">تحت شريط التقدم</string>
