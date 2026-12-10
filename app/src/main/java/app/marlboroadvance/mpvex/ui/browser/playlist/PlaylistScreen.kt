@@ -114,11 +114,12 @@ object PlaylistScreen : Screen {
 
     LaunchedEffect(selectionManager.isInSelectionMode) {
       showFloatingBottomBar = selectionManager.isInSelectionMode
-      NavigationBarState.updateBottomBarVisibility(!selectionManager.isInSelectionMode)
+      // updateSelectionState resets the hide flag, so it runs first.
       NavigationBarState.updateSelectionState(
         inSelectionMode = selectionManager.isInSelectionMode,
         onlyVideos = false
       )
+      NavigationBarState.updateBottomBarVisibility(!selectionManager.isInSelectionMode)
     }
 
     BackHandler(enabled = selectionManager.isInSelectionMode) { selectionManager.clear() }

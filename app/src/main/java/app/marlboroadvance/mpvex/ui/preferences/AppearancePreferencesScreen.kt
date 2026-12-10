@@ -85,7 +85,7 @@ object AppearancePreferencesScreen : Screen {
                                   onSelect = { preferences.settingsBadgeShape.set(it) },
                                   label = { stringResource(it.titleRes) },
                                   icon = { if (it == BadgeShape.Circle) Icons.Outlined.Circle else Icons.Outlined.CropSquare },
-                                  title = { Text(text = stringResource(R.string.pref_appearance_badge_shape_title)) },
+                                  title = { PreferenceGroupTitle(stringResource(R.string.pref_appearance_badge_shape_title)) },
                               )
 
                               val amoledMode by preferences.amoledMode.collectAsState()

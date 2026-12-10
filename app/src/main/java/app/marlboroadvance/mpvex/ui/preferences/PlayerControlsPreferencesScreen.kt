@@ -210,7 +210,7 @@ object PlayerControlsPreferencesScreen : Screen {
                   selected = timerColor,
                   onSelect = { appearancePrefs.seekbarTimerColor.set(it) },
                   label = { if (it == TimerColor.Primary) primaryText else whiteText },
-                  title = { Text(text = stringResource(R.string.pref_seekbar_timer_color_title)) },
+                  title = { PreferenceGroupTitle(stringResource(R.string.pref_seekbar_timer_color_title)) },
                 )
                 PreferenceChoice(
                   options = ControlsPosition.entries.toList(),
@@ -220,7 +220,7 @@ object PlayerControlsPreferencesScreen : Screen {
                   icon = {
                     if (it == ControlsPosition.Below) Icons.Outlined.VerticalAlignBottom else Icons.Outlined.VerticalAlignTop
                   },
-                  title = { Text(text = stringResource(R.string.pref_controls_position_title)) },
+                  title = { PreferenceGroupTitle(stringResource(R.string.pref_controls_position_title)) },
                 )
               }
               }

@@ -8,9 +8,9 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -25,24 +25,25 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
-import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.filled.WatchLater
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LibraryMusic
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
+import androidx.compose.material3.ShortNavigationBarItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailDefaults
+import androidx.compose.material3.WideNavigationRailItem
+import androidx.compose.material3.WideNavigationRailItemDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -54,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
@@ -156,15 +158,15 @@ object MainScreen : Screen {
     val primary = MaterialTheme.colorScheme.primary
     val onPrimaryContainer = MaterialTheme.colorScheme.onPrimaryContainer
     val primaryContainer = MaterialTheme.colorScheme.primaryContainer
-    val barItemColors = NavigationBarItemDefaults.colors(
+    val barItemColors = ShortNavigationBarItemDefaults.colors(
       selectedIconColor = onPrimaryContainer,
-      selectedTextColor = primary,
-      indicatorColor = primaryContainer,
+      selectedTextColorTopIconPosition = primary,
+      selectedIndicatorColor = primaryContainer,
     )
-    val railItemColors = NavigationRailItemDefaults.colors(
+    val railItemColors = WideNavigationRailItemDefaults.colors(
       selectedIconColor = onPrimaryContainer,
-      selectedTextColor = primary,
-      indicatorColor = primaryContainer,
+      selectedTextColorTopIconPosition = primary,
+      selectedIndicatorColor = primaryContainer,
     )
 
     Scaffold(
@@ -193,14 +195,14 @@ object MainScreen : Screen {
               shape = CircleShape,
               color = MaterialTheme.colorScheme.surfaceContainer,
             ) {
-              NavigationBar(
+              ShortNavigationBar(
                 containerColor = Color.Transparent,
-                tonalElevation = 0.dp,
                 windowInsets = WindowInsets(0, 0, 0, 0)
               ) {
                 navItems.forEachIndexed { index, item ->
-                  val selected = pagerState.currentPage == index
-                  NavigationBarItem(
+                  // targetPage, so a jump across several tabs doesn't light up each one on the way.
+                  val selected = pagerState.targetPage == index
+                  ShortNavigationBarItem(
                     selected = selected,
                     onClick = {
                       scope.launch {
@@ -213,9 +215,7 @@ object MainScreen : Screen {
                         contentDescription = null
                       )
                     },
-                    label = { Text(stringResource(item.labelRes)) },
-                    // Material 3: navigation bar destinations always show their label.
-                    alwaysShowLabel = true,
+                    label = { NavigationLabel(item.labelRes, selected) },
                     colors = barItemColors
                   )
                 }
@@ -247,14 +247,16 @@ object MainScreen : Screen {
               targetOffsetX = { fullWidth -> -fullWidth }
             )
           ) {
-            NavigationRail(
-              containerColor = MaterialTheme.colorScheme.surface,
+            // Collapsed only: with at most five destinations there is nothing to expand into.
+            WideNavigationRail(
+              colors = WideNavigationRailDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+              arrangement = Arrangement.Center,
             ) {
-              Spacer(Modifier.weight(1f))
               navItems.forEachIndexed { index, item ->
-                val selected = pagerState.currentPage == index
-                NavigationRailItem(
+                val selected = pagerState.targetPage == index
+                WideNavigationRailItem(
                   selected = selected,
+                  railExpanded = false,
                   onClick = {
                     scope.launch {
                       pagerState.animateScrollToPage(index)
@@ -266,12 +268,10 @@ object MainScreen : Screen {
                       contentDescription = null
                     )
                   },
-                  label = { Text(stringResource(item.labelRes)) },
-                  alwaysShowLabel = true,
+                  label = { NavigationLabel(item.labelRes, selected) },
                   colors = railItemColors
                 )
               }
-              Spacer(Modifier.weight(1f))
             }
           }
           // Welcome -> app is one transition (fade + gentle scale, standard motion) instead of the
@@ -298,6 +298,9 @@ object MainScreen : Screen {
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),
                 beyondViewportPageCount = 1,
+                // A hidden bar (selection mode) also locks swiping, so another tab can't be left
+                // without navigation.
+                userScrollEnabled = showNavigation,
                 // Index fallback keeps a transient out-of-range page from crashing.
                 key = { page -> currentNavItems.getOrNull(page) ?: page },
               ) { page ->
@@ -320,13 +323,28 @@ object MainScreen : Screen {
 
 val LocalNavigationBarHeight = compositionLocalOf { 0.dp }
 
+@Composable
+private fun NavigationLabel(@StringRes labelRes: Int, selected: Boolean) {
+  Text(
+    text = stringResource(labelRes),
+    style = if (selected) {
+      MaterialTheme.typography.labelMediumEmphasized
+    } else {
+      MaterialTheme.typography.labelMedium
+    },
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+  )
+}
+
 internal enum class MainTab(
   val selectedIcon: ImageVector,
   val unselectedIcon: ImageVector,
   @StringRes val labelRes: Int,
 ) {
   Home(Icons.Filled.Home, Icons.Outlined.Home, R.string.home),
-  Recents(Icons.Filled.History, Icons.Outlined.History, R.string.recents),
+  // A clock, because History's filled and outlined glyphs are identical.
+  Recents(Icons.Filled.WatchLater, Icons.Outlined.Schedule, R.string.recents),
   Playlists(Icons.AutoMirrored.Filled.PlaylistPlay, Icons.AutoMirrored.Outlined.PlaylistPlay, R.string.playlists),
   Network(Icons.Filled.Language, Icons.Outlined.Language, R.string.nav_network),
   Audio(Icons.Filled.LibraryMusic, Icons.Outlined.LibraryMusic, R.string.nav_audio),

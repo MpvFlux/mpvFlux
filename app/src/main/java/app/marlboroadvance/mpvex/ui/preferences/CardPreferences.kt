@@ -418,6 +418,16 @@ fun PreferenceSectionHeader(
     )
 }
 
+/** A title inside a card, styled like [PreferenceSectionHeader], for a labelled group of choices. */
+@Composable
+fun PreferenceGroupTitle(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+    )
+}
+
 /** Width from which a section shows its title in a left column instead of above the cards. */
 private val SectionSideLabelBreakpoint = ComponentSize.sideLabelBreakpoint
 

@@ -421,7 +421,9 @@ private fun RecentItemsContent(
     modifier = modifier.fillMaxSize(),
   ) {
     val navigationBarHeight = LocalNavigationBarHeight.current
-    Box(modifier = Modifier.fillMaxSize().padding(bottom = navigationBarHeight)) {
+    // The list scrolls under the floating navigation bar (as on Home); its content padding
+    // keeps the last item clear of it.
+    Box(modifier = Modifier.fillMaxSize()) {
       LazyColumnScrollbar(
         state = listState,
         settings = browserScrollbarSettings(scrollbarAlpha),
@@ -429,7 +431,7 @@ private fun RecentItemsContent(
         LazyColumn(
           state = listState,
           modifier = Modifier.fillMaxSize().readableContentWidth(),
-          contentPadding = PaddingValues(top = MaterialTheme.spacing.smaller, start = MaterialTheme.spacing.smaller, end = MaterialTheme.spacing.smaller, bottom = bottomPadding),
+          contentPadding = PaddingValues(top = MaterialTheme.spacing.smaller, start = MaterialTheme.spacing.smaller, end = MaterialTheme.spacing.smaller, bottom = navigationBarHeight + bottomPadding),
           // Consecutive videos join into one group (2dp gaps); playlist cards add their own spacing.
           verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
