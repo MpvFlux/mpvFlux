@@ -393,7 +393,6 @@ data class VideoListScreen(
           extractAudioEnabled = !extractAudio.isRunning,
           showSelectAllWithActions = true,
           onSelectAll = { selectionManager.selectAll() },
-          onInvertSelection = { selectionManager.invertSelection() },
           onDeselectAll = { selectionManager.clear() },
         )
       },

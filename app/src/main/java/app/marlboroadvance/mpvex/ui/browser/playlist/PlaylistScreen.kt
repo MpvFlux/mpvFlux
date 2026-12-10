@@ -133,11 +133,10 @@ object PlaylistScreen : Screen {
           selectedCount = selectionManager.selectedCount,
           totalCount = playlistsWithCount.size,
           onCancelSelection = { selectionManager.clear() },
-          onDeleteClick = { deleteDialogOpen.value = true },
+          // Delete lives in the floating SelectionToolbar.
           onRenameClick = null,
           isSingleSelection = selectionManager.isSingleSelection,
           onSelectAll = { selectionManager.selectAll() },
-          onInvertSelection = { selectionManager.invertSelection() },
           onDeselectAll = { selectionManager.clear() },
         )
       },

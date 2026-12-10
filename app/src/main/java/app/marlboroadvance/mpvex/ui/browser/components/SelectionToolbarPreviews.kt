@@ -104,11 +104,11 @@ private fun VideoRtlPreview() =
 @Composable
 private fun VideoTabletPreview() = PreviewTheme { ToolbarFrame { VideoToolbar(single = false) } }
 
-@Preview(name = "Top bar · selection", showBackground = true)
 @Composable
-private fun SelectionTopBarPreview() =
+private fun SelectionTopBarSamples() =
   PreviewTheme {
     Column {
+      // Several selected, no top bar actions.
       BrowserTopBar(
         title = "Movies",
         isInSelectionMode = true,
@@ -118,7 +118,28 @@ private fun SelectionTopBarPreview() =
         selectionSummary = "3.2 GB · 4h 12m",
         onSelectAll = {},
         onDeselectAll = {},
-        onInvertSelection = {},
+      )
+      // One video: Extract audio and Info in the bar.
+      BrowserTopBar(
+        title = "Movies",
+        isInSelectionMode = true,
+        selectedCount = 1,
+        totalCount = 48,
+        onCancelSelection = {},
+        selectionSummary = "1.1 GB · 1h 32m",
+        isSingleSelection = true,
+        onInfoClick = {},
+        onExtractAudioClick = {},
+        onSelectAll = {},
+        onDeselectAll = {},
       )
     }
   }
+
+@Preview(name = "Top bar · selection", showBackground = true, widthDp = 360)
+@Composable
+private fun SelectionTopBarPreview() = SelectionTopBarSamples()
+
+@Preview(name = "Top bar · selection · dark", showBackground = true, widthDp = 360, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun SelectionTopBarDarkPreview() = SelectionTopBarSamples()

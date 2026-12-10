@@ -7,18 +7,18 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.material3.TextButton
+import androidx.compose.ui.node.Ref
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -29,22 +29,19 @@ import androidx.compose.material.icons.rounded.Deselect
 import androidx.compose.material.icons.rounded.DriveFileRenameOutline
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RemoveCircle
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -57,11 +54,7 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -76,6 +69,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
@@ -105,7 +100,6 @@ fun BrowserTopBar(
   onPlayClick: (() -> Unit)? = null,
   onBlacklistClick: (() -> Unit)? = null,
   onSelectAll: (() -> Unit)? = null,
-  onInvertSelection: (() -> Unit)? = null,
   onDeselectAll: (() -> Unit)? = null,
   additionalActions: @Composable RowScope.() -> Unit = { },
   onTitleLongPress: (() -> Unit)? = null,
@@ -116,8 +110,7 @@ fun BrowserTopBar(
   onExtractAudioClick: (() -> Unit)? = null,
   extractAudioEnabled: Boolean = true,
   selectionSummary: String? = null,
-  /** Keep Select all / Deselect all (as an icon) next to the selection actions instead of
-   *  only showing it when the bar has no other actions. */
+  /** No effect: Select all / Deselect all is always shown. Kept so existing callers compile. */
   showSelectAllWithActions: Boolean = false,
   /** Search: the icon shows when [onSearchClick] is set; [searchActive] swaps the bar for the field. */
   onSearchClick: (() -> Unit)? = null,
@@ -134,56 +127,100 @@ fun BrowserTopBar(
   /** Overrides the back arrow tint of the normal bar when specified. */
   navigationIconColor: Color = Color.Unspecified,
 ) {
+  // The last selection is kept so the selection bar doesn't drop to "0 selected" while it fades out.
+  val lastSelection = remember { Ref<SelectionBarState>() }
   if (isInSelectionMode) {
-    SelectionTopBar(
-      selectedCount = selectedCount,
-      totalCount = totalCount,
-      onCancel = onCancelSelection,
-      onDelete = onDeleteClick,
-      onRename = onRenameClick,
-      isSingleSelection = isSingleSelection,
-      onInfo = onInfoClick,
-      onShare = onShareClick,
-      onPlay = onPlayClick,
-      onBlacklist = onBlacklistClick,
-      onSelectAll = onSelectAll,
-      onInvertSelection = onInvertSelection,
-      onDeselectAll = onDeselectAll,
-      modifier = modifier,
-      useRemoveIcon = useRemoveIcon,
-      onAddToPlaylist = onAddToPlaylistClick,
-      onMarkAs = onMarkAsClick,
-      onExtractAudio = onExtractAudioClick,
-      extractAudioEnabled = extractAudioEnabled,
-      summary = selectionSummary,
-      showSelectAllWithActions = showSelectAllWithActions,
-    )
-  } else if (searchActive && onSearchClick != null) {
-    SearchTopBar(
-      query = searchQuery,
-      onQueryChange = onSearchQueryChange,
-      onClose = onSearchClose,
-      placeholder = searchPlaceholder,
-      modifier = modifier,
-    )
-  } else {
-    NormalTopBar(
-      title = title,
-      subtitle = subtitle,
-      onBackClick = onBackClick,
-      onSortClick = onSortClick,
-      onSettingsClick = onSettingsClick,
-      additionalActions = additionalActions,
-      modifier = modifier,
-      onTitleLongPress = onTitleLongPress,
-      onSearchClick = onSearchClick,
-      largeTitle = largeTitle,
-      scrollBehavior = scrollBehavior,
-      mediumTitle = mediumTitle,
-      navigationIconColor = navigationIconColor,
-    )
+    lastSelection.value =
+      SelectionBarState(
+        selectedCount = selectedCount,
+        totalCount = totalCount,
+        isSingleSelection = isSingleSelection,
+        summary = selectionSummary,
+        onInfo = onInfoClick,
+        onExtractAudio = onExtractAudioClick,
+        extractAudioEnabled = extractAudioEnabled,
+      )
+  }
+  val mode = when {
+    isInSelectionMode -> TopBarMode.Selection
+    searchActive && onSearchClick != null -> TopBarMode.Search
+    else -> TopBarMode.Normal
+  }
+  val fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+  val fadeOutSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+  // The large settings title is taller than the selection bar, so the height animates too.
+  val sizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
+
+  AnimatedContent(
+    targetState = mode,
+    modifier = modifier,
+    transitionSpec = {
+      fadeIn(fadeInSpec) togetherWith fadeOut(fadeOutSpec) using
+        SizeTransform(clip = false) { _, _ -> sizeSpec }
+    },
+    label = "browserTopBar",
+  ) { shownMode ->
+    when (shownMode) {
+      TopBarMode.Selection -> lastSelection.value?.let { selection ->
+        SelectionTopBar(
+          selectedCount = selection.selectedCount,
+          totalCount = selection.totalCount,
+          onCancel = onCancelSelection,
+          onDelete = onDeleteClick,
+          onRename = onRenameClick,
+          isSingleSelection = selection.isSingleSelection,
+          onInfo = selection.onInfo,
+          onShare = onShareClick,
+          onPlay = onPlayClick,
+          onBlacklist = onBlacklistClick,
+          onSelectAll = onSelectAll,
+          onDeselectAll = onDeselectAll,
+          useRemoveIcon = useRemoveIcon,
+          onAddToPlaylist = onAddToPlaylistClick,
+          onMarkAs = onMarkAsClick,
+          onExtractAudio = selection.onExtractAudio,
+          extractAudioEnabled = selection.extractAudioEnabled,
+          summary = selection.summary,
+        )
+      }
+      TopBarMode.Search ->
+        SearchTopBar(
+          query = searchQuery,
+          onQueryChange = onSearchQueryChange,
+          onClose = onSearchClose,
+          placeholder = searchPlaceholder,
+        )
+      TopBarMode.Normal ->
+        NormalTopBar(
+          title = title,
+          subtitle = subtitle,
+          onBackClick = onBackClick,
+          onSortClick = onSortClick,
+          onSettingsClick = onSettingsClick,
+          additionalActions = additionalActions,
+          onTitleLongPress = onTitleLongPress,
+          onSearchClick = onSearchClick,
+          largeTitle = largeTitle,
+          scrollBehavior = scrollBehavior,
+          mediumTitle = mediumTitle,
+          navigationIconColor = navigationIconColor,
+        )
+    }
   }
 }
+
+private enum class TopBarMode { Normal, Search, Selection }
+
+/** The selection values that change when the selection is cleared. */
+private class SelectionBarState(
+  val selectedCount: Int,
+  val totalCount: Int,
+  val isSingleSelection: Boolean,
+  val summary: String?,
+  val onInfo: (() -> Unit)?,
+  val onExtractAudio: (() -> Unit)?,
+  val extractAudioEnabled: Boolean,
+)
 
 /** Search field that takes over the top bar: back/close, the query, and a clear button. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -267,6 +304,10 @@ private fun NormalTopBar(
   val colors = TopAppBarDefaults.topAppBarColors(
     containerColor = if (useLarge || useMedium) MaterialTheme.colorScheme.surface else Color.Transparent,
     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+    navigationIconContentColor =
+      if (navigationIconColor.isSpecified) navigationIconColor else MaterialTheme.colorScheme.secondary,
+    // The settings bars keep the default action color.
+    actionIconContentColor = if (useLarge || useMedium) Color.Unspecified else MaterialTheme.colorScheme.secondary,
   )
   val titleContent: @Composable () -> Unit = {
     Text(
@@ -300,7 +341,6 @@ private fun NormalTopBar(
           Icon(
             Icons.AutoMirrored.Rounded.ArrowBack,
             contentDescription = stringResource(R.string.back),
-            tint = if (navigationIconColor.isSpecified) navigationIconColor else MaterialTheme.colorScheme.secondary,
           )
         }
       }
@@ -312,7 +352,6 @@ private fun NormalTopBar(
           Icon(
             Icons.Rounded.Search,
             contentDescription = stringResource(R.string.search),
-            tint = MaterialTheme.colorScheme.secondary,
           )
         }
       }
@@ -321,7 +360,6 @@ private fun NormalTopBar(
           Icon(
             painter = painterResource(R.drawable.sort_by_alpha_24px),
             contentDescription = stringResource(R.string.sort),
-            tint = MaterialTheme.colorScheme.secondary,
           )
         }
       }
@@ -332,7 +370,6 @@ private fun NormalTopBar(
             Icon(
               Icons.Rounded.Settings,
               contentDescription = stringResource(R.string.settings),
-              tint = MaterialTheme.colorScheme.secondary,
             )
           }
         }
@@ -401,7 +438,6 @@ private fun SelectionTopBar(
   onPlay: (() -> Unit)?,
   onBlacklist: (() -> Unit)?,
   onSelectAll: (() -> Unit)?,
-  onInvertSelection: (() -> Unit)?,
   onDeselectAll: (() -> Unit)?,
   modifier: Modifier = Modifier,
   useRemoveIcon: Boolean = false,
@@ -410,61 +446,69 @@ private fun SelectionTopBar(
   onExtractAudio: (() -> Unit)? = null,
   extractAudioEnabled: Boolean = true,
   summary: String? = null,
-  showSelectAllWithActions: Boolean = false,
 ) {
+  val countSpatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<IntOffset>()
+  val countEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+
   TopAppBar(
     colors = TopAppBarDefaults.topAppBarColors(
-      containerColor = MaterialTheme.colorScheme.primaryContainer,
-      navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-      titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-      actionIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+      containerColor = MaterialTheme.colorScheme.secondaryContainer,
+      navigationIconContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+      titleContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+      actionIconContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
     ),
     title = {
       val countText = stringResource(R.string.selected_items, selectedCount, totalCount)
       val announcement = if (summary.isNullOrBlank()) countText else "$countText, $summary"
-      Column(
+      // The count rolls up when items are added and down when they are removed.
+      AnimatedContent(
+        targetState = selectedCount,
+        transitionSpec = {
+          val up = targetState > initialState
+          (slideInVertically(countSpatialSpec) { if (up) it else -it } + fadeIn(countEffectsSpec)) togetherWith
+            (slideOutVertically(countSpatialSpec) { if (up) -it else it } + fadeOut(countEffectsSpec)) using
+            SizeTransform(clip = false)
+        },
+        // TalkBack reads the new count (and size/duration) whenever the selection changes.
         modifier =
-          Modifier
-            // TalkBack reads the new count (and size/duration) whenever the selection changes.
-            .semantics(mergeDescendants = true) {
-              liveRegion = LiveRegionMode.Polite
-              contentDescription = announcement
-            },
-      ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-          // The count rolls up when items are added and down when they are removed.
-          AnimatedContent(
-            targetState = selectedCount,
-            transitionSpec = {
-              val up = targetState > initialState
-              (slideInVertically { if (up) it else -it } + fadeIn()) togetherWith
-                (slideOutVertically { if (up) -it else it } + fadeOut()) using
-                SizeTransform(clip = false)
-            },
-            label = "selectionCount",
-          ) { count ->
-            Text(
-              stringResource(R.string.selected_items, count, totalCount),
-              style = MaterialTheme.typography.titleLargeEmphasized,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
-          }
-        }
-        // Total size and duration of the selection, e.g. "3.2 GB · 4h 12m".
-        if (!summary.isNullOrBlank()) {
-          Text(
-            text = summary,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-          )
-        }
+          Modifier.semantics(mergeDescendants = true) {
+            liveRegion = LiveRegionMode.Polite
+            contentDescription = announcement
+          },
+        label = "selectionCount",
+      ) { count ->
+        Text(
+          stringResource(R.string.selected_items, count, totalCount),
+          style = MaterialTheme.typography.titleLargeEmphasized,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+      }
+    },
+    // Total size and duration of the selection, e.g. "3.2 GB · 4h 12m".
+    subtitle = {
+      if (!summary.isNullOrBlank()) {
+        Text(
+          text = summary,
+          style = MaterialTheme.typography.labelMedium,
+          color = MaterialTheme.colorScheme.onSecondaryContainer,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+          // Already part of the count's announcement.
+          modifier = Modifier.clearAndSetSemantics { },
+        )
       }
     },
     navigationIcon = {
-      IconButton(onClick = onCancel) {
+      FilledTonalIconButton(
+        onClick = onCancel,
+        shapes = IconButtonDefaults.shapes(),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+          containerColor = MaterialTheme.colorScheme.surface,
+          contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall),
+      ) {
         Icon(
           Icons.Rounded.Close,
           contentDescription = stringResource(R.string.generic_cancel),
@@ -473,8 +517,6 @@ private fun SelectionTopBar(
       }
     },
     actions = {
-      // Material 3: keep at most three actions in the bar so the selection count stays
-      // readable on narrow phones; anything beyond that moves into a "More options" menu.
       val actions = buildList {
         onPlay?.let { add(SelectionAction(Icons.Rounded.PlayArrow, stringResource(R.string.cd_play), it)) }
         // Extract audio sits before Info; both act on a single video only.
@@ -509,80 +551,43 @@ private fun SelectionTopBar(
           )
         }
       }
-      // Screens that moved their actions to the floating SelectionToolbar pass none here;
-      // the top bar then offers the most-used selection command as a text button instead.
-      if (actions.isEmpty()) {
-        val allSelected = totalCount > 0 && selectedCount >= totalCount
-        val textColors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer)
-        when {
-          allSelected && onDeselectAll != null ->
-            TextButton(onClick = onDeselectAll, colors = textColors) { Text(stringResource(R.string.deselect_all)) }
-          !allSelected && onSelectAll != null ->
-            TextButton(onClick = onSelectAll, colors = textColors) { Text(stringResource(R.string.select_all)) }
-        }
-      }
-
-      val visible = if (actions.size <= 3) actions else actions.take(2)
-      val overflow = actions.drop(visible.size)
-
-      visible.forEach { action ->
-        IconButton(
-          onClick = action.onClick,
-          enabled = action.enabled,
-          // Same errorContainer pill as SelectionToolbar: plain error red can vanish on this bar.
-          colors = if (action.destructive) {
-            IconButtonDefaults.iconButtonColors(
-              containerColor = MaterialTheme.colorScheme.errorContainer,
-              contentColor = MaterialTheme.colorScheme.onErrorContainer,
-            )
-          } else {
-            IconButtonDefaults.iconButtonColors()
-          },
-        ) {
-          Icon(imageVector = action.icon, contentDescription = action.label)
-        }
-      }
-      // Select all stays reachable even when the bar also shows actions (Info, Extract audio).
-      if (showSelectAllWithActions && actions.isNotEmpty()) {
-        val allSelected = totalCount > 0 && selectedCount >= totalCount
-        if (allSelected && onDeselectAll != null) {
-          IconButton(onClick = onDeselectAll) {
-            Icon(Icons.Rounded.Deselect, contentDescription = stringResource(R.string.deselect_all))
-          }
-        } else if (!allSelected && onSelectAll != null) {
-          IconButton(onClick = onSelectAll) {
-            Icon(Icons.Rounded.SelectAll, contentDescription = stringResource(R.string.select_all))
-          }
-        }
-      }
-      if (overflow.isNotEmpty()) {
-        var showMore by remember { mutableStateOf(false) }
-        Box {
-          IconButton(onClick = { showMore = true }) {
-            Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.cd_more_options))
-          }
-          DropdownMenu(expanded = showMore, onDismissRequest = { showMore = false }) {
-            overflow.forEach { action ->
-              DropdownMenuItem(
-                text = { Text(action.label) },
-                leadingIcon = {
-                  Icon(
-                    imageVector = action.icon,
-                    contentDescription = null,
-                    tint = if (action.destructive) MaterialTheme.colorScheme.error else LocalContentColor.current,
-                  )
-                },
-                enabled = action.enabled,
-                onClick = {
-                  showMore = false
-                  action.onClick()
-                },
+      // One Select all / Deselect all toggle, the same on every screen.
+      val allSelected = totalCount > 0 && selectedCount >= totalCount
+      val toggle = if (allSelected) onDeselectAll else onSelectAll
+      actions.forEach { action ->
+        ToolbarTooltip(action.label, TooltipAnchorPosition.Below) {
+          IconButton(
+            onClick = action.onClick,
+            enabled = action.enabled,
+            // Same errorContainer pill as SelectionToolbar: plain error red can vanish on this bar.
+            colors = if (action.destructive) {
+              IconButtonDefaults.iconButtonColors(
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
               )
-            }
+            } else {
+              IconButtonDefaults.iconButtonColors()
+            },
+          ) {
+            Icon(imageVector = action.icon, contentDescription = action.label)
+          }
+        }
+      }
+      if (toggle != null) {
+        val toggleLabel = stringResource(if (allSelected) R.string.deselect_all else R.string.select_all)
+        ToolbarTooltip(toggleLabel, TooltipAnchorPosition.Below) {
+          IconButton(onClick = toggle) {
+            Icon(
+              if (allSelected) Icons.Rounded.Deselect else Icons.Rounded.SelectAll,
+              contentDescription = toggleLabel,
+            )
           }
         }
       }
     },
-    modifier = modifier.clip(MaterialTheme.shapes.extraLarge),
+    // Only the bottom corners round: the top edge sits behind the status bar.
+    modifier = modifier.clip(
+      MaterialTheme.shapes.extraLarge.copy(topStart = ZeroCornerSize, topEnd = ZeroCornerSize),
+    ),
   )
 }

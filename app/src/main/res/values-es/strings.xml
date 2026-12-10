@@ -415,7 +415,6 @@
   <string name="background_playback_title">Reproducción en segundo plano</string>
   <string name="deselect_all">Deseleccionar todo</string>
   <string name="select_all">Seleccionar todo</string>
-  <string name="invert_selection">Invertir selección</string>
   <string name="selected_items">%1$d / %2$d seleccionados</string>
   <string name="selection_options">Opciones de selección</string>
   <string name="back">Volver</string>

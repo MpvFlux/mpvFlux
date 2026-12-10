@@ -130,7 +130,6 @@ object FoldersPreferencesScreen : Screen {
               selectionState = selectionState.clear()
             },
             onSelectAll = { selectionState = selectionState.selectAll(blacklistedFoldersList) },
-            onInvertSelection = { selectionState = selectionState.invertSelection(blacklistedFoldersList) },
             onDeselectAll = { selectionState = selectionState.clear() },
             useRemoveIcon = true,
             largeTitle = true,

@@ -86,13 +86,6 @@ class SelectionManager<T, ID>(
   }
 
   /**
-   * Invert selection
-   */
-  fun invertSelection() {
-    state = state.invertSelection(items().map(getId))
-  }
-
-  /**
    * Check if an item is selected
    */
   fun isSelected(item: T): Boolean = state.isSelected(getId(item))

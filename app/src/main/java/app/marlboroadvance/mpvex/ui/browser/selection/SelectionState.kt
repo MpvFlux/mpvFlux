@@ -56,15 +56,6 @@ data class SelectionState<ID>(
   fun selectAll(ids: List<ID>): SelectionState<ID> = copy(selectedIds = ids.toSet())
 
   /**
-   * Invert selection (select unselected, unselect selected)
-   */
-  fun invertSelection(ids: List<ID>): SelectionState<ID> {
-    val allIds = ids.toSet()
-    val invertedIds = allIds - selectedIds
-    return copy(selectedIds = invertedIds)
-  }
-
-  /**
    * Get selected items from a list
    */
   fun <T> getSelected(

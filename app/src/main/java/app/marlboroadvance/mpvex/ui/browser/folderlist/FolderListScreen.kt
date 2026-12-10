@@ -316,7 +316,6 @@ object FolderListScreen : Screen {
             isSingleSelection = selectionManager.isSingleSelection,
             // Folder actions live in the floating SelectionToolbar below.
             onSelectAll = { selectionManager.selectAll() },
-            onInvertSelection = { selectionManager.invertSelection() },
             onDeselectAll = { selectionManager.clear() },
           )
         }

@@ -442,7 +442,6 @@
   <string name="background_playback_title">Background playback</string>
   <string name="deselect_all">Deselect All</string>
   <string name="select_all">Select All</string>
-  <string name="invert_selection">Invert Selection</string>
   <string name="selected_items">%1$d / %2$d Selected</string>
   <string name="selection_options">Selection options</string>
   <string name="back">Back</string>

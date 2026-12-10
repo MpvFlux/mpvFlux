@@ -236,7 +236,6 @@ object RecentlyPlayedScreen : Screen {
             isSingleSelection = selectionManager.isSingleSelection,
             // Selection actions live in the floating SelectionToolbar.
             onSelectAll = { selectionManager.selectAll() },
-            onInvertSelection = { selectionManager.invertSelection() },
             onDeselectAll = { selectionManager.clear() },
           )
         },

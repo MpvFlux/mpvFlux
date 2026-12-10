@@ -1,9 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -118,16 +115,17 @@ fun SelectionToolbar(
   overflowActions: List<SelectionAction> = emptyList(),
   expanded: Boolean = true,
 ) {
+  val motion = MaterialTheme.motionScheme
   AnimatedVisibility(
     visible = visible,
     modifier = modifier,
     enter =
-      slideInVertically(
-        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow),
-        initialOffsetY = { it },
-      ) + scaleIn(initialScale = 0.9f) + fadeIn(),
+      slideInVertically(animationSpec = motion.defaultSpatialSpec(), initialOffsetY = { it }) +
+        scaleIn(animationSpec = motion.defaultSpatialSpec(), initialScale = 0.9f) +
+        fadeIn(motion.defaultEffectsSpec()),
     exit =
-      slideOutVertically(animationSpec = tween(180), targetOffsetY = { it }) + fadeOut(tween(150)),
+      slideOutVertically(animationSpec = motion.fastSpatialSpec(), targetOffsetY = { it }) +
+        fadeOut(motion.fastEffectsSpec()),
   ) {
     // Only the bottom system inset matters here; the old bar padded for the status bar too.
     val paneTitle = stringResource(R.string.selection_toolbar_pane)
@@ -198,7 +196,7 @@ private fun ToolbarActions(
   // others keep their identity and stay perfectly still; the row itself never re-fades.
   val initialLabels = remember { visibleActions.map { it.label }.toSet() }
   Row(
-    modifier = Modifier.animateContentSize(spring(stiffness = Spring.StiffnessMediumLow)),
+    modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     visibleActions.forEach { action ->
@@ -222,9 +220,10 @@ private fun ActionEnterAnimation(
   content: @Composable () -> Unit,
 ) {
   val progress = remember { Animatable(if (animate) 0f else 1f) }
+  val spec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
   LaunchedEffect(Unit) {
     if (progress.value < 1f) {
-      progress.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
+      progress.animateTo(1f, spec)
     }
   }
   Box(
@@ -323,12 +322,13 @@ private fun OverflowButton(actions: List<SelectionAction>) {
 /** Long-press tooltip so icon-only buttons are still discoverable. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ToolbarTooltip(
+internal fun ToolbarTooltip(
   label: String,
+  position: TooltipAnchorPosition = TooltipAnchorPosition.Above,
   content: @Composable () -> Unit,
 ) {
   TooltipBox(
-    positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+    positionProvider = TooltipDefaults.rememberTooltipPositionProvider(position),
     tooltip = { PlainTooltip { Text(label) } },
     state = rememberTooltipState(),
   ) {

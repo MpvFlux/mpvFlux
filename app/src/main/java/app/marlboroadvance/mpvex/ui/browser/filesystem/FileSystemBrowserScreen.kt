@@ -515,10 +515,6 @@ fun FileSystemBrowserScreen(path: String? = null) {
             folderSelectionManager.selectAll()
             videoSelectionManager.selectAll()
           },
-          onInvertSelection = {
-            folderSelectionManager.invertSelection()
-            videoSelectionManager.invertSelection()
-          },
           onDeselectAll = {
             folderSelectionManager.clear()
             videoSelectionManager.clear()

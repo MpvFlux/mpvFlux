@@ -190,7 +190,6 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
           isSingleSelection = selectionManager.isSingleSelection,
           // Selection actions live in the floating SelectionToolbar.
           onSelectAll = { selectionManager.selectAll() },
-          onInvertSelection = { selectionManager.invertSelection() },
           onDeselectAll = { selectionManager.clear() },
           additionalActions = {
             when {
