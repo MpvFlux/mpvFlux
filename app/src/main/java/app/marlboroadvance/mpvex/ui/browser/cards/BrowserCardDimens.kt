@@ -41,7 +41,7 @@ data class BrowserCardDimens(
       val base = when {
         screenWidthDp < 360 -> BrowserCardDimens(
           rowPadding = 12.dp, thumbTextGap = 8.dp,
-          thumbnailFraction = 0.45f, thumbnailMinWidth = 112.dp, thumbnailMaxWidth = 152.dp,
+          thumbnailFraction = 0.40f, thumbnailMinWidth = 112.dp, thumbnailMaxWidth = 144.dp,
           // Gap between groups (path line, chip row) is 2x the gap inside a group.
           detailsSpacing = 8.dp, chipSpacing = 4.dp, chipSize = UnifiedChipSize.Compact,
           stackThumbnail = false,
@@ -49,7 +49,7 @@ data class BrowserCardDimens(
         )
         screenWidthDp < 600 -> BrowserCardDimens(
           rowPadding = 12.dp, thumbTextGap = 12.dp,
-          thumbnailFraction = 0.45f, thumbnailMinWidth = 128.dp, thumbnailMaxWidth = 184.dp,
+          thumbnailFraction = 0.40f, thumbnailMinWidth = 128.dp, thumbnailMaxWidth = 168.dp,
           detailsSpacing = 8.dp, chipSpacing = 4.dp, chipSize = UnifiedChipSize.Medium,
           stackThumbnail = false,
           folderTileSize = 56.dp, folderIconSize = 28.dp, folderPathMaxLines = 2,

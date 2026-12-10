@@ -7,15 +7,16 @@ package app.marlboroadvance.mpvex.ui.browser.cards
 
 import app.marlboroadvance.mpvex.ui.theme.Spacing
 import app.marlboroadvance.mpvex.ui.theme.spacing
+import android.content.Context
 import android.net.Uri
+import android.text.format.DateUtils
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.material3.ripple
@@ -192,11 +193,17 @@ fun VideoCard(
     (screenWidthDp.dp * dimens.thumbnailFraction).coerceIn(dimens.thumbnailMinWidth, dimens.thumbnailMaxWidth)
   }
 
+  val context = LocalContext.current
   val date = if (settings.showDateChip && video.dateModified > 0) {
-    remember(video.dateModified) { formatDate(video.dateModified) }
+    remember(video.dateModified, context) { formatVideoDate(context, video.dateModified) }
   } else {
     null
   }
+  // File facts as one plain line ("500 MB · May 1, 2024"); chips are kept for the format.
+  val detailLine = listOfNotNull(
+    video.sizeFormatted.takeIf { showSizeChip && video.size > 0 },
+    date,
+  ).joinToString(" · ")
   val quality = if (showResolutionChip) {
     remember(video.width, video.height, video.fps, settings.showFramerateInResolution) {
       qualityLabel(video, settings.showFramerateInResolution)
@@ -266,36 +273,54 @@ fun VideoCard(
     )
   }
 
-  val chips: @Composable () -> Unit = {
-    FlowRow(
-      horizontalArrangement = Arrangement.spacedBy(dimens.chipSpacing),
-      verticalArrangement = Arrangement.spacedBy(dimens.chipSpacing),
-    ) {
-      // Decoder badge first: solid primary for HW+, muted error container for software decoding.
-      decoderIsHardware?.let { isHardware ->
-        UnifiedChip(
-          text = stringResource(
-            if (isHardware) R.string.decoder_chip_hardware else R.string.decoder_chip_software,
-          ),
-          bold = true,
-          containerOverride = if (isHardware) colors.primary else colors.errorContainer,
-          contentOverride = if (isHardware) colors.onPrimary else colors.onErrorContainer,
-          size = dimens.chipSize,
-        )
+  val details: @Composable () -> Unit = {
+    Column(verticalArrangement = Arrangement.spacedBy(dimens.detailsSpacing)) {
+      if (detailLine.isNotEmpty()) {
+        Text(text = detailLine, style = MaterialTheme.typography.bodySmall)
       }
-      subtitleNames?.let {
-        UnifiedChip(text = it, isTertiary = true, bold = true, size = dimens.chipSize)
+      FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(dimens.chipSpacing),
+        verticalArrangement = Arrangement.spacedBy(dimens.chipSpacing),
+      ) {
+        // Picture quality first, then how it decodes, then subtitles.
+        quality?.let {
+          UnifiedChip(
+            text = it,
+            isPrimary = is4K,
+            bold = is4K,
+            isSelected = isSelected,
+            size = dimens.chipSize,
+          )
+        }
+        // Software decoding keeps the error colours even on a selected row: it is a warning.
+        decoderIsHardware?.let { isHardware ->
+          UnifiedChip(
+            text = stringResource(
+              if (isHardware) R.string.decoder_chip_hardware else R.string.decoder_chip_software,
+            ),
+            bold = true,
+            isAccent = isHardware,
+            isSelected = isSelected,
+            containerOverride = if (isHardware) null else colors.errorContainer,
+            contentOverride = if (isHardware) null else colors.onErrorContainer,
+            size = dimens.chipSize,
+          )
+        }
+        // Embedded subtitles are tertiary, files next to the video secondary.
+        subtitleNames?.let {
+          UnifiedChip(
+            text = it,
+            bold = true,
+            isSelected = isSelected,
+            containerOverride = if (isSelected) null else colors.tertiaryContainer,
+            contentOverride = if (isSelected) null else colors.onTertiaryContainer,
+            size = dimens.chipSize,
+          )
+        }
+        externalSubtitleNames?.let {
+          UnifiedChip(text = it, isAccent = true, bold = true, isSelected = isSelected, size = dimens.chipSize)
+        }
       }
-      externalSubtitleNames?.let {
-        UnifiedChip(text = it, isAccent = true, bold = true, size = dimens.chipSize)
-      }
-      quality?.let {
-        UnifiedChip(text = it, isPrimary = is4K, bold = is4K, size = dimens.chipSize)
-      }
-      if (showSizeChip && video.size > 0) {
-        UnifiedChip(text = video.sizeFormatted, size = dimens.chipSize)
-      }
-      date?.let { UnifiedChip(text = it, size = dimens.chipSize) }
     }
   }
 
@@ -315,7 +340,7 @@ fun VideoCard(
     modifier = modifier.fillMaxWidth(),
     verticalAlignment = Alignment.Top,
     leadingContent = leading,
-    supportingContent = chips,
+    supportingContent = details,
   ) {
     if (stacked) {
       Column(verticalArrangement = Arrangement.spacedBy(dimens.thumbTextGap)) {
@@ -356,19 +381,20 @@ private fun SelectionCircle(
   modifier: Modifier = Modifier,
 ) {
   val colors = MaterialTheme.colorScheme
+  val motion = MaterialTheme.motionScheme
   val fill by animateColorAsState(
     targetValue = if (checked) colors.primary else Color.Black.copy(alpha = BrowserCardMotion.SelectionCircleFillAlpha),
-    animationSpec = tween(BrowserCardMotion.SelectionMillis),
+    animationSpec = motion.fastEffectsSpec(),
     label = "selection_fill",
   )
   val outline by animateColorAsState(
     targetValue = if (checked) colors.primary else Color.White,
-    animationSpec = tween(BrowserCardMotion.SelectionMillis),
+    animationSpec = motion.fastEffectsSpec(),
     label = "selection_outline",
   )
   val checkAlpha by animateFloatAsState(
     targetValue = if (checked) 1f else 0f,
-    animationSpec = tween(BrowserCardMotion.SelectionMillis),
+    animationSpec = motion.fastEffectsSpec(),
     label = "selection_check",
   )
   // Colours and check alpha are read while drawing, so the fade doesn't recompose this.
@@ -492,7 +518,7 @@ fun VideoThumbnail(
   val isInspection = LocalInspectionMode.current
   val thumbnailRepository = if (isInspection) null else koinInject<ThumbnailRepository>()
   val density = LocalDensity.current
-  val shape = MaterialTheme.shapes.medium
+  val shape = MaterialTheme.shapes.small
   // Vertical videos (phone recordings) are fitted on black instead of cropped.
   val isPortrait = video.width > 0 && video.height > video.width
 
@@ -501,7 +527,7 @@ fun VideoThumbnail(
       modifier = Modifier
         .fillMaxSize()
         .clip(shape)
-        .background(if (isPortrait) Color.Black else MaterialTheme.colorScheme.surfaceVariant)
+        .background(if (isPortrait) Color.Black else MaterialTheme.colorScheme.surfaceContainerHighest)
         .combinedClickable(
           onClick = onThumbClick,
           onLongClick = onLongClick,
@@ -643,9 +669,10 @@ fun VideoThumbnail(
       val showProgress =
         progressPercentage != null && progressPercentage > 0f && showProgressBar && !isWatched && video.duration > 0
       // Selected: a light dark tint over the image so the choice reads at a glance.
+      val motion = MaterialTheme.motionScheme
       val selectedScrimAlpha by animateFloatAsState(
         targetValue = if (isSelected) BrowserCardMotion.SelectedScrimAlpha else 0f,
-        animationSpec = tween(BrowserCardMotion.SelectionMillis),
+        animationSpec = motion.fastEffectsSpec(),
         label = "selection_scrim",
       )
       // Alpha is read while drawing, so the fade doesn't recompose the thumbnail.
@@ -659,12 +686,12 @@ fun VideoThumbnail(
       // Shown when either flag is set, so the long-pressed row appears already checked.
       AnimatedVisibility(
         visible = inSelectionMode || isSelected,
-        enter = fadeIn(tween(BrowserCardMotion.SelectionMillis)) + scaleIn(
-          spring(dampingRatio = Spring.DampingRatioNoBouncy),
+        enter = fadeIn(motion.fastEffectsSpec()) + scaleIn(
+          motion.fastSpatialSpec(),
           initialScale = BrowserCardMotion.BadgeScale,
         ),
-        exit = fadeOut(tween(BrowserCardMotion.SelectionMillis)) +
-          scaleOut(tween(BrowserCardMotion.SelectionMillis), targetScale = BrowserCardMotion.BadgeScale),
+        exit = fadeOut(motion.fastEffectsSpec()) +
+          scaleOut(motion.fastEffectsSpec(), targetScale = BrowserCardMotion.BadgeScale),
         modifier = Modifier
           .align(Alignment.TopEnd)
           .padding(overlay.inset),
@@ -837,6 +864,15 @@ private fun rememberExternalSubtitleNames(videoPath: String, enabled: Boolean): 
 
 private fun formatDate(timestampSeconds: Long): String {
   return DATE_FORMATTER.format(Date(timestampSeconds * 1000))
+}
+
+/** Same date style as the folder rows, year included. */
+private fun formatVideoDate(context: Context, timestampSeconds: Long): String {
+  return DateUtils.formatDateTime(
+    context,
+    timestampSeconds * 1000,
+    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_ABBREV_MONTH,
+  )
 }
 
 @Preview(showBackground = true, name = "Video Card Default State")
