@@ -190,8 +190,10 @@ object MainScreen : Screen {
               .windowInsetsPadding(WindowInsets.navigationBars)
               .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small)
           ) {
+            // No fillMaxWidth here: Surface would pass that minimum width on to
+            // ShortNavigationBar, which then makes every item full width and pushes all but the
+            // first off screen. The bar fills the width on its own.
             Surface(
-              modifier = Modifier.fillMaxWidth(),
               shape = CircleShape,
               color = MaterialTheme.colorScheme.surfaceContainer,
             ) {

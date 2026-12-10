@@ -58,6 +58,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
@@ -190,13 +194,24 @@ private fun ReportSectionCard(
   val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntSize>()
   val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
 
+  val expandState =
+    stringResource(if (isExpanded) R.string.media_info_expanded else R.string.media_info_collapsed)
+
   Card(
     modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.medium),
     shape = MaterialTheme.shapes.large,
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
   ) {
     Row(
-      modifier = Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.medium),
+      modifier =
+        Modifier
+          .fillMaxWidth()
+          .semantics {
+            heading()
+            stateDescription = expandState
+          }
+          .clickable(role = Role.Button, onClick = onToggle)
+          .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.medium),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Text(
@@ -237,14 +252,18 @@ private fun ReportSectionCard(
 
 @Composable
 private fun ReportRow(field: InfoField, copyActions: CopyActions) {
+  val copyLabel = stringResource(R.string.media_info_copy)
+  val copy = { copyActions.copyValue(field.label, field.value) }
   Row(
     modifier =
       Modifier
         .fillMaxWidth()
         .clip(MaterialTheme.shapes.medium)
         .combinedClickable(
-          onClick = {},
-          onLongClick = { copyActions.copyValue(field.label, field.value) },
+          onClickLabel = copyLabel,
+          onClick = copy,
+          onLongClickLabel = copyLabel,
+          onLongClick = copy,
         )
         .padding(horizontal = MaterialTheme.spacing.smaller, vertical = MaterialTheme.spacing.small),
     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),

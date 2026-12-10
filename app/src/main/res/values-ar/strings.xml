@@ -716,7 +716,15 @@
   <string name="media_info_writing_app">تطبيق الكتابة</string>
   <string name="media_info_writing_library">مكتبة الكتابة</string>
   <string name="media_info_location">الموقع</string>
-  <string name="media_info_unknown_language">لغة غير معروفة</string>
+  <string name="media_info_codec">برنامج الترميز</string>
+  <string name="media_info_aspect_ratio">نسبة العرض إلى الارتفاع</string>
+  <string name="media_info_encoder">المُرمِّز</string>
+  <string name="media_info_track_n">المسار %1$d</string>
+  <string name="media_info_channel_layout">تخطيط القنوات</string>
+  <string name="media_info_delay">التأخير</string>
+  <string name="media_info_elements">العناصر</string>
+  <string name="media_info_expanded">موسّع</string>
+  <string name="media_info_collapsed">مطوي</string>
   <string name="media_info_channels_mono">أحادي</string>
   <string name="media_info_channels_stereo">ستيريو</string>
   <string name="media_info_channels_n">%1$d قناة</string>

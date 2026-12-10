@@ -776,7 +776,15 @@
   <string name="media_info_writing_app">Writing application</string>
   <string name="media_info_writing_library">Writing library</string>
   <string name="media_info_location">Location</string>
-  <string name="media_info_unknown_language">Unknown language</string>
+  <string name="media_info_codec">Codec</string>
+  <string name="media_info_aspect_ratio">Aspect ratio</string>
+  <string name="media_info_encoder">Encoder</string>
+  <string name="media_info_track_n">Track %1$d</string>
+  <string name="media_info_channel_layout">Channel layout</string>
+  <string name="media_info_delay">Delay</string>
+  <string name="media_info_elements">Elements</string>
+  <string name="media_info_expanded">Expanded</string>
+  <string name="media_info_collapsed">Collapsed</string>
   <string name="media_info_channels_mono">Mono</string>
   <string name="media_info_channels_stereo">Stereo</string>
   <string name="media_info_channels_n">%1$d ch</string>

@@ -36,10 +36,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
@@ -54,15 +57,17 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.FilledTonalToggleButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -86,6 +91,10 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -93,6 +102,7 @@ import androidx.core.content.FileProvider
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.IconSize
+import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -276,22 +286,48 @@ private fun MediaInfoTabs(
   tabColor: () -> androidx.compose.ui.graphics.Color,
 ) {
   val scope = rememberCoroutineScope()
-  val tabs = listOf(R.string.media_info_tab_overview, R.string.media_info_tab_report)
+  val pages =
+    listOf(
+      R.string.media_info_tab_overview to Icons.Filled.Dashboard,
+      R.string.media_info_tab_report to Icons.Filled.Description,
+    )
 
   Column(Modifier.fillMaxSize()) {
-    SecondaryTabRow(
-      selectedTabIndex = pagerState.currentPage,
-      // The colour follows the top bar while it collapses. It's drawn behind a transparent
-      // tab row so scrolling only redraws it, without recomposing the tabs and pager.
-      modifier = Modifier.drawBehind { drawRect(tabColor()) },
-      containerColor = androidx.compose.ui.graphics.Color.Transparent,
+    // Connected toggle pair that switches pages and follows swipes.
+    Row(
+      modifier =
+        Modifier
+          // The colour follows the top bar while it collapses. It's only read while drawing, so
+          // scrolling doesn't recompose the buttons and pager.
+          .drawBehind { drawRect(tabColor()) }
+          .readableContentWidth()
+          .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.smaller)
+          .selectableGroup(),
+      horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
-      tabs.forEachIndexed { index, titleRes ->
-        Tab(
-          selected = pagerState.currentPage == index,
-          onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
-          text = { Text(stringResource(titleRes), style = MaterialTheme.typography.titleSmall) },
-        )
+      pages.forEachIndexed { index, (titleRes, icon) ->
+        val checked = pagerState.currentPage == index
+        FilledTonalToggleButton(
+          checked = checked,
+          onCheckedChange = { scope.launch { pagerState.animateScrollToPage(index) } },
+          shapes =
+            if (index == 0) {
+              ButtonGroupDefaults.connectedLeadingButtonShapes()
+            } else {
+              ButtonGroupDefaults.connectedTrailingButtonShapes()
+            },
+          icon = { Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize)) },
+          modifier =
+            Modifier
+              .weight(1f)
+              .minimumInteractiveComponentSize()
+              .semantics {
+                role = Role.Tab
+                selected = checked
+              },
+        ) {
+          Text(stringResource(titleRes), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
       }
     }
 
@@ -353,6 +389,8 @@ private val SkeletonSummaryHeight = 96.dp
 private val SkeletonTitleWidth = 120.dp
 private val SkeletonTitleHeight = 16.dp
 private val SkeletonRowHeight = 56.dp
+private const val SKELETON_ROWS = 2
+private const val SKELETON_COLUMNS = 2
 
 @Composable
 private fun MediaInfoLoading() {
@@ -366,7 +404,7 @@ private fun MediaInfoLoading() {
       label = "shimmer",
     )
 
-  // Placeholders shaped like the content that's coming: chips, a summary card, then sections.
+  // Placeholders shaped like the content that's coming: chips, the phone card, then row groups.
   Column(
     modifier = Modifier.fillMaxSize().padding(MaterialTheme.spacing.medium),
     verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
@@ -383,7 +421,25 @@ private fun MediaInfoLoading() {
 private fun SkeletonSection(progress: State<Float>) {
   Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)) {
     SkeletonBlock(Modifier.width(SkeletonTitleWidth).height(SkeletonTitleHeight), MaterialTheme.shapes.small, progress)
-    repeat(3) { SkeletonBlock(Modifier.fillMaxWidth().height(SkeletonRowHeight), MaterialTheme.shapes.large, progress) }
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+      repeat(SKELETON_ROWS) { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+          repeat(SKELETON_COLUMNS) { column ->
+            SkeletonBlock(
+              Modifier.weight(1f).height(SkeletonRowHeight),
+              // Same corners as the loaded tile grid.
+              gridTileShape(
+                top = row == 0,
+                bottom = row == SKELETON_ROWS - 1,
+                start = column == 0,
+                end = column == SKELETON_COLUMNS - 1,
+              ),
+              progress,
+            )
+          }
+        }
+      }
+    }
   }
 }
 

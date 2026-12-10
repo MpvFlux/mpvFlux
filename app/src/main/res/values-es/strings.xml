@@ -741,7 +741,15 @@
   <string name="media_info_writing_app">Aplicación de escritura</string>
   <string name="media_info_writing_library">Biblioteca de escritura</string>
   <string name="media_info_location">Ubicación</string>
-  <string name="media_info_unknown_language">Idioma desconocido</string>
+  <string name="media_info_codec">Códec</string>
+  <string name="media_info_aspect_ratio">Relación de aspecto</string>
+  <string name="media_info_encoder">Codificador</string>
+  <string name="media_info_track_n">Pista %1$d</string>
+  <string name="media_info_channel_layout">Disposición de canales</string>
+  <string name="media_info_delay">Retardo</string>
+  <string name="media_info_elements">Elementos</string>
+  <string name="media_info_expanded">Expandido</string>
+  <string name="media_info_collapsed">Contraído</string>
   <string name="media_info_channels_mono">Mono</string>
   <string name="media_info_channels_stereo">Estéreo</string>
   <string name="media_info_channels_n">%1$d canales</string>

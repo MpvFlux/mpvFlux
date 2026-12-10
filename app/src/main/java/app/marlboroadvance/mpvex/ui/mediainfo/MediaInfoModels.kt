@@ -33,7 +33,8 @@ internal data class MediaInfoDetails(
 
 internal data class InfoBadge(val label: String, val highlighted: Boolean = false)
 
-internal data class InfoField(val label: String, val value: String)
+/** [wide] values are long, so the Overview gives them a full row instead of half of one. */
+internal data class InfoField(val label: String, val value: String, val wide: Boolean = false)
 
 internal data class VideoBlock(val title: String, val fields: List<InfoField>)
 
@@ -43,6 +44,8 @@ internal data class TrackRow(
   val title: String?,
   val tags: List<TrackTag>,
   val copyText: String,
+  /** Secondary properties, shown under the main line; empty when the file reports none. */
+  val details: String,
 )
 
 internal enum class TrackTag { Default, Forced, ImageBased }
@@ -93,8 +96,8 @@ internal object MediaInfoFormatter {
         appendLine("=".repeat(60))
       }
 
-    val audioTracks = info.audioStreams.map { audioRow(context, it) }
-    val subtitleTracks = info.textStreams.map { subtitleRow(context, it) }
+    val audioTracks = info.audioStreams.mapIndexed { index, a -> audioRow(context, index + 1, a) }
+    val subtitleTracks = info.textStreams.mapIndexed { index, t -> subtitleRow(context, index + 1, t) }
 
     return MediaInfoDetails(
       fileName = fileName,
@@ -133,7 +136,7 @@ internal object MediaInfoFormatter {
         v.format.clean()?.let { add(InfoBadge(it)) }
       }
       info.audioStreams.firstOrNull()?.let { a ->
-        channelLabel(context, a.channels)?.let { add(InfoBadge(it)) }
+        channelLabel(context, a.channels, a.channelLayout)?.let { add(InfoBadge(it)) }
       }
       if (info.audioStreams.isNotEmpty()) {
         add(InfoBadge(context.getString(R.string.media_info_badge_audio, info.audioStreams.size)))
@@ -148,7 +151,7 @@ internal object MediaInfoFormatter {
     val height = digits(v.height)
     val resolution =
       if (width > 0 && height > 0) {
-        listOfNotNull("$width×$height", v.displayAspectRatio.clean()).joinToString(" · ")
+        "$width×$height"
       } else {
         null
       }
@@ -164,27 +167,34 @@ internal object MediaInfoFormatter {
     val bitDepth = listOfNotNull(v.bitDepth.clean(), v.chromaSubsampling.clean()).joinToString(" · ")
     val hdr =
       hdrLabel(v.hdrFormat)?.let { label ->
-        v.maxCLL.clean()?.let { "$label · MaxCLL $it" } ?: label
+        listOfNotNull(
+          label,
+          v.maxCLL.clean()?.let { "MaxCLL $it" },
+          v.maxFALL.clean()?.let { "MaxFALL $it" },
+        ).joinToString(" · ")
       }
 
     return listOfNotNull(
+      v.format.clean()?.let { InfoField(context.getString(R.string.media_info_codec), it) },
       resolution?.let { InfoField(context.getString(R.string.media_info_resolution), it) },
+      v.displayAspectRatio.clean()?.let { InfoField(context.getString(R.string.media_info_aspect_ratio), it) },
       frameRate?.let { InfoField(context.getString(R.string.media_info_frame_rate), it) },
       v.bitRate.clean()?.let { InfoField(context.getString(R.string.media_info_bitrate), it) },
       v.formatProfile.clean()?.let { InfoField(context.getString(R.string.media_info_profile), it) },
       bitDepth.ifBlank { null }?.let { InfoField(context.getString(R.string.media_info_bit_depth), it) },
       v.colorSpace.clean()?.let { InfoField(context.getString(R.string.media_info_color_space), it) },
-      hdr?.let { InfoField(context.getString(R.string.media_info_hdr), it) },
+      hdr?.let { InfoField(context.getString(R.string.media_info_hdr), it, wide = true) },
       v.streamSize.clean()?.let { InfoField(context.getString(R.string.media_info_stream_size), it) },
+      v.encodingLibrary.clean()?.let { InfoField(context.getString(R.string.media_info_encoder), it, wide = true) },
     )
   }
 
-  private fun audioRow(context: Context, a: MediaInfoOps.AudioStreamInfo): TrackRow {
-    val headline = a.language.clean() ?: context.getString(R.string.media_info_unknown_language)
+  private fun audioRow(context: Context, number: Int, a: MediaInfoOps.AudioStreamInfo): TrackRow {
+    val headline = a.language.clean() ?: context.getString(R.string.media_info_track_n, number)
     val supporting =
       listOfNotNull(
         a.format.clean(),
-        channelLabel(context, a.channels),
+        channelLabel(context, a.channels, a.channelLayout),
         a.samplingRate.clean(),
         a.bitRate.clean(),
       ).joinToString(" · ")
@@ -194,17 +204,29 @@ internal object MediaInfoFormatter {
         if (isYes(a.forcedStream)) add(TrackTag.Forced)
       }
     val title = a.title.clean()
+    val details =
+      listOfNotNull(
+        a.channelLayout.clean()?.let { labelled(context, R.string.media_info_channel_layout, it) },
+        a.bitDepth.clean(),
+        a.compressionMode.clean(),
+        // A delay of zero ("00:00:00.000") says nothing, so only a real offset is listed.
+        a.delay.clean()
+          ?.takeIf { value -> value.any { it in '1'..'9' } }
+          ?.let { labelled(context, R.string.media_info_delay, it) },
+        a.streamSize.clean()?.let { labelled(context, R.string.media_info_stream_size, it) },
+      ).joinToString(" · ")
     return TrackRow(
       headline = headline,
       supporting = supporting,
       title = title,
       tags = tags,
       copyText = listOfNotNull(headline, title, supporting.ifBlank { null }).joinToString(" · "),
+      details = details,
     )
   }
 
-  private fun subtitleRow(context: Context, t: MediaInfoOps.TextStreamInfo): TrackRow {
-    val headline = t.language.clean() ?: context.getString(R.string.media_info_unknown_language)
+  private fun subtitleRow(context: Context, number: Int, t: MediaInfoOps.TextStreamInfo): TrackRow {
+    val headline = t.language.clean() ?: context.getString(R.string.media_info_track_n, number)
     val format = t.format.clean()
     val supporting = listOfNotNull(format, t.codecIdInfo.clean()?.takeIf { it != format }).joinToString(" · ")
     val tags =
@@ -214,14 +236,23 @@ internal object MediaInfoFormatter {
         if (isImageSubtitle(t)) add(TrackTag.ImageBased)
       }
     val title = t.title.clean()
+    val details =
+      listOfNotNull(
+        t.countOfElements.clean()?.let { labelled(context, R.string.media_info_elements, it) },
+        t.streamSize.clean()?.let { labelled(context, R.string.media_info_stream_size, it) },
+      ).joinToString(" · ")
     return TrackRow(
       headline = headline,
       supporting = supporting,
       title = title,
       tags = tags,
       copyText = listOfNotNull(headline, title, supporting.ifBlank { null }).joinToString(" · "),
+      details = details,
     )
   }
+
+  private fun labelled(context: Context, labelRes: Int, value: String): String =
+    "${context.getString(labelRes)}: $value"
 
   private fun fileFields(
     context: Context,
@@ -231,16 +262,16 @@ internal object MediaInfoFormatter {
   ): List<InfoField> {
     val container = listOfNotNull(g.format.clean(), g.formatVersion.clean()).joinToString(" ")
     return listOfNotNull(
-      InfoField(context.getString(R.string.media_info_file_name), fileName),
+      InfoField(context.getString(R.string.media_info_file_name), fileName, wide = true),
       // Full path on the device; tapping the row copies it. Omitted when it can't be known.
-      filePath?.let { InfoField(context.getString(R.string.media_info_location), it) },
+      filePath?.let { InfoField(context.getString(R.string.media_info_location), it, wide = true) },
       container.ifBlank { null }?.let { InfoField(context.getString(R.string.media_info_container), it) },
       g.duration.clean()?.let { InfoField(context.getString(R.string.media_info_duration), it) },
       g.fileSize.clean()?.let { InfoField(context.getString(R.string.media_info_size), it) },
       g.overallBitRate.clean()?.let { InfoField(context.getString(R.string.media_info_overall_bitrate), it) },
-      g.encodedDate.clean()?.let { InfoField(context.getString(R.string.media_info_encoded_date), it) },
-      g.writingApplication.clean()?.let { InfoField(context.getString(R.string.media_info_writing_app), it) },
-      g.writingLibrary.clean()?.let { InfoField(context.getString(R.string.media_info_writing_library), it) },
+      g.encodedDate.clean()?.let { InfoField(context.getString(R.string.media_info_encoded_date), it, wide = true) },
+      g.writingApplication.clean()?.let { InfoField(context.getString(R.string.media_info_writing_app), it, wide = true) },
+      g.writingLibrary.clean()?.let { InfoField(context.getString(R.string.media_info_writing_library), it, wide = true) },
       // MediaInfoLib's CompleteName is not used: the file is opened by descriptor with only its
       // name, so it just repeated the file name instead of giving a location.
     )
@@ -394,15 +425,20 @@ internal object MediaInfoFormatter {
     }
   }
 
-  /** "2 channels" → "Stereo", "6 channels" → "5.1" */
-  private fun channelLabel(context: Context, channels: String): String? {
-    val count = digits(channels)
-    return when (count) {
-      0 -> null
-      1 -> context.getString(R.string.media_info_channels_mono)
-      2 -> context.getString(R.string.media_info_channels_stereo)
-      6 -> "5.1"
-      8 -> "7.1"
+  /**
+   * "2 channels" → "Stereo", "6 channels" with an LFE channel → "5.1". MediaInfo can list two
+   * values ("8 channels / 6 channels"); the first one is used.
+   */
+  private fun channelLabel(context: Context, channels: String, layout: String): String? {
+    val count = digits(channels.substringBefore('/'))
+    // Without an LFE channel in the layout, 6 or 8 channels can't be called 5.1 or 7.1.
+    val hasSingleLfe = layout.substringBefore('/').split(' ').count { it.startsWith("LFE") } == 1
+    return when {
+      count == 0 -> null
+      count == 1 -> context.getString(R.string.media_info_channels_mono)
+      count == 2 -> context.getString(R.string.media_info_channels_stereo)
+      count == 6 && hasSingleLfe -> "5.1"
+      count == 8 && hasSingleLfe -> "7.1"
       else -> context.getString(R.string.media_info_channels_n, count)
     }
   }

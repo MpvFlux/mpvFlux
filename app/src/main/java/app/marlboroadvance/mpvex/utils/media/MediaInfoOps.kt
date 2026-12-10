@@ -78,6 +78,16 @@ object MediaInfoOps {
               textStreams = extractTextStreams(mi),
             )
 
+          // Open doesn't report failure here: an unreadable file just has no format and no streams.
+          // No message, so the error screen shows only its localized title.
+          if (data.general.format.isBlank() &&
+            data.videoStreams.isEmpty() &&
+            data.audioStreams.isEmpty() &&
+            data.textStreams.isEmpty()
+          ) {
+            throw IllegalStateException()
+          }
+
           mi.Option("Inform", "Text")
           data to mi.Inform()
         } finally {
@@ -199,6 +209,7 @@ object MediaInfoOps {
         channels = mi.getInfo(MediaInfo.Stream.Audio, i, "Channel(s)/String"),
         channelLayout = mi.getInfo(MediaInfo.Stream.Audio, i, "ChannelLayout"),
         samplingRate = mi.getInfo(MediaInfo.Stream.Audio, i, "SamplingRate/String"),
+        bitDepth = mi.getInfo(MediaInfo.Stream.Audio, i, "BitDepth/String"),
         frameRate = mi.getInfo(MediaInfo.Stream.Audio, i, "FrameRate/String"),
         compressionMode = mi.getInfo(MediaInfo.Stream.Audio, i, "Compression_Mode"),
         delay = mi.getInfo(MediaInfo.Stream.Audio, i, "Video_Delay/String3"),
@@ -303,6 +314,7 @@ object MediaInfoOps {
     val channels: String = "",
     val channelLayout: String = "",
     val samplingRate: String = "",
+    val bitDepth: String = "",
     val frameRate: String = "",
     val compressionMode: String = "",
     val delay: String = "",
