@@ -372,6 +372,11 @@
   <string name="player_sheets_sub_delay_audio_sound_heard">Sound heard</string>
   <string name="player_sheets_sub_delay_sound_sound_spotted">Sound spotted</string>
   <string name="player_sheets_sub_select_font">Subtitle font</string>
+  <string name="cd_sub_bold">Bold</string>
+  <string name="cd_sub_italic">Italic</string>
+  <string name="cd_sub_align_left">Align left</string>
+  <string name="cd_sub_align_center">Align center</string>
+  <string name="cd_sub_align_right">Align right</string>
   <string name="player_sheets_sub_select_font_summary">Currently using: %s</string>
   <string name="player_sheets_sub_no_fonts_found">No fonts found in directory</string>
   <string name="player_sheets_video_settings_title">Video settings</string>

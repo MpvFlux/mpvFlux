@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Lock
@@ -153,11 +152,13 @@ private fun VerticalSliderPreview() {
       horizontalArrangement = Arrangement.spacedBy(24.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      // Tonal capsule slider at mid-level, plus the unlock button beside it with
+      // Tonal capsule slider at mid-level, plus the unlock pill beside it with
       // "hide button background" off and on.
       VerticalSlider(value = 0.6f, range = 0f..1f, icon = Icons.Default.Lock, label = "60%")
-      Box(modifier = Modifier.width(96.dp)) { ThumbZoneUnlock(onUnlock = {}, hideBackground = false) }
-      Box(modifier = Modifier.width(96.dp)) { ThumbZoneUnlock(onUnlock = {}, hideBackground = true) }
+      Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        ThumbZoneUnlock(onUnlock = {}, hideBackground = false)
+        ThumbZoneUnlock(onUnlock = {}, hideBackground = true)
+      }
     }
   }
 }

@@ -4,40 +4,40 @@ import android.graphics.Typeface
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BorderColor
 import androidx.compose.material.icons.filled.BorderStyle
 import androidx.compose.material.icons.filled.FormatBold
-import androidx.compose.material.icons.filled.FormatClear
 import androidx.compose.material.icons.filled.FormatColorText
 import androidx.compose.material.icons.filled.FormatItalic
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.foundation.layout.heightIn
 import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.SheetDimens
-import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.sheetTonalButtonColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -55,15 +55,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.DEFAULT_SUBTITLE_FONT
 import app.marlboroadvance.mpvex.preferences.SubtitleJustification
 import app.marlboroadvance.mpvex.preferences.SubtitlesPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.preferences.preference.deleteAndGet
-import app.marlboroadvance.mpvex.presentation.components.SliderItem
+import app.marlboroadvance.mpvex.ui.player.controls.components.panels.components.PanelResetButton
 import app.marlboroadvance.mpvex.ui.player.controls.components.panels.components.PanelSection
+import app.marlboroadvance.mpvex.ui.player.controls.components.panels.components.PanelSlider
+import app.marlboroadvance.mpvex.ui.preferences.components.SwitchPreference
 import app.marlboroadvance.mpvex.ui.theme.RobotoFontFamily
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import `is`.xyz.mpv.MPVLib
@@ -74,7 +75,6 @@ import me.zhanghai.compose.preference.preferenceTheme
 import org.koin.compose.koinInject
 
 @Composable
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
   val context = LocalContext.current
   val preferences = koinInject<SubtitlesPreferences>()
@@ -82,6 +82,7 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
     modifier = modifier,
     title = stringResource(R.string.player_sheets_sub_typography_card_title),
     icon = Icons.Default.FormatColorText,
+    action = { PanelResetButton(onClick = { resetTypography(preferences) }) },
   ) {
     Column {
       val isBold by MPVLib.propBoolean["sub-bold"].collectAsState()
@@ -100,43 +101,52 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
       val fontName by preferences.font.collectAsState()
       val useSystemFont by preferences.usePhoneFontForTextSubs.collectAsState()
 
+      // Two connected groups: style (independent toggles) and alignment (one or none).
       Row(
-        Modifier
+        modifier = Modifier
           .fillMaxWidth()
-          .horizontalScroll(rememberScrollState())
-          .padding(start = MaterialTheme.spacing.extraSmall, end = MaterialTheme.spacing.medium),
-        verticalAlignment = Alignment.CenterVertically,
+          .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.smaller),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
       ) {
-        IconToggleButton(
+        StyleToggle(
+          icon = Icons.Default.FormatBold,
+          label = stringResource(R.string.cd_sub_bold),
           checked = isBold == true,
+          shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
           onCheckedChange = {
             preferences.bold.set(it)
             MPVLib.setPropertyBoolean("sub-bold", it)
           },
-        ) {
-          Icon(
-            Icons.Default.FormatBold,
-            null,
-            modifier = Modifier.size(SheetDimens.PanelToggleIconSize),
-          )
-        }
-        IconToggleButton(
+        )
+        StyleToggle(
+          icon = Icons.Default.FormatItalic,
+          label = stringResource(R.string.cd_sub_italic),
           checked = isItalic == true,
+          shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
           onCheckedChange = {
             preferences.italic.set(it)
             MPVLib.setPropertyString("sub-italic", if (it) "yes" else "no")
             MPVLib.setPropertyBoolean("sub-italic", it)
           },
-        ) {
-          Icon(
-            Icons.Default.FormatItalic,
-            null,
-            modifier = Modifier.size(SheetDimens.PanelToggleIconSize),
-          )
-        }
-        SubtitleJustification.entries.minus(SubtitleJustification.Auto).forEach { justification ->
-          IconToggleButton(
+        )
+        Spacer(Modifier.width(MaterialTheme.spacing.smaller))
+        val alignments = SubtitleJustification.entries.minus(SubtitleJustification.Auto)
+        alignments.forEachIndexed { index, justification ->
+          StyleToggle(
+            icon = justification.icon,
+            label = stringResource(
+              when (justification) {
+                SubtitleJustification.Left -> R.string.cd_sub_align_left
+                SubtitleJustification.Right -> R.string.cd_sub_align_right
+                else -> R.string.cd_sub_align_center
+              },
+            ),
             checked = justify == justification,
+            shapes = when (index) {
+              0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+              alignments.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+              else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+            },
             onCheckedChange = {
               MPVLib.setPropertyBoolean("sub-ass-justify", it)
               if (it) {
@@ -147,24 +157,7 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
                 MPVLib.setPropertyString("sub-justify", SubtitleJustification.Auto.value)
               }
             },
-          ) {
-            Icon(justification.icon, null)
-          }
-        }
-        Spacer(Modifier.weight(1f))
-        FilledTonalButton(
-          onClick = { resetTypography(preferences) },
-          modifier = Modifier.heightIn(min = SheetDimens.MinTouchTarget),
-          shapes = ButtonDefaults.shapes(),
-          colors = sheetTonalButtonColors(),
-        ) {
-          Row(
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            Icon(Icons.Default.FormatClear, null)
-            Text(stringResource(R.string.generic_reset))
-          }
+          )
         }
       }
 
@@ -253,19 +246,29 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
         }
       }
 
-      SliderItem(
+      ProvidePreferenceLocals {
+        Column {
+          SwitchPreference(
+            useSystemFont,
+            onValueChange = { preferences.usePhoneFontForTextSubs.set(it) },
+            { Text(stringResource(R.string.pref_sub_phone_font_title)) },
+            summary = { Text(stringResource(R.string.pref_sub_phone_font_summary)) },
+          )
+        }
+      }
+
+      PanelSlider(
         label = stringResource(R.string.player_sheets_sub_typography_font_size),
         max = 100,
         min = 1,
         value = fontSize ?: preferences.fontSize.get(),
-        valueText = fontSize.toString(),
+        valueText = (fontSize ?: preferences.fontSize.get()).toString(),
         onChange = {
           preferences.fontSize.set(it)
           MPVLib.setPropertyInt("sub-font-size", it)
         },
-      ) {
-        Icon(Icons.Default.FormatSize, null)
-      }
+        icon = { Icon(Icons.Default.FormatSize, null) },
+      )
       ProvidePreferenceLocals(
         theme = preferenceTheme(iconContainerMinWidth = SheetDimens.PanelPreferenceIconWidth),
       ) {
@@ -284,8 +287,8 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
           icon = { Icon(Icons.Default.BorderStyle, null) },
         )
       }
-      SliderItem(
-        stringResource(R.string.player_sheets_sub_typography_border_size),
+      PanelSlider(
+        label = stringResource(R.string.player_sheets_sub_typography_border_size),
         value = borderSize ?: preferences.borderSize.get(),
         valueText = (borderSize ?: preferences.borderSize.get()).toString(),
         onChange = {
@@ -295,8 +298,8 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
         max = 20,
         icon = { Icon(Icons.Default.BorderColor, null) },
       )
-      SliderItem(
-        stringResource(R.string.player_sheets_subtitles_shadow_offset),
+      PanelSlider(
+        label = stringResource(R.string.player_sheets_subtitles_shadow_offset),
         value = shadowOffset ?: preferences.shadowOffset.get(),
         valueText = (shadowOffset ?: preferences.shadowOffset.get()).toString(),
         onChange = {
@@ -307,6 +310,29 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
         icon = { Icon(painterResource(R.drawable.sharp_shadow_24), null) },
       )
     }
+  }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun RowScope.StyleToggle(
+  icon: ImageVector,
+  label: String,
+  checked: Boolean,
+  shapes: ToggleButtonShapes,
+  onCheckedChange: (Boolean) -> Unit,
+) {
+  ToggleButton(
+    checked = checked,
+    onCheckedChange = onCheckedChange,
+    shapes = shapes,
+    colors = ToggleButtonDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    contentPadding = PaddingValues(),
+    modifier = Modifier
+      .weight(1f)
+      .heightIn(min = SheetDimens.MinTouchTarget),
+  ) {
+    Icon(icon, contentDescription = label)
   }
 }
 

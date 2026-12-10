@@ -5,14 +5,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,6 +34,7 @@ import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.PlayerOver
 import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.PlaylistSheet
 import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.SubtitlesSheet
 import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.VideoZoomSheet
+import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.sheetSlideTransition
 import app.marlboroadvance.mpvex.utils.media.MediaInfoParser
 import dev.vivvvek.seeker.Segment
 import kotlinx.collections.immutable.ImmutableList
@@ -395,15 +393,7 @@ fun PlayerSheets(
               fadeIn(tween(durationMillis = 210, delayMillis = 90)) togetherWith
                 fadeOut(tween(durationMillis = 90))
             } else {
-              (
-                slideInHorizontally(tween(durationMillis = 280, easing = FastOutSlowInEasing)) { width ->
-                  width * direction
-                } + fadeIn(tween(durationMillis = 200))
-              ) togetherWith (
-                slideOutHorizontally(tween(durationMillis = 280, easing = FastOutSlowInEasing)) { width ->
-                  (-width * PANEL_SLIDE_FRACTION * direction).toInt()
-                } + fadeOut(tween(durationMillis = 120))
-              )
+              sheetSlideTransition(direction)
             }
           ).using(
             SizeTransform(clip = false) { _, _ ->
@@ -435,9 +425,6 @@ fun PlayerSheets(
     sheetBody(sheetShown)
   }
 }
-
-/** Share of the content width the outgoing content travels during a sheet <-> panel slide. */
-private const val PANEL_SLIDE_FRACTION = 0.3f
 
 private fun Sheets.usesOverlayHost(): Boolean =
   when (this) {

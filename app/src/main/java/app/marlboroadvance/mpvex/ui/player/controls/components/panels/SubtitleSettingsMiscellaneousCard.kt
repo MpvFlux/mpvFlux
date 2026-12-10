@@ -1,26 +1,12 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.panels
 
-import app.marlboroadvance.mpvex.preferences.preference.collectAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AlignVerticalCenter
-import androidx.compose.material.icons.filled.EditOff
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.foundation.layout.heightIn
-import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.SheetDimens
-import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.sheetTonalButtonColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,29 +18,75 @@ import androidx.compose.ui.res.stringResource
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.SubtitlesPreferences
 import app.marlboroadvance.mpvex.preferences.preference.deleteAndGet
-import app.marlboroadvance.mpvex.presentation.components.SliderItem
 import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.toFixed
+import app.marlboroadvance.mpvex.ui.player.controls.components.panels.components.PanelResetButton
 import app.marlboroadvance.mpvex.ui.player.controls.components.panels.components.PanelSection
-import app.marlboroadvance.mpvex.ui.theme.spacing
+import app.marlboroadvance.mpvex.ui.player.controls.components.panels.components.PanelSlider
 import `is`.xyz.mpv.MPVLib
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
 import app.marlboroadvance.mpvex.ui.preferences.components.SwitchPreference
 import org.koin.compose.koinInject
-
 @Composable
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 fun SubtitlesMiscellaneousCard(modifier: Modifier = Modifier) {
   val preferences = koinInject<SubtitlesPreferences>()
+  var overrideAssSubs by remember {
+    mutableStateOf(MPVLib.getPropertyString("sub-ass-override") == "force")
+  }
+  var scaleByWindow by remember {
+    mutableStateOf(MPVLib.getPropertyString("sub-scale-by-window") == "yes")
+  }
   PanelSection(
     modifier = modifier,
     title = stringResource(R.string.player_sheets_sub_misc_card_title),
     icon = Icons.Default.Tune,
+    action = {
+      PanelResetButton(
+        onClick = {
+          preferences.subPos.deleteAndGet().let {
+            MPVLib.setPropertyInt("sub-pos", it)
+          }
+          preferences.subScale.deleteAndGet().let {
+            MPVLib.setPropertyFloat("sub-scale", it)
+          }
+          val defaultOverride = preferences.overrideAssSubs.deleteAndGet()
+          overrideAssSubs = defaultOverride
+          MPVLib.setPropertyString("sub-ass-override", if (defaultOverride) "force" else "scale")
+          MPVLib.setPropertyString("secondary-sub-ass-override", if (defaultOverride) "force" else "scale")
+          val defaultScaleByWindow = preferences.scaleByWindow.deleteAndGet()
+          scaleByWindow = defaultScaleByWindow
+          val scaleValue = if (defaultScaleByWindow) "yes" else "no"
+          MPVLib.setPropertyString("sub-scale-by-window", scaleValue)
+          MPVLib.setPropertyString("sub-use-margins", scaleValue)
+        },
+      )
+    },
   ) {
     ProvidePreferenceLocals {
       Column {
-        var overrideAssSubs by remember {
-          mutableStateOf(MPVLib.getPropertyString("sub-ass-override") == "force")
-        }
+        val subScale by MPVLib.propFloat["sub-scale"].collectAsState()
+        val subPos by MPVLib.propInt["sub-pos"].collectAsState()
+        PanelSlider(
+          label = stringResource(R.string.player_sheets_sub_scale),
+          value = subScale ?: preferences.subScale.get(),
+          valueText = (subScale ?: preferences.subScale.get()).toFixed(2).toString(),
+          onChange = {
+            preferences.subScale.set(it)
+            MPVLib.setPropertyFloat("sub-scale", it)
+          },
+          max = 5f,
+          icon = { Icon(Icons.Default.FormatSize, null) },
+        )
+        PanelSlider(
+          label = stringResource(R.string.player_sheets_sub_position),
+          value = subPos ?: preferences.subPos.get(),
+          valueText = (subPos ?: preferences.subPos.get()).toString(),
+          onChange = {
+            preferences.subPos.set(it)
+            MPVLib.setPropertyInt("sub-pos", it)
+          },
+          max = 150,
+          icon = { Icon(Icons.Default.AlignVerticalCenter, null) },
+        )
         SwitchPreference(
           overrideAssSubs,
           onValueChange = {
@@ -65,16 +97,6 @@ fun SubtitlesMiscellaneousCard(modifier: Modifier = Modifier) {
           },
           { Text(stringResource(R.string.player_sheets_sub_override_ass)) },
         )
-        val usePhoneFont by preferences.usePhoneFontForTextSubs.collectAsState()
-        SwitchPreference(
-          usePhoneFont,
-          onValueChange = { preferences.usePhoneFontForTextSubs.set(it) },
-          { Text(stringResource(R.string.pref_sub_phone_font_title)) },
-          summary = { Text(stringResource(R.string.pref_sub_phone_font_summary)) },
-        )
-        var scaleByWindow by remember {
-          mutableStateOf(MPVLib.getPropertyString("sub-scale-by-window") == "yes")
-        }
         SwitchPreference(
           scaleByWindow,
           onValueChange = {
@@ -87,75 +109,6 @@ fun SubtitlesMiscellaneousCard(modifier: Modifier = Modifier) {
           { Text(stringResource(R.string.player_sheets_sub_scale_by_window)) },
           summary = { Text(stringResource(R.string.player_sheets_sub_scale_by_window_summary)) },
         )
-        val subScale by MPVLib.propFloat["sub-scale"].collectAsState()
-        val subPos by MPVLib.propInt["sub-pos"].collectAsState()
-        SliderItem(
-          label = stringResource(R.string.player_sheets_sub_scale),
-          value = subScale ?: preferences.subScale.get(),
-          valueText = (subScale ?: preferences.subScale.get()).toFixed(2).toString(),
-          onChange = {
-            preferences.subScale.set(it)
-            MPVLib.setPropertyFloat("sub-scale", it)
-          },
-          max = 5f,
-          icon = {
-            Icon(
-              Icons.Default.FormatSize,
-              null,
-            )
-          },
-        )
-        SliderItem(
-          label = stringResource(R.string.player_sheets_sub_position),
-          value = subPos ?: preferences.subPos.get(),
-          valueText = (subPos ?: preferences.subPos.get()).toString(),
-          onChange = {
-            preferences.subPos.set(it)
-            MPVLib.setPropertyInt("sub-pos", it)
-          },
-          max = 150,
-          icon = {
-            Icon(
-              Icons.Default.AlignVerticalCenter,
-              null,
-            )
-          },
-        )
-        Row(
-          modifier =
-            Modifier
-              .fillMaxWidth()
-              .padding(end = MaterialTheme.spacing.medium, bottom = MaterialTheme.spacing.medium),
-          horizontalArrangement = Arrangement.End,
-        ) {
-          FilledTonalButton(
-            modifier = Modifier.heightIn(min = SheetDimens.MinTouchTarget),
-            shapes = ButtonDefaults.shapes(),
-            colors = sheetTonalButtonColors(),
-            onClick = {
-              preferences.subPos.deleteAndGet().let {
-                MPVLib.setPropertyInt("sub-pos", it)
-              }
-              preferences.subScale.deleteAndGet().let {
-                MPVLib.setPropertyFloat("sub-scale", it)
-              }
-              val defaultOverride = preferences.overrideAssSubs.deleteAndGet()
-              overrideAssSubs = defaultOverride
-              MPVLib.setPropertyString("sub-ass-override", if (defaultOverride) "force" else "scale")
-              MPVLib.setPropertyString("secondary-sub-ass-override", if (defaultOverride) "force" else "scale")
-              val defaultScaleByWindow = preferences.scaleByWindow.deleteAndGet()
-              scaleByWindow = defaultScaleByWindow
-              val scaleValue = if (defaultScaleByWindow) "yes" else "no"
-              MPVLib.setPropertyString("sub-scale-by-window", scaleValue)
-              MPVLib.setPropertyString("sub-use-margins", scaleValue)
-            },
-          ) {
-            Row {
-              Icon(Icons.Default.EditOff, null)
-              Text(stringResource(R.string.generic_reset))
-            }
-          }
-        }
       }
     }
   }

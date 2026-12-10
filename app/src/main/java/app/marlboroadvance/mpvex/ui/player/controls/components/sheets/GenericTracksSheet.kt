@@ -3,20 +3,24 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -43,9 +47,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -75,6 +79,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -86,16 +91,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.marlboroadvance.mpvex.R
-import app.marlboroadvance.mpvex.presentation.components.PlayerSideSheet
-import app.marlboroadvance.mpvex.presentation.components.rememberSideSheetWidth
 import app.marlboroadvance.mpvex.preferences.AppearancePreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
+import app.marlboroadvance.mpvex.presentation.components.PlayerSideSheet
+import app.marlboroadvance.mpvex.presentation.components.rememberSideSheetWidth
 import app.marlboroadvance.mpvex.ui.player.TrackNode
 import app.marlboroadvance.mpvex.ui.theme.DarkMode
+import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.Spacing
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import kotlinx.collections.immutable.ImmutableList
@@ -115,13 +123,23 @@ internal object SheetDimens {
   const val SheetMinHeightFraction = 0.6f
 
   // --- List ---------------------------------------------------------------
-  val ListItemSpacing = Grid.smaller
+  // Rows of a group sit close together; their shared corners are small (see RowPosition).
+  val ListItemSpacing = 2.dp
 
   // --- Header -------------------------------------------------------------
   val HeaderLabelGap = 2.dp
+
+  // --- Panels -------------------------------------------------------------
+  val SwatchBorderWidth = 1.dp
   val HeaderBackGap = Grid.smaller
-  const val HeaderLabelAlpha = 0.6f
   const val HeaderLabelLetterSpacing = 1f // sp
+
+  // --- Sheet <-> sub-view slide -------------------------------------------
+  const val SlideMillis = 280
+  const val SlideFadeInMillis = 200
+  const val SlideFadeOutMillis = 120
+  /** Share of the content width the outgoing content travels. */
+  const val SlideOutFraction = 0.3f
 
   // --- Section divider ("EMBEDDED" / "EXTERNAL") --------------------------
   val SectionPaddingTop = Grid.small
@@ -133,12 +151,12 @@ internal object SheetDimens {
   val RowPaddingVertical = Grid.smaller
   val RowMinHeight = 48.dp
   val RowContentGap = Grid.smaller
-  val RowCornerRadius = 16.dp
-  val RowCornerRadiusPressed = 22.dp
+  val RowCornerOuter = 16.dp
+  val RowCornerInner = 4.dp
+  val RowCornerPressed = 22.dp
+  val RowCornerSelected = 28.dp
   const val RowPressScale = 0.98f
   const val RowDisabledAlpha = 0.5f
-  const val RowSpringDamping = 0.7f
-  const val IndicatorSpringDamping = 0.6f
   val RowTitleMetadataGap = Grid.extraSmall
   val RowMetadataGap = Grid.extraSmall
 
@@ -200,6 +218,67 @@ data class TrackMetadata(
   val text: String,
   val type: MetadataType = MetadataType.DEFAULT
 )
+
+/** Where a row sits in its group; decides which of its corners are large. */
+data class RowPosition(
+  val isFirst: Boolean = true,
+  val isLast: Boolean = true,
+)
+
+fun rowPosition(index: Int, count: Int) = RowPosition(isFirst = index == 0, isLast = index == count - 1)
+
+/**
+ * Shape of a grouped row: large corners on the outside of the group, small ones between
+ * rows, and fully rounded when selected or pressed.
+ */
+@Composable
+internal fun groupedRowShape(
+  position: RowPosition,
+  isSelected: Boolean,
+  isPressed: Boolean,
+): Shape {
+  fun target(isOuter: Boolean): Dp = when {
+    isPressed -> SheetDimens.RowCornerPressed
+    isSelected -> SheetDimens.RowCornerSelected
+    isOuter -> SheetDimens.RowCornerOuter
+    else -> SheetDimens.RowCornerInner
+  }
+
+  val top by animateDpAsState(
+    targetValue = target(position.isFirst),
+    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+    label = "grouped_row_top_corner",
+  )
+  val bottom by animateDpAsState(
+    targetValue = target(position.isLast),
+    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+    label = "grouped_row_bottom_corner",
+  )
+  // The spatial spring can overshoot, and a negative corner size throws.
+  val safeTop = top.coerceAtLeast(0.dp)
+  val safeBottom = bottom.coerceAtLeast(0.dp)
+  return RoundedCornerShape(
+    topStart = safeTop,
+    topEnd = safeTop,
+    bottomEnd = safeBottom,
+    bottomStart = safeBottom,
+  )
+}
+
+/**
+ * Forward / back slide shared by the player overlay's content swaps: [direction] is 1 when
+ * going deeper and -1 when going back.
+ */
+internal fun sheetSlideTransition(direction: Int): ContentTransform =
+  (
+    slideInHorizontally(tween(SheetDimens.SlideMillis, easing = FastOutSlowInEasing)) { width ->
+      width * direction
+    } + fadeIn(tween(SheetDimens.SlideFadeInMillis))
+  ) togetherWith (
+    slideOutHorizontally(tween(SheetDimens.SlideMillis, easing = FastOutSlowInEasing)) { width ->
+      (-width * SheetDimens.SlideOutFraction * direction).toInt()
+    } + fadeOut(tween(SheetDimens.SlideFadeOutMillis))
+  )
 
 @Composable
 fun getTrackTitle(track: TrackNode): String {
@@ -359,6 +438,7 @@ fun <T> GenericTracksSheet(
   track: @Composable (T) -> Unit = {},
   trackKey: ((T) -> Any)? = null,
   footer: @Composable () -> Unit = {},
+  trackContentType: (T) -> Any? = { null },
 ) {
   GenericTracksSheetContent(
     tracks        = tracks,
@@ -368,6 +448,7 @@ fun <T> GenericTracksSheet(
     track         = track,
     trackKey      = trackKey,
     footer        = footer,
+    trackContentType = trackContentType,
   )
 }
 
@@ -384,6 +465,7 @@ private fun <T> GenericTracksSheetContent(
   track: @Composable (T) -> Unit = {},
   trackKey: ((T) -> Any)? = null,
   footer: @Composable () -> Unit = {},
+  trackContentType: (T) -> Any? = { null },
 ) {
   val listState = lazyListState ?: rememberLazyListState()
   val navBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -405,7 +487,7 @@ private fun <T> GenericTracksSheetContent(
       ),
       verticalArrangement = Arrangement.spacedBy(SheetDimens.ListItemSpacing)
     ) {
-      items(tracks, key = trackKey) {
+      items(tracks, key = trackKey, contentType = trackContentType) {
         track(it)
       }
     }
@@ -435,13 +517,14 @@ internal fun SheetTitleText(
 }
 
 /**
- * Sheet header. Renders the title plus an optional dim eyebrow line and an optional
+ * Sheet header. Renders the title plus an optional back button, dim eyebrow line and
  * trailing slot.
  *
  *   label  → small `labelSmall` eyebrow line above the title. Omit (or pass `null`)
  *            when the eyebrow would just repeat the title.
  *   trailing → composable slot at the end of the title row (e.g. the Audio
  *              sheet's channel-status badge).
+ *   onBack → when set, a back button leads the row (for a sub-view of a sheet).
  */
 @Composable
 fun SheetHeader(
@@ -449,6 +532,7 @@ fun SheetHeader(
   modifier: Modifier = Modifier,
   label: String? = null,
   trailing: (@Composable () -> Unit)? = null,
+  onBack: (() -> Unit)? = null,
 ) {
   Row(
     modifier = modifier
@@ -459,14 +543,28 @@ fun SheetHeader(
         end   = MaterialTheme.spacing.medium,
       ),
     verticalAlignment     = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.SpaceBetween,
+    horizontalArrangement = Arrangement.spacedBy(SheetDimens.HeaderBackGap),
   ) {
-    Column(modifier = Modifier.weight(1f, fill = false)) {
+    if (onBack != null) {
+      FilledTonalIconButton(
+        onClick  = onBack,
+        shapes   = IconButtonDefaults.shapes(),
+        colors   = sheetTonalIconButtonColors(),
+        modifier = Modifier.size(SheetDimens.ActionButtonSize),
+      ) {
+        Icon(
+          imageVector        = Icons.AutoMirrored.Filled.ArrowBack,
+          contentDescription = stringResource(R.string.back),
+          modifier           = Modifier.size(SheetDimens.PanelHeaderIconSize),
+        )
+      }
+    }
+    Column(modifier = Modifier.weight(1f)) {
       if (label != null) {
         Text(
           text  = label,
           style = MaterialTheme.typography.labelSmall.copy(letterSpacing = SheetDimens.HeaderLabelLetterSpacing.sp),
-          color = MaterialTheme.colorScheme.onSurface.copy(alpha = SheetDimens.HeaderLabelAlpha),
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(modifier = Modifier.height(SheetDimens.HeaderLabelGap))
       }
@@ -485,7 +583,7 @@ fun SheetHeader(
 fun TrackCountPill(count: Int) {
   Surface(
     shape = MaterialTheme.shapes.small,
-    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    color = sheetTonalContainerColor(),
   ) {
     Text(
       text     = pluralStringResource(R.plurals.player_track_count, count, count),
@@ -521,10 +619,7 @@ fun SheetStatusBadge(
   val isPressed by interactionSource.collectIsPressedAsState()
   val pressScale by animateFloatAsState(
     targetValue   = if (isPressed && onClick != null) SheetDimens.StatusBadgePressScale else 1f,
-    animationSpec = spring(
-      dampingRatio = Spring.DampingRatioMediumBouncy,
-      stiffness    = Spring.StiffnessLow,
-    ),
+    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
     label = "sheet_status_badge_press_scale",
   )
 
@@ -629,7 +724,8 @@ fun TrackBadge(
         if (isSelected) {
           MaterialTheme.colorScheme.primary
         } else {
-          MaterialTheme.colorScheme.surfaceContainerHighest
+          // A step away from the row colour, so the circle shows on unselected rows.
+          MaterialTheme.colorScheme.surfaceContainerLow
         },
       ),
     contentAlignment = Alignment.Center,
@@ -653,24 +749,22 @@ fun TrackSelectableBar(
   trailingContent: @Composable (() -> Unit)? = null,
   badge: (@Composable () -> Unit)? = null,
   enabled: Boolean = true,
+  position: RowPosition = RowPosition(),
 ) {
   val haptic = LocalHapticFeedback.current
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
 
-  // Shape morph on press + subtle scale — OxygenOS "settle"
-  val cornerRadius by animateDpAsState(
-    targetValue   = if (isPressed) SheetDimens.RowCornerRadiusPressed else SheetDimens.RowCornerRadius,
-    animationSpec = spring(dampingRatio = SheetDimens.RowSpringDamping, stiffness = Spring.StiffnessMediumLow),
-    label         = "track_row_corner_radius",
-  )
+  // Shape morph on selection and press + subtle scale — OxygenOS "settle"
   val pressScale by animateFloatAsState(
     targetValue   = if (isPressed) SheetDimens.RowPressScale else 1f,
-    animationSpec = spring(dampingRatio = SheetDimens.RowSpringDamping, stiffness = Spring.StiffnessMediumLow),
+    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
     label         = "track_row_press_scale",
   )
 
-  val shape = RoundedCornerShape(cornerRadius)
+  val shape = groupedRowShape(position, isSelected, isPressed)
+  val indicatorScaleSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+  val indicatorFadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
 
   // Tonal pairs: idle rows step off the sheet (black in AMOLED, grey otherwise), secondaryContainer selected
   val containerColor = if (isSelected) {
@@ -761,8 +855,8 @@ fun TrackSelectableBar(
         AnimatedContent(
           targetState = isSelected,
           transitionSpec = {
-            (scaleIn(spring(dampingRatio = SheetDimens.IndicatorSpringDamping, stiffness = Spring.StiffnessMedium)) + fadeIn()) togetherWith
-              (scaleOut(spring(dampingRatio = SheetDimens.IndicatorSpringDamping, stiffness = Spring.StiffnessMedium)) + fadeOut())
+            (scaleIn(indicatorScaleSpec) + fadeIn(indicatorFadeSpec)) togetherWith
+              (scaleOut(indicatorScaleSpec) + fadeOut(indicatorFadeSpec))
           },
           label = "track_row_selection_indicator",
         ) { selected ->
@@ -811,7 +905,7 @@ fun TrackMetadataTag(
   val (backgroundColor, contentColor) = when (metadata.type) {
     MetadataType.PRIMARY -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
     MetadataType.WARNING -> MaterialTheme.colorScheme.errorContainer  to MaterialTheme.colorScheme.onErrorContainer
-    MetadataType.DEFAULT -> MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
+    MetadataType.DEFAULT -> MaterialTheme.colorScheme.surfaceContainerLow to MaterialTheme.colorScheme.onSurfaceVariant
   }
 
   // Mini-tag: rounded, no border, compact padding, Medium weight
@@ -838,13 +932,10 @@ data class TrackAction(
 )
 
 /**
- * Action toolbar with two slots — leading actions pinned to the start, trailing
- * pinned to the end, separated by a flexible spacer. Each button is an icon-only
- * `FilledTonalIconButton` carrying its **own** tonal background; there is no
- * unifying glass wrapper. The button morphs from a rounded square at rest
- * to a full circle on press. Labels are revealed via `TooltipBox` on long-press.
+ * Action row under a sheet header: [leadingActions] then [trailingActions], as equal-width
+ * tonal buttons on one line. With three or more, the icon sits above the label so each
+ * button keeps enough width for it.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TrackActionsRow(
   modifier: Modifier = Modifier,
@@ -853,61 +944,109 @@ fun TrackActionsRow(
 ) {
   if (leadingActions.isEmpty() && trailingActions.isEmpty()) return
 
-  // Up to two actions fit on one row; three or more use a 2-column grid so each
-  // button keeps enough width for its icon and full label.
   val actions = leadingActions + trailingActions
-  val columns = if (actions.size <= 2) actions.size else 2
+  val stacked = actions.size > 2
 
-  Column(
-    modifier            = modifier
+  Row(
+    modifier              = modifier
       .fillMaxWidth()
       .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
-    verticalArrangement = Arrangement.spacedBy(SheetDimens.ActionGroupGap),
+    horizontalArrangement = Arrangement.spacedBy(SheetDimens.ActionGroupGap),
+    verticalAlignment     = Alignment.CenterVertically,
   ) {
-    actions.chunked(columns).forEach { rowActions ->
-      Row(
-        modifier              = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(SheetDimens.ActionGroupGap),
-        verticalAlignment     = Alignment.CenterVertically,
-      ) {
-        rowActions.forEach { ActionChip(it, Modifier.weight(1f)) }
-        // Keep the last row's buttons the same width as the rest.
-        repeat(columns - rowActions.size) { Spacer(Modifier.weight(1f)) }
-      }
-    }
+    actions.forEach { ActionChip(it, stacked, Modifier.weight(1f)) }
   }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ActionChip(action: TrackAction, modifier: Modifier = Modifier) {
+private fun ActionChip(action: TrackAction, stacked: Boolean, modifier: Modifier = Modifier) {
   val haptic = LocalHapticFeedback.current
   FilledTonalButton(
     onClick = {
       haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
       action.onClick()
     },
-    modifier = modifier.heightIn(min = SheetDimens.MinTouchTarget),
-    // Expressive press morph (rounded square -> rounder) on the pressed state.
-    shapes = ButtonDefaults.shapes(),
+    modifier = modifier.heightIn(
+      min = if (stacked) MaterialTheme.spacing.largest else SheetDimens.MinTouchTarget,
+    ),
+    // Expressive press morph. Tall stacked buttons rest as rounded squares, not stadiums.
+    shapes = if (stacked) {
+      ButtonDefaults.shapes(shape = MaterialTheme.shapes.large, pressedShape = MaterialTheme.shapes.small)
+    } else {
+      ButtonDefaults.shapes()
+    },
     colors = sheetTonalButtonColors(),
     contentPadding = PaddingValues(
-      horizontal = MaterialTheme.spacing.small,
+      horizontal = if (stacked) MaterialTheme.spacing.extraSmall else MaterialTheme.spacing.small,
       vertical   = MaterialTheme.spacing.smaller,
     ),
   ) {
+    val icon: @Composable () -> Unit = {
+      Icon(
+        imageVector        = action.icon,
+        contentDescription = null,
+        modifier           = Modifier.size(SheetDimens.ActionIconSize),
+      )
+    }
+    val label: @Composable () -> Unit = {
+      Text(
+        text     = action.label,
+        style    = if (stacked) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+    }
+    if (stacked) {
+      Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+      ) {
+        icon()
+        label()
+      }
+    } else {
+      icon()
+      Spacer(modifier = Modifier.width(MaterialTheme.spacing.extraSmall))
+      label()
+    }
+  }
+}
+
+/** Centred icon and message for a list with nothing to show. */
+@Composable
+internal fun SheetEmptyState(
+  icon: ImageVector,
+  title: String,
+  modifier: Modifier = Modifier,
+  message: String? = null,
+) {
+  Column(
+    modifier = modifier
+      .fillMaxWidth()
+      .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.larger),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+  ) {
     Icon(
-      imageVector        = action.icon,
+      imageVector        = icon,
       contentDescription = null,
-      modifier           = Modifier.size(SheetDimens.ActionIconSize),
+      modifier           = Modifier.size(IconSize.hero),
+      tint               = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Spacer(modifier = Modifier.width(MaterialTheme.spacing.extraSmall))
     Text(
-      text     = action.label,
-      style    = MaterialTheme.typography.labelLarge,
-      maxLines = 1,
-      overflow = TextOverflow.Ellipsis,
+      text      = title,
+      style     = MaterialTheme.typography.titleMedium,
+      color     = MaterialTheme.colorScheme.onSurface,
+      textAlign = TextAlign.Center,
     )
+    if (message != null) {
+      Text(
+        text      = message,
+        style     = MaterialTheme.typography.bodyMedium,
+        color     = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+      )
+    }
   }
 }
 

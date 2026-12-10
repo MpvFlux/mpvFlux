@@ -77,6 +77,7 @@ fun ChaptersSheet(
           }
         },
         metadata = metadata,
+        position = rowPosition(chapters.indexOf(chapter), chapters.size),
       )
     },
     modifier = modifier,

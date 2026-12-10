@@ -1,25 +1,24 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,40 +26,35 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.ui.player.controls.GlassWeight
 import app.marlboroadvance.mpvex.ui.player.controls.LocalPlayerButtonsClickEvent
 import app.marlboroadvance.mpvex.ui.player.controls.playerChromeContentColor
-import app.marlboroadvance.mpvex.ui.player.controls.playerGlass
 import app.marlboroadvance.mpvex.ui.player.controls.playerControlsEnterAnimationSpec
 import app.marlboroadvance.mpvex.ui.player.controls.playerControlsExitAnimationSpec
+import app.marlboroadvance.mpvex.ui.player.controls.playerGlass
+import app.marlboroadvance.mpvex.ui.theme.IconSize
+import app.marlboroadvance.mpvex.ui.theme.spacing
 import kotlinx.coroutines.delay
-
-/** Visual diameter of the tonal circle. */
-private val ButtonSize = 60.dp
-
-/** Hit area around the circle; also leaves room for the progress ring. */
-private val TouchTargetSize = 92.dp
-
-private val IconSize = 26.dp
-private val RingStrokeWidth = 3.dp
-
-/** Gap between the circle edge and the inner edge of the progress ring. */
-private val RingGap = 4.dp
 
 /** Hold time needed to unlock. */
 private const val HOLD_TO_UNLOCK_MS = 800
@@ -69,21 +63,21 @@ private const val HOLD_TO_UNLOCK_MS = 800
 private const val SUCCESS_SETTLE_MS = 220L
 
 private const val PRESSED_SCALE = 0.96f
-private const val TRACK_ALPHA = 0.24f
+private const val NANOS_PER_MS = 1_000_000f
 
 /**
- * Unlock button for the locked player, shown in the top-left corner (see PlayerControls).
- * It uses the same Strong player glass as Prev/Next (PlayerChromeStyle) and obeys
- * [hideBackground] like every other control: with it on, only the lock glyph is drawn. The
- * button auto-hides with the other controls; pressing it restarts the auto-hide timer so
- * it never disappears during a hold.
+ * Hold-to-unlock pill for the locked player, shown within thumb reach at the bottom of the
+ * screen (see PlayerControls). It uses the same Strong player glass as Prev/Next
+ * (PlayerChromeStyle) and obeys [hideBackground] like every other control: with it on, only
+ * the glyph and label are drawn. It auto-hides with the other controls; pressing it restarts
+ * the auto-hide timer so it never disappears during a hold.
  *
- * Hold-to-unlock: pressing scales the button to 96% with a light haptic tick and starts a
- * progress ring at 12 o'clock that fills clockwise, linearly, over 800 ms. Releasing early
- * animates the ring back to zero; a quick tap does nothing. On completion a strong haptic
- * fires, the circle fills with primaryContainer (the player's "checked" state, as in
- * PlayerIconButton) while the icon switches to the open lock, and [onUnlock] is called once
- * the short success state has been seen, so the parent's fade-out doesn't cut it off.
+ * Pressing scales the pill to 96% with a light haptic tick and fills it from the left,
+ * linearly, over 800 ms (with [hideBackground] on, a thin bar fills instead). Releasing early
+ * rewinds the fill; a quick tap does nothing. On completion a strong haptic fires, the pill
+ * fills with primaryContainer while the icon switches to the open lock, and [onUnlock] is
+ * called once the short success state has been seen, so the parent's fade-out doesn't cut it
+ * off. Accessibility services unlock with their normal click action.
  */
 @Composable
 fun ThumbZoneUnlock(
@@ -92,58 +86,59 @@ fun ThumbZoneUnlock(
   modifier: Modifier = Modifier,
 ) {
   val haptic = LocalHapticFeedback.current
-  // Restarts the player's auto-hide timer, so the button can't fade out mid-hold.
+  // Restarts the player's auto-hide timer, so the pill can't fade out mid-hold.
   val resetAutoHide = LocalPlayerButtonsClickEvent.current
   val currentOnUnlock by rememberUpdatedState(onUnlock)
+  val label = stringResource(R.string.player_hold_to_unlock)
 
   var isPressed by remember { mutableStateOf(false) }
   var isUnlocked by remember { mutableStateOf(false) }
   val progress = remember { Animatable(0f) }
 
-  // At rest: glass + chrome content colour, like the other player buttons. On success:
-  // primaryContainer / onPrimaryContainer, the same "on" colours PlayerIconButton uses.
-  // The success fill is drawn over the glass and faded in, so the glass itself never changes.
   val successFillAlpha by animateFloatAsState(
     targetValue = if (isUnlocked) 1f else 0f,
-    animationSpec = tween(200),
+    animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
     label = "UnlockSuccessFill",
   )
-  val successFill = MaterialTheme.colorScheme.primaryContainer
-  val iconColor by animateColorAsState(
+  val fillColor = MaterialTheme.colorScheme.primaryContainer
+  val barColor = MaterialTheme.colorScheme.primary
+  val contentColor by animateColorAsState(
     targetValue = if (isUnlocked) {
       MaterialTheme.colorScheme.onPrimaryContainer
     } else {
       playerChromeContentColor(hideBackground)
     },
-    animationSpec = tween(200),
-    label = "UnlockIconColor",
+    animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+    label = "UnlockContentColor",
   )
-  val ringColor = MaterialTheme.colorScheme.primary
-  val trackColor = ringColor.copy(alpha = TRACK_ALPHA)
+  val barHeight = MaterialTheme.spacing.extraSmall
+  val barInset = MaterialTheme.spacing.large
 
-  // Hold timer. Cancelled (and so never unlocks) as soon as isPressed goes false.
+  // Hold timer. Cancelled (and so never unlocks) as soon as isPressed goes false. Progress is
+  // stepped from the frame clock, not animated, so the system "remove animations" setting
+  // can't shorten the hold.
   LaunchedEffect(isPressed) {
     if (isUnlocked) return@LaunchedEffect
     if (isPressed) {
       haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-      // Linear and proportional to what's left, so the ring always shows the real time
-      // remaining, even when a new press starts while the ring is still rewinding.
-      val remainingMs = (HOLD_TO_UNLOCK_MS * (1f - progress.value)).toInt().coerceAtLeast(1)
-      progress.animateTo(1f, tween(durationMillis = remainingMs, easing = LinearEasing))
-      // Only reached if the hold wasn't interrupted.
-      if (!isUnlocked) {
-        isUnlocked = true
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+      // Continues from whatever is left if a new press starts while still rewinding.
+      val start = progress.value
+      val startNanos = withFrameNanos { it }
+      while (progress.value < 1f) {
+        val elapsedMs = (withFrameNanos { it } - startNanos) / NANOS_PER_MS
+        progress.snapTo((start + elapsedMs / HOLD_TO_UNLOCK_MS).coerceAtMost(1f))
       }
+      isUnlocked = true
     } else {
-      progress.animateTo(0f, tween(durationMillis = 220, easing = FastOutSlowInEasing))
+      progress.animateTo(0f)
     }
   }
 
   // Success: show the open lock briefly, then hand off to the parent, which fades this
-  // button out and restores the controls. isUnlocked guards against repeat callbacks.
+  // pill out and restores the controls. isUnlocked guards against repeat callbacks.
   LaunchedEffect(isUnlocked) {
     if (!isUnlocked) return@LaunchedEffect
+    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
     delay(SUCCESS_SETTLE_MS)
     currentOnUnlock()
     // Normally the parent removes this composable after its exit fade. If the player is
@@ -155,42 +150,41 @@ fun ThumbZoneUnlock(
     progress.snapTo(0f)
   }
 
-  val buttonScale by animateFloatAsState(
+  val pillScale by animateFloatAsState(
     targetValue = if (isPressed && !isUnlocked) PRESSED_SCALE else 1f,
-    animationSpec = spring(
-      dampingRatio = Spring.DampingRatioNoBouncy,
-      stiffness = Spring.StiffnessMediumLow,
-    ),
-    label = "UnlockButtonScale",
+    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+    label = "UnlockPillScale",
   )
 
-  Box(
+  Row(
     modifier = modifier
-      .size(TouchTargetSize)
+      .graphicsLayer {
+        scaleX = pillScale
+        scaleY = pillScale
+      }
+      .heightIn(min = MaterialTheme.spacing.largest)
+      // Same Strong glass (fill + rim) as Prev/Next. playerGlass clips to the shape
+      // itself; with hideBackground on it only clips, so nothing is drawn.
+      .playerGlass(CircleShape, hideBackground, GlassWeight.Strong)
       .drawBehind {
+        if (successFillAlpha > 0f) {
+          drawRect(color = fillColor, alpha = successFillAlpha.coerceIn(0f, 1f))
+        }
         val p = progress.value
-        if (p <= 0f) return@drawBehind
-        val stroke = RingStrokeWidth.toPx()
-        val radius = (ButtonSize / 2 + RingGap).toPx() + stroke / 2
-        val topLeft = Offset(center.x - radius, center.y - radius)
-        val arcSize = Size(radius * 2, radius * 2)
-        // Subtle inactive track, only while a hold is in progress or rewinding.
-        drawCircle(
-          color = trackColor,
-          radius = radius,
-          center = center,
-          style = Stroke(width = stroke),
-        )
-        // -90° is 12 o'clock; a positive sweep goes clockwise.
-        drawArc(
-          color = ringColor,
-          startAngle = -90f,
-          sweepAngle = 360f * p,
-          useCenter = false,
-          topLeft = topLeft,
-          size = arcSize,
-          style = Stroke(width = stroke, cap = StrokeCap.Round),
-        )
+        if (p <= 0f || isUnlocked) return@drawBehind
+        if (hideBackground) {
+          // No pill to fill, so the progress is a bar under the label.
+          val inset = barInset.toPx()
+          val height = barHeight.toPx()
+          drawRoundRect(
+            color = barColor,
+            topLeft = Offset(inset, size.height - height),
+            size = Size((size.width - inset * 2) * p, height),
+            cornerRadius = CornerRadius(height / 2),
+          )
+        } else {
+          drawRect(color = fillColor, size = Size(size.width * p, size.height))
+        }
       }
       .pointerInput(isUnlocked) {
         if (isUnlocked) return@pointerInput
@@ -207,40 +201,47 @@ fun ThumbZoneUnlock(
             }
           },
         )
-      },
-    contentAlignment = Alignment.Center,
-  ) {
-    Box(
-      modifier = Modifier
-        .size(ButtonSize)
-        .graphicsLayer {
-          scaleX = buttonScale
-          scaleY = buttonScale
+      }
+      .semantics(mergeDescendants = true) {
+        role = Role.Button
+        onClick(label = label) {
+          resetAutoHide()
+          isUnlocked = true
+          true
         }
-        // Same Strong glass (fill + rim) as Prev/Next. playerGlass clips to the shape
-        // itself; with hideBackground on it only clips, so nothing is drawn.
-        .playerGlass(CircleShape, hideBackground, GlassWeight.Strong)
-        .background(successFill.copy(alpha = successFillAlpha * successFill.alpha)),
-      contentAlignment = Alignment.Center,
-    ) {
-      AnimatedContent(
-        targetState = isUnlocked,
-        transitionSpec = {
-          (fadeIn(playerControlsEnterAnimationSpec()) + scaleIn(initialScale = 0.85f, animationSpec = tween(200)))
-            .togetherWith(fadeOut(playerControlsExitAnimationSpec()))
-        },
-        label = "UnlockIconTransition",
-      ) { unlocked ->
+      }
+      .padding(horizontal = MaterialTheme.spacing.large, vertical = MaterialTheme.spacing.smaller),
+    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    AnimatedContent(
+      targetState = isUnlocked,
+      transitionSpec = {
+        (
+          fadeIn(playerControlsEnterAnimationSpec()) +
+            scaleIn(initialScale = 0.85f, animationSpec = playerControlsEnterAnimationSpec())
+          ).togetherWith(fadeOut(playerControlsExitAnimationSpec()))
+      },
+      label = "UnlockIconTransition",
+    ) { unlocked ->
+      Box(contentAlignment = Alignment.Center) {
         Icon(
           imageVector = ImageVector.vectorResource(
             if (unlocked) R.drawable.ic_sym_lock_open_fill else R.drawable.ic_sym_lock,
           ),
           contentDescription = null,
-          tint = iconColor,
-          modifier = Modifier.size(IconSize),
+          tint = contentColor,
+          modifier = Modifier.size(IconSize.medium),
         )
       }
     }
+    Text(
+      text = label,
+      style = MaterialTheme.typography.titleMediumEmphasized,
+      color = contentColor,
+      maxLines = 2,
+      overflow = TextOverflow.Ellipsis,
+    )
   }
 }
 

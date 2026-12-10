@@ -113,6 +113,7 @@ fun DecodersSheet(
         onClick = { if (!blocked) onSelect(decoder) },
         metadata = metadata,
         enabled = !blocked,
+        position = rowPosition(decoders.indexOf(decoder), decoders.size),
       )
     },
   )

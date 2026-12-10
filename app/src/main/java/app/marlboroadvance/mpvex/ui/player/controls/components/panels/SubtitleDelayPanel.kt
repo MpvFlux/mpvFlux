@@ -193,10 +193,12 @@ fun DelayCardContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
       ) {
-        // Tap the readout to type an exact value.
+        // Tap the readout to type an exact value. While measuring it counts live.
+        val shownDelay = if (isMeasuring) finalDelay else delay
         Text(
-          text = "%+.2f %s".format(delay, unit),
-          style = MaterialTheme.typography.displaySmall,
+          text = "%+.2f %s".format(shownDelay, unit),
+          style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
+          color = if (isMeasuring) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
           modifier =
             Modifier
               .clip(MaterialTheme.shapes.large)

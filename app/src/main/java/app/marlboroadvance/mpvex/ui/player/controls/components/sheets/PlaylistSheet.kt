@@ -6,15 +6,13 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.isSystemInDarkTheme
 import app.marlboroadvance.mpvex.ui.theme.Spacing
-import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,10 +33,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -46,11 +48,11 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
-import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -74,11 +76,17 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.domain.media.model.Video
 import app.marlboroadvance.mpvex.domain.thumbnail.ThumbnailRepository
+import app.marlboroadvance.mpvex.preferences.AppearancePreferences
+import app.marlboroadvance.mpvex.preferences.preference.collectAsState
+import app.marlboroadvance.mpvex.ui.theme.DarkMode
 import app.marlboroadvance.mpvex.presentation.components.PlayerSheet
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.Dispatchers
@@ -104,7 +112,6 @@ private object PlaylistDimens {
   const val SideSheetWidthFraction = 0.45f
   val SideSheetTopPadding = Grid.smaller
   const val SideSheetScrimAlpha = 0.4f
-  const val SideSheetExitMillis = 200
 
   // --- Drag handle --------------------------------------------------------
   val HandlePaddingTop = Grid.smaller
@@ -112,13 +119,6 @@ private object PlaylistDimens {
   val HandleWidth = 32.dp
   val HandleHeight = 4.dp
   const val HandleAlpha = 0.4f
-
-  // --- Header -------------------------------------------------------------
-  val HeaderPaddingHorizontal = Grid.medium
-  val HeaderPaddingTop = Grid.extraSmall
-  val HeaderGap = Grid.smaller
-  val CountPillPaddingHorizontal = Grid.smaller
-  val CountPillPaddingVertical = 1.dp
 
   // --- Filter row ---------------------------------------------------------
   val FilterPaddingHorizontal = Grid.small
@@ -131,7 +131,6 @@ private object PlaylistDimens {
   val CardContentGap = Grid.smaller
   val CardThumbnailWidth = 104.dp
   val TextGap = 2.dp
-  const val CardDetailsAlpha = 0.75f
 
   // --- List ---------------------------------------------------------------
   val ListPaddingHorizontal = Grid.small
@@ -140,8 +139,8 @@ private object PlaylistDimens {
   val ListItemSpacing = 2.dp
 
   // --- Episode row --------------------------------------------------------
-  val RowPaddingHorizontal = Grid.extraSmall
-  val RowPaddingVertical = Grid.extraSmall
+  val RowPaddingHorizontal = Grid.smaller
+  val RowPaddingVertical = Grid.smaller
   val RowContentGap = Grid.smaller
   val RowThumbnailWidth = 96.dp
   val RowStatusIconSize = 18.dp
@@ -165,9 +164,6 @@ private object PlaylistDimens {
   val ThumbnailRequestWidth = 160.dp
   val ThumbnailRequestHeight = 90.dp
 
-  // --- Empty state --------------------------------------------------------
-  val EmptyPaddingVertical = Grid.large
-  val EmptyPaddingHorizontal = Grid.medium
 }
 
 // ---------------------------------------------------------------------------
@@ -226,27 +222,42 @@ fun PlaylistSheet(
   val screenWidth = with(density) { windowSize.width.toDp() }
   val screenHeight = with(density) { windowSize.height.toDp() }
 
-  if (isPortrait) {
-    PlayerSheet(
-      onDismissRequest = onDismissRequest,
-      modifier = Modifier.fillMaxWidth(),
-      customMaxWidth = PlaylistDimens.SheetMaxWidth,
-      customMaxHeight = screenHeight * PlaylistDimens.SheetMaxHeightFraction,
-    ) {
-      Column(modifier = modifier) {
-        DragHandle()
-        PlaylistContent(playlist, onItemClick, isM3UPlaylist, loadingItemIndex)
+  // Same AMOLED rule as the overlay host of the other player sheets.
+  val appearance = koinInject<AppearancePreferences>()
+  val amoledPref by appearance.amoledMode.collectAsState()
+  val darkMode by appearance.darkMode.collectAsState()
+  val systemDark = isSystemInDarkTheme()
+  val isDark = when (darkMode) {
+    DarkMode.Dark -> true
+    DarkMode.Light -> false
+    DarkMode.System -> systemDark
+  }
+  val amoled = amoledPref && isDark
+
+  CompositionLocalProvider(LocalSheetAmoled provides amoled) {
+    if (isPortrait) {
+      PlayerSheet(
+        onDismissRequest = onDismissRequest,
+        modifier = Modifier.fillMaxWidth(),
+        customMaxWidth = PlaylistDimens.SheetMaxWidth,
+        customMaxHeight = screenHeight * PlaylistDimens.SheetMaxHeightFraction,
+      ) {
+        Column(modifier = modifier) {
+          DragHandle()
+          PlaylistContent(playlist, onItemClick, isM3UPlaylist, loadingItemIndex)
+        }
       }
-    }
-  } else {
-    PlaylistSideSheet(
-      onDismissRequest = onDismissRequest,
-      width = minOf(PlaylistDimens.SideSheetMaxWidth, screenWidth * PlaylistDimens.SideSheetWidthFraction),
-    ) {
-      PlaylistContent(
-        playlist, onItemClick, isM3UPlaylist, loadingItemIndex,
-        Modifier.padding(top = PlaylistDimens.SideSheetTopPadding),
-      )
+    } else {
+      PlaylistSideSheet(
+        onDismissRequest = onDismissRequest,
+        width = minOf(PlaylistDimens.SideSheetMaxWidth, screenWidth * PlaylistDimens.SideSheetWidthFraction),
+        color = if (amoled) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh,
+      ) {
+        PlaylistContent(
+          playlist, onItemClick, isM3UPlaylist, loadingItemIndex,
+          Modifier.padding(top = PlaylistDimens.SideSheetTopPadding),
+        )
+      }
     }
   }
 }
@@ -294,21 +305,22 @@ private fun PlaylistContent(
           horizontal = PlaylistDimens.FilterPaddingHorizontal,
           vertical = PlaylistDimens.FilterPaddingVertical,
         ),
-      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+      horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
-      PlaylistFilter.entries.forEach { option ->
+      PlaylistFilter.entries.forEachIndexed { index, option ->
         ToggleButton(
           checked = filter == option,
           onCheckedChange = { filter = option },
-          shapes = ToggleButtonShapes(
-            shape = MaterialTheme.shapes.large,
-            pressedShape = MaterialTheme.shapes.medium,
-            checkedShape = CircleShape,
-          ),
-          colors = ToggleButtonDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-          ),
-          modifier = Modifier.weight(1f).minimumInteractiveComponentSize(),
+          shapes = when (index) {
+            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+            PlaylistFilter.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+          },
+          colors = ToggleButtonDefaults.colors(containerColor = sheetTonalContainerColor()),
+          modifier = Modifier
+            .weight(1f)
+            .minimumInteractiveComponentSize()
+            .semantics { role = Role.RadioButton },
         ) {
           Text(stringResource(option.labelRes), maxLines = 1)
         }
@@ -338,9 +350,10 @@ private fun PlaylistContent(
         ),
         verticalArrangement = Arrangement.spacedBy(PlaylistDimens.ListItemSpacing),
       ) {
-        items(visible, key = { it.index }) { item ->
+        itemsIndexed(visible, key = { _, item -> item.index }) { index, item ->
           PlaylistRow(
             item = item,
+            position = rowPosition(index, visible.size),
             thumbnailRepository = thumbnailRepository,
             skipThumbnail = skipThumbnails,
             isLoading = item.index == loadingItemIndex,
@@ -376,30 +389,21 @@ private fun DragHandle() {
 
 @Composable
 private fun PlaylistHeader(count: Int) {
-  Row(
-    modifier = Modifier
-      .fillMaxWidth()
-      .padding(
-        start = PlaylistDimens.HeaderPaddingHorizontal,
-        end = PlaylistDimens.HeaderPaddingHorizontal,
-        top = PlaylistDimens.HeaderPaddingTop,
-      ),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(PlaylistDimens.HeaderGap),
-  ) {
-    SheetTitleText(text = stringResource(R.string.playlist_title))
-    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
-      Text(
-        text = count.toString(),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = Modifier.padding(
-          horizontal = PlaylistDimens.CountPillPaddingHorizontal,
-          vertical = PlaylistDimens.CountPillPaddingVertical,
-        ),
-      )
-    }
-  }
+  SheetHeader(
+    title = stringResource(R.string.playlist_title),
+    trailing = {
+      Surface(shape = MaterialTheme.shapes.small, color = sheetTonalContainerColor()) {
+        Text(
+          text = count.toString(),
+          style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+          modifier = Modifier.padding(
+            horizontal = SheetDimens.CountPillPaddingHorizontal,
+            vertical = SheetDimens.CountPillPaddingVertical,
+          ),
+        )
+      }
+    },
+  )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -450,10 +454,7 @@ private fun NowPlayingCard(
           maxLines = 2,
           overflow = TextOverflow.Ellipsis,
         )
-        DetailsLine(
-          item,
-          MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = PlaylistDimens.CardDetailsAlpha),
-        )
+        DetailsLine(item, MaterialTheme.colorScheme.onPrimaryContainer)
       }
     }
   }
@@ -463,6 +464,7 @@ private fun NowPlayingCard(
 @Composable
 private fun PlaylistRow(
   item: PlaylistItem,
+  position: RowPosition,
   thumbnailRepository: ThumbnailRepository,
   skipThumbnail: Boolean,
   isLoading: Boolean,
@@ -470,14 +472,17 @@ private fun PlaylistRow(
 ) {
   val thumbnail = rememberPlaylistThumbnail(item, thumbnailRepository, skipThumbnail)
   val haptics = LocalHapticFeedback.current
+  val interactionSource = remember { MutableInteractionSource() }
+  val isPressed by interactionSource.collectIsPressedAsState()
   Surface(
     onClick = {
       haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
       onClick()
     },
     modifier = Modifier.fillMaxWidth(),
-    shape = MaterialTheme.shapes.large,
-    color = Color.Transparent,
+    interactionSource = interactionSource,
+    shape = groupedRowShape(position, isSelected = false, isPressed = isPressed),
+    color = sheetTonalContainerColor(),
   ) {
     Row(
       modifier = Modifier.padding(
@@ -544,7 +549,7 @@ private fun Thumbnail(
     modifier = modifier
       .aspectRatio(PlaylistDimens.ThumbnailAspectRatio)
       .clip(MaterialTheme.shapes.medium)
-      .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+      .background(MaterialTheme.colorScheme.surfaceContainerLow),
     contentAlignment = Alignment.Center,
   ) {
     if (bitmap != null) {
@@ -612,26 +617,11 @@ private fun Thumbnail(
 
 @Composable
 private fun EmptyState(filter: PlaylistFilter) {
-  Box(
-    modifier = Modifier
-      .fillMaxWidth()
-      .padding(
-        vertical = PlaylistDimens.EmptyPaddingVertical,
-        horizontal = PlaylistDimens.EmptyPaddingHorizontal,
-      ),
-    contentAlignment = Alignment.Center,
-  ) {
-    Text(
-      text = stringResource(
-        when (filter) {
-          PlaylistFilter.Watched -> R.string.playlist_empty_watched
-          else -> R.string.playlist_empty_up_next
-        },
-      ),
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-  }
+  val watched = filter == PlaylistFilter.Watched
+  SheetEmptyState(
+    icon = if (watched) Icons.Outlined.CheckCircle else Icons.AutoMirrored.Outlined.PlaylistPlay,
+    title = stringResource(if (watched) R.string.playlist_empty_watched else R.string.playlist_empty_up_next),
+  )
 }
 
 // ---------------------------------------------------------------------------
@@ -646,20 +636,23 @@ private fun EmptyState(filter: PlaylistFilter) {
 private fun PlaylistSideSheet(
   onDismissRequest: () -> Unit,
   width: androidx.compose.ui.unit.Dp,
+  color: Color,
   content: @Composable ColumnScope.() -> Unit,
 ) {
   val scope = rememberCoroutineScope()
   // 1 = fully off screen to the right, 0 = fully shown.
   val hidden = remember { Animatable(1f) }
+  // Effects springs never overshoot, so no gap can open at the screen edge.
+  val slideSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
   var closing by remember { mutableStateOf(false) }
   LaunchedEffect(Unit) {
-    hidden.animateTo(0f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
+    hidden.animateTo(0f, slideSpec)
   }
   val dismiss: () -> Unit = {
     if (!closing) {
       closing = true
       scope.launch {
-        hidden.animateTo(1f, tween(PlaylistDimens.SideSheetExitMillis))
+        hidden.animateTo(1f, slideSpec)
         onDismissRequest()
       }
     }
@@ -691,7 +684,7 @@ private fun PlaylistSideSheet(
         topEnd = CornerSize(0.dp),
         bottomEnd = CornerSize(0.dp),
       ),
-      color = MaterialTheme.colorScheme.surfaceContainerLow,
+      color = color,
     ) {
       Column(
         modifier = Modifier.windowInsetsPadding(

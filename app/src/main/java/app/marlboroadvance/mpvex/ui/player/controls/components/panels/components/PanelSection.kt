@@ -26,19 +26,21 @@ import app.marlboroadvance.mpvex.ui.theme.spacing
  *
  * @param title Optional label shown above the surface
  * @param icon Optional icon shown before the title
+ * @param action Optional control at the end of the title row (needs [title]), such as reset
  */
 @Composable
 fun PanelSection(
   modifier: Modifier = Modifier,
   title: String? = null,
   icon: ImageVector? = null,
+  action: (@Composable () -> Unit)? = null,
   content: @Composable ColumnScope.() -> Unit,
 ) {
   Column(modifier = modifier.fillMaxWidth()) {
     if (title != null) {
       Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(
+        modifier = Modifier.fillMaxWidth().padding(
           start = MaterialTheme.spacing.small,
           bottom = MaterialTheme.spacing.extraSmall,
         ),
@@ -57,7 +59,9 @@ fun PanelSection(
           text = title,
           style = MaterialTheme.typography.labelLarge,
           color = MaterialTheme.colorScheme.primary,
+          modifier = Modifier.weight(1f),
         )
+        action?.invoke()
       }
     }
     Surface(

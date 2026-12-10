@@ -8,8 +8,10 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -30,12 +32,15 @@ import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import app.marlboroadvance.mpvex.utils.media.MediaInfoParser
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.delay
 
 sealed class OnlineSubtitleItem {
-  data class OnlineTrack(val subtitle: WyzieSubtitle) : OnlineSubtitleItem()
+  data class OnlineTrack(val subtitle: WyzieSubtitle, val position: RowPosition) : OnlineSubtitleItem()
   data class Header(val title: String) : OnlineSubtitleItem()
   object Divider : OnlineSubtitleItem()
+  data object NoResults : OnlineSubtitleItem()
 }
 
 @Composable
@@ -85,15 +90,34 @@ fun OnlineSubtitleSearchSheet(
         list.add(OnlineSubtitleItem.Header(headerText))
         
         if (isOnlineSectionExpanded) {
-            list.addAll(filteredResults.map { OnlineSubtitleItem.OnlineTrack(it) })
+            list.addAll(
+              filteredResults.mapIndexed { i, result ->
+                OnlineSubtitleItem.OnlineTrack(result, rowPosition(i, filteredResults.size))
+              },
+            )
         }
     }
 
     list.toImmutableList()
   }
 
+  // "No results" only after a search the user started, and only once nothing has been busy
+  // for a moment: the media search is debounced, so it isn't busy the instant it's asked.
+  var hasSearched by remember { mutableStateOf(false) }
+  val nothingToShow = hasSearched && items.isEmpty() && mediaSearchResults.isEmpty() &&
+    !isSearching && !isSearchingMedia && !isDownloading && !isFetchingTvDetails && !isFetchingEpisodes &&
+    (selectedTvShow == null || selectedEpisode != null)
+  var noResultsSettled by remember { mutableStateOf(false) }
+  LaunchedEffect(nothingToShow) {
+    noResultsSettled = false
+    if (nothingToShow) {
+      delay(NO_RESULTS_DELAY_MS)
+      noResultsSettled = true
+    }
+  }
+
   GenericTracksSheet(
-    tracks = items,
+    tracks = if (nothingToShow && noResultsSettled) persistentListOf<OnlineSubtitleItem>(OnlineSubtitleItem.NoResults) else items,
     header = {
       val keyboardController = LocalSoftwareKeyboardController.current
       val mediaInfo = remember(mediaTitle) { MediaInfoParser.parse(mediaTitle) }
@@ -188,6 +212,7 @@ fun OnlineSubtitleSearchSheet(
 
               IconButton(onClick = {
                 if (searchQuery.isNotBlank()) {
+                  hasSearched = true
                   onSearchMedia(searchQuery)
                 }
                 keyboardController?.hide()
@@ -200,14 +225,15 @@ fun OnlineSubtitleSearchSheet(
           keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
           keyboardActions = KeyboardActions(onSearch = {
             if (searchQuery.isNotBlank()) {
+              hasSearched = true
               onSearchMedia(searchQuery)
             }
             keyboardController?.hide()
           }),
-          shape = MaterialTheme.shapes.medium,
+          shape = CircleShape,
           colors = TextFieldDefaults.colors(
-            focusedContainerColor = Color.Transparent,
-            unfocusedContainerColor = Color.Transparent,
+            focusedContainerColor = sheetTonalContainerColor(),
+            unfocusedContainerColor = sheetTonalContainerColor(),
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
             disabledIndicatorColor = Color.Transparent,
@@ -221,8 +247,8 @@ fun OnlineSubtitleSearchSheet(
               .fillMaxWidth()
               .padding(horizontal = MaterialTheme.spacing.medium)
               .heightIn(max = OnlineSheetDimens.ResultsMaxHeight),
-            shape = MaterialTheme.shapes.medium.copy(topStart = CornerSize(0.dp), topEnd = CornerSize(0.dp)),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(containerColor = sheetTonalContainerColor())
           ) {
             androidx.compose.foundation.lazy.LazyColumn {
               items(mediaSearchResults.size, key = { mediaSearchResults[it].id }) { index ->
@@ -231,6 +257,7 @@ fun OnlineSubtitleSearchSheet(
                   result = result,
                   onClick = { 
                     searchQuery = result.title
+                    hasSearched = true
                     onSelectMedia(result)
                     keyboardController?.hide()
                   }
@@ -271,7 +298,7 @@ fun OnlineSubtitleSearchSheet(
             WyzieSubtitleRow(
                 subtitle = item.subtitle,
                 onDownload = { onDownloadOnline(item.subtitle) },
-                modifier = Modifier.padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.extraSmall)
+                position = item.position,
             )
         }
         is OnlineSubtitleItem.Header -> {
@@ -280,6 +307,7 @@ fun OnlineSubtitleSearchSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(if (isOnlineHeader) Modifier.clickable { onToggleOnlineSection() } else Modifier)
+                    .heightIn(min = SheetDimens.MinTouchTarget)
                     .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.extraSmall),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -299,6 +327,13 @@ fun OnlineSubtitleSearchSheet(
                 }
             }
         }
+        OnlineSubtitleItem.NoResults -> {
+            SheetEmptyState(
+              icon = Icons.Default.SearchOff,
+              title = stringResource(R.string.no_results_found),
+              message = stringResource(R.string.no_results_found_message),
+            )
+        }
         OnlineSubtitleItem.Divider -> {
             HorizontalDivider(
               modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
@@ -316,19 +351,24 @@ fun WyzieSubtitleRow(
     subtitle: WyzieSubtitle,
     onDownload: () -> Unit,
     modifier: Modifier = Modifier,
+    position: RowPosition = RowPosition(),
 ) {
     // A hash match sits on secondaryContainer, so everything on it uses that container's content color.
     val onMatch = MaterialTheme.colorScheme.onSecondaryContainer
     val titleColor = if (subtitle.isHashMatch) onMatch else MaterialTheme.colorScheme.onSurface
     val accentColor = if (subtitle.isHashMatch) onMatch else MaterialTheme.colorScheme.primary
-    val detailColor = if (subtitle.isHashMatch) onMatch else MaterialTheme.colorScheme.outline
+    val detailColor = if (subtitle.isHashMatch) onMatch else MaterialTheme.colorScheme.onSurfaceVariant
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
     Surface(
-        modifier = modifier.fillMaxWidth().clickable { onDownload() },
-        shape = MaterialTheme.shapes.medium,
+        onClick = onDownload,
+        modifier = modifier.fillMaxWidth(),
+        interactionSource = interactionSource,
+        shape = groupedRowShape(position, isSelected = false, isPressed = isPressed),
         color = if (subtitle.isHashMatch) 
             MaterialTheme.colorScheme.secondaryContainer 
         else 
-            MaterialTheme.colorScheme.surfaceContainerHighest
+            sheetTonalContainerColor()
     ) {
         Row(
             modifier = Modifier.padding(MaterialTheme.spacing.small),
@@ -419,7 +459,7 @@ fun SeriesDetailsSection(
             .fillMaxWidth()
             .padding(horizontal = MaterialTheme.spacing.medium)
             .padding(bottom = MaterialTheme.spacing.small),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
+        colors = CardDefaults.cardColors(containerColor = sheetTonalContainerColor())
     ) {
         Column(modifier = Modifier.padding(MaterialTheme.spacing.small)) {
             Row(
@@ -540,7 +580,7 @@ fun SeriesDetailsSection(
 
                 IconButton(
                     onClick = onClose,
-                    modifier = Modifier.size(MaterialTheme.spacing.large)
+                    modifier = Modifier.size(SheetDimens.MinTouchTarget)
                 ) {
                     Icon(Icons.Default.Close, stringResource(R.string.close), modifier = Modifier.size(MaterialTheme.spacing.medium))
                 }
@@ -549,9 +589,11 @@ fun SeriesDetailsSection(
     }
 }
 
+private const val NO_RESULTS_DELAY_MS = 600L
+
 private object OnlineSheetDimens {
   val InlineIconSize = 14.dp
   val ResultsMaxHeight = 200.dp
-  val FilterButtonHeight = 38.dp
+  val FilterButtonHeight = SheetDimens.MinTouchTarget
   val MenuMaxHeight = 300.dp
 }

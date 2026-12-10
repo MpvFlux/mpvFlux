@@ -1,26 +1,21 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.panels
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BorderColor
-import androidx.compose.material.icons.filled.FormatColorFill
-import androidx.compose.material.icons.filled.FormatColorReset
-import androidx.compose.material.icons.filled.FormatColorText
 import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SliderColors
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,36 +36,39 @@ import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.SubtitlesPreferences
 import app.marlboroadvance.mpvex.preferences.preference.Preference
 import app.marlboroadvance.mpvex.preferences.preference.deleteAndGet
-import app.marlboroadvance.mpvex.presentation.components.TintedSliderItem
+import app.marlboroadvance.mpvex.ui.player.controls.components.panels.components.PanelResetButton
 import app.marlboroadvance.mpvex.ui.player.controls.components.panels.components.PanelSection
+import app.marlboroadvance.mpvex.ui.player.controls.components.panels.components.PanelSlider
 import app.marlboroadvance.mpvex.ui.theme.spacing
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.SheetDimens
-import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.sheetTonalButtonColors
 import app.marlboroadvance.mpvex.ui.preferences.components.PreferenceChoice
 import `is`.xyz.mpv.MPVLib
 import org.koin.compose.koinInject
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SubtitleSettingsColorsCard(modifier: Modifier = Modifier) {
   val preferences = koinInject<SubtitlesPreferences>()
+  var currentColorType by remember { mutableStateOf(SubColorType.Text) }
+  var currentColor by remember { mutableIntStateOf(getCurrentMPVColor(currentColorType)) }
+  LaunchedEffect(currentColorType) {
+    currentColor = getCurrentMPVColor(currentColorType)
+  }
   PanelSection(
     modifier = modifier,
     title = stringResource(R.string.player_sheets_sub_colors_card_title),
     icon = Icons.Default.Palette,
+    action = {
+      // Resets only the colour type that is selected below.
+      PanelResetButton(
+        onClick = {
+          resetColors(preferences, currentColorType)
+          currentColor = getCurrentMPVColor(currentColorType)
+        },
+      )
+    },
   ) {
     Column {
-      var currentColorType by remember { mutableStateOf(SubColorType.Text) }
-      var currentColor by remember { mutableIntStateOf(getCurrentMPVColor(currentColorType)) }
-      LaunchedEffect(currentColorType) {
-        currentColor = getCurrentMPVColor(currentColorType)
-      }
       PreferenceChoice(
         options = SubColorType.entries,
         selected = currentColorType,
@@ -78,29 +76,23 @@ fun SubtitleSettingsColorsCard(modifier: Modifier = Modifier) {
         label = { stringResource(it.titleRes) },
       )
       Row(
-        modifier =
-          Modifier
-            .fillMaxWidth()
-            .padding(horizontal = MaterialTheme.spacing.medium),
-        horizontalArrangement = Arrangement.End,
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.smaller),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
       ) {
-        FilledTonalButton(
-          onClick = {
-            resetColors(preferences, currentColorType)
-            currentColor = getCurrentMPVColor(currentColorType)
-          },
-          modifier = Modifier.heightIn(min = SheetDimens.MinTouchTarget),
-          shapes = ButtonDefaults.shapes(),
-          colors = sheetTonalButtonColors(),
-        ) {
-          Icon(
-            Icons.Default.FormatColorReset,
-            contentDescription = null,
-            modifier = Modifier.size(SheetDimens.ActionIconSize),
-          )
-          Spacer(Modifier.width(MaterialTheme.spacing.extraSmall))
-          Text(stringResource(R.string.generic_reset), maxLines = 1)
-        }
+        Box(
+          Modifier
+            .size(SheetDimens.PanelHeaderIconSize)
+            .background(Color(currentColor), CircleShape)
+            .border(SheetDimens.SwatchBorderWidth, MaterialTheme.colorScheme.outline, CircleShape),
+        )
+        Text(
+          text = currentColor.toColorHexString(),
+          style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
       }
       SubtitlesColorPicker(
         currentColor,
@@ -176,40 +168,50 @@ fun SubtitlesColorPicker(
   modifier: Modifier = Modifier,
 ) {
   Column(modifier) {
-    TintedSliderItem(
-      stringResource(R.string.player_sheets_sub_color_red),
-      color.red,
-      color.red.toString(),
+    PanelSlider(
+      label = stringResource(R.string.player_sheets_sub_color_red),
+      value = color.red,
+      valueText = color.red.toString(),
       onChange = { onColorChange(color.copyAsArgb(red = it)) },
       max = 255,
-      tint = Color.Red,
+      colors = channelSliderColors(Color.Red),
     )
 
-    TintedSliderItem(
-      stringResource(R.string.player_sheets_sub_color_green),
-      color.green,
-      color.green.toString(),
+    PanelSlider(
+      label = stringResource(R.string.player_sheets_sub_color_green),
+      value = color.green,
+      valueText = color.green.toString(),
       onChange = { onColorChange(color.copyAsArgb(green = it)) },
       max = 255,
-      tint = Color.Green,
+      colors = channelSliderColors(Color.Green),
     )
 
-    TintedSliderItem(
-      stringResource(R.string.player_sheets_sub_color_blue),
-      color.blue,
-      color.blue.toString(),
+    PanelSlider(
+      label = stringResource(R.string.player_sheets_sub_color_blue),
+      value = color.blue,
+      valueText = color.blue.toString(),
       onChange = { onColorChange(color.copyAsArgb(blue = it)) },
       max = 255,
-      tint = Color.Blue,
+      colors = channelSliderColors(Color.Blue),
     )
 
-    TintedSliderItem(
-      stringResource(R.string.player_sheets_sub_color_alpha),
-      color.alpha,
-      color.alpha.toString(),
+    // Theme colours for opacity: a white thumb vanishes on the light theme.
+    PanelSlider(
+      label = stringResource(R.string.player_sheets_sub_color_alpha),
+      value = color.alpha,
+      valueText = color.alpha.toString(),
       onChange = { onColorChange(color.copyAsArgb(alpha = it)) },
       max = 255,
-      tint = Color.White,
     )
   }
 }
+
+/** Slider tinted with the colour channel it edits. */
+@Composable
+private fun channelSliderColors(tint: Color): SliderColors =
+  SliderDefaults.colors(
+    thumbColor = tint,
+    activeTrackColor = tint,
+    activeTickColor = Color.Transparent,
+    inactiveTickColor = Color.Transparent,
+  )

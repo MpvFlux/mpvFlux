@@ -1,41 +1,16 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreTime
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.outlined.MusicOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.marlboroadvance.mpvex.R
@@ -43,17 +18,15 @@ import app.marlboroadvance.mpvex.preferences.AudioChannels
 import app.marlboroadvance.mpvex.preferences.AudioPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.ui.player.TrackNode
-import app.marlboroadvance.mpvex.ui.player.controls.glassIconButtonColors
-import app.marlboroadvance.mpvex.ui.player.controls.playerControlsEnterAnimationSpec
-import app.marlboroadvance.mpvex.ui.theme.spacing
 import `is`.xyz.mpv.MPVLib
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import org.koin.compose.koinInject
 
 sealed class AudioItem {
-  data class Track(val node: TrackNode) : AudioItem()
+  data class Track(val node: TrackNode, val position: RowPosition) : AudioItem()
   data class Header(val title: String) : AudioItem()
+  data object Empty : AudioItem()
 }
 
 @Composable
@@ -81,7 +54,6 @@ fun AudioTracksSheet(
  * Inner content of the audio tracks sheet — the AnimatedContent swap between the
  * main view and the channel selection view. Hosted by [PlayerOverlayHost].
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AudioTracksSheetContent(
   tracks: ImmutableList<TrackNode>,
@@ -95,95 +67,76 @@ private fun AudioTracksSheetContent(
   val audioChannels by audioPreferences.audioChannels.collectAsState()
   var isChannelSelectionMode by remember { mutableStateOf(false) }
 
-  val navBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-
   AnimatedContent(
     targetState = isChannelSelectionMode,
-    transitionSpec = {
-      // Spring physics shared with the player overlay — see PlayerControls.kt
-      if (targetState) {
-        slideInHorizontally(playerControlsEnterAnimationSpec()) { it } +
-          fadeIn(playerControlsEnterAnimationSpec()) togetherWith
-          slideOutHorizontally(playerControlsEnterAnimationSpec()) { -it } +
-          fadeOut(playerControlsEnterAnimationSpec())
-      } else {
-        slideInHorizontally(playerControlsEnterAnimationSpec()) { -it } +
-          fadeIn(playerControlsEnterAnimationSpec()) togetherWith
-          slideOutHorizontally(playerControlsEnterAnimationSpec()) { it } +
-          fadeOut(playerControlsEnterAnimationSpec())
-      }
-    },
+    transitionSpec = { sheetSlideTransition(direction = if (targetState) 1 else -1) },
     label = "AudioSheetTransition"
   ) { selectionMode ->
     if (selectionMode) {
-      Column(
-        modifier = modifier
-          .fillMaxWidth()
-          .padding(bottom = navBarPadding.coerceAtLeast(MaterialTheme.spacing.medium))
-      ) {
-        // Back arrow + title — same title style as SheetHeader for visual continuity.
-        Row(
-          modifier = Modifier
-            .fillMaxWidth()
-            .padding(MaterialTheme.spacing.medium),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(SheetDimens.HeaderBackGap)
-        ) {
-          FilledTonalIconButton(
-            onClick  = { isChannelSelectionMode = false },
-            shapes   = IconButtonDefaults.shapes(),
-            colors   = if (LocalSheetAmoled.current) {
-              IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor   = MaterialTheme.colorScheme.onSurface,
-              )
-            } else {
-              glassIconButtonColors(hideBackground = false)
+      val channels = remember { AudioChannels.entries.toImmutableList() }
+      GenericTracksSheet(
+        tracks = channels,
+        trackKey = { it.name },
+        header = {
+          SheetHeader(
+            title = stringResource(R.string.audio_channels),
+            onBack = { isChannelSelectionMode = false },
+          )
+        },
+        track = { channel ->
+          TrackSelectableBar(
+            id = channels.indexOf(channel) + 1,
+            title = stringResource(channel.title),
+            isSelected = audioChannels == channel,
+            onClick = {
+              audioPreferences.audioChannels.set(channel)
+              if (channel == AudioChannels.ReverseStereo) {
+                MPVLib.setPropertyString(AudioChannels.AutoSafe.property, AudioChannels.AutoSafe.value)
+              } else {
+                MPVLib.setPropertyString(AudioChannels.ReverseStereo.property, "")
+              }
+              MPVLib.setPropertyString(channel.property, channel.value)
+              onDismissRequest()
             },
-            modifier = Modifier.size(SheetDimens.ActionButtonSize),
-          ) {
-            Icon(
-              imageVector        = Icons.AutoMirrored.Filled.ArrowBack,
-              contentDescription = stringResource(R.string.back),
-              modifier           = Modifier.size(SheetDimens.ActionIconSize),
-            )
-          }
-          SheetTitleText(text = stringResource(R.string.audio_channels))
+            position = rowPosition(channels.indexOf(channel), channels.size),
+          )
+        },
+        modifier = modifier,
+      )
+    } else {
+      val embeddedLabel = stringResource(R.string.track_header_embedded)
+      val externalLabel = stringResource(R.string.track_header_external)
+      val audioItems = remember(tracks, embeddedLabel, externalLabel) {
+        val list = mutableListOf<AudioItem>()
+        val internal = tracks.filter { it.external != true }
+        val external = tracks.filter { it.external == true }
+
+        if (internal.isNotEmpty()) {
+          list.add(AudioItem.Header(embeddedLabel))
+          list.addAll(internal.mapIndexed { i, node -> AudioItem.Track(node, rowPosition(i, internal.size)) })
         }
 
-        LazyColumn(
-          modifier = Modifier.weight(1f),
-          contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.medium),
-          verticalArrangement = Arrangement.spacedBy(SheetDimens.ListItemSpacing)
-        ) {
-          items(AudioChannels.entries.toTypedArray(), key = { it.name }) { channel ->
-            val isSelected = audioChannels == channel
-            TrackSelectableBar(
-              id = AudioChannels.entries.indexOf(channel) + 1,
-              title = stringResource(channel.title),
-              isSelected = isSelected,
-              onClick = {
-                audioPreferences.audioChannels.set(channel)
-                if (channel == AudioChannels.ReverseStereo) {
-                  MPVLib.setPropertyString(AudioChannels.AutoSafe.property, AudioChannels.AutoSafe.value)
-                } else {
-                  MPVLib.setPropertyString(AudioChannels.ReverseStereo.property, "")
-                }
-                MPVLib.setPropertyString(channel.property, channel.value)
-                onDismissRequest()
-              }
-            )
-          }
+        if (external.isNotEmpty()) {
+          list.add(AudioItem.Header(externalLabel))
+          list.addAll(external.mapIndexed { i, node -> AudioItem.Track(node, rowPosition(i, external.size)) })
         }
-        Spacer(modifier = Modifier.height(MaterialTheme.spacing.medium))
+
+        if (list.isEmpty()) list.add(AudioItem.Empty)
+
+        list.toImmutableList()
       }
-    } else {
-      Column(
-        modifier = modifier
-          .fillMaxWidth()
-          .padding(bottom = navBarPadding.coerceAtLeast(MaterialTheme.spacing.medium))
-      ) {
-        Column {
+
+      GenericTracksSheet(
+        tracks = audioItems,
+        trackKey = { item ->
+          when (item) {
+            is AudioItem.Track -> "track_${item.node.id}"
+            is AudioItem.Header -> "header_${item.title}"
+            AudioItem.Empty -> "empty"
+          }
+        },
+        trackContentType = { item -> item::class },
+        header = {
           SheetHeader(
             title = stringResource(R.string.pref_audio),
             trailing = {
@@ -212,82 +165,51 @@ private fun AudioTracksSheetContent(
             leadingActions  = leadingAudioActions,
             trailingActions = trailingAudioActions,
           )
-        }
-
-        val embeddedLabel = stringResource(R.string.track_header_embedded)
-        val externalLabel = stringResource(R.string.track_header_external)
-        val audioItems = remember(tracks, embeddedLabel, externalLabel) {
-          val list = mutableListOf<AudioItem>()
-          val internal = tracks.filter { it.external != true }
-          val external = tracks.filter { it.external == true }
-
-          if (internal.isNotEmpty()) {
-            list.add(AudioItem.Header(embeddedLabel))
-            list.addAll(internal.map { AudioItem.Track(it) })
-          }
-
-          if (external.isNotEmpty()) {
-            list.add(AudioItem.Header(externalLabel))
-            list.addAll(external.map { AudioItem.Track(it) })
-          }
-
-          list.toImmutableList()
-        }
-
-        LazyColumn(
-          modifier = Modifier.weight(1f),
-          contentPadding = PaddingValues(
-            horizontal = MaterialTheme.spacing.medium,
-            vertical = MaterialTheme.spacing.small
-          ),
-          verticalArrangement = Arrangement.spacedBy(SheetDimens.ListItemSpacing)
-        ) {
-          items(
-            audioItems,
-            key = { item ->
-              when (item) {
-                is AudioItem.Track -> "track_${item.node.id}"
-                is AudioItem.Header -> "header_${item.title}"
-              }
-            },
-            contentType = { item -> if (item is AudioItem.Track) "track" else "header" },
-          ) { item ->
-            when (item) {
-              is AudioItem.Track -> {
-                val node = item.node
-                val externalLabel = stringResource(R.string.generic_external)
-                val metadata = remember(node) {
-                  mutableListOf<TrackMetadata>().apply {
-                    if (!node.codec.isNullOrBlank()) {
-                      add(TrackMetadata(node.codec, MetadataType.PRIMARY))
-                    }
-                    if (node.audioChannels != null) {
-                      add(TrackMetadata(node.demuxChannels ?: "${node.audioChannels}CH"))
-                    }
-                    if (node.external == true) {
-                      add(TrackMetadata(externalLabel, MetadataType.WARNING))
-                    }
-                    if (!node.lang.isNullOrBlank() && node.title?.contains(node.lang, ignoreCase = true) != true) {
-                      add(TrackMetadata(node.lang))
-                    }
+        },
+        track = { item ->
+          when (item) {
+            is AudioItem.Track -> {
+              val node = item.node
+              val externalTag = stringResource(R.string.generic_external)
+              val metadata = remember(node) {
+                mutableListOf<TrackMetadata>().apply {
+                  if (!node.codec.isNullOrBlank()) {
+                    add(TrackMetadata(node.codec, MetadataType.PRIMARY))
+                  }
+                  if (node.audioChannels != null) {
+                    add(TrackMetadata(node.demuxChannels ?: "${node.audioChannels}CH"))
+                  }
+                  if (node.external == true) {
+                    add(TrackMetadata(externalTag))
+                  }
+                  if (!node.lang.isNullOrBlank() && node.title?.contains(node.lang, ignoreCase = true) != true) {
+                    add(TrackMetadata(node.lang))
                   }
                 }
+              }
 
-                TrackSelectableBar(
-                  id = node.id,
-                  title = getTrackTitle(node),
-                  isSelected = node.isSelected,
-                  onClick = { onSelect(node) },
-                  metadata = metadata
-                )
-              }
-              is AudioItem.Header -> {
-                TrackHeaderPill(title = item.title)
-              }
+              TrackSelectableBar(
+                id = node.id,
+                title = getTrackTitle(node),
+                isSelected = node.isSelected,
+                onClick = { onSelect(node) },
+                metadata = metadata,
+                position = item.position,
+              )
+            }
+            is AudioItem.Header -> {
+              TrackHeaderPill(title = item.title)
+            }
+            AudioItem.Empty -> {
+              SheetEmptyState(
+                icon = Icons.Outlined.MusicOff,
+                title = stringResource(R.string.extract_audio_no_tracks),
+              )
             }
           }
-        }
-      }
+        },
+        modifier = modifier,
+      )
     }
   }
 }

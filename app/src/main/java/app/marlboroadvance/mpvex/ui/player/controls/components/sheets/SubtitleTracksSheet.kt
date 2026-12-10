@@ -24,7 +24,7 @@ import kotlinx.collections.immutable.toImmutableList
 
 sealed class SubtitleItem {
   data object Off : SubtitleItem()
-  data class Track(val node: TrackNode) : SubtitleItem()
+  data class Track(val node: TrackNode, val position: RowPosition) : SubtitleItem()
   data class Header(val title: String) : SubtitleItem()
 }
 
@@ -52,12 +52,12 @@ fun SubtitlesSheet(
 
     if (internal.isNotEmpty()) {
       list.add(SubtitleItem.Header(embeddedLabel))
-      list.addAll(internal.map { SubtitleItem.Track(it) })
+      list.addAll(internal.mapIndexed { i, node -> SubtitleItem.Track(node, rowPosition(i, internal.size)) })
     }
 
     if (external.isNotEmpty()) {
       list.add(SubtitleItem.Header(externalLabel))
-      list.addAll(external.map { SubtitleItem.Track(it) })
+      list.addAll(external.mapIndexed { i, node -> SubtitleItem.Track(node, rowPosition(i, external.size)) })
     }
 
     list.toImmutableList()
@@ -142,7 +142,7 @@ fun SubtitlesSheet(
                 add(TrackMetadata(track.codec, MetadataType.PRIMARY))
               }
               if (track.external == true) {
-                add(TrackMetadata(externalLabel, MetadataType.WARNING))
+                add(TrackMetadata(externalLabel))
               }
               if (!track.lang.isNullOrBlank() && track.title?.contains(track.lang, ignoreCase = true) != true) {
                 add(TrackMetadata(track.lang))
@@ -156,6 +156,7 @@ fun SubtitlesSheet(
             isSelected = isSelected,
             onClick = { onToggleSubtitle(track.id) },
             metadata = metadata,
+            position = item.position,
             trailingContent = if (track.external == true) {
               {
                 FilledTonalIconButton(

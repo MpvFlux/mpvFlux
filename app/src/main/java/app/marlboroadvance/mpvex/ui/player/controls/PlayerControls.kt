@@ -146,9 +146,6 @@ import kotlin.math.roundToInt
 /** Gap kept between a shown system bar and the nearest player control. */
 private val EdgeInsetGap = 8.dp
 
-/** Gap between the unlock button's touch area and the top/start safe-area edges (visible gap ≈ 24dp). */
-private val LockedUnlockButtonEdgeMargin = 8.dp
-
 @Suppress("CompositionLocalAllowlist")
 val LocalPlayerButtonsClickEvent = staticCompositionLocalOf { {} }
 
@@ -504,22 +501,22 @@ fun PlayerControls(
             },
           )
 
-          // Locked player: a single hold-to-unlock button in the top-left corner. Like the
-          // other controls it follows controlsShown: a tap shows it, and it hides again after
-          // the locked auto-hide delay (the LaunchedEffect above). safeDrawing insets keep it
-          // clear of status/navigation bars and cutouts. The 60dp circle sits 16dp inside its
-          // 92dp touch area, so the visible button ends up 16 + 8 = 24dp from each edge.
+          // Locked player: a single hold-to-unlock pill within thumb reach: bottom centre in
+          // portrait, bottom end (right thumb) in landscape. Like the other controls it follows
+          // controlsShown: a tap shows it, and it hides again after the locked auto-hide delay
+          // (the LaunchedEffect above). safeDrawing insets keep it clear of bars and cutouts.
           AnimatedVisibility(
             visible = controlsShown && areControlsLocked,
             enter = fadeIn(playerControlsEnterAnimationSpec()),
             exit = fadeOut(playerControlsExitAnimationSpec()),
             modifier = Modifier
               .windowInsetsPadding(
-                WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Top),
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
               )
               .constrainAs(unlockControlsButton) {
-                start.linkTo(parent.start, LockedUnlockButtonEdgeMargin)
-                top.linkTo(parent.top, LockedUnlockButtonEdgeMargin)
+                if (isCompactLayout) start.linkTo(parent.start, spacing.large)
+                end.linkTo(parent.end, spacing.large)
+                bottom.linkTo(parent.bottom, spacing.large)
               },
           ) {
             ThumbZoneUnlock(
