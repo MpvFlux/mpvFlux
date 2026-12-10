@@ -9,24 +9,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.animateDp
-import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -42,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavBackStack
@@ -50,7 +32,6 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
-import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import app.marlboroadvance.mpvex.preferences.AppearancePreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
@@ -60,6 +41,8 @@ import app.marlboroadvance.mpvex.ui.browser.MainScreen
 import app.marlboroadvance.mpvex.ui.theme.DarkMode
 import app.marlboroadvance.mpvex.ui.theme.MpvexTheme
 import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
+import app.marlboroadvance.mpvex.ui.utils.PredictiveBackCard
+import app.marlboroadvance.mpvex.ui.utils.rememberNavMotionSpecs
 import app.marlboroadvance.mpvex.utils.permission.PermissionUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -67,36 +50,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 
-// Added correct import for Navigation3 Scene
-import androidx.navigation3.scene.Scene
-
-/** Fade-through: total length of a push/pop transition. */
-private const val NAV_TRANSITION_DURATION_MS = 300
-
-/** Fade-through split: the outgoing screen fades out first, then the incoming fades in. */
-private const val NAV_FADE_OUT_MS = 90
-private const val NAV_FADE_IN_MS = NAV_TRANSITION_DURATION_MS - NAV_FADE_OUT_MS
-
-/** Minimum gap between handled back presses (matches the navigation transition). */
-private const val BACK_DEBOUNCE_MS = NAV_TRANSITION_DURATION_MS.toLong()
-
-/** Length of the predictive-back pop timeline that gesture progress seeks through. */
-private const val PREDICTIVE_BACK_DURATION_MS = 300
-
-/** Share of that timeline used by the held gesture; the rest is the fade-out after release. */
-private const val PREDICTIVE_BACK_HOLD_FRACTION = 0.85f
-
-/** Outgoing screen size at the end of the held gesture. */
-private const val PREDICTIVE_BACK_SCALE = 0.9f
-
-/** Outgoing screen opacity at the end of the held gesture (still readable while dragging). */
-private const val PREDICTIVE_BACK_HOLD_ALPHA = 0.5f
-
-/** Corner radius of the outgoing screen while it shrinks into a card. */
-private val PREDICTIVE_BACK_CORNER = 28.dp
-
-private val PREDICTIVE_BACK_HOLD_MS =
-  (PREDICTIVE_BACK_DURATION_MS * PREDICTIVE_BACK_HOLD_FRACTION).toInt()
+/** Minimum gap between handled back presses, about one navigation transition. */
+private const val BACK_DEBOUNCE_MS = 300L
 
 /**
  * Guarded "go back": pops one screen, never the root; at root moves the app to the background.
@@ -124,7 +79,7 @@ class MainActivity : ComponentActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
-    
+
     PermissionUtils.setMediaAccessLauncher(mediaAccessLauncher)
 
     // Storage-wide media scan (rate-limited to once every 12 h). Started here rather than in
@@ -135,7 +90,7 @@ class MainActivity : ComponentActivity() {
       // Set up theme and edge-to-edge display
       val dark by appearancePreferences.darkMode.collectAsState()
       val systemInDarkTheme = isSystemInDarkTheme()
-      
+
       // MEMOIZED: Stabilize isDarkMode calculation
       val isDarkMode = remember(dark, systemInDarkTheme) {
         dark == DarkMode.Dark || (dark == DarkMode.System && systemInDarkTheme)
@@ -232,42 +187,9 @@ class MainActivity : ComponentActivity() {
     // activity. Screen-level selection BackHandlers are composed deeper and keep priority.
     BackHandler(enabled = typedBackstack.size <= 1) { safeBack() }
 
-    // Fade-through, in place (no slide): the outgoing screen fades out first, then the incoming
-    // fades in, so the two screens are never half-visible at once. Same for push and pop.
-    // MEMOIZED: Navigation Transitions to keep UI transactions stable.
-    val fadeThrough = remember {
-      { _: AnimatedContentTransitionScope<Scene<Screen>> ->
-        fadeIn(tween(NAV_FADE_IN_MS, delayMillis = NAV_FADE_OUT_MS, easing = LinearOutSlowInEasing)) togetherWith
-          fadeOut(tween(NAV_FADE_OUT_MS, easing = FastOutLinearInEasing))
-      }
-    }
-    val popTransitionSpec = fadeThrough
-    val transitionSpec = fadeThrough
-
-    // Predictive back, fading. NavDisplay seeks this timeline with gesture progress and keeps the
-    // outgoing screen above the previous one, which stays underneath at full size.
-    // 0 → hold point (held gesture): the screen shrinks slightly into a card and fades partly,
-    //   linear so it tracks the finger. Rounded corners come from PredictiveBackCard.
-    // hold point → end (after release): fades out completely.
-    // Cancelling runs the timeline back to 0, restoring the screen.
-    val predictivePopTransitionSpec = remember {
-      { _: AnimatedContentTransitionScope<Scene<Screen>>, _: Int ->
-        EnterTransition.None togetherWith (
-          scaleOut(
-            animationSpec = keyframes {
-              durationMillis = PREDICTIVE_BACK_DURATION_MS
-              PREDICTIVE_BACK_SCALE at PREDICTIVE_BACK_HOLD_MS
-            },
-            targetScale = PREDICTIVE_BACK_SCALE,
-          ) + fadeOut(
-            animationSpec = keyframes {
-              durationMillis = PREDICTIVE_BACK_DURATION_MS
-              PREDICTIVE_BACK_HOLD_ALPHA at PREDICTIVE_BACK_HOLD_MS using LinearEasing
-            },
-          )
-        )
-      }
-    }
+    // Stacked-card motion (see NavMotion.kt): push slides the new screen in from the right while
+    // the old one shrinks back; pop and predictive back reverse it.
+    val navMotion = rememberNavMotionSpecs()
 
     // Two-pane settings: on wide windows the settings list and the open screen sit side by side.
     // Phones stay single-pane. Only screens that carry pane metadata (see settingsPaneMetadata)
@@ -298,12 +220,16 @@ class MainActivity : ComponentActivity() {
         ),
         entryProvider = { route ->
           NavEntry(route, metadata = settingsPaneMetadata(route, twoPane)) {
-            PredictiveBackCard { route.Content() }
+            PredictiveBackCard(
+              // Going back, the leaving screen is the top one (gesture in progress) or already
+              // popped. Going forward, it stays in the stack under the new one.
+              isLeavingByBack = { typedBackstack.lastOrNull() == route || route !in typedBackstack },
+            ) { route.Content() }
           }
         },
-        popTransitionSpec = popTransitionSpec,
-        transitionSpec = transitionSpec,
-        predictivePopTransitionSpec = predictivePopTransitionSpec,
+        popTransitionSpec = navMotion.pop,
+        transitionSpec = navMotion.push,
+        predictivePopTransitionSpec = navMotion.predictivePop,
       )
       UpdatePrompt(typedBackstack)
     }
@@ -337,32 +263,5 @@ class MainActivity : ComponentActivity() {
         onLater = { dismissedVersion = release.version.toString() },
       )
     }
-  }
-}
-
-/**
- * Rounds the corners of a screen as it leaves, so the predictive-back preview reads as a card.
- * The radius follows the screen's NavDisplay transition (seeked by gesture progress) and is
- * read only in the graphics layer, so the screen content does not recompose per frame.
- */
-@Composable
-private fun PredictiveBackCard(content: @Composable () -> Unit) {
-  val transition = LocalNavAnimatedContentScope.current.transition
-  val corner by transition.animateDp(
-    transitionSpec = { tween(PREDICTIVE_BACK_HOLD_MS, easing = LinearEasing) },
-    label = "predictiveBackCorner",
-  ) { state -> if (state == EnterExitState.PostExit) PREDICTIVE_BACK_CORNER else 0.dp }
-  Box(
-    modifier = Modifier
-      .fillMaxSize()
-      .graphicsLayer {
-        val radius = corner.toPx()
-        if (radius > 0f) {
-          shape = RoundedCornerShape(radius)
-          clip = true
-        }
-      },
-  ) {
-    content()
   }
 }

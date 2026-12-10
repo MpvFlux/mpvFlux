@@ -6,8 +6,10 @@ import android.content.Intent
 import android.os.Environment
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import app.marlboroadvance.mpvex.ui.browser.cards.videoCardGroupPosition
 import app.marlboroadvance.mpvex.ui.browser.sheets.rememberSortOrderLabels
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
@@ -407,7 +409,13 @@ data class VideoListScreen(
               onCollapse = { toolbarExpanded = false },
             ),
       ) {
+        // The thumbnail batch waits until the screen has finished sliding in, so that work can't
+        // stall the animation. The list itself is shown straight away.
+        val slideFinished =
+          LocalNavAnimatedContentScope.current.transition.currentState == EnterExitState.Visible
+
         VideoListContent(
+          startThumbnails = slideFinished,
           folderId = bucketId,
           videosWithInfo = sortedVideosWithInfo,
           searchActive = searchActive,
@@ -716,6 +724,7 @@ private fun VideoListContent(
   isFabVisible: androidx.compose.runtime.MutableState<Boolean>,
   modifier: Modifier = Modifier,
   showFloatingBottomBar: Boolean = false,
+  startThumbnails: Boolean = true,
 ) {
   val thumbnailRepository = koinInject<ThumbnailRepository>()
   val gesturePreferences = koinInject<GesturePreferences>()
@@ -737,8 +746,8 @@ private fun VideoListContent(
   }
 
   // Not restarted for every filtered subset while searching; it resumes with the full list on close.
-  LaunchedEffect(folderId, showVideoThumbnails, videosWithInfo.size, thumbWidthPx, thumbHeightPx, searchActive) {
-    if (showVideoThumbnails && videosWithInfo.isNotEmpty() && !searchActive) {
+  LaunchedEffect(folderId, showVideoThumbnails, videosWithInfo.size, thumbWidthPx, thumbHeightPx, searchActive, startThumbnails) {
+    if (startThumbnails && showVideoThumbnails && videosWithInfo.isNotEmpty() && !searchActive) {
       thumbnailRepository.startFolderThumbnailGeneration(
         folderId = folderId,
         videos = videosWithInfo.map { it.video },
