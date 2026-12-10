@@ -1,8 +1,11 @@
 package app.marlboroadvance.mpvex.ui.preferences.components
 
+import app.marlboroadvance.mpvex.ui.preferences.preferenceRowColors
+import app.marlboroadvance.mpvex.ui.preferences.preferenceRowShapes
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
@@ -10,8 +13,6 @@ import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
@@ -22,15 +23,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.DpOffset
 import app.marlboroadvance.mpvex.ui.preferences.PreferenceTitle
-import app.marlboroadvance.mpvex.ui.theme.Alpha
+import app.marlboroadvance.mpvex.ui.preferences.preferenceSummary
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 
@@ -54,28 +53,29 @@ fun <T> ListPreference(
     var expanded by remember { mutableStateOf(false) }
     val arrowRotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
-        animationSpec = tween(durationMillis = 200),
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "preference_dropdown_arrow",
     )
 
     Box(modifier = modifier) {
-        ListItem(
-            headlineContent = { PreferenceTitle(title) },
-            supportingContent = summary,
+        SegmentedListItem(
+            onClick = { expanded = true },
+            shapes = preferenceRowShapes(),
+            enabled = enabled,
             leadingContent = icon,
             trailingContent = {
                 Icon(
                     imageVector = Icons.Outlined.ArrowDropDown,
                     contentDescription = null,
                     modifier = Modifier.rotate(arrowRotation),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             },
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            modifier = Modifier
-                .alpha(if (enabled) 1f else Alpha.disabled)
-                .clickable(enabled = enabled, role = Role.DropdownList) { expanded = true },
-        )
+            supportingContent = preferenceSummary(summary),
+            colors = preferenceRowColors(),
+            modifier = Modifier.semantics { role = Role.DropdownList },
+        ) {
+            PreferenceTitle(title)
+        }
 
         DropdownMenu(
             expanded = expanded,

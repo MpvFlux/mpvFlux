@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
 import android.widget.Toast
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.*
@@ -294,10 +295,7 @@ private fun ThumbnailStorageCard(
       verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
       Row(verticalAlignment = Alignment.CenterVertically) {
-        PreferenceIcon(
-          imageVector = Icons.Outlined.Image,
-          iconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        )
+        PreferenceIcon(imageVector = Icons.Outlined.Image, accent = SettingsAccent.Storage)
         Spacer(Modifier.width(MaterialTheme.spacing.medium))
         Column(modifier = Modifier.weight(1f)) {
           Text(
@@ -314,7 +312,7 @@ private fun ThumbnailStorageCard(
             } else {
               stringResource(R.string.pref_storage_calculating)
             },
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
         }
@@ -364,20 +362,23 @@ private fun CacheSizeRow(
       )
     },
     summary = {
-      Text(
-        text = summary,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
+      Text(text = summary)
     },
-    icon = { PreferenceIcon(imageVector = icon) },
+    icon = { PreferenceIcon(imageVector = icon, accent = SettingsAccent.Storage) },
     trailingContent = {
-      Text(
-        text = bytes?.let { CacheSizeUtils.formatBytes(it) }
-          ?: stringResource(R.string.pref_storage_size_unknown),
-        style = MaterialTheme.typography.bodyMediumEmphasized,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
+      Column(horizontalAlignment = Alignment.End) {
+        Text(
+          text = bytes?.let { CacheSizeUtils.formatBytes(it) }
+            ?: stringResource(R.string.pref_storage_size_unknown),
+          style = MaterialTheme.typography.bodyMediumEmphasized,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+          text = stringResource(R.string.pref_storage_clear),
+          style = MaterialTheme.typography.labelLarge,
+          color = MaterialTheme.colorScheme.primary,
+        )
+      }
     },
     onClick = onClick,
   )

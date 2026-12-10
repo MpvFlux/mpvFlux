@@ -1,5 +1,8 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import app.marlboroadvance.mpvex.ui.theme.settingsAccentColors
+import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
+import app.marlboroadvance.mpvex.ui.theme.LocalBadgeShape
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -23,8 +26,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.Button
@@ -64,7 +65,7 @@ import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.UpdatePreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
-import app.marlboroadvance.mpvex.ui.preferences.components.PreferenceSwitch
+import app.marlboroadvance.mpvex.ui.preferences.components.SwitchPreference
 import app.marlboroadvance.mpvex.ui.update.CollapsibleReleaseNotes
 import app.marlboroadvance.mpvex.ui.update.updateErrorText
 import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
@@ -361,13 +362,14 @@ private fun ReleaseNotesCard(release: ReleaseInfo) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
       ) {
+        val badge = settingsAccentColors(SettingsAccent.Updates)
         TonalBadge(
           icon = Icons.Outlined.AutoAwesome,
-          containerColor = MaterialTheme.colorScheme.secondaryContainer,
-          contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-          shape = CircleShape,
-          size = ComponentSize.container,
-          iconSize = IconSize.medium,
+          containerColor = badge.container,
+          contentColor = badge.onContainer,
+          shape = LocalBadgeShape.current,
+          size = ComponentSize.badge,
+          iconSize = IconSize.small,
         )
         Text(
           text = stringResource(R.string.update_whats_new_in, release.version.toString()),
@@ -462,27 +464,11 @@ private fun SwitchRow(
   checked: Boolean,
   onCheckedChange: (Boolean) -> Unit,
 ) {
-  // The whole row toggles, and TalkBack reads title + summary + on/off as one switch.
-  Row(
-    modifier = Modifier
-      .fillMaxWidth()
-      .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-      .padding(start = MaterialTheme.spacing.medium, end = MaterialTheme.spacing.medium, top = MaterialTheme.spacing.small, bottom = MaterialTheme.spacing.small),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    TonalBadge(
-      icon = icon,
-      containerColor = MaterialTheme.colorScheme.secondaryContainer,
-      contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-      shape = CircleShape,
-      size = ComponentSize.container,
-      iconSize = IconSize.medium,
-    )
-    Spacer(Modifier.width(MaterialTheme.spacing.medium))
-    Column(modifier = Modifier.weight(1f).padding(end = MaterialTheme.spacing.small)) {
-      Text(title, style = MaterialTheme.typography.titleMediumEmphasized)
-      Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    PreferenceSwitch(checked = checked, onCheckedChange = null)
-  }
+  SwitchPreference(
+    value = checked,
+    onValueChange = onCheckedChange,
+    title = { Text(title) },
+    summary = { Text(summary) },
+    icon = { PreferenceIcon(imageVector = ImageVector.vectorResource(icon), accent = SettingsAccent.Updates) },
+  )
 }

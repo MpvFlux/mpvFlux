@@ -1,6 +1,7 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -132,8 +133,34 @@ data class ConfigEditorScreen(
       }
     }
 
-    PreferenceScreenScaffold(
-      onBack = { backStack.removeLastOrNull() },
+// Leaving with edits asks first, from both the back gesture and the top-bar arrow.
+var showDiscardDialog by remember { mutableStateOf(false) }
+BackHandler(enabled = hasUnsavedChanges) { showDiscardDialog = true }
+if (showDiscardDialog) {
+  AlertDialog(
+    onDismissRequest = { showDiscardDialog = false },
+    title = { Text(stringResource(R.string.unsaved_changes)) },
+    text = { Text(stringResource(R.string.config_discard_message, fileName)) },
+    confirmButton = {
+      TextButton(
+        onClick = {
+          showDiscardDialog = false
+          backStack.removeLastOrNull()
+        },
+      ) {
+        Text(stringResource(R.string.config_discard), color = MaterialTheme.colorScheme.error)
+      }
+    },
+    dismissButton = {
+      TextButton(onClick = { showDiscardDialog = false }) {
+        Text(stringResource(R.string.generic_cancel))
+      }
+    },
+  )
+}
+
+PreferenceScreenScaffold(
+  onBack = { if (hasUnsavedChanges) showDiscardDialog = true else backStack.removeLastOrNull() },
       large = false,
       snackbarHost = { SnackbarHost(snackbarHostState) },
       title = {

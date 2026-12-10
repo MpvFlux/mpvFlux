@@ -1,28 +1,30 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import app.marlboroadvance.mpvex.ui.theme.Stroke
 import app.marlboroadvance.mpvex.ui.theme.spacing
-import androidx.compose.animation.Crossfade
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.NorthEast
 import androidx.compose.material.icons.outlined.Restore
-import androidx.compose.material.icons.outlined.Smartphone
-import androidx.compose.material.icons.outlined.SouthEast
-import androidx.compose.material.icons.outlined.SouthWest
 import androidx.compose.material.icons.outlined.VerticalAlignBottom
 import androidx.compose.material.icons.outlined.VerticalAlignTop
 import androidx.compose.material3.AlertDialog
@@ -42,9 +44,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import app.marlboroadvance.mpvex.R
@@ -65,12 +64,6 @@ import app.marlboroadvance.mpvex.ui.preferences.components.PreferenceChoice
 import app.marlboroadvance.mpvex.ui.preferences.components.PreferenceSlider
 import app.marlboroadvance.mpvex.ui.player.controls.components.SeekbarStylePreview
 import org.koin.compose.koinInject
-
-/** Number of placed buttons a region row shows as chips before the rest collapse into "+N". */
-private const val MaxRegionChips = 4
-
-/** Enlarges the seekbar style preview so the styles are easy to tell apart. */
-private const val SeekbarPreviewScale = 1.5f
 
 @Serializable
 object PlayerControlsPreferencesScreen : Screen {
@@ -137,47 +130,47 @@ object PlayerControlsPreferencesScreen : Screen {
           contentPadding = preferenceListContentPadding(padding)
         ) {
           item {
-            PreferenceSection(title = stringResource(R.string.pref_section_landscape_controls)) {
+            var showPortrait by rememberSaveable { mutableStateOf(false) }
+            val landscapeText = stringResource(R.string.pref_player_orientation_landscape)
+            val portraitText = stringResource(R.string.pref_player_orientation_portrait)
 
+            PreferenceSection(
+              title = stringResource(
+                if (showPortrait) R.string.pref_section_portrait_controls else R.string.pref_section_landscape_controls,
+              ),
+              startInset = PreferenceHeaderStartInsetNoIcon,
+            ) {
               PreferenceCard {
-                LayoutRegionPreference(
-                  title = stringResource(R.string.pref_layout_top_right_controls),
-                  icon = Icons.Outlined.NorthEast,
-                  buttons = topRightButtons,
-                  onClick = { backstack.add(ControlLayoutEditorScreen(ControlRegion.TOP_RIGHT)) },
+                PreferenceChoice(
+                  options = listOf(false, true),
+                  selected = showPortrait,
+                  onSelect = { showPortrait = it },
+                  label = { if (it) portraitText else landscapeText },
                 )
-                LayoutRegionPreference(
-                  title = stringResource(R.string.pref_layout_bottom_right_controls),
-                  icon = Icons.Outlined.SouthEast,
-                  buttons = bottomRightButtons,
-                  onClick = { backstack.add(ControlLayoutEditorScreen(ControlRegion.BOTTOM_RIGHT)) },
-                )
-                LayoutRegionPreference(
-                  title = stringResource(R.string.pref_layout_bottom_left_controls),
-                  icon = Icons.Outlined.SouthWest,
-                  buttons = bottomLeftButtons,
-                  onClick = { backstack.add(ControlLayoutEditorScreen(ControlRegion.BOTTOM_LEFT)) },
-                )
+                if (showPortrait) {
+                  RegionPreference(R.string.pref_layout_portrait_bottom_controls, portraitBottomButtons) {
+                    backstack.add(ControlLayoutEditorScreen(ControlRegion.PORTRAIT_BOTTOM))
+                  }
+                } else {
+                  RegionPreference(R.string.pref_layout_top_right_controls, topRightButtons) {
+                    backstack.add(ControlLayoutEditorScreen(ControlRegion.TOP_RIGHT))
+                  }
+                  RegionPreference(R.string.pref_layout_bottom_right_controls, bottomRightButtons) {
+                    backstack.add(ControlLayoutEditorScreen(ControlRegion.BOTTOM_RIGHT))
+                  }
+                  RegionPreference(R.string.pref_layout_bottom_left_controls, bottomLeftButtons) {
+                    backstack.add(ControlLayoutEditorScreen(ControlRegion.BOTTOM_LEFT))
+                  }
+                }
               }
             }
           }
 
           item {
-            PreferenceSection(title = stringResource(R.string.pref_section_portrait_controls)) {
-
-              PreferenceCard {
-                LayoutRegionPreference(
-                  title = stringResource(R.string.pref_layout_portrait_bottom_controls),
-                  icon = Icons.Outlined.Smartphone,
-                  buttons = portraitBottomButtons,
-                  onClick = { backstack.add(ControlLayoutEditorScreen(ControlRegion.PORTRAIT_BOTTOM)) },
-                )
-              }
-            }
-          }
-
-          item {
-            PreferenceSection(title = stringResource(R.string.pref_section_seekbar_style)) {
+            PreferenceSection(
+              title = stringResource(R.string.pref_section_seekbar_style),
+              startInset = PreferenceHeaderStartInsetNoIcon,
+            ) {
 
               val seekbarStyle by appearancePrefs.seekbarStyle.collectAsState()
               val showSeekbarChapters by appearancePrefs.showSeekbarChapters.collectAsState()
@@ -185,38 +178,13 @@ object PlayerControlsPreferencesScreen : Screen {
               val aboveText = stringResource(R.string.pref_controls_position_above)
               val belowText = stringResource(R.string.pref_controls_position_below)
 
-              // The style picker with its live preview is one card; the remaining seekbar options
-              // form a second card right below it.
+              // The three styles side by side, then the remaining seekbar options in a card.
               Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)) {
-              PreferenceCard {
-                // The three styles as connected buttons, with a live preview of the selected
-                // one on a tonal surface. The preview crossfades on style change and drops its
-                // chapter gaps when "show chapters" is off.
-                PreferenceChoice(
-                  options = SeekbarStyle.entries.toList(),
-                  selected = seekbarStyle,
-                  onSelect = { appearancePrefs.seekbarStyle.set(it) },
-                  label = { seekbarStyleLabel(it) },
-                  footer = {
-                    Crossfade(
-                      targetState = seekbarStyle,
-                      modifier = Modifier.fillMaxWidth(),
-                      label = "seekbar_style_preview",
-                    ) { style ->
-                      Box(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = MaterialTheme.spacing.small),
-                        contentAlignment = Alignment.Center,
-                      ) {
-                        SeekbarStylePreview(
-                          style = style,
-                          showChapters = showSeekbarChapters,
-                          modifier = Modifier.scale(SeekbarPreviewScale),
-                        )
-                      }
-                    }
-                  },
-                )
-              }
+              SeekbarStyleCards(
+                selected = seekbarStyle,
+                showChapters = showSeekbarChapters,
+                onSelect = { appearancePrefs.seekbarStyle.set(it) },
+              )
 
               PreferenceCard {
                 SwitchPreference(
@@ -249,9 +217,19 @@ object PlayerControlsPreferencesScreen : Screen {
           }
 
           item {
-            PreferenceSection(title = stringResource(R.string.pref_appearance_title)) {
+            PreferenceSection(
+              title = stringResource(R.string.pref_player_controls),
+              startInset = PreferenceHeaderStartInsetNoIcon,
+            ) {
 
               val hidePlayerButtonsBackground by appearancePrefs.hidePlayerButtonsBackground.collectAsState()
+              val playerTimeToDisappear by playerPrefs.playerTimeToDisappear.collectAsState()
+              val predefinedTimeValues = listOf(500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000)
+              val isCustomTimeValue = !predefinedTimeValues.contains(playerTimeToDisappear)
+
+              var showCustomTimeDialog by remember { mutableStateOf(false) }
+              var customTimeValue by remember { mutableStateOf("") }
+
               PreferenceCard {
                 SwitchPreference(
                   value = hidePlayerButtonsBackground,
@@ -272,28 +250,14 @@ object PlayerControlsPreferencesScreen : Screen {
                       Text(text = stringResource(R.string.pref_appearance_player_scrim_strength_title))
                       Text(
                         text = stringResource(R.string.pref_appearance_player_scrim_strength_summary),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                       )
                     }
                   },
                   valueLabel = { stringResource(R.string.value_percent, it) },
                 )
-              }
-            }
-          }
 
-          item {
-            PreferenceSection(title = stringResource(R.string.pref_section_behavior)) {
-
-              val playerTimeToDisappear by playerPrefs.playerTimeToDisappear.collectAsState()
-              val predefinedTimeValues = listOf(500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000)
-              val isCustomTimeValue = !predefinedTimeValues.contains(playerTimeToDisappear)
-
-              var showCustomTimeDialog by remember { mutableStateOf(false) }
-              var customTimeValue by remember { mutableStateOf("") }
-
-              PreferenceCard {
                 val showFileExtension by playerPrefs.showFileExtension.collectAsState()
                 SwitchPreference(
                   value = showFileExtension,
@@ -386,54 +350,27 @@ object PlayerControlsPreferencesScreen : Screen {
     }
   }
 
-  /** One tappable row per control region: icon, name, the buttons placed there, and a chevron. */
+  /** One button region: its name, every button placed in it, and a way into its editor. */
   @OptIn(ExperimentalLayoutApi::class)
   @Composable
-  private fun LayoutRegionPreference(
-    title: String,
-    icon: ImageVector,
+  private fun RegionPreference(
+    titleRes: Int,
     buttons: List<PlayerButton>,
     onClick: () -> Unit,
   ) {
     Preference(
-      title = { Text(text = title) },
-      icon = { PreferenceIcon(imageVector = icon) },
+      title = { Text(text = stringResource(titleRes)) },
       summary = {
         if (buttons.isEmpty()) {
           Text(text = stringResource(R.string.pref_layout_region_empty))
         } else {
-          Column {
-            Text(text = pluralStringResource(R.plurals.pref_layout_button_count, buttons.size, buttons.size))
-            // The first few placed buttons sit directly on the card, with no tile behind them;
-            // the rest are summed up in a "+N" pill.
-            FlowRow(
-              modifier = Modifier.fillMaxWidth().padding(top = MaterialTheme.spacing.smaller),
-              horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-              verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller, Alignment.CenterVertically),
-            ) {
-              buttons.take(MaxRegionChips).forEach { button ->
-                PlayerButtonChip(
-                  button = button,
-                  enabled = true,
-                  onClick = null,
-                  badgeIcon = null,
-                  badgeColor = null,
-                  compact = true,
-                )
-              }
-              if (buttons.size > MaxRegionChips) {
-                Surface(
-                  shape = CircleShape,
-                  color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                ) {
-                  Text(
-                    text = "+${buttons.size - MaxRegionChips}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.smaller),
-                  )
-                }
-              }
+          FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(top = MaterialTheme.spacing.smaller),
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+          ) {
+            buttons.forEach { button ->
+              PlayerButtonChip(button = button, enabled = true, compact = true)
             }
           }
         }
@@ -442,11 +379,57 @@ object PlayerControlsPreferencesScreen : Screen {
         Icon(
           imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
           contentDescription = null,
-          tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       },
       onClick = onClick,
     )
+  }
+
+  /** The seekbar styles as three side-by-side cards, each drawing its own seekbar. */
+  @Composable
+  private fun SeekbarStyleCards(
+    selected: SeekbarStyle,
+    showChapters: Boolean,
+    onSelect: (SeekbarStyle) -> Unit,
+  ) {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = MaterialTheme.spacing.medium)
+        .selectableGroup(),
+      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+    ) {
+      SeekbarStyle.entries.forEach { style ->
+        val checked = style == selected
+        Surface(
+          selected = checked,
+          onClick = { onSelect(style) },
+          shape = MaterialTheme.shapes.large,
+          color = if (checked) MaterialTheme.colorScheme.secondaryContainer else preferenceCardColor(),
+          contentColor = if (checked) {
+            MaterialTheme.colorScheme.onSecondaryContainer
+          } else {
+            MaterialTheme.colorScheme.onSurface
+          },
+          border = if (checked) BorderStroke(Stroke.thick, MaterialTheme.colorScheme.primary) else null,
+          modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+        ) {
+          Column(
+            modifier = Modifier.padding(MaterialTheme.spacing.small),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+          ) {
+            SeekbarStylePreview(style = style, showChapters = showChapters, modifier = Modifier.fillMaxWidth())
+            Text(
+              text = seekbarStyleLabel(style),
+              style = MaterialTheme.typography.labelLarge,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+        }
+      }
+    }
   }
 
   @Composable

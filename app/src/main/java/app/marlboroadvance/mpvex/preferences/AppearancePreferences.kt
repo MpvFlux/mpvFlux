@@ -13,6 +13,7 @@ import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.preference.PreferenceStore
 import app.marlboroadvance.mpvex.preferences.preference.getEnum
 import app.marlboroadvance.mpvex.ui.theme.AppTheme
+import app.marlboroadvance.mpvex.ui.theme.BadgeShape
 import app.marlboroadvance.mpvex.ui.theme.DarkMode
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import kotlinx.collections.immutable.ImmutableList
@@ -47,6 +48,7 @@ class AppearancePreferences(
   val darkMode = preferenceStore.getEnum("dark_mode", DarkMode.System)
   val appTheme = preferenceStore.getEnum("app_theme", AppTheme.Dynamic)
   val amoledMode = preferenceStore.getBoolean("amoled_mode", false)
+  val settingsBadgeShape = preferenceStore.getEnum("settings_badge_shape", BadgeShape.Circle)
 
   /** On: follow the device system font. Off: use the default sans-serif (Roboto on stock Android). */
   val useSystemFont = preferenceStore.getBoolean("use_system_font", true)

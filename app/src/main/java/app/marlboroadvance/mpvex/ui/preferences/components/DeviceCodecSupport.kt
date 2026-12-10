@@ -1,5 +1,8 @@
 package app.marlboroadvance.mpvex.ui.preferences.components
 
+import app.marlboroadvance.mpvex.ui.theme.settingsAccentColors
+import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
+import app.marlboroadvance.mpvex.ui.theme.LocalBadgeShape
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Build
@@ -75,7 +78,10 @@ fun DeviceCodecSupportRow(onClick: () -> Unit) {
     summary = entries?.let {
       stringResource(R.string.codec_support_row_count, it.count { e -> e.hardware }, it.size)
     } ?: stringResource(R.string.codec_support_checking),
-    icon = { PreferenceIcon(imageVector = ImageVector.vectorResource(R.drawable.ic_sym_memory)) },
+    icon = { PreferenceIcon(
+        imageVector = ImageVector.vectorResource(R.drawable.ic_sym_memory),
+        accent = SettingsAccent.Decoder,
+      ) },
     onClick = onClick,
     showChevron = true,
   )
@@ -158,14 +164,15 @@ fun CopyCodecReportAction(entries: List<DeviceCodecReport.Entry>) {
 
 @Composable
 private fun TonalIcon(icon: Int) {
+  val colors = settingsAccentColors(SettingsAccent.Decoder)
   Surface(
-    shape = CircleShape,
-    color = MaterialTheme.colorScheme.secondaryContainer,
-    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    modifier = Modifier.size(ComponentSize.container),
+    shape = LocalBadgeShape.current,
+    color = colors.container,
+    contentColor = colors.onContainer,
+    modifier = Modifier.size(ComponentSize.badge),
   ) {
     Box(contentAlignment = Alignment.Center) {
-      Icon(ImageVector.vectorResource(icon), contentDescription = null, modifier = Modifier.size(IconSize.medium))
+      Icon(ImageVector.vectorResource(icon), contentDescription = null, modifier = Modifier.size(IconSize.small))
     }
   }
 }

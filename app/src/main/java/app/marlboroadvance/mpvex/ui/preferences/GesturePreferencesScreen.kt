@@ -1,5 +1,9 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import kotlin.math.roundToInt
+import app.marlboroadvance.mpvex.ui.preferences.components.PreferenceSlider
+import androidx.compose.animation.AnimatedVisibility
+import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,6 +44,7 @@ import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.Serializable
 import me.zhanghai.compose.preference.FooterPreference
+import app.marlboroadvance.mpvex.ui.preferences.components.PreferenceChoice
 import app.marlboroadvance.mpvex.ui.preferences.components.ListPreference
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
 import org.koin.compose.koinInject
@@ -50,6 +55,7 @@ object GesturePreferencesScreen : Screen {
   @Composable
   override fun Content() {
     val preferences = koinInject<GesturePreferences>()
+    val playerPreferences = koinInject<PlayerPreferences>()
     val backstack = LocalBackStack.current
     val useSingleTapForCenter by preferences.useSingleTapForCenter.collectAsState()
 
@@ -67,6 +73,142 @@ object GesturePreferencesScreen : Screen {
           modifier = Modifier.fillMaxSize().readableContentWidth(),
           contentPadding = preferenceListContentPadding(padding)
         ) {
+          item {
+            PreferenceSection(title = stringResource(R.string.pref_player_gestures)) {
+
+              PreferenceCard {
+                val brightnessGesture by playerPreferences.brightnessGesture.collectAsState()
+                SwitchPreference(
+                  value = brightnessGesture,
+                  onValueChange = playerPreferences.brightnessGesture::set,
+                  title = {
+                    Text(
+                      text = stringResource(R.string.pref_player_gestures_brightness),
+                    )
+                  },
+                )
+
+                val volumeGesture by playerPreferences.volumeGesture.collectAsState()
+                SwitchPreference(
+                  value = volumeGesture,
+                  onValueChange = playerPreferences.volumeGesture::set,
+                  title = {
+                    Text(
+                      text = stringResource(R.string.pref_player_gestures_volume),
+                    )
+                  },
+                )
+
+                // Only relevant while at least one of the two slider gestures is on.
+                val swapVolumeAndBrightness by playerPreferences.swapVolumeAndBrightness.collectAsState()
+                AnimatedVisibility(visible = brightnessGesture || volumeGesture) {
+                  SwitchPreference(
+                    value = swapVolumeAndBrightness,
+                    onValueChange = playerPreferences.swapVolumeAndBrightness::set,
+                    title = {
+                      Text(
+                        text = stringResource(R.string.swap_the_volume_and_brightness_slider),
+                      )
+                    },
+                    summary = {
+                      Text(
+                        text = stringResource(if (swapVolumeAndBrightness) R.string.pref_player_swap_sliders_summary_on else R.string.pref_player_swap_sliders_summary_off),
+                      )
+                    },
+                  )
+                }
+
+                val pinchToZoomGesture by playerPreferences.pinchToZoomGesture.collectAsState()
+                SwitchPreference(
+                  value = pinchToZoomGesture,
+                  onValueChange = playerPreferences.pinchToZoomGesture::set,
+                  title = {
+                    Text(
+                      text = stringResource(R.string.pref_player_gestures_pinch_to_zoom),
+                    )
+                  },
+                )
+
+                val horizontalSwipeToSeek by playerPreferences.horizontalSwipeToSeek.collectAsState()
+                SwitchPreference(
+                  value = horizontalSwipeToSeek,
+                  onValueChange = playerPreferences.horizontalSwipeToSeek::set,
+                  title = {
+                    Text(
+                      text = stringResource(R.string.pref_player_gestures_horizontal_swipe_to_seek),
+                    )
+                  },
+                  summary = {
+                    Text(
+                      text = stringResource(R.string.pref_player_gestures_horizontal_swipe_to_seek_summary),
+                    )
+                  },
+                )
+
+                // Sensitivity only matters while swipe-to-seek is on.
+                val horizontalSwipeSensitivity by playerPreferences.horizontalSwipeSensitivity.collectAsState()
+                AnimatedVisibility(visible = horizontalSwipeToSeek) {
+                  PreferenceSlider(
+                    // Stored as 0.020 to 0.100; the slider works in thousandths.
+                    value = (horizontalSwipeSensitivity * 1000).roundToInt(),
+                    onValueChangeFinished = { playerPreferences.horizontalSwipeSensitivity.set(it / 1000f) },
+                    min = 20,
+                    max = 100,
+                    step = 1,
+                    title = { Text(text = stringResource(R.string.pref_player_gestures_horizontal_swipe_sensitivity)) },
+                    valueLabel = { value ->
+                      stringResource(
+                        R.string.pref_player_gestures_horizontal_swipe_sensitivity_current_summary,
+                        value,
+                        stringResource(
+                          when {
+                            value < 30 -> R.string.pref_player_gestures_horizontal_swipe_sensitivity_low
+                            value < 55 -> R.string.pref_player_gestures_horizontal_swipe_sensitivity_medium
+                            else -> R.string.pref_player_gestures_horizontal_swipe_sensitivity_high
+                          },
+                        ),
+                      )
+                    },
+                  )
+                }
+
+                val holdForMultipleSpeed by playerPreferences.holdForMultipleSpeed.collectAsState()
+                PreferenceSlider(
+                  // Stored as 0.00 to 6.00; the slider works in hundredths.
+                  value = (holdForMultipleSpeed * 100).roundToInt(),
+                  onValueChangeFinished = { playerPreferences.holdForMultipleSpeed.set(it / 100f) },
+                  min = 0,
+                  max = 600,
+                  step = 1,
+                  title = { Text(text = stringResource(R.string.pref_player_gestures_hold_for_multiple_speed)) },
+                  valueLabel = { value ->
+                    if (value == 0) {
+                      stringResource(R.string.pref_player_hold_speed_off)
+                    } else {
+                      stringResource(R.string.pref_player_hold_speed_summary, value / 100f)
+                    }
+                  },
+                )
+
+                val showDynamicSpeedOverlay by playerPreferences.showDynamicSpeedOverlay.collectAsState()
+                SwitchPreference(
+                  value = showDynamicSpeedOverlay,
+                  onValueChange = playerPreferences.showDynamicSpeedOverlay::set,
+                  title = {
+                    Text(
+                      text = stringResource(R.string.pref_dynamic_speed_overlay_title),
+                    )
+                  },
+                  summary = {
+                    Text(
+                      text = stringResource(R.string.pref_dynamic_speed_overlay_summary),
+                    )
+                  },
+                )
+              }
+            }
+          }
+
           item {
             PreferenceSection(title = stringResource(R.string.pref_gesture_double_tap_title)) {
 
@@ -158,22 +300,17 @@ object GesturePreferencesScreen : Screen {
                       SingleActionGesture.PlayPause,
                       SingleActionGesture.Custom,
                     )
-                ListPreference(
-                  value = centerDoubleTap,
-                  onValueChange = { preferences.centerSingleActionGesture.set(it) },
-                  values = centerValues,
-                  valueToText = { AnnotatedString(gestureNames[it] ?: "") },
+                PreferenceChoice(
+                  options = centerValues,
+                  selected = centerDoubleTap,
+                  onSelect = { preferences.centerSingleActionGesture.set(it) },
+                  label = { gestureNames[it] ?: "" },
                   title = {
                     Text(
                       text = stringResource(
                         if (useSingleTapForCenter) R.string.pref_gesture_single_tap_center_title else R.string.pref_gesture_double_tap_center_title,
                       ),
                     )
-                  },
-                  summary = { 
-                    Text(
-                      text = gestureNames[centerDoubleTap] ?: "",
-                    ) 
                   },
                 )
 
@@ -243,7 +380,7 @@ object GesturePreferencesScreen : Screen {
 
                     Text(
                       text = annotatedString,
-                      style = MaterialTheme.typography.bodyMedium,
+                      style = MaterialTheme.typography.bodySmall,
                       color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                   },
@@ -360,7 +497,7 @@ object GesturePreferencesScreen : Screen {
                     }
                     Text(
                       text = annotated,
-                      style = MaterialTheme.typography.bodyMedium,
+                      style = MaterialTheme.typography.bodySmall,
                       color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                   },
@@ -386,6 +523,8 @@ object GesturePreferencesScreen : Screen {
               value = customSeekValue,
               onValueChange = { customSeekValue = it },
               label = { Text(stringResource(R.string.seconds)) },
+              isError = customSeekValue.toIntOrNull() !in 1..120,
+              supportingText = { Text(stringResource(R.string.pref_gesture_seek_range)) },
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
               modifier = Modifier.fillMaxWidth(),
               singleLine = true,

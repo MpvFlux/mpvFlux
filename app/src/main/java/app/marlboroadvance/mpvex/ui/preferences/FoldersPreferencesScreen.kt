@@ -1,5 +1,8 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.SegmentedListItem
 import android.app.Application
 import android.os.storage.StorageManager
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
@@ -8,7 +11,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,14 +41,12 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -92,7 +92,7 @@ object FoldersPreferencesScreen : Screen {
     val blacklistedFolders by preferences.blacklistedFolders.collectAsState()
     var availableFolders by remember { mutableStateOf<List<VideoFolder>>(emptyList()) }
     var showAddSheet by remember { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     
     var isLoading by remember { mutableStateOf(false) }
     var selectionState by remember { mutableStateOf(SelectionState<String>()) }
@@ -288,8 +288,11 @@ private fun BlacklistedFolderItem(
   onLongClick: () -> Unit,
   onClick: () -> Unit,
 ) {
-  ListItem(
-    headlineContent = { PreferenceTitle { Text(text = folderPath.substringAfterLast('/')) } },
+  SegmentedListItem(
+    selected = isSelected,
+    onClick = onClick,
+    onLongClick = onLongClick,
+    shapes = ListItemDefaults.segmentedShapes(index = 1, count = 3),
     supportingContent = {
       Text(
         text = rememberDisplayPath(folderPath),
@@ -328,18 +331,16 @@ private fun BlacklistedFolderItem(
     } else {
       null
     },
-    colors = if (isSelected) {
-      ListItemDefaults.colors(
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        leadingContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        supportingContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-      )
-    } else {
-      ListItemDefaults.colors(containerColor = Color.Transparent)
-    },
-    modifier = Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick),
-  )
+    colors = ListItemDefaults.segmentedColors(
+      containerColor = Color.Transparent,
+      selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+      selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+      selectedLeadingContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+      selectedSupportingContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    ),
+  ) {
+    PreferenceTitle { Text(text = folderPath.substringAfterLast('/')) }
+  }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)

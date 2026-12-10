@@ -1,5 +1,8 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.IconButton
+import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -52,7 +55,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
 import app.marlboroadvance.mpvex.ui.preferences.components.SwitchPreference
-import me.zhanghai.compose.preference.TwoTargetIconButtonPreference
 import org.koin.compose.koinInject
 
 @Serializable
@@ -170,13 +172,13 @@ object AdvancedPreferencesScreen : Screen {
                 PreferenceItem(
                   title = stringResource(R.string.pref_export_settings_title),
                   summary = stringResource(R.string.pref_export_settings_summary),
-                  icon = { PreferenceIcon(Icons.Outlined.FileUpload) },
+                  icon = { PreferenceIcon(Icons.Outlined.FileUpload, SettingsAccent.Advanced) },
                   onClick = { exportLauncher.launch(settingsManager.getDefaultExportFilename()) },
                 )
                 PreferenceItem(
                   title = stringResource(R.string.pref_import_settings_title),
                   summary = stringResource(R.string.pref_import_settings_summary),
-                  icon = { PreferenceIcon(Icons.Outlined.FileDownload) },
+                  icon = { PreferenceIcon(Icons.Outlined.FileDownload, SettingsAccent.Advanced) },
                   onClick = { importLauncher.launch(arrayOf("text/xml", "application/xml", "*/*")) },
                 )
               }
@@ -189,8 +191,8 @@ object AdvancedPreferencesScreen : Screen {
                 var mpvConf by remember { mutableStateOf(preferences.mpvConf.get()) }
                 var inputConf by remember { mutableStateOf(preferences.inputConf.get()) }
 
-                TwoTargetIconButtonPreference(
-                  title = { PreferenceTitle { Text(text = stringResource(R.string.pref_advanced_mpv_conf_storage_location)) } },
+                Preference(
+                  title = { Text(text = stringResource(R.string.pref_advanced_mpv_conf_storage_location)) },
                   summary = {
                     Text(
                       text = if (mpvConfStorageLocation.isNotBlank()) {
@@ -201,9 +203,17 @@ object AdvancedPreferencesScreen : Screen {
                     )
                   },
                   onClick = { locationPicker.launch(null) },
-                  iconButtonIcon = { Icon(Icons.Outlined.Clear, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-                  onIconButtonClick = { preferences.mpvConfStorageUri.delete() },
-                  iconButtonEnabled = mpvConfStorageLocation.isNotBlank(),
+                  trailingContent = {
+                    val canClear = mpvConfStorageLocation.isNotBlank()
+                    IconButton(onClick = { preferences.mpvConfStorageUri.delete() }, enabled = canClear) {
+                      Icon(
+                        imageVector = Icons.Outlined.Clear,
+                        contentDescription = stringResource(R.string.pref_advanced_clear_folder),
+                        // The button's own content color dims it when there is nothing to clear.
+                        tint = if (canClear) MaterialTheme.colorScheme.error else LocalContentColor.current,
+                      )
+                    }
+                  },
                 )
 
 

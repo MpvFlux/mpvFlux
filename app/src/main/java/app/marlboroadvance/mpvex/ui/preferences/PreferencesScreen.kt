@@ -1,7 +1,7 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
-import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -149,6 +149,8 @@ object PreferencesScreen : Screen {
         }
         val subtitlesSummary = stringResource(R.string.pref_subtitles_home_summary, stringResource(subtitleLanguageRes))
 
+        val openScreen = rememberOpenDetailScreen(backstack, HomeScreens)
+
         PreferenceScreenScaffold(
           title = { Text(text = stringResource(R.string.pref_settings_title)) },
           onBack = backstack::removeLastOrNull,
@@ -169,20 +171,27 @@ object PreferencesScreen : Screen {
                 // Keyed on the debounced query so the list never goes blank while typing.
                 if (debouncedSearchQuery.isBlank()) {
                     item {
-                      PreferenceSection(title = stringResource(R.string.pref_section_interface)) {
+                      PreferenceSection(
+                          title = stringResource(R.string.pref_section_interface),
+                          startInset = PreferenceHeaderStartInsetNoIcon,
+                      ) {
                           PreferenceCard {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_appearance_title),
                                   summary = appearanceSummary,
-                                  icon = { PreferenceIcon(Icons.Outlined.Palette) },
+                                  icon = { PreferenceIcon(Icons.Outlined.Palette, SettingsAccent.Appearance) },
                                   showChevron = true,
+                                  singleLineSummary = true,
+                                  selected = openScreen == AppearancePreferencesScreen,
                                   onClick = { backstack.openSetting(AppearancePreferencesScreen) }
                               )
                               PreferenceItem(
                                   title = stringResource(R.string.pref_layout_title),
                                   summary = stringResource(R.string.pref_layout_summary),
-                                  icon = { PreferenceIcon(Icons.AutoMirrored.Outlined.ViewQuilt) },
+                                  icon = { PreferenceIcon(Icons.AutoMirrored.Outlined.ViewQuilt, SettingsAccent.Layout) },
                                   showChevron = true,
+                                  singleLineSummary = true,
+                                  selected = openScreen == PlayerControlsPreferencesScreen,
                                   onClick = { backstack.openSetting(PlayerControlsPreferencesScreen) }
                               )
                           }
@@ -190,41 +199,54 @@ object PreferencesScreen : Screen {
                     }
 
                     item {
-                      PreferenceSection(title = stringResource(R.string.pref_section_playback)) {
+                      PreferenceSection(
+                          title = stringResource(R.string.pref_section_playback),
+                          startInset = PreferenceHeaderStartInsetNoIcon,
+                      ) {
                           PreferenceCard {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_player),
                                   summary = playerSummary,
-                                  icon = { PreferenceIcon(Icons.Outlined.PlayCircle) },
+                                  icon = { PreferenceIcon(Icons.Outlined.PlayCircle, SettingsAccent.Player) },
                                   showChevron = true,
+                                  singleLineSummary = true,
+                                  selected = openScreen == PlayerPreferencesScreen,
                                   onClick = { backstack.openSetting(PlayerPreferencesScreen) }
                               )
                               PreferenceItem(
                                   title = stringResource(R.string.pref_gesture),
                                   summary = stringResource(R.string.pref_gesture_summary),
-                                  icon = { PreferenceIcon(Icons.Outlined.Gesture) },
+                                  icon = { PreferenceIcon(Icons.Outlined.Gesture, SettingsAccent.Gestures) },
                                   showChevron = true,
+                                  singleLineSummary = true,
+                                  selected = openScreen == GesturePreferencesScreen,
                                   onClick = { backstack.openSetting(GesturePreferencesScreen) }
                               )
                               PreferenceItem(
                                   title = stringResource(R.string.pref_decoder),
                                   summary = decoderSummary,
-                                  icon = { PreferenceIcon(Icons.Outlined.Memory) },
+                                  icon = { PreferenceIcon(Icons.Outlined.Memory, SettingsAccent.Decoder) },
                                   showChevron = true,
+                                  singleLineSummary = true,
+                                  selected = openScreen == DecoderPreferencesScreen,
                                   onClick = { backstack.openSetting(DecoderPreferencesScreen) }
                               )
                               PreferenceItem(
                                   title = stringResource(R.string.pref_audio),
                                   summary = audioSummary,
-                                  icon = { PreferenceIcon(Icons.Outlined.Audiotrack) },
+                                  icon = { PreferenceIcon(Icons.Outlined.Audiotrack, SettingsAccent.Audio) },
                                   showChevron = true,
+                                  singleLineSummary = true,
+                                  selected = openScreen == AudioPreferencesScreen,
                                   onClick = { backstack.openSetting(AudioPreferencesScreen) }
                               )
                               PreferenceItem(
                                   title = stringResource(R.string.pref_subtitles),
                                   summary = subtitlesSummary,
-                                  icon = { PreferenceIcon(Icons.Outlined.Subtitles) },
+                                  icon = { PreferenceIcon(Icons.Outlined.Subtitles, SettingsAccent.Subtitles) },
                                   showChevron = true,
+                                  singleLineSummary = true,
+                                  selected = openScreen == SubtitlesPreferencesScreen,
                                   onClick = { backstack.openSetting(SubtitlesPreferencesScreen) }
                               )
                           }
@@ -232,13 +254,28 @@ object PreferencesScreen : Screen {
                     }
 
                     item {
-                      PreferenceSection(title = stringResource(R.string.pref_section_library)) {
+                      PreferenceSection(
+                          title = stringResource(R.string.pref_section_library),
+                          startInset = PreferenceHeaderStartInsetNoIcon,
+                      ) {
                           PreferenceCard {
+                              PreferenceItem(
+                                  title = stringResource(R.string.pref_library_title),
+                                  summary = stringResource(R.string.pref_library_summary),
+                                  icon = { PreferenceIcon(Icons.Outlined.VideoLibrary, SettingsAccent.Library) },
+                                  showChevron = true,
+                                  singleLineSummary = true,
+                                  selected = openScreen == LibraryPreferencesScreen,
+                                  onClick = { backstack.openSetting(LibraryPreferencesScreen) }
+                              )
+
                               PreferenceItem(
                                   title = stringResource(R.string.pref_folders_title),
                                   summary = stringResource(R.string.pref_folders_summary),
-                                  icon = { PreferenceIcon(Icons.Outlined.Folder) },
+                                  icon = { PreferenceIcon(Icons.Outlined.Folder, SettingsAccent.Folders) },
                                   showChevron = true,
+                                  singleLineSummary = true,
+                                  selected = openScreen == FoldersPreferencesScreen,
                                   onClick = { backstack.openSetting(FoldersPreferencesScreen) }
                               )
                           }
@@ -246,20 +283,27 @@ object PreferencesScreen : Screen {
                     }
 
                     item {
-                      PreferenceSection(title = stringResource(R.string.pref_section_system)) {
+                      PreferenceSection(
+                          title = stringResource(R.string.pref_section_system),
+                          startInset = PreferenceHeaderStartInsetNoIcon,
+                      ) {
                           PreferenceCard {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_storage_title),
                                   summary = stringResource(R.string.pref_storage_summary),
-                                  icon = { PreferenceIcon(Icons.Outlined.Storage) },
+                                  icon = { PreferenceIcon(Icons.Outlined.Storage, SettingsAccent.Storage) },
                                   showChevron = true,
+                                  singleLineSummary = true,
+                                  selected = openScreen == StorageScreen,
                                   onClick = { backstack.openSetting(StorageScreen) }
                               )
                               PreferenceItem(
                                   title = stringResource(R.string.pref_advanced),
                                   summary = stringResource(R.string.pref_advanced_summary),
-                                  icon = { PreferenceIcon(Icons.Outlined.Code) },
+                                  icon = { PreferenceIcon(Icons.Outlined.Code, SettingsAccent.Advanced) },
                                   showChevron = true,
+                                  singleLineSummary = true,
+                                  selected = openScreen == AdvancedPreferencesScreen,
                                   onClick = { backstack.openSetting(AdvancedPreferencesScreen) }
                               )
                               PreferenceItem(
@@ -268,21 +312,22 @@ object PreferencesScreen : Screen {
                                   icon = {
                                       PreferenceIcon(
                                           Icons.Outlined.SystemUpdate,
-                                          iconColor = if (updateAvailable) {
-                                              MaterialTheme.colorScheme.primary
-                                          } else {
-                                              Color.Unspecified
-                                          },
+                                          SettingsAccent.Updates,
+                                          emphasized = updateAvailable,
                                       )
                                   },
                                   showChevron = true,
+                                  singleLineSummary = true,
+                                  selected = openScreen == UpdatesScreen,
                                   onClick = { backstack.openSetting(UpdatesScreen) }
                               )
                               PreferenceItem(
                                   title = stringResource(R.string.pref_about_title),
                                   summary = stringResource(R.string.pref_about_summary),
-                                  icon = { PreferenceIcon(Icons.Outlined.Info) },
+                                  icon = { PreferenceIcon(Icons.Outlined.Info, SettingsAccent.About) },
                                   showChevron = true,
+                                  singleLineSummary = true,
+                                  selected = openScreen == AboutScreen,
                                   onClick = { backstack.openSetting(AboutScreen) }
                               )
                           }
@@ -310,11 +355,26 @@ object PreferencesScreen : Screen {
     }
 }
 
-/**
- * M3 search bar used as the settings search field. Results are shown inline in the list below
- * it, so the bar itself never expands into the full-screen search view.
- */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Home rows, used to highlight the open one in the two-pane layout. */
+private val HomeScreens: Set<Screen> by lazy {
+    setOf(
+        AppearancePreferencesScreen,
+        LibraryPreferencesScreen,
+        PlayerControlsPreferencesScreen,
+        PlayerPreferencesScreen,
+        GesturePreferencesScreen,
+        DecoderPreferencesScreen,
+        AudioPreferencesScreen,
+        SubtitlesPreferencesScreen,
+        FoldersPreferencesScreen,
+        StorageScreen,
+        AdvancedPreferencesScreen,
+        UpdatesScreen,
+        AboutScreen,
+    )
+}
+
+/** Pill-shaped settings search field. Results are shown inline in the list below it. */
 @Composable
 fun SearchField(
     query: String,
@@ -322,44 +382,40 @@ fun SearchField(
     onSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    SearchBar(
-        inputField = {
-            SearchBarDefaults.InputField(
-                query = query,
-                onQueryChange = onQueryChange,
-                onSearch = { onSearch() },
-                expanded = false,
-                onExpandedChange = {},
-                placeholder = { Text(text = stringResource(R.string.settings_search_hint)) },
-                leadingIcon = {
-                    Icon(imageVector = Icons.Outlined.Search, contentDescription = null)
-                },
-                trailingIcon = {
-                    AnimatedVisibility(
-                        visible = query.isNotEmpty(),
-                        enter = fadeIn(),
-                        exit = fadeOut(),
-                    ) {
-                        IconButton(onClick = { onQueryChange("") }) {
-                            Icon(
-                                imageVector = Icons.Outlined.Clear,
-                                contentDescription = stringResource(R.string.pref_storage_clear),
-                            )
-                        }
-                    }
-                },
-            )
+    TextField(
+        value = query,
+        onValueChange = onQueryChange,
+        placeholder = { Text(text = stringResource(R.string.settings_search_hint)) },
+        leadingIcon = {
+            Icon(imageVector = Icons.Outlined.Search, contentDescription = null)
         },
-        expanded = false,
-        onExpandedChange = {},
-        colors = SearchBarDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-        windowInsets = WindowInsets(0, 0, 0, 0),
+        trailingIcon = {
+            AnimatedVisibility(
+                visible = query.isNotEmpty(),
+                enter = fadeIn(),
+                exit = fadeOut(),
+            ) {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(
+                        imageVector = Icons.Outlined.Clear,
+                        contentDescription = stringResource(R.string.cd_clear_search),
+                    )
+                }
+            }
+        },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+        shape = CircleShape,
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+        ),
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.smaller),
-        content = {},
     )
 }
 
@@ -453,12 +509,8 @@ private fun SearchResultItem(
                 .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.medium),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = searchCategoryIcon(preference.category),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(IconSize.medium),
-            )
+            val (icon, accent) = searchResultBadge(preference.screen)
+            PreferenceIcon(icon, accent)
 
             Spacer(modifier = Modifier.width(MaterialTheme.spacing.medium))
 
@@ -474,7 +526,7 @@ private fun SearchResultItem(
                 summaryText?.let {
                     Text(
                         text = highlightedText(it, query),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -492,18 +544,19 @@ private fun SearchResultItem(
     }
 }
 
-/** Same icons as the settings home rows, so a search result shows the section it lives in. */
-private fun searchCategoryIcon(category: String): ImageVector = when (category) {
-    "About" -> Icons.Outlined.Info
-    "Advanced" -> Icons.Outlined.Code
-    "Appearance" -> Icons.Outlined.Palette
-    "Audio" -> Icons.Outlined.Audiotrack
-    "Decoder" -> Icons.Outlined.Memory
-    "Folders" -> Icons.Outlined.Folder
-    "Gestures" -> Icons.Outlined.Gesture
-    "Player" -> Icons.Outlined.PlayCircle
-    "Storage" -> Icons.Outlined.Storage
-    "Subtitles" -> Icons.Outlined.Subtitles
-    "Updates" -> Icons.Outlined.SystemUpdate
-    else -> Icons.Outlined.Settings
+/** Same icon and color as the home row of [screen], so a result shows the section it lives in. */
+private fun searchResultBadge(screen: Screen): Pair<ImageVector, SettingsAccent> = when (screen) {
+    AppearancePreferencesScreen -> Icons.Outlined.Palette to SettingsAccent.Appearance
+    LibraryPreferencesScreen -> Icons.Outlined.VideoLibrary to SettingsAccent.Library
+    PlayerControlsPreferencesScreen -> Icons.AutoMirrored.Outlined.ViewQuilt to SettingsAccent.Layout
+    PlayerPreferencesScreen -> Icons.Outlined.PlayCircle to SettingsAccent.Player
+    GesturePreferencesScreen -> Icons.Outlined.Gesture to SettingsAccent.Gestures
+    DecoderPreferencesScreen, DeviceCodecSupportScreen -> Icons.Outlined.Memory to SettingsAccent.Decoder
+    AudioPreferencesScreen -> Icons.Outlined.Audiotrack to SettingsAccent.Audio
+    SubtitlesPreferencesScreen -> Icons.Outlined.Subtitles to SettingsAccent.Subtitles
+    FoldersPreferencesScreen -> Icons.Outlined.Folder to SettingsAccent.Folders
+    StorageScreen -> Icons.Outlined.Storage to SettingsAccent.Storage
+    AdvancedPreferencesScreen -> Icons.Outlined.Code to SettingsAccent.Advanced
+    UpdatesScreen -> Icons.Outlined.SystemUpdate to SettingsAccent.Updates
+    else -> Icons.Outlined.Info to SettingsAccent.About
 }

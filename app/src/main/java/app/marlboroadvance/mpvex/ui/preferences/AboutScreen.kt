@@ -1,5 +1,9 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.material3.SegmentedListItem
+import app.marlboroadvance.mpvex.ui.theme.settingsAccentColors
+import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
+import app.marlboroadvance.mpvex.ui.theme.LocalBadgeShape
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
@@ -8,7 +12,6 @@ import android.net.Uri
 import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -428,7 +431,7 @@ object AboutScreen : Screen {
         Box(
           modifier = Modifier
             .size(ComponentSize.containerLarge)
-            .background(contentColor.copy(alpha = Alpha.iconContainer), CircleShape),
+            .background(contentColor.copy(alpha = Alpha.iconContainer), LocalBadgeShape.current),
           contentAlignment = Alignment.Center,
         ) {
           Icon(
@@ -463,7 +466,7 @@ object AboutScreen : Screen {
           LinkRow(link = link)
           if (index != links.lastIndex) {
             HorizontalDivider(
-              modifier = Modifier.padding(start = MaterialTheme.spacing.medium + ComponentSize.container + MaterialTheme.spacing.medium, end = MaterialTheme.spacing.medium),
+              modifier = Modifier.padding(start = MaterialTheme.spacing.medium + ComponentSize.badge + MaterialTheme.spacing.medium, end = MaterialTheme.spacing.medium),
               color = MaterialTheme.colorScheme.outlineVariant,
             )
           }
@@ -474,42 +477,35 @@ object AboutScreen : Screen {
 
   @Composable
   private fun LinkRow(link: LinkItem) {
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .clickable(onClick = link.onClick)
-        .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
-    ) {
-      Box(
-        modifier = Modifier
-          .size(ComponentSize.container)
-          .background(
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            shape = MaterialTheme.shapes.medium,
-          ),
-        contentAlignment = Alignment.Center,
-      ) {
+    val badge = settingsAccentColors(SettingsAccent.About)
+    SegmentedListItem(
+      onClick = link.onClick,
+      shapes = preferenceRowShapes(),
+      colors = preferenceRowColors(),
+      leadingContent = {
+        Box(
+          modifier = Modifier
+            .size(ComponentSize.badge)
+            .background(color = badge.container, shape = LocalBadgeShape.current),
+          contentAlignment = Alignment.Center,
+        ) {
+          Icon(
+            imageVector = link.icon,
+            contentDescription = null,
+            tint = badge.onContainer,
+            modifier = Modifier.size(IconSize.small),
+          )
+        }
+      },
+      trailingContent = {
         Icon(
-          imageVector = link.icon,
+          imageVector = Icons.Outlined.ChevronRight,
           contentDescription = null,
-          tint = MaterialTheme.colorScheme.onSecondaryContainer,
           modifier = Modifier.size(IconSize.medium),
         )
-      }
-      Text(
-        text = link.label,
-        style = MaterialTheme.typography.bodyLargeEmphasized,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.weight(1f),
-      )
-      Icon(
-        imageVector = Icons.Outlined.ChevronRight,
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.size(IconSize.medium),
-      )
+      },
+    ) {
+      Text(text = link.label, style = MaterialTheme.typography.bodyLargeEmphasized)
     }
   }
 
@@ -558,16 +554,17 @@ object AboutScreen : Screen {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
       ) {
+        val badge = settingsAccentColors(SettingsAccent.About)
         Box(
           modifier = Modifier
-            .size(ComponentSize.container)
-            .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+            .size(ComponentSize.badge)
+            .background(badge.container, LocalBadgeShape.current),
           contentAlignment = Alignment.Center,
         ) {
           Icon(
             imageVector = metric.icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            tint = badge.onContainer,
             modifier = Modifier.size(IconSize.small),
           )
         }

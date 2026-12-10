@@ -1,23 +1,22 @@
 package app.marlboroadvance.mpvex.ui.preferences.components
 
-import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,17 +27,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.PreferredLanguage
-import me.zhanghai.compose.preference.Preference
+import app.marlboroadvance.mpvex.ui.preferences.Preference
 
 /**
- * "Preferred language" setting: shows the current choice and opens an M3 dialog with one
+ * "Preferred language" setting: shows the current choice and opens a bottom sheet with one
  * radio button per language plus "Video default". Picking an option saves it and closes
- * the dialog. [value] is the stored preference string ("" = video default).
+ * the sheet. [value] is the stored preference string ("" = video default).
  * [showOffOption] adds "Off" at the top (subtitles only), stored as [PreferredLanguage.OFF].
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LanguagePickerPreference(
   title: String,
@@ -46,7 +45,7 @@ fun LanguagePickerPreference(
   onValueChange: (String) -> Unit,
   showOffOption: Boolean = false,
 ) {
-  var showDialog by remember { mutableStateOf(false) }
+  var showSheet by remember { mutableStateOf(false) }
   val isOff = showOffOption && PreferredLanguage.isOff(value)
   val selected = remember(value) { PreferredLanguage.fromStored(value) }
 
@@ -61,68 +60,70 @@ fun LanguagePickerPreference(
           selected != null -> languageLabel(selected)
           else -> stringResource(R.string.lang_video_default)
         },
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
     },
-    onClick = { showDialog = true },
+    onClick = { showSheet = true },
   )
 
-  if (showDialog) {
-    AlertDialog(
-      onDismissRequest = { showDialog = false },
-      title = { Text(title) },
-      text = {
-        LazyColumn(
-          modifier = Modifier
-            .heightIn(max = ComponentSize.menuMaxHeight)
-            .selectableGroup(),
-          verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
-        ) {
-          if (showOffOption) {
-            item {
-              LanguageOption(
-                label = stringResource(R.string.lang_off),
-                supporting = stringResource(R.string.lang_off_summary),
-                selected = isOff,
-                onClick = {
-                  onValueChange(PreferredLanguage.OFF)
-                  showDialog = false
-                },
-              )
-            }
-          }
+  if (showSheet) {
+    ModalBottomSheet(
+      onDismissRequest = { showSheet = false },
+      shape = MaterialTheme.shapes.extraLarge,
+      containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+      Text(
+        text = title,
+        style = MaterialTheme.typography.titleLargeEmphasized,
+        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.large, vertical = MaterialTheme.spacing.smaller),
+      )
+      LazyColumn(
+        modifier = Modifier
+          .fillMaxWidth()
+          .selectableGroup(),
+        contentPadding = PaddingValues(
+          start = MaterialTheme.spacing.medium,
+          end = MaterialTheme.spacing.medium,
+          bottom = MaterialTheme.spacing.large,
+        ),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+      ) {
+        if (showOffOption) {
           item {
             LanguageOption(
-              label = stringResource(R.string.lang_video_default),
-              supporting = stringResource(R.string.lang_video_default_summary),
-              selected = selected == null && !isOff,
+              label = stringResource(R.string.lang_off),
+              supporting = stringResource(R.string.lang_off_summary),
+              selected = isOff,
               onClick = {
-                onValueChange("")
-                showDialog = false
-              },
-            )
-          }
-          items(PreferredLanguage.entries, key = { it.code }) { language ->
-            LanguageOption(
-              label = stringResource(language.title),
-              supporting = language.nativeName,
-              selected = selected == language,
-              onClick = {
-                onValueChange(language.code)
-                showDialog = false
+                onValueChange(PreferredLanguage.OFF)
+                showSheet = false
               },
             )
           }
         }
-      },
-      confirmButton = {},
-      dismissButton = {
-        TextButton(onClick = { showDialog = false }) {
-          Text(stringResource(android.R.string.cancel))
+        item {
+          LanguageOption(
+            label = stringResource(R.string.lang_video_default),
+            supporting = stringResource(R.string.lang_video_default_summary),
+            selected = selected == null && !isOff,
+            onClick = {
+              onValueChange("")
+              showSheet = false
+            },
+          )
         }
-      },
-    )
+        items(PreferredLanguage.entries, key = { it.code }) { language ->
+          LanguageOption(
+            label = stringResource(language.title),
+            supporting = language.nativeName,
+            selected = selected == language,
+            onClick = {
+              onValueChange(language.code)
+              showSheet = false
+            },
+          )
+        }
+      }
+    }
   }
 }
 

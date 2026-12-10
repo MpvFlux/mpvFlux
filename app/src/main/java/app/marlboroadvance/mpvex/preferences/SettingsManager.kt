@@ -92,7 +92,8 @@ class SettingsManager(
     serializer.startTag(null, TAG_PREFERENCES)
     val allPreferences = preferenceStore.getAll()
     for ((key, value) in allPreferences) {
-      if (value != null) {
+      // The subtitle API key is a personal secret, so it never goes into a backup file.
+      if (value != null && key != WYZIE_API_KEY) {
         writePreference(serializer, key, value)
         exportedCount++
         exportedKeys.add("pref:$key")

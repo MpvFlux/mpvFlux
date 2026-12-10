@@ -1,6 +1,6 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
-import androidx.compose.animation.AnimatedVisibility
+import app.marlboroadvance.mpvex.ui.preferences.components.PreferenceSlider
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,16 +19,13 @@ import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.ui.player.PlayerOrientation
-import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.toFixed
 import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import kotlinx.serialization.Serializable
 import app.marlboroadvance.mpvex.ui.preferences.components.ListPreference
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
-import me.zhanghai.compose.preference.SliderPreference
 import app.marlboroadvance.mpvex.ui.preferences.components.SwitchPreference
 import org.koin.compose.koinInject
-import kotlin.math.roundToInt
 
 @Serializable
 object PlayerPreferencesScreen : Screen {
@@ -274,173 +271,14 @@ object PlayerPreferencesScreen : Screen {
                 )
 
                 val customSkipDuration by preferences.customSkipDuration.collectAsState()
-                SliderPreference(
-                  value = customSkipDuration.toFloat(),
-                  onValueChange = { preferences.customSkipDuration.set(it.roundToInt()) },
-                  title = {
-                    Text(
-                      text = stringResource(R.string.pref_player_custom_skip_duration_title),
-                    )
-                  },
-                  valueRange = 5f..180f,
-                  summary = {
-                    Text(
-                      text = pluralStringResource(R.plurals.pref_player_custom_skip_summary, customSkipDuration, customSkipDuration),
-                    )
-                  },
-                  onSliderValueChange = { preferences.customSkipDuration.set(it.roundToInt()) },
-                  sliderValue = customSkipDuration.toFloat(),
-                )
-              }
-            }
-          }
-
-          // ---------------------------------------------------------------
-          // Gestures (touch + seek/speed merged into one section)
-          // ---------------------------------------------------------------
-          item {
-            PreferenceSection(title = stringResource(R.string.pref_player_gestures)) {
-
-              PreferenceCard {
-                val brightnessGesture by preferences.brightnessGesture.collectAsState()
-                SwitchPreference(
-                  value = brightnessGesture,
-                  onValueChange = preferences.brightnessGesture::set,
-                  title = {
-                    Text(
-                      text = stringResource(R.string.pref_player_gestures_brightness),
-                    )
-                  },
-                )
-
-                val volumeGesture by preferences.volumeGesture.collectAsState()
-                SwitchPreference(
-                  value = volumeGesture,
-                  onValueChange = preferences.volumeGesture::set,
-                  title = {
-                    Text(
-                      text = stringResource(R.string.pref_player_gestures_volume),
-                    )
-                  },
-                )
-
-                // Only relevant while at least one of the two slider gestures is on.
-                val swapVolumeAndBrightness by preferences.swapVolumeAndBrightness.collectAsState()
-                AnimatedVisibility(visible = brightnessGesture || volumeGesture) {
-                  SwitchPreference(
-                    value = swapVolumeAndBrightness,
-                    onValueChange = preferences.swapVolumeAndBrightness::set,
-                    title = {
-                      Text(
-                        text = stringResource(R.string.swap_the_volume_and_brightness_slider),
-                      )
-                    },
-                    summary = {
-                      Text(
-                        text = stringResource(if (swapVolumeAndBrightness) R.string.pref_player_swap_sliders_summary_on else R.string.pref_player_swap_sliders_summary_off),
-                      )
-                    },
-                  )
-                }
-
-                val pinchToZoomGesture by preferences.pinchToZoomGesture.collectAsState()
-                SwitchPreference(
-                  value = pinchToZoomGesture,
-                  onValueChange = preferences.pinchToZoomGesture::set,
-                  title = {
-                    Text(
-                      text = stringResource(R.string.pref_player_gestures_pinch_to_zoom),
-                    )
-                  },
-                )
-
-                val horizontalSwipeToSeek by preferences.horizontalSwipeToSeek.collectAsState()
-                SwitchPreference(
-                  value = horizontalSwipeToSeek,
-                  onValueChange = preferences.horizontalSwipeToSeek::set,
-                  title = {
-                    Text(
-                      text = stringResource(R.string.pref_player_gestures_horizontal_swipe_to_seek),
-                    )
-                  },
-                  summary = {
-                    Text(
-                      text = stringResource(R.string.pref_player_gestures_horizontal_swipe_to_seek_summary),
-                    )
-                  },
-                )
-
-                // Sensitivity only matters while swipe-to-seek is on.
-                val horizontalSwipeSensitivity by preferences.horizontalSwipeSensitivity.collectAsState()
-                AnimatedVisibility(visible = horizontalSwipeToSeek) {
-                  SliderPreference(
-                    value = horizontalSwipeSensitivity,
-                    onValueChange = { preferences.horizontalSwipeSensitivity.set(it.toFixed(3)) },
-                    title = {
-                      Text(
-                        text = stringResource(R.string.pref_player_gestures_horizontal_swipe_sensitivity),
-                      )
-                    },
-                    valueRange = 0.020f..0.1f,
-                    summary = {
-                      // Scale is x/100, matching the "%1$d/100" string.
-                      val sensitivityValue = (horizontalSwipeSensitivity * 1000).toInt()
-                      Text(
-                        text = stringResource(
-                          R.string.pref_player_gestures_horizontal_swipe_sensitivity_current_summary,
-                          sensitivityValue,
-                          stringResource(
-                            when {
-                              sensitivityValue < 30 -> R.string.pref_player_gestures_horizontal_swipe_sensitivity_low
-                              sensitivityValue < 55 -> R.string.pref_player_gestures_horizontal_swipe_sensitivity_medium
-                              else -> R.string.pref_player_gestures_horizontal_swipe_sensitivity_high
-                            },
-                          ),
-                        ),
-                      )
-                    },
-                    onSliderValueChange = { preferences.horizontalSwipeSensitivity.set(it.toFixed(3)) },
-                    sliderValue = horizontalSwipeSensitivity,
-                  )
-                }
-
-                val holdForMultipleSpeed by preferences.holdForMultipleSpeed.collectAsState()
-                SliderPreference(
-                  value = holdForMultipleSpeed,
-                  onValueChange = { preferences.holdForMultipleSpeed.set(it.toFixed(2)) },
-                  title = {
-                    Text(
-                      text = stringResource(R.string.pref_player_gestures_hold_for_multiple_speed),
-                    )
-                  },
-                  valueRange = 0f..6f,
-                  summary = {
-                    Text(
-                      text = if (holdForMultipleSpeed == 0F) {
-                        stringResource(R.string.pref_player_hold_speed_off)
-                      } else {
-                        stringResource(R.string.pref_player_hold_speed_summary, holdForMultipleSpeed)
-                      },
-                    )
-                  },
-                  onSliderValueChange = { preferences.holdForMultipleSpeed.set(it.toFixed(2)) },
-                  sliderValue = holdForMultipleSpeed,
-                )
-
-                val showDynamicSpeedOverlay by preferences.showDynamicSpeedOverlay.collectAsState()
-                SwitchPreference(
-                  value = showDynamicSpeedOverlay,
-                  onValueChange = preferences.showDynamicSpeedOverlay::set,
-                  title = {
-                    Text(
-                      text = stringResource(R.string.pref_dynamic_speed_overlay_title),
-                    )
-                  },
-                  summary = {
-                    Text(
-                      text = stringResource(R.string.pref_dynamic_speed_overlay_summary),
-                    )
-                  },
+                PreferenceSlider(
+                  value = customSkipDuration,
+                  onValueChangeFinished = { preferences.customSkipDuration.set(it) },
+                  min = 5,
+                  max = 180,
+                  step = 1,
+                  title = { Text(text = stringResource(R.string.pref_player_custom_skip_duration_title)) },
+                  valueLabel = { value -> pluralStringResource(R.plurals.pref_player_custom_skip_summary, value, value) },
                 )
               }
             }

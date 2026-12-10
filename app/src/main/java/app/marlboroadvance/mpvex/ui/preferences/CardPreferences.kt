@@ -1,7 +1,14 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.ListItemColors
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.MediumFlexibleTopAppBar
+import androidx.compose.material3.LargeFlexibleTopAppBar
+import app.marlboroadvance.mpvex.ui.theme.settingsAccentColors
+import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
+import app.marlboroadvance.mpvex.ui.theme.LocalBadgeShape
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,12 +28,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -37,7 +42,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
@@ -46,7 +50,6 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.IntrinsicMeasurable
@@ -59,6 +62,10 @@ import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -68,40 +75,43 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.ui.theme.LocalAmoledMode
-import app.marlboroadvance.mpvex.ui.theme.Alpha
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 
 /**
- * Plain preference icon (no container). Uses the neutral on-surface-variant tint unless
- * [iconColor] is given.
+ * Icon badge of a settings row: the category's [accent] colors on the user's badge shape.
+ * [emphasized] switches to the solid pair, for a badge that needs attention.
  */
 @Composable
 fun PreferenceIcon(
     imageVector: ImageVector,
+    accent: SettingsAccent,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
-    iconColor: Color = Color.Unspecified,
+    emphasized: Boolean = false,
 ) {
+    val colors = settingsAccentColors(accent, emphasized)
     Box(
-        modifier = modifier.size(PreferenceIconSlot),
+        modifier = modifier
+            .size(PreferenceIconSlot)
+            .background(colors.container, LocalBadgeShape.current),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = imageVector,
             contentDescription = contentDescription,
-            tint = if (iconColor.isSpecified) iconColor else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(IconSize.medium),
+            tint = colors.onContainer,
+            modifier = Modifier.size(IconSize.small),
         )
     }
 }
 
 /** Fixed square the row icon is centered in, so icons line up in one column. */
-private val PreferenceIconSlot = ComponentSize.container
+private val PreferenceIconSlot = ComponentSize.badge
 
 /** Start inset of section headers above rows with icons: the left edge of the row icons (card margin + row padding + icon slot inset). */
-private val PreferenceHeaderStartInset = ComponentSize.container
+private val PreferenceHeaderStartInset = IconSize.extraLarge
 
 /** Start inset of section headers above rows without icons: the left edge of the row text (card margin + row padding). */
 val PreferenceHeaderStartInsetNoIcon = IconSize.extraLarge
@@ -151,7 +161,7 @@ fun preferenceCardColor(color: Color = MaterialTheme.colorScheme.surfaceContaine
 
 /**
  * Section container: every direct child becomes its own rounded `surfaceContainer` tile, inset
- * from the screen edges. Outer corners (`shapes.extraLarge`) are large, corners between tiles
+ * from the screen edges. Outer corners (`shapes.largeIncreased`) are large, corners between tiles
  * (`shapes.extraSmall`) are small. Rows are
  * clipped to the tiles so ripples follow the corners. In AMOLED mode (see [LocalAmoledMode])
  * the tiles are pure black, with no outline.
@@ -165,9 +175,9 @@ fun PreferenceCard(
     content: @Composable () -> Unit,
 ) {
     val fillColor = preferenceCardColor()
-    val tileGap = MaterialTheme.spacing.extraSmall
+    val tileGap = ListItemDefaults.SegmentedGap
     val cardMargin = MaterialTheme.spacing.medium
-    val outerShape = MaterialTheme.shapes.extraLarge
+    val outerShape = MaterialTheme.shapes.largeIncreased
     val innerShape = MaterialTheme.shapes.extraSmall
     val density = LocalDensity.current
     val outerRadius = outerShape.topStart.toPx(Size.Zero, density)
@@ -268,9 +278,42 @@ internal fun PreferenceTitle(content: @Composable () -> Unit) {
     ProvideTextStyle(MaterialTheme.typography.titleMediumEmphasized, content)
 }
 
+/** Summary slot style of every preference row: one step below the M3 default. */
+internal fun preferenceSummary(content: (@Composable () -> Unit)?): (@Composable () -> Unit)? {
+    if (content == null) return null
+    return { ProvideTextStyle(MaterialTheme.typography.bodySmall, content) }
+}
+
 /**
- * Flat preference row built on the same M3 [ListItem] as the switch and dropdown rows, so every
- * row shares one geometry. The summary uses the ListItem default (bodyMedium, onSurfaceVariant).
+ * Shapes of a settings row. [PreferenceCard] already rounds the outer corners of the first and
+ * last tile, so every row takes the middle-of-a-list shape: small corners at rest, rounding
+ * further while pressed. A checked switch row keeps its resting shape.
+ */
+@Composable
+internal fun preferenceRowShapes(): ListItemShapes {
+    val shapes = ListItemDefaults.segmentedShapes(index = 1, count = 3)
+    return shapes.copy(selectedShape = shapes.shape)
+}
+
+/** Colors of a settings row: see-through, since the card paints the tile. */
+@Composable
+internal fun preferenceRowColors(): ListItemColors {
+    val scheme = MaterialTheme.colorScheme
+    return ListItemDefaults.segmentedColors(
+        containerColor = Color.Transparent,
+        disabledContainerColor = Color.Transparent,
+        // A checked switch row looks like any other row; the switch shows the state.
+        selectedContainerColor = Color.Transparent,
+        selectedContentColor = scheme.onSurface,
+        selectedLeadingContentColor = scheme.onSurfaceVariant,
+        selectedTrailingContentColor = scheme.onSurfaceVariant,
+        selectedSupportingContentColor = scheme.onSurfaceVariant,
+    )
+}
+
+/**
+ * Preference row built on the same M3 [SegmentedListItem] as the switch and dropdown rows, so
+ * every row shares one geometry. The summary is styled by [preferenceSummary].
  */
 @Composable
 fun Preference(
@@ -281,17 +324,29 @@ fun Preference(
     modifier: Modifier = Modifier,
     trailingContent: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
+    selected: Boolean = false,
 ) {
-    ListItem(
-        headlineContent = { PreferenceTitle(title) },
-        supportingContent = summary,
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = preferenceRowShapes(),
+        enabled = enabled,
         leadingContent = icon,
         trailingContent = trailingContent,
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = modifier
-            .alpha(if (enabled) 1f else Alpha.disabled)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-    )
+        supportingContent = preferenceSummary(summary),
+        colors = if (selected) {
+            ListItemDefaults.segmentedColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                supportingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                trailingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+        } else {
+            preferenceRowColors()
+        },
+        modifier = modifier.semantics { if (selected) this.selected = true },
+    ) {
+        PreferenceTitle(title)
+    }
 }
 
 /**
@@ -306,20 +361,31 @@ fun PreferenceItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     showChevron: Boolean = false,
+    selected: Boolean = false,
+    singleLineSummary: Boolean = false,
 ) {
     Preference(
         title = { Text(text = title) },
-        summary = summary?.let { { Text(text = it) } },
+        summary = summary?.let {
+            {
+                Text(
+                    text = it,
+                    maxLines = if (singleLineSummary) 1 else Int.MAX_VALUE,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        },
         icon = icon,
         enabled = enabled,
         onClick = onClick,
         modifier = modifier,
+        selected = selected,
         trailingContent = if (showChevron) {
             {
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = LocalContentColor.current,
                 )
             }
         } else {
@@ -342,11 +408,13 @@ fun PreferenceSectionHeader(
         text = title,
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(
-            start = startInset,
-            top = MaterialTheme.spacing.large,
-            bottom = MaterialTheme.spacing.smaller,
-        ),
+        modifier = modifier
+            .padding(
+                start = startInset,
+                top = MaterialTheme.spacing.medium,
+                bottom = MaterialTheme.spacing.smaller,
+            )
+            .semantics { heading() },
     )
 }
 
@@ -371,7 +439,7 @@ fun PreferenceSection(
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         if (maxWidth >= SectionSideLabelBreakpoint) {
-            Row(modifier = Modifier.fillMaxWidth().padding(top = MaterialTheme.spacing.large)) {
+            Row(modifier = Modifier.fillMaxWidth().padding(top = MaterialTheme.spacing.medium)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.labelLarge,
@@ -381,7 +449,8 @@ fun PreferenceSection(
                         .padding(
                             start = PreferenceHeaderStartInsetNoIcon,
                             top = MaterialTheme.spacing.medium,
-                        ),
+                        )
+                        .semantics { heading() },
                 )
                 Column(
                     modifier = Modifier.weight(1f),
@@ -430,11 +499,10 @@ fun PreferenceTopBar(
         navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
         titleContentColor = MaterialTheme.colorScheme.onSurface,
     )
-    // Large collapsing bar for the main settings screen, medium one for the sub-screens.
+    // Flexible collapsing bars: large for the main settings screen, medium for the sub-screens.
     if (large) {
-        LargeTopAppBar(
-            title = { ProvideLargeTitleStyle(scrollBehavior) { title() } },
-            expandedHeight = ComponentSize.largeTitleBarHeight,
+        LargeFlexibleTopAppBar(
+            title = title,
             modifier = modifier,
             navigationIcon = navigationIcon,
             actions = actions,
@@ -442,7 +510,7 @@ fun PreferenceTopBar(
             colors = colors,
         )
     } else {
-        MediumTopAppBar(
+        MediumFlexibleTopAppBar(
             title = title,
             modifier = modifier,
             navigationIcon = navigationIcon,

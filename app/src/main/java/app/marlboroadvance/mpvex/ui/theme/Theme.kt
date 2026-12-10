@@ -42,6 +42,7 @@ fun MpvexTheme(
     val amoledMode by preferences.amoledMode.collectAsState()
     val appTheme by preferences.appTheme.collectAsState()
     val useSystemFont by preferences.useSystemFont.collectAsState()
+    val badgeShape by preferences.settingsBadgeShape.collectAsState()
     val darkTheme = isSystemInDarkTheme()
     val context = LocalContext.current
 
@@ -81,6 +82,7 @@ fun MpvexTheme(
     CompositionLocalProvider(
         LocalSpacing provides Spacing.Default,
         LocalAmoledMode provides (useDarkTheme && amoledMode),
+        LocalBadgeShape provides badgeShape.shape,
     ) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,

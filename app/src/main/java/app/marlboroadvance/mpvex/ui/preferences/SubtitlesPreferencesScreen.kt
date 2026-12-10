@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.SheetValue
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
@@ -57,7 +59,6 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -83,6 +84,7 @@ import app.marlboroadvance.mpvex.preferences.SubtitlesPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.ui.preferences.components.LanguagePickerPreference
+import app.marlboroadvance.mpvex.ui.preferences.components.WyzieApiKeyPreference
 import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import app.marlboroadvance.mpvex.utils.media.CustomFontEntry
@@ -93,7 +95,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
-import me.zhanghai.compose.preference.Preference
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
 import app.marlboroadvance.mpvex.ui.preferences.components.SwitchPreference
 import androidx.compose.material3.AlertDialog
@@ -330,6 +331,8 @@ object SubtitlesPreferencesScreen : Screen {
             PreferenceSection(title = stringResource(R.string.pref_subtitles_section_search)) {
 
               PreferenceCard {
+                WyzieApiKeyPreference()
+
                 val allLabel = stringResource(R.string.all)
 
                 // Wyzie Sources
@@ -518,7 +521,7 @@ object SubtitlesPreferencesScreen : Screen {
                   )
                   Text(
                     stringResource(R.string.pref_subtitles_clear_downloads_summary),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                   )
                   Spacer(modifier = Modifier.height(MaterialTheme.spacing.small))
@@ -591,7 +594,10 @@ object SubtitlesPreferencesScreen : Screen {
 
         // Font viewer bottom sheet
         if (showFontViewerSheet) {
-          val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+          val sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+          )
           ModalBottomSheet(
             onDismissRequest = {
               commitPendingFontDelete()
@@ -784,7 +790,10 @@ fun MultiChoicePreference(
   )
 
   if (showSheet) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+          )
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
 

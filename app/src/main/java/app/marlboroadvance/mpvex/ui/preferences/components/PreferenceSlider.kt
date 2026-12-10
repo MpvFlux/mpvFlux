@@ -1,10 +1,13 @@
 package app.marlboroadvance.mpvex.ui.preferences.components
 
+import app.marlboroadvance.mpvex.ui.preferences.preferenceRowColors
+import app.marlboroadvance.mpvex.ui.preferences.preferenceRowShapes
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.SliderState
@@ -16,11 +19,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import app.marlboroadvance.mpvex.ui.preferences.PreferenceTitle
-import app.marlboroadvance.mpvex.ui.theme.Alpha
 import kotlin.math.roundToInt
+
+/** Above this many steps the tick marks blur into a line, so they are not drawn. */
+private const val MaxVisibleTicks = 30
 
 /**
  * Integer slider row in the shared list-item layout, snapped to [step] between [min] and [max].
@@ -63,11 +66,14 @@ fun PreferenceSlider(
     }
     val shown = if (dragging) snap(sliderState.value) else value
 
-    ListItem(
-        headlineContent = { PreferenceTitle(title) },
+    SegmentedListItem(
+        shapes = preferenceRowShapes(),
+        modifier = modifier,
+        enabled = enabled,
+        trailingContent = trailing,
         supportingContent = {
             Column(modifier = Modifier.fillMaxWidth()) {
-                Text(text = valueLabel(shown))
+                Text(text = valueLabel(shown), style = MaterialTheme.typography.bodySmall)
                 Slider(
                     state = sliderState,
                     onValueChange = {
@@ -79,12 +85,19 @@ fun PreferenceSlider(
                         currentOnFinished(snap(sliderState.value))
                     },
                     enabled = enabled,
+                    track = { state ->
+                        if (steps <= MaxVisibleTicks) {
+                            SliderDefaults.Track(sliderState = state, enabled = enabled)
+                        } else {
+                            SliderDefaults.Track(sliderState = state, enabled = enabled, drawTick = { _, _ -> })
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         },
-        trailingContent = trailing,
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = modifier.alpha(if (enabled) 1f else Alpha.disabled),
-    )
+        colors = preferenceRowColors(),
+    ) {
+        PreferenceTitle(title)
+    }
 }

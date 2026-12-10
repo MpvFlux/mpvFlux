@@ -17,6 +17,9 @@ object ComponentSize {
   val container = 40.dp
   val containerLarge = 48.dp
 
+  /** Tonal icon badge of a settings row. */
+  val badge = 36.dp
+
   /** Button height, hero badge. */
   val containerHero = 56.dp
   val illustration = 80.dp

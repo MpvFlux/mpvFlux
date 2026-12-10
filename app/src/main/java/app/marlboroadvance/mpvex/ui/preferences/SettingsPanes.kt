@@ -10,6 +10,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,6 +28,7 @@ import app.marlboroadvance.mpvex.presentation.Screen
  */
 private val SettingsDetailScreens: Set<Screen> = setOf(
     AppearancePreferencesScreen,
+    LibraryPreferencesScreen,
     PlayerControlsPreferencesScreen,
     PlayerPreferencesScreen,
     GesturePreferencesScreen,
@@ -75,6 +78,19 @@ private val DetailPaneMetadata: Map<String, Any> by lazy { ListDetailSceneStrate
 fun NavBackStack<Screen>.openSetting(screen: Screen) {
     if (lastOrNull() in SettingsDetailScreens) removeLastOrNull()
     add(screen)
+}
+
+/**
+ * The settings screen open in the detail pane, so the list can highlight its row. Null on a
+ * single-pane window, where the list is never visible next to a detail screen.
+ */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+fun rememberOpenDetailScreen(backStack: List<Screen>, listScreens: Set<Screen>): Screen? {
+  val directive = calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2())
+  if (directive.maxHorizontalPartitions <= 1) return null
+  // Last match, so a screen stacked on top of a category (codec support) keeps its parent lit.
+  return backStack.lastOrNull { it in listScreens }
 }
 
 @Composable

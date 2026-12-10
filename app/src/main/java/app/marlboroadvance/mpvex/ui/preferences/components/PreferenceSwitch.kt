@@ -1,24 +1,24 @@
 package app.marlboroadvance.mpvex.ui.preferences.components
 
+import app.marlboroadvance.mpvex.ui.preferences.preferenceRowColors
+import app.marlboroadvance.mpvex.ui.preferences.preferenceRowShapes
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import app.marlboroadvance.mpvex.ui.preferences.PreferenceTitle
-import app.marlboroadvance.mpvex.ui.theme.Alpha
+import app.marlboroadvance.mpvex.ui.preferences.preferenceSummary
 
 /**
  * Material 3 switch that shows a check when on and a cross when off.
@@ -39,7 +39,7 @@ fun PreferenceSwitch(
         thumbContent = {
             Crossfade(
                 targetState = checked,
-                animationSpec = tween(durationMillis = 150),
+                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                 label = "preference_switch_icon",
             ) { on ->
                 Icon(
@@ -67,19 +67,17 @@ fun SwitchPreference(
     summary: (@Composable () -> Unit)? = null,
 ) {
     // The whole row toggles, and TalkBack reads title + summary + on/off as one switch.
-    ListItem(
-        headlineContent = { PreferenceTitle(title) },
-        supportingContent = summary,
+    SegmentedListItem(
+        checked = value,
+        onCheckedChange = onValueChange,
+        shapes = preferenceRowShapes(),
+        enabled = enabled,
         leadingContent = icon,
-        trailingContent = { PreferenceSwitch(checked = value, onCheckedChange = null) },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = modifier
-            .alpha(if (enabled) 1f else Alpha.disabled)
-            .toggleable(
-                value = value,
-                enabled = enabled,
-                role = Role.Switch,
-                onValueChange = onValueChange,
-            ),
-    )
+        trailingContent = { PreferenceSwitch(checked = value, onCheckedChange = null, enabled = enabled) },
+        supportingContent = preferenceSummary(summary),
+        colors = preferenceRowColors(),
+        modifier = modifier.semantics { role = Role.Switch },
+    ) {
+        PreferenceTitle(title)
+    }
 }

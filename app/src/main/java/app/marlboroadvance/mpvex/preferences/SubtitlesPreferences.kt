@@ -15,6 +15,12 @@ import app.marlboroadvance.mpvex.ui.player.controls.components.panels.SubtitlesB
 /** Font mpv uses when no custom subtitle font is picked (stored as a blank preference). */
 const val DEFAULT_SUBTITLE_FONT = "Roboto"
 
+/** Storage name of the Wyzie key, also used to keep it out of settings exports. */
+const val WYZIE_API_KEY = "wyzie_api_key"
+
+/** What the last test said about the saved Wyzie key. Stored by name, so only append new entries. */
+enum class WyzieKeyStatus { Unchecked, Working, LimitReached }
+
 class SubtitlesPreferences(
   preferenceStore: PreferenceStore,
 ) {
@@ -52,6 +58,9 @@ class SubtitlesPreferences(
   val pickerPath = preferenceStore.getString("sub_picker_path")
   
   val subdlApiKey = preferenceStore.getString("subdl_api_key", "")
+  /** The user's own Wyzie key; online subtitle search needs it. Left out of settings exports. */
+  val wyzieApiKey = preferenceStore.getString(WYZIE_API_KEY, "")
+  val wyzieKeyStatus = preferenceStore.getEnum("wyzie_api_key_status", WyzieKeyStatus.Unchecked)
   val subtitleSaveFolder = preferenceStore.getString("sub_save_folder", "")
   val subdlLanguages = preferenceStore.getStringSet("subdl_languages", setOf("en"))
   

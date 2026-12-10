@@ -40,6 +40,7 @@ import app.marlboroadvance.mpvex.ui.player.MPVProfile
 import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import kotlinx.serialization.Serializable
+import app.marlboroadvance.mpvex.ui.preferences.components.PreferenceChoice
 import app.marlboroadvance.mpvex.ui.preferences.components.ListPreference
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
 import app.marlboroadvance.mpvex.ui.preferences.components.SwitchPreference
@@ -161,18 +162,17 @@ object DecoderPreferencesScreen : Screen {
                 )
 
                 val debanding by preferences.debanding.collectAsState()
-                ListPreference(
-                  value = debanding,
-                  onValueChange = { preferences.debanding.set(it) },
-                  values = Debanding.entries,
-                  title = {
-                    Text(
-                      text = stringResource(R.string.pref_decoder_debanding_title),
-                    )
-                  },
-                  summary = {
+                PreferenceChoice(
+                  options = Debanding.entries.toList(),
+                  selected = debanding,
+                  onSelect = { preferences.debanding.set(it) },
+                  label = { stringResource(it.titleRes) },
+                  title = { Text(text = stringResource(R.string.pref_decoder_debanding_title)) },
+                  footer = {
                     Text(
                       text = stringResource(debandingSummaryRes(debanding)),
+                      style = MaterialTheme.typography.bodySmall,
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                   },
                 )

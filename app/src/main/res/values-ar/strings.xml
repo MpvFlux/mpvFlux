@@ -10,7 +10,7 @@
   <string name="generic_disabled">معطّل</string>
   <string name="pref_preferences">التفضيلات</string>
   <string name="pref_appearance_title">المظهر</string>
-  <string name="pref_appearance_summary">الوضع الداكن، Material You</string>
+  <string name="pref_appearance_summary">السمة وشكل الأيقونات والعرض</string>
   <string name="pref_appearance_category_theme">السمة</string>
   <string name="pref_appearance_darkmode_system">النظام</string>
   <string name="pref_appearance_darkmode_light">فاتح</string>
@@ -39,6 +39,9 @@
   <string name="thumbnail_position_50">50%</string>
   <string name="thumbnail_position_75">75%</string>
   <string name="pref_appearance_theme_picker_label">سمة التطبيق</string>
+  <string name="pref_appearance_badge_shape_title">شكل الأيقونات</string>
+  <string name="pref_appearance_badge_shape_circle">دائرة</string>
+  <string name="pref_appearance_badge_shape_squircle">مربع دائري الزوايا</string>
   <string name="pref_appearance_auto_scroll_title">التمرير التلقائي إلى آخر ما شُغّل</string>
   <string name="pref_appearance_auto_scroll_summary">التمرير تلقائياً إلى آخر فيديو شُغّل عند فتح قوائم الفيديو</string>
   <string name="pref_appearance_watched_threshold_title">حد المشاهدة</string>
@@ -191,7 +194,7 @@
   <string name="pref_player_display_panel_opacity">عتامة اللوحة</string>
   <string name="pref_player_display">العرض</string>
   <string name="pref_gesture">الإيماءات</string>
-  <string name="pref_gesture_summary">النقر المزدوج، عناصر تحكم الوسائط</string>
+  <string name="pref_gesture_summary">السحب والنقر المزدوج وأزرار الوسائط</string>
   <string name="pref_gesture_double_tap_title">النقر المزدوج</string>
   <string name="pref_gesture_double_tap_none">بلا</string>
   <string name="pref_gesture_double_tap_seek">تنقل زمني</string>
@@ -1050,8 +1053,7 @@
     <item quantity="many">تم وسم %1$d فيديو كغير مشاهَد</item>
     <item quantity="other">تم وسم %1$d فيديو كغير مشاهَد</item>
   </plurals>
-  <string name="subtitle_error_daily_limit">بلغ البحث عن الترجمة عبر الإنترنت الحد المشترك لهذا اليوم. حاول مجدداً بعد %1$s.</string>
-  <string name="subtitle_error_unavailable">البحث عن الترجمة عبر الإنترنت غير متاح مؤقتاً. يُرجى المحاولة لاحقاً.</string>
+  <string name="subtitle_error_daily_limit">بلغ مفتاح Wyzie الخاص بك حد اليوم. حاول مجدداً بعد %1$s.</string>
   <string name="subtitle_error_no_connection">تعذّر الاتصال. تحقق من اتصالك بالإنترنت.</string>
   <string name="subtitle_error_search_failed">فشل البحث عن الترجمة. يُرجى المحاولة مرة أخرى.</string>
   <string name="subtitle_error_series_failed">تعذّر تحميل تفاصيل المسلسل.</string>
@@ -1512,4 +1514,28 @@
     <item quantity="many">%d سطراً · انقر للتعديل</item>
     <item quantity="other">%d سطر · انقر للتعديل</item>
   </plurals>
+  <string name="pref_library_title">المكتبة</string>
+  <string name="pref_library_summary">التبويبات وقائمة الفيديو وحالة المشاهدة والصور المصغرة</string>
+  <string name="config_discard">تجاهل</string>
+  <string name="config_discard_message">لم يتم حفظ تغييراتك في %1$s. هل تريد تجاهلها؟</string>
+  <string name="pref_gesture_seek_range">أدخل من 1 إلى 120 ثانية</string>
+  <string name="pref_wyzie_key_title">مفتاح Wyzie API</string>
+  <string name="pref_wyzie_key_summary_none">لم تتم إضافته. يحتاج البحث عبر الإنترنت إلى مفتاحك الخاص.</string>
+  <string name="pref_wyzie_key_summary_set">تمت الإضافة، ينتهي بـ %1$s</string>
+  <string name="pref_wyzie_key_description">يستخدم البحث عن الترجمة عبر الإنترنت مفتاح Wyzie المجاني الخاص بك. لا يتم تضمينه عند تصدير الإعدادات.</string>
+  <string name="pref_wyzie_key_test">اختبار المفتاح</string>
+  <string name="pref_wyzie_key_works">المفتاح يعمل</string>
+  <string name="pref_wyzie_key_test_failed">تعذر اختبار المفتاح. تحقق من اتصالك وحاول مجدداً.</string>
+  <string name="pref_wyzie_key_get">احصل على مفتاح مجاني</string>
+  <string name="pref_wyzie_key_test_and_save">اختبار وحفظ</string>
+  <string name="pref_wyzie_key_save_anyway">حفظ على أي حال</string>
+  <string name="pref_wyzie_key_replace">استبدال المفتاح</string>
+  <string name="pref_wyzie_key_saved">تم حفظ المفتاح</string>
+  <string name="pref_wyzie_key_limit">تم بلوغ الحد، يُعاد ضبطه عند منتصف الليل بتوقيت UTC</string>
+  <string name="pref_wyzie_key_paste">لصق</string>
+  <string name="subtitle_error_no_key">أضف مفتاح Wyzie API في الإعدادات ← الترجمة للبحث عبر الإنترنت.</string>
+  <string name="subtitle_error_bad_key">رفض Wyzie مفتاح API الخاص بك. تحقق منه في الإعدادات ← الترجمة.</string>
+  <string name="subtitle_error_no_balance">لم تتبق طلبات في مفتاح Wyzie الخاص بك.</string>
+  <string name="subtitle_error_key_paused">علّق Wyzie مفتاح API الخاص بك.</string>
+  <string name="pref_advanced_clear_folder">مسح المجلد</string>
 </resources>

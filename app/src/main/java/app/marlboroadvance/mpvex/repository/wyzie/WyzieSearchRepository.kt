@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import androidx.documentfile.provider.DocumentFile
+import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.AdvancedPreferences
 import app.marlboroadvance.mpvex.preferences.SubtitlesPreferences
 import app.marlboroadvance.mpvex.ui.player.resolveSubfolder
@@ -204,18 +205,37 @@ object WyzieLanguages {
 }
 
 /**
- * The shared Wyzie quota behind the subtitle proxy is used up or blocked.
- * [kind] tells the player which message to show.
+ * Wyzie refused a request because of the user's API key. [kind] tells the UI which message
+ * to show.
  */
-class WyzieQuotaException(val kind: Kind) : IOException("Wyzie quota: $kind") {
+class WyzieKeyException(val kind: Kind) : IOException("Wyzie key: $kind") {
     enum class Kind {
-        /** Free key's daily requests are used up (HTTP 429); resets at midnight UTC. */
+        /** No key saved yet. */
+        Missing,
+        /** Wyzie does not accept the key (HTTP 401 or 403). */
+        Invalid,
+        /** The key's daily requests are used up (HTTP 429); resets at midnight UTC. */
         DailyLimit,
         /** Paid balance is used up (HTTP 402). */
         BalanceEmpty,
-        /** Key paused by Wyzie (HTTP 403). */
+        /** Key put on hold by Wyzie (HTTP 403). */
         Paused,
     }
+}
+
+/** Friendly text for a [WyzieKeyException], shared by the player and the key dialog. */
+fun wyzieKeyErrorMessage(context: Context, kind: WyzieKeyException.Kind): String = when (kind) {
+    WyzieKeyException.Kind.Missing -> context.getString(R.string.subtitle_error_no_key)
+    WyzieKeyException.Kind.Invalid -> context.getString(R.string.subtitle_error_bad_key)
+    WyzieKeyException.Kind.DailyLimit -> {
+        // The free quota resets at midnight UTC; show that moment in the phone's time.
+        val nextUtcMidnight = java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusDays(1)
+            .atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+        val resetTime = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(nextUtcMidnight))
+        context.getString(R.string.subtitle_error_daily_limit, resetTime)
+    }
+    WyzieKeyException.Kind.BalanceEmpty -> context.getString(R.string.subtitle_error_no_balance)
+    WyzieKeyException.Kind.Paused -> context.getString(R.string.subtitle_error_key_paused)
 }
 
 class WyzieSearchRepository(
@@ -225,23 +245,43 @@ class WyzieSearchRepository(
     private val preferences: SubtitlesPreferences,
     private val advancedPreferences: AdvancedPreferences
 ) {
-    // Subtitle requests are proxied through a Cloudflare Worker that injects the Wyzie
-    // API key server-side. The key is never shipped in the app, so it can't be extracted
-    // from the APK or revoked the way an embedded key was. To rotate the key, update the
-    // Worker's WYZIE_KEY secret — no app update required.
-    private val baseUrl = "https://wyzie-proxy.muhammedahmed1455.workers.dev"
+    // Searches carry the user's own key. Download links come back with their own token, and the
+    // TMDB title lookups are free, so neither needs it.
+    private val baseUrl = "https://sub.wyzie.io"
     private val userAgent = "mpvFlux/1.0"
 
     private fun Request.Builder.addAuth(): Request.Builder {
         return this.addHeader("User-Agent", userAgent)
     }
 
-    /** Throws [WyzieQuotaException] when the proxy reports the shared quota is used up. */
-    private fun throwIfQuotaProblem(code: Int) {
-        when (code) {
-            429 -> throw WyzieQuotaException(WyzieQuotaException.Kind.DailyLimit)
-            402 -> throw WyzieQuotaException(WyzieQuotaException.Kind.BalanceEmpty)
-            403 -> throw WyzieQuotaException(WyzieQuotaException.Kind.Paused)
+    private fun throwIfKeyProblem(code: Int, body: String) {
+        val kind = when (code) {
+            401 -> WyzieKeyException.Kind.Invalid
+            402 -> WyzieKeyException.Kind.BalanceEmpty
+            403 -> if (body.contains("hold", ignoreCase = true)) WyzieKeyException.Kind.Paused else WyzieKeyException.Kind.Invalid
+            429 -> WyzieKeyException.Kind.DailyLimit
+            else -> return
+        }
+        throw WyzieKeyException(kind)
+    }
+
+    private fun savedKey(): String =
+        preferences.wyzieApiKey.get().trim().ifEmpty { throw WyzieKeyException(WyzieKeyException.Kind.Missing) }
+
+    /** Spends one request to check that Wyzie accepts [key]. */
+    suspend fun testKey(key: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val url = "$baseUrl/search?id=tt3659388&key=${URLEncoder.encode(key.trim(), "UTF-8")}"
+            client.newCall(Request.Builder().url(url).addAuth().build()).execute().use { response ->
+                // 400 means the key passed and the search itself found nothing.
+                if (!response.isSuccessful && response.code != 400) {
+                    throwIfKeyProblem(response.code, response.body?.string().orEmpty())
+                    throw IOException("Key test failed: HTTP ${response.code}")
+                }
+            }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 
@@ -253,6 +293,7 @@ class WyzieSearchRepository(
         movieHash: String? = null // New parameter for perfect sync matching
     ): Result<List<WyzieSubtitle>> = withContext(Dispatchers.IO) {
         try {
+            savedKey()
             var searchId = query
             if (!query.startsWith("tt", ignoreCase = true) && !query.all { it.isDigit() }) {
                 val tmdbResults = tmdbSearch(query)
@@ -349,6 +390,7 @@ class WyzieSearchRepository(
         
         val url = StringBuilder("$baseUrl/search?id=${encode(id)}")
             .apply {
+                append("&key=${encode(savedKey())}")
                 if (season != null && episode != null) {
                     append("&season=$season")
                     append("&episode=$episode")
@@ -376,7 +418,7 @@ class WyzieSearchRepository(
         client.newCall(request).execute().use { response ->
             val responseBodyString = response.body?.string() ?: ""
             if (!response.isSuccessful) {
-                throwIfQuotaProblem(response.code)
+                throwIfKeyProblem(response.code, responseBodyString)
                 // Wyzie API returns 400 when no subtitles are found for valid parameters
                 if (response.code == 400 && responseBodyString.contains("No subtitles found", ignoreCase = true)) {
                     return emptyList()
@@ -385,7 +427,7 @@ class WyzieSearchRepository(
                 if (response.code == 400 && responseBodyString.contains("season and episode", ignoreCase = true)) {
                     throw IOException("Please select both a Season and an Episode.")
                 }
-                val errorMsg = "Search failed: HTTP ${response.code} for URL: $url | Body: $responseBodyString"
+                val errorMsg = "Search failed: HTTP ${response.code}"
                 Log.e("WyzieSearchRepository", errorMsg)
                 throw IOException(errorMsg)
             }
@@ -406,15 +448,12 @@ class WyzieSearchRepository(
 
     suspend fun download(subtitle: WyzieSubtitle, mediaTitle: String): Result<Uri> = withContext(Dispatchers.IO) {
         try {
-            // Route Wyzie-hosted files through the proxy (key injected server-side).
-            // Third-party CDN links (e.g. OpenSubtitles) are used as-is — they need no key.
+            // The link carries its own access token, so it is used as-is.
             val downloadUrl = subtitle.url
-                .replace("https://sub.wyzie.io", baseUrl)
-                .replace("https://sub.wyzie.ru", baseUrl)
             val response = client.newCall(Request.Builder().url(downloadUrl).addAuth().build()).execute()
             if (!response.isSuccessful) {
                 response.close()
-                if (downloadUrl.startsWith(baseUrl)) throwIfQuotaProblem(response.code)
+                if (downloadUrl.startsWith(baseUrl) && response.code != 401) throwIfKeyProblem(response.code, "")
                 return@withContext Result.failure(Exception("Download failed: ${response.code}"))
             }
 
@@ -473,7 +512,6 @@ class WyzieSearchRepository(
             val request = Request.Builder().url(url).addAuth().build()
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    throwIfQuotaProblem(response.code)
                     throw IOException("Failed to get TV show details: ${response.code}")
                 }
                 val body = response.body?.string() ?: throw IOException("Empty body from $url")
@@ -491,7 +529,6 @@ class WyzieSearchRepository(
             val request = Request.Builder().url(url).addAuth().build()
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    throwIfQuotaProblem(response.code)
                     throw IOException("Failed to get season episodes: ${response.code}")
                 }
                 val body = response.body?.string() ?: throw IOException("Empty body from $url")
@@ -508,7 +545,6 @@ class WyzieSearchRepository(
         val request = Request.Builder().url(url).addAuth().build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
-                throwIfQuotaProblem(response.code)
                 throw IOException("TMDb search failed: ${response.code}")
             }
             val body = response.body?.string() ?: throw IOException("Empty body")

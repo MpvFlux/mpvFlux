@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.preferences.components
 
+import androidx.compose.foundation.layout.ColumnScope
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import app.marlboroadvance.mpvex.ui.theme.Alpha
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
@@ -68,33 +69,31 @@ fun PlayerButtonChip(
     // Room around the tile so the corner badge is never cut off.
     modifier = Modifier.padding(outerPadding),
   ) {
-    Card(
-      modifier = Modifier,
-      shape = shape,
-      // A brighter tile plus a thin outline keeps the edges visible on dark and black themes.
-      border = BorderStroke(
-        Stroke.thin,
-        MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (enabled) 1f else Alpha.disabledOutline),
-      ),
-      elevation = CardDefaults.cardElevation(defaultElevation = elevation),
-      colors =
-        CardDefaults.cardColors(
-          containerColor =
-            if (enabled) {
-              MaterialTheme.colorScheme.surfaceContainerHighest
-            } else {
-              MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = Alpha.disabled)
-            },
-          contentColor =
-            if (enabled) {
-              MaterialTheme.colorScheme.onSurface
-            } else {
-              MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = Alpha.disabled)
-            },
-        ),
-      onClick = { onClick?.invoke() },
-      enabled = enabled && onClick != null,
-    ) {
+    // A brighter tile plus a thin outline keeps the edges visible on dark and black themes.
+    val border = BorderStroke(
+      Stroke.thin,
+      MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (enabled) 1f else Alpha.disabledOutline),
+    )
+    val cardElevation = CardDefaults.cardElevation(defaultElevation = elevation)
+    val container =
+      if (enabled) {
+        MaterialTheme.colorScheme.surfaceContainerHighest
+      } else {
+        MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = Alpha.disabled)
+      }
+    val content =
+      if (enabled) {
+        MaterialTheme.colorScheme.onSurface
+      } else {
+        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = Alpha.disabled)
+      }
+    val colors = CardDefaults.cardColors(
+      containerColor = container,
+      contentColor = content,
+      disabledContainerColor = container,
+      disabledContentColor = content,
+    )
+    val face: @Composable ColumnScope.() -> Unit = {
       Box(
         modifier =
           Modifier
@@ -140,6 +139,22 @@ fun PlayerButtonChip(
           }
         }
       }
+    }
+
+    // Without a click action the tile is only a picture of the button: it is not a control, so a
+    // screen reader reads it as part of the row around it.
+    if (onClick == null) {
+      Card(shape = shape, border = border, elevation = cardElevation, colors = colors, content = face)
+    } else {
+      Card(
+        onClick = onClick,
+        enabled = enabled,
+        shape = shape,
+        border = border,
+        elevation = cardElevation,
+        colors = colors,
+        content = face,
+      )
     }
 
     // Badge on the tile's bottom-right corner, with a ring in the card colour behind it.

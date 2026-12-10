@@ -11,7 +11,7 @@
   <string name="generic_disabled">Disabled</string>
   <string name="pref_preferences">Preferences</string>
   <string name="pref_appearance_title">Appearance</string>
-  <string name="pref_appearance_summary">Theme, display, video list and thumbnails</string>
+  <string name="pref_appearance_summary">Theme, icon shape and display</string>
   <string name="pref_appearance_category_theme">Theme</string>
   <string name="pref_appearance_section_display">Display</string>
   <string name="pref_appearance_darkmode_system">System</string>
@@ -49,6 +49,9 @@
   <string name="thumbnail_position_50">50%</string>
   <string name="thumbnail_position_75">75%</string>
   <string name="pref_appearance_theme_picker_label">App Theme</string>
+  <string name="pref_appearance_badge_shape_title">Icon shape</string>
+  <string name="pref_appearance_badge_shape_circle">Circle</string>
+  <string name="pref_appearance_badge_shape_squircle">Squircle</string>
   <string name="pref_appearance_auto_scroll_title">Auto-scroll to last played</string>
   <string name="pref_appearance_auto_scroll_summary">Jumps to your last played video when a list opens</string>
   <string name="pref_appearance_watched_threshold_title">Watched threshold</string>
@@ -208,7 +211,7 @@
   <string name="pref_player_display_panel_opacity">Panel opacity</string>
   <string name="pref_player_display">Display</string>
   <string name="pref_gesture">Gestures</string>
-  <string name="pref_gesture_summary">Double tap and media buttons</string>
+  <string name="pref_gesture_summary">Swipes, double tap and media buttons</string>
   <string name="pref_gesture_double_tap_title">Double tap</string>
   <string name="pref_gesture_double_tap_none">None</string>
   <string name="pref_gesture_double_tap_seek">Seek</string>
@@ -1104,8 +1107,7 @@
     <item quantity="other">%1$d videos marked as unwatched</item>
   </plurals>
   <!-- Online subtitle errors -->
-  <string name="subtitle_error_daily_limit">Online subtitle search has reached today\'s shared limit. Try again after %1$s.</string>
-  <string name="subtitle_error_unavailable">Online subtitle search is temporarily unavailable. Please try again later.</string>
+  <string name="subtitle_error_daily_limit">Your Wyzie key has reached today\'s limit. Try again after %1$s.</string>
   <string name="subtitle_error_no_connection">Couldn\'t connect. Check your internet connection.</string>
   <string name="subtitle_error_search_failed">Subtitle search failed. Please try again.</string>
   <string name="subtitle_error_series_failed">Couldn\'t load the series details.</string>
@@ -1437,4 +1439,29 @@
     <item quantity="one">%d line · tap to edit</item>
     <item quantity="other">%d lines · tap to edit</item>
   </plurals>
+  <string name="pref_library_title">Library</string>
+  <string name="pref_library_summary">Tabs, video list, watch status and thumbnails</string>
+  <string name="config_discard">Discard</string>
+  <string name="config_discard_message">Your changes to %1$s haven\'t been saved. Discard them?</string>
+  <string name="pref_gesture_seek_range">Enter 1 to 120 seconds</string>
+  <string name="pref_wyzie_key_title">Wyzie API key</string>
+  <string name="pref_wyzie_key_summary_none">Not added. Online search needs your own key.</string>
+  <string name="pref_wyzie_key_summary_set">Added, ends in %1$s</string>
+  <string name="pref_wyzie_key_description">Online subtitle search uses your own free Wyzie key. It is left out of settings exports.</string>
+  <string name="pref_wyzie_key_test">Test key</string>
+  <string name="pref_wyzie_key_works">Key works</string>
+  <string name="pref_wyzie_key_test_failed">Couldn\'t test the key. Check your connection and try again.</string>
+  <string name="pref_wyzie_key_get">Get a free key</string>
+  <string name="pref_wyzie_key_test_and_save">Test and save</string>
+  <string name="pref_wyzie_key_save_anyway">Save anyway</string>
+  <string name="pref_wyzie_key_replace">Replace key</string>
+  <string name="pref_wyzie_key_saved">Key saved</string>
+  <string name="pref_wyzie_key_limit">Limit reached, resets at midnight UTC</string>
+  <string name="pref_wyzie_key_paste">Paste</string>
+  <string name="subtitle_error_no_key">Add your Wyzie API key in Settings → Subtitles to search online.</string>
+  <string name="subtitle_error_bad_key">Wyzie rejected your API key. Check it in Settings → Subtitles.</string>
+  <string name="subtitle_error_no_balance">Your Wyzie key has no requests left.</string>
+  <string name="subtitle_error_key_paused">Wyzie has put your API key on hold.</string>
+  <string name="wyzie_key_url" translatable="false">https://sub.wyzie.io/redeem</string>
+  <string name="pref_advanced_clear_folder">Clear folder</string>
 </resources>

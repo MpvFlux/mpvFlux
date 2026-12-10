@@ -857,22 +857,13 @@ class PlayerViewModel(
   // --- Subtitle Search ---
 
   /**
-   * Friendly message for an online-subtitle failure. When the shared Wyzie quota is used up
-   * it says so (with the local time the daily limit resets) instead of a raw HTTP error.
+   * Friendly message for an online-subtitle failure. Problems with the Wyzie key are named
+   * instead of showing a raw HTTP error.
    */
   private fun subtitleErrorMessage(error: Throwable, fallback: Int): String {
     val context = host.context
     return when {
-      error is app.marlboroadvance.mpvex.repository.wyzie.WyzieQuotaException -> when (error.kind) {
-        app.marlboroadvance.mpvex.repository.wyzie.WyzieQuotaException.Kind.DailyLimit -> {
-          // The free quota resets at midnight UTC; show that moment in the phone's time.
-          val nextUtcMidnight = java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusDays(1)
-            .atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
-          val resetTime = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(nextUtcMidnight))
-          context.getString(R.string.subtitle_error_daily_limit, resetTime)
-        }
-        else -> context.getString(R.string.subtitle_error_unavailable)
-      }
+      error is app.marlboroadvance.mpvex.repository.wyzie.WyzieKeyException -> app.marlboroadvance.mpvex.repository.wyzie.wyzieKeyErrorMessage(context, error.kind)
       error is java.net.UnknownHostException || error is java.net.ConnectException ||
         error is java.net.SocketTimeoutException -> context.getString(R.string.subtitle_error_no_connection)
       // Already a readable hint from the repository (e.g. "Please select both a Season and an Episode.").
