@@ -9,12 +9,8 @@ import android.content.Context
 import android.text.format.DateUtils
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColor
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -23,18 +19,15 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.rounded.Check
@@ -50,19 +43,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.domain.media.model.VideoFolder
 import app.marlboroadvance.mpvex.utils.storage.VideoScanUtils
@@ -143,7 +134,7 @@ fun FolderCard(
         if (detailLine.isNotEmpty()) {
           Text(
             text = detailLine,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             maxLines = dimens.folderPathMaxLines,
             overflow = TextOverflow.Ellipsis,
           )
@@ -171,29 +162,46 @@ private fun FolderIconContainer(
   onLongClick: (() -> Unit)?,
   dimens: BrowserCardDimens,
 ) {
-  // When selected, the whole tile becomes the tick: it fills with the accent
-  // colour and the folder icon swaps to a check, instead of a badge on top.
+  // When selected, the whole tile becomes the tick: it fills with primary (the row itself
+  // turns secondaryContainer, so the tile has to differ), rounds into a circle and swaps
+  // the folder icon for a check.
+  val motion = MaterialTheme.motionScheme
   val tileColor by selectionTransition.animateColor(
-    transitionSpec = { tween(durationMillis = BrowserCardMotion.SelectionMillis) },
+    transitionSpec = { motion.fastEffectsSpec() },
     label = "folder_tile_color",
   ) { selected ->
-    if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest
+    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest
   }
   val iconTint by selectionTransition.animateColor(
-    transitionSpec = { tween(durationMillis = BrowserCardMotion.SelectionMillis) },
+    transitionSpec = { motion.fastEffectsSpec() },
     label = "folder_tile_icon_tint",
   ) { selected ->
-    if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+    if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
   }
   val selectLabel = stringResource(R.string.select)
-  val tileShape = MaterialTheme.shapes.large
   // Tile is 48dp or more on every size tier; the floor keeps it a valid touch target.
   val tileSize = maxOf(dimens.folderTileSize, BrowserCardMotion.MinTouchTarget)
+  // Corner radius in px: the theme's large corner at rest, half the side when selected.
+  val restShape = MaterialTheme.shapes.large
+  val density = LocalDensity.current
+  val tileCorner by selectionTransition.animateFloat(
+    transitionSpec = { motion.fastSpatialSpec() },
+    label = "folder_tile_corner",
+  ) { selected ->
+    with(density) {
+      val side = tileSize.toPx()
+      if (selected) side / 2f else restShape.topStart.toPx(Size(side, side), this)
+    }
+  }
 
   Box(
     modifier = Modifier
       .size(tileSize)
-      .clip(tileShape)
+      // Read in the layer block, so the shape morph doesn't recompose the tile.
+      .graphicsLayer {
+        shape = RoundedCornerShape(CornerSize(tileCorner.coerceAtLeast(0f)))
+        clip = true
+      }
       .drawBehind { drawRect(tileColor) }
       .combinedClickable(
         onClick = onThumbClick,
@@ -209,15 +217,12 @@ private fun FolderIconContainer(
     AnimatedContent(
       targetState = isSelected,
       transitionSpec = {
-        val enter = fadeIn(tween(durationMillis = BrowserCardMotion.SelectionMillis)) + scaleIn(
-          animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-          ),
+        val enter = fadeIn(motion.fastEffectsSpec()) + scaleIn(
+          animationSpec = motion.fastSpatialSpec(),
           initialScale = BrowserCardMotion.BadgeScale,
         )
-        val exit = fadeOut(tween(durationMillis = BrowserCardMotion.ExitMillis)) + scaleOut(
-          animationSpec = tween(durationMillis = BrowserCardMotion.ExitMillis),
+        val exit = fadeOut(motion.fastEffectsSpec()) + scaleOut(
+          animationSpec = motion.fastEffectsSpec(),
           targetScale = BrowserCardMotion.BadgeScale,
         )
         enter togetherWith exit

@@ -98,6 +98,7 @@ import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackHost
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import app.marlboroadvance.mpvex.ui.browser.selection.rememberSelectionManager
 import app.marlboroadvance.mpvex.ui.browser.sheets.SortBottomSheet
+import app.marlboroadvance.mpvex.ui.browser.sheets.SortOption
 import app.marlboroadvance.mpvex.ui.browser.sheets.rememberSortOrderLabels
 import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
 import app.marlboroadvance.mpvex.ui.browser.states.ErrorState
@@ -706,31 +707,29 @@ private fun FolderSortDialog(
     isOpen = isOpen,
     onDismiss = onDismiss,
     title = stringResource(R.string.sort_view_options),
-    sortType = sortType.displayName,
-    onSortTypeChange = { typeName ->
-      FolderSortType.entries.find { it.displayName == typeName }?.let(onSortTypeChange)
+    sortType = sortType.name,
+    onSortTypeChange = { key ->
+      FolderSortType.entries.find { it.name == key }?.let(onSortTypeChange)
     },
     sortOrderAsc = sortOrder.isAscending,
     onSortOrderChange = { onSortOrderChange(if (it) SortOrder.Ascending else SortOrder.Descending) },
     onReset = onReset,
-    types = listOf(
-      FolderSortType.Title.displayName,
-      FolderSortType.Date.displayName,
-      FolderSortType.Size.displayName,
-      FolderSortType.VideoCount.displayName,
+    options = listOf(
+      SortOption(
+        key = FolderSortType.Title.name,
+        label = stringResource(R.string.sort_type_title),
+        icon = ImageVector.vectorResource(id = R.drawable.sort_by_alpha_24px),
+      ),
+      SortOption(FolderSortType.Date.name, stringResource(R.string.sort_type_date), Icons.Rounded.CalendarToday),
+      SortOption(FolderSortType.Size.name, stringResource(R.string.sort_type_size), Icons.Rounded.SwapVert),
+      SortOption(FolderSortType.VideoCount.name, stringResource(R.string.sort_type_video_count), Icons.Rounded.VideoLibrary),
     ),
-    icons = listOf(
-      ImageVector.vectorResource(id = R.drawable.sort_by_alpha_24px),
-      Icons.Rounded.CalendarToday,
-      Icons.Rounded.SwapVert,
-      Icons.Rounded.VideoLibrary,
-    ),
-    getLabelForType = { type, _ ->
-      when (type) {
-        FolderSortType.Title.displayName -> Pair("A-Z", "Z-A")
-        FolderSortType.Date.displayName -> Pair(sortLabels.oldest, sortLabels.newest)
-        FolderSortType.Size.displayName -> Pair(sortLabels.smallest, sortLabels.largest)
-        FolderSortType.VideoCount.displayName -> Pair(sortLabels.fewest, sortLabels.most)
+    getLabelForType = { key, _ ->
+      when (key) {
+        FolderSortType.Title.name -> Pair(sortLabels.aToZ, sortLabels.zToA)
+        FolderSortType.Date.name -> Pair(sortLabels.oldest, sortLabels.newest)
+        FolderSortType.Size.name -> Pair(sortLabels.smallest, sortLabels.largest)
+        FolderSortType.VideoCount.name -> Pair(sortLabels.fewest, sortLabels.most)
         else -> Pair(sortLabels.asc, sortLabels.desc)
       }
     },

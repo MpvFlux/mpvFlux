@@ -90,6 +90,7 @@ import app.marlboroadvance.mpvex.ui.browser.dialogs.FileOperationProgressDialog
 import app.marlboroadvance.mpvex.ui.browser.dialogs.FolderPickerDialog
 import app.marlboroadvance.mpvex.ui.browser.dialogs.RenameDialog
 import app.marlboroadvance.mpvex.ui.browser.sheets.SortBottomSheet
+import app.marlboroadvance.mpvex.ui.browser.sheets.SortOption
 import app.marlboroadvance.mpvex.ui.browser.dialogs.VisibilityToggle
 import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackHost
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
@@ -1161,9 +1162,9 @@ fun FileSystemSortBottomSheet(
     isOpen = isOpen,
     onDismiss = onDismiss,
     title = stringResource(R.string.sort_view_options),
-    sortType = folderSortType.displayName,
-    onSortTypeChange = { typeName ->
-      app.marlboroadvance.mpvex.preferences.FolderSortType.entries.find { it.displayName == typeName }?.let {
+    sortType = folderSortType.name,
+    onSortTypeChange = { key ->
+      app.marlboroadvance.mpvex.preferences.FolderSortType.entries.find { it.name == key }?.let {
         browserPreferences.folderSortType.set(it)
       }
     },
@@ -1190,24 +1191,34 @@ fun FileSystemSortBottomSheet(
       browserPreferences.showSubtitleIndicator.set(true)
       browserPreferences.showProgressBar.set(true)
     },
-    types = listOf(
-      app.marlboroadvance.mpvex.preferences.FolderSortType.Title.displayName,
-      app.marlboroadvance.mpvex.preferences.FolderSortType.Date.displayName,
-      app.marlboroadvance.mpvex.preferences.FolderSortType.Size.displayName,
-      app.marlboroadvance.mpvex.preferences.FolderSortType.VideoCount.displayName,
+    options = listOf(
+      SortOption(
+        key = app.marlboroadvance.mpvex.preferences.FolderSortType.Title.name,
+        label = stringResource(R.string.sort_type_title),
+        icon = ImageVector.vectorResource(id = R.drawable.sort_by_alpha_24px),
+      ),
+      SortOption(
+        key = app.marlboroadvance.mpvex.preferences.FolderSortType.Date.name,
+        label = stringResource(R.string.sort_type_date),
+        icon = Icons.Filled.CalendarToday,
+      ),
+      SortOption(
+        key = app.marlboroadvance.mpvex.preferences.FolderSortType.Size.name,
+        label = stringResource(R.string.sort_type_size),
+        icon = Icons.Filled.SwapVert,
+      ),
+      SortOption(
+        key = app.marlboroadvance.mpvex.preferences.FolderSortType.VideoCount.name,
+        label = stringResource(R.string.sort_type_video_count),
+        icon = Icons.Filled.VideoLibrary,
+      ),
     ),
-    icons = listOf(
-      ImageVector.vectorResource(id = R.drawable.sort_by_alpha_24px),
-      Icons.Filled.CalendarToday,
-      Icons.Filled.SwapVert,
-      Icons.Filled.VideoLibrary,
-    ),
-    getLabelForType = { type, _ ->
-      when (type) {
-        app.marlboroadvance.mpvex.preferences.FolderSortType.Title.displayName -> Pair("A-Z", "Z-A")
-        app.marlboroadvance.mpvex.preferences.FolderSortType.Date.displayName -> Pair(sortLabels.oldest, sortLabels.newest)
-        app.marlboroadvance.mpvex.preferences.FolderSortType.Size.displayName -> Pair(sortLabels.smallest, sortLabels.largest)
-        app.marlboroadvance.mpvex.preferences.FolderSortType.VideoCount.displayName -> Pair(sortLabels.fewest, sortLabels.most)
+    getLabelForType = { key, _ ->
+      when (key) {
+        app.marlboroadvance.mpvex.preferences.FolderSortType.Title.name -> Pair(sortLabels.aToZ, sortLabels.zToA)
+        app.marlboroadvance.mpvex.preferences.FolderSortType.Date.name -> Pair(sortLabels.oldest, sortLabels.newest)
+        app.marlboroadvance.mpvex.preferences.FolderSortType.Size.name -> Pair(sortLabels.smallest, sortLabels.largest)
+        app.marlboroadvance.mpvex.preferences.FolderSortType.VideoCount.name -> Pair(sortLabels.fewest, sortLabels.most)
         else -> Pair(sortLabels.asc, sortLabels.desc)
       }
     },

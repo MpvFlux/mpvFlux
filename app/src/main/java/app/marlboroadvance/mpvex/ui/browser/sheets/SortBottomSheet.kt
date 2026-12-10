@@ -6,12 +6,12 @@
 
 package app.marlboroadvance.mpvex.ui.browser.sheets
 
-import app.marlboroadvance.mpvex.ui.theme.LocalAmoledMode
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,35 +20,34 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -62,8 +61,9 @@ import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.ui.browser.dialogs.VisibilityToggle
 
 // ── Layout constants ──
-private const val SortTypeColumns = 2
-private const val ViewOptionColumns = 2
+private const val OptionColumns = 2
+// From this font scale up, options stack in one column so labels stay readable.
+private const val SingleColumnFontScale = 1.3f
 
 /**
  * A single sort choice. [key] is the stable identifier passed back through
@@ -92,6 +92,8 @@ class SortOrderLabels(
   val longest: String,
   val asc: String,
   val desc: String,
+  val aToZ: String,
+  val zToA: String,
 )
 
 @Composable
@@ -106,17 +108,20 @@ fun rememberSortOrderLabels(): SortOrderLabels {
   val longest = stringResource(R.string.sort_longest)
   val asc = stringResource(R.string.sort_asc)
   val desc = stringResource(R.string.sort_desc)
-  return remember(oldest, newest, smallest, largest, fewest, most, shortest, longest, asc, desc) {
-    SortOrderLabels(oldest, newest, smallest, largest, fewest, most, shortest, longest, asc, desc)
+  val aToZ = stringResource(R.string.sort_a_to_z)
+  val zToA = stringResource(R.string.sort_z_to_a)
+  return remember(oldest, newest, smallest, largest, fewest, most, shortest, longest, asc, desc, aToZ, zToA) {
+    SortOrderLabels(oldest, newest, smallest, largest, fewest, most, shortest, longest, asc, desc, aToZ, zToA)
   }
 }
 
 /**
  * SortBottomSheet — M3 Expressive
  *
- * Pinned header with a quiet Reset action, one "Sort" card (type grid + connected
- * order group) and an optional "View options" card. Labels stay on one line and
- * shrink to fit instead of truncating or wrapping, so the sheet height is stable.
+ * Pinned header with a quiet Reset action, a "Sort by" type grid, an "Order by" connected
+ * button group and an optional "View options" section, placed straight on the sheet so
+ * light, dark and AMOLED look alike. Labels stay on one line and shrink to fit, and the
+ * grid drops to one column at large font sizes.
  *
  * [sortType] is the [SortOption.key] of the selected option. [getLabelForType]
  * receives that key and the current direction.
@@ -140,7 +145,11 @@ fun SortBottomSheet(
   if (!isOpen) return
 
   val (ascLabel, descLabel) = getLabelForType(sortType, sortOrderAsc)
-  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+  // No partially expanded stop: the sheet always opens fully.
+  val sheetState = rememberBottomSheetState(
+    initialValue = SheetValue.Hidden,
+    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+  )
 
   val defaultSubtitle = stringResource(R.string.sort_sheet_subtitle)
   val subtitle = remember(showSortOptions, options, sortType, sortOrderAsc, ascLabel, descLabel, defaultSubtitle) {
@@ -202,10 +211,10 @@ fun SortBottomSheet(
           .verticalScroll(rememberScrollState())
           .padding(horizontal = MaterialTheme.spacing.large)
           .padding(bottom = MaterialTheme.spacing.large),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
       ) {
         if (showSortOptions) {
-          SortCard(
+          SortSection(
             sortType = sortType,
             onSortTypeChange = onSortTypeChange,
             options = options,
@@ -217,91 +226,35 @@ fun SortBottomSheet(
         }
 
         if (visibilityToggles.isNotEmpty()) {
-          ViewOptionsCard(toggles = visibilityToggles)
+          ViewOptionsSection(toggles = visibilityToggles)
         }
       }
     }
   }
 }
 
-/**
- * Backwards-compatible overload for call sites that still pass display strings and a
- * parallel icon list. The string doubles as the key. Migrate callers to the
- * [SortOption] overload.
- */
-@Deprecated("Pass a List<SortOption> instead of parallel types/icons lists.")
 @Composable
-fun SortBottomSheet(
-  isOpen: Boolean,
-  onDismiss: () -> Unit,
-  title: String,
-  sortType: String,
-  onSortTypeChange: (String) -> Unit,
-  sortOrderAsc: Boolean,
-  onSortOrderChange: (Boolean) -> Unit,
-  types: List<String>,
-  icons: List<ImageVector>,
-  getLabelForType: (String, Boolean) -> Pair<String, String>,
-  modifier: Modifier = Modifier,
-  visibilityToggles: List<VisibilityToggle> = emptyList(),
-  showSortOptions: Boolean = true,
-  onReset: (() -> Unit)? = null,
-) {
-  val options = remember(types, icons) {
-    types.mapIndexed { index, type -> SortOption(key = type, label = type, icon = icons.getOrNull(index)) }
-  }
-  SortBottomSheet(
-    isOpen = isOpen,
-    onDismiss = onDismiss,
-    title = title,
-    sortType = sortType,
-    onSortTypeChange = onSortTypeChange,
-    sortOrderAsc = sortOrderAsc,
-    onSortOrderChange = onSortOrderChange,
-    options = options,
-    getLabelForType = getLabelForType,
-    modifier = modifier,
-    visibilityToggles = visibilityToggles,
-    showSortOptions = showSortOptions,
-    onReset = onReset,
-  )
-}
-
-@Composable
-private fun SectionContainer(
+private fun SheetSection(
   title: String,
   content: @Composable () -> Unit,
 ) {
-  val surface = MaterialTheme.colorScheme.surface
-  val amoled = LocalAmoledMode.current
-  val cardColor = when {
-    amoled -> Color.Black
-    surface.luminance() < 0.5f -> MaterialTheme.colorScheme.surfaceContainerHigh
-    else -> Color.Transparent
-  }
-  Surface(
+  Column(
     modifier = Modifier.fillMaxWidth(),
-    shape = MaterialTheme.shapes.extraLarge,
-    color = cardColor,
+    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
   ) {
-    Column(
-      modifier = Modifier.padding(MaterialTheme.spacing.medium),
-      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-    ) {
-      Text(
-        text = title,
-        style = MaterialTheme.typography.titleSmallEmphasized,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.semantics { heading() },
-      )
-      content()
-    }
+    Text(
+      text = title,
+      style = MaterialTheme.typography.labelLargeEmphasized,
+      color = MaterialTheme.colorScheme.primary,
+      modifier = Modifier.semantics { heading() },
+    )
+    content()
   }
 }
 
-/** Sort type grid and order group merged into one card to keep the sheet short. */
+/** The "Sort by" type grid and, as its own section under it, the "Order by" group. */
 @Composable
-private fun SortCard(
+private fun SortSection(
   sortType: String,
   onSortTypeChange: (String) -> Unit,
   options: List<SortOption>,
@@ -311,13 +264,16 @@ private fun SortCard(
   descLabel: String,
 ) {
   val haptic = LocalHapticFeedback.current
+  val columns = optionColumns()
 
-  SectionContainer(title = stringResource(R.string.sort_by)) {
+  SheetSection(title = stringResource(R.string.sort_by)) {
     Column(
-      modifier = Modifier.fillMaxWidth(),
+      modifier = Modifier
+        .fillMaxWidth()
+        .selectableGroup(),
       verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
     ) {
-      val optionRows = remember(options) { options.chunked(SortTypeColumns) }
+      val optionRows = remember(options, columns) { options.chunked(columns) }
       optionRows.forEach { rowOptions ->
         Row(
           modifier = Modifier.fillMaxWidth(),
@@ -343,38 +299,90 @@ private fun SortCard(
                   if (checked) stateDescription = if (sortOrderAsc) ascLabel else descLabel
                 },
             ) {
-              ToggleContent(
-                icon = option.icon,
-                label = option.label,
-                trailingIcon = when {
-                  !checked -> null
-                  sortOrderAsc -> Icons.Filled.ArrowUpward
-                  else -> Icons.Filled.ArrowDownward
-                },
-              )
+              option.icon?.let {
+                OptionIcon(it)
+                Spacer(Modifier.width(ToggleButtonDefaults.IconSpacing))
+              }
+              FitLabel(text = option.label)
             }
           }
-          if (rowOptions.size < SortTypeColumns) {
-            Spacer(Modifier.weight((SortTypeColumns - rowOptions.size).toFloat()))
+          if (rowOptions.size < columns) {
+            Spacer(Modifier.weight((columns - rowOptions.size).toFloat()))
           }
         }
+      }
+    }
+  }
+
+  SheetSection(title = stringResource(R.string.sort_order_by)) {
+    SortOrderGroup(
+      sortOrderAsc = sortOrderAsc,
+      onSortOrderChange = onSortOrderChange,
+      ascLabel = ascLabel,
+      descLabel = descLabel,
+    )
+  }
+}
+
+/** Connected two-button group that shows both directions of the selected sort type. */
+@Composable
+private fun SortOrderGroup(
+  sortOrderAsc: Boolean,
+  onSortOrderChange: (Boolean) -> Unit,
+  ascLabel: String,
+  descLabel: String,
+) {
+  val haptic = LocalHapticFeedback.current
+
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .selectableGroup(),
+    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+  ) {
+    listOf(true, false).forEach { ascending ->
+      val checked = sortOrderAsc == ascending
+      ToggleButton(
+        checked = checked,
+        onCheckedChange = {
+          if (!checked) {
+            haptic.performHapticFeedback(HapticFeedbackType.ToggleOn)
+            onSortOrderChange(ascending)
+          }
+        },
+        shapes = if (ascending) {
+          ButtonGroupDefaults.connectedLeadingButtonShapes()
+        } else {
+          ButtonGroupDefaults.connectedTrailingButtonShapes()
+        },
+        colors = optionColors(),
+        modifier = Modifier
+          .weight(1f)
+          .minimumInteractiveComponentSize()
+          .semantics {
+            role = Role.RadioButton
+            selected = checked
+          },
+      ) {
+        FitLabel(text = if (ascending) ascLabel else descLabel)
       }
     }
   }
 }
 
 @Composable
-private fun ViewOptionsCard(
+private fun ViewOptionsSection(
   toggles: List<VisibilityToggle>,
 ) {
   val haptic = LocalHapticFeedback.current
+  val columns = optionColumns()
 
-  SectionContainer(title = stringResource(R.string.view_options)) {
+  SheetSection(title = stringResource(R.string.view_options)) {
     Column(
       modifier = Modifier.fillMaxWidth(),
       verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
     ) {
-      val toggleRows = remember(toggles) { toggles.chunked(ViewOptionColumns) }
+      val toggleRows = remember(toggles, columns) { toggles.chunked(columns) }
       toggleRows.forEach { rowToggles ->
         Row(
           modifier = Modifier.fillMaxWidth(),
@@ -399,8 +407,8 @@ private fun ViewOptionsCard(
               FitLabel(text = toggle.label)
             }
           }
-          if (rowToggles.size < ViewOptionColumns) {
-            Spacer(Modifier.weight((ViewOptionColumns - rowToggles.size).toFloat()))
+          if (rowToggles.size < columns) {
+            Spacer(Modifier.weight((columns - rowToggles.size).toFloat()))
           }
         }
       }
@@ -409,6 +417,10 @@ private fun ViewOptionsCard(
 }
 
 // ── Shared building blocks ──
+
+@Composable
+private fun optionColumns(): Int =
+  if (LocalDensity.current.fontScale >= SingleColumnFontScale) 1 else OptionColumns
 
 /** Off: rounded rectangle. On: full pill. Shared by sort types and view options. */
 @Composable
@@ -425,33 +437,17 @@ private fun optionColors() = ToggleButtonDefaults.colors(
 )
 
 @Composable
-private fun ToggleContent(
-  icon: ImageVector?,
-  label: String,
-  trailingIcon: ImageVector? = null,
-) {
-  if (icon != null) {
-    Icon(
-      imageVector = icon,
-      contentDescription = null,
-      modifier = Modifier.size(ToggleButtonDefaults.IconSize),
-    )
-    Spacer(Modifier.width(ToggleButtonDefaults.IconSpacing))
-  }
-  FitLabel(text = label)
-  if (trailingIcon != null) {
-    Spacer(Modifier.width(ToggleButtonDefaults.IconSpacing))
-    Icon(
-      imageVector = trailingIcon,
-      contentDescription = null,
-      modifier = Modifier.size(ToggleButtonDefaults.IconSize),
-    )
-  }
+private fun OptionIcon(icon: ImageVector) {
+  Icon(
+    imageVector = icon,
+    contentDescription = null,
+    modifier = Modifier.size(ToggleButtonDefaults.IconSize),
+  )
 }
 
 /** One-line label that shrinks (down to labelMedium size) rather than truncating or wrapping. */
 @Composable
-private fun FitLabel(text: String) {
+private fun RowScope.FitLabel(text: String) {
   val style = MaterialTheme.typography.labelLargeEmphasized
   Text(
     text = text,
@@ -459,5 +455,7 @@ private fun FitLabel(text: String) {
     maxLines = 1,
     overflow = TextOverflow.Ellipsis,
     autoSize = TextAutoSize.StepBased(minFontSize = MaterialTheme.typography.labelMedium.fontSize, maxFontSize = style.fontSize),
+    // Measured after the icons, so a long label can't squeeze them out.
+    modifier = Modifier.weight(1f, fill = false),
   )
 }

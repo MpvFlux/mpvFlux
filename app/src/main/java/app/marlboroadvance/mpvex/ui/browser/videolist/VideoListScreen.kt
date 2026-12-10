@@ -12,6 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import app.marlboroadvance.mpvex.ui.browser.cards.videoCardGroupPosition
 import app.marlboroadvance.mpvex.ui.browser.sheets.rememberSortOrderLabels
+import app.marlboroadvance.mpvex.ui.browser.sheets.SortOption
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import app.marlboroadvance.mpvex.utils.media.OpenDocumentTreeContract
 import androidx.compose.foundation.layout.Arrangement
@@ -926,8 +927,8 @@ private fun VideoSortBottomSheet(
     isOpen = isOpen,
     onDismiss = onDismiss,
     title = stringResource(R.string.sort_view_options),
-    sortType = sortType.displayName,
-    onSortTypeChange = { typeName -> VideoSortType.entries.find { it.displayName == typeName }?.let(onSortTypeChange) },
+    sortType = sortType.name,
+    onSortTypeChange = { key -> VideoSortType.entries.find { it.name == key }?.let(onSortTypeChange) },
     sortOrderAsc = sortOrder.isAscending,
     onSortOrderChange = { isAsc -> onSortOrderChange(if (isAsc) SortOrder.Ascending else SortOrder.Descending) },
     onReset = {
@@ -943,14 +944,22 @@ private fun VideoSortBottomSheet(
       browserPreferences.showDateChip.set(true)
       browserPreferences.showDecoderChip.set(false)
     },
-    types = listOf(VideoSortType.Title.displayName, VideoSortType.Duration.displayName, VideoSortType.Date.displayName, VideoSortType.Size.displayName),
-    icons = listOf(ImageVector.vectorResource(id = R.drawable.sort_by_alpha_24px), Icons.Filled.AccessTime, Icons.Filled.CalendarToday, Icons.Filled.SwapVert),
-    getLabelForType = { type, _ ->
-      when (type) {
-        VideoSortType.Title.displayName -> Pair("A-Z", "Z-A")
-        VideoSortType.Duration.displayName -> Pair(sortLabels.shortest, sortLabels.longest)
-        VideoSortType.Date.displayName -> Pair(sortLabels.oldest, sortLabels.newest)
-        VideoSortType.Size.displayName -> Pair(sortLabels.smallest, sortLabels.largest)
+    options = listOf(
+      SortOption(
+        key = VideoSortType.Title.name,
+        label = stringResource(R.string.sort_type_title),
+        icon = ImageVector.vectorResource(id = R.drawable.sort_by_alpha_24px),
+      ),
+      SortOption(VideoSortType.Duration.name, stringResource(R.string.sort_type_duration), Icons.Filled.AccessTime),
+      SortOption(VideoSortType.Date.name, stringResource(R.string.sort_type_date), Icons.Filled.CalendarToday),
+      SortOption(VideoSortType.Size.name, stringResource(R.string.sort_type_size), Icons.Filled.SwapVert),
+    ),
+    getLabelForType = { key, _ ->
+      when (key) {
+        VideoSortType.Title.name -> Pair(sortLabels.aToZ, sortLabels.zToA)
+        VideoSortType.Duration.name -> Pair(sortLabels.shortest, sortLabels.longest)
+        VideoSortType.Date.name -> Pair(sortLabels.oldest, sortLabels.newest)
+        VideoSortType.Size.name -> Pair(sortLabels.smallest, sortLabels.largest)
         else -> Pair(sortLabels.asc, sortLabels.desc)
       }
     },
