@@ -43,6 +43,18 @@ object ComponentSize {
 
   /** Container width from which section labels move to a side column. */
   val sideLabelBreakpoint = 600.dp
+
+  /** Player title capsule: width cap in portrait, and the range it is held to in landscape. */
+  val playerTitleWidthPortrait = 300.dp
+  val playerTitleWidthMin = 240.dp
+  val playerTitleWidthMax = 360.dp
+
+  /** Width kept free for the player title when the landscape top-right buttons grow. */
+  val playerTitleReservedWidth = 200.dp
+
+  /** Current-chapter chip width cap; compact in the landscape top row. */
+  val chapterChipMaxWidth = 220.dp
+  val chapterChipMaxWidthCompact = 160.dp
 }
 
 /** Shadow elevations. */

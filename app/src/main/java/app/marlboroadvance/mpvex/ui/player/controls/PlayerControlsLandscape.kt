@@ -1,11 +1,16 @@
 package app.marlboroadvance.mpvex.ui.player.controls
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.preferences.PlayerButton
 import app.marlboroadvance.mpvex.ui.player.PlayerActivity
@@ -83,11 +88,34 @@ fun TopRightPlayerControlsLandscape(
   activity: PlayerActivity,
 ) {
   if (buttons.isEmpty()) return
+  val spacing = MaterialTheme.spacing
+
+  // Cap the group so the title keeps its space: screen minus both edge margins, the back
+  // button, its gap and the reserved title width. Extra buttons scroll sideways.
+  val maxGroupWidth = (
+    LocalConfiguration.current.screenWidthDp.dp -
+      spacing.large * 2 -
+      ComponentSize.containerLarge -
+      spacing.medium -
+      ComponentSize.playerTitleReservedWidth -
+      spacing.extraSmall
+    ).coerceAtLeast(ComponentSize.containerLarge)
+
+  // reverseScrolling rests at the end, so the last button (More) is visible first.
+  val scrollState = rememberScrollState()
+  val clickEvent = LocalPlayerButtonsClickEvent.current
+  LaunchedEffect(scrollState.isScrollInProgress) {
+    if (scrollState.isScrollInProgress) clickEvent() // restart the auto-hide timer
+  }
+
   // Per-button backgrounds — each button carries its own glass chip via
   // glassIconButtonColors(hideBackground). No outer toolbar wrapper.
   Row(
+    modifier = Modifier
+      .widthIn(max = maxGroupWidth)
+      .horizontalScroll(scrollState, reverseScrolling = true),
     verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
+    horizontalArrangement = Arrangement.spacedBy(spacing.smaller),
   ) {
     buttons.forEach { button ->
       RenderPlayerButton(
@@ -105,6 +133,7 @@ fun TopRightPlayerControlsLandscape(
         viewModel = viewModel,
         activity = activity,
         buttonSize = ComponentSize.containerLarge,
+        chapterMaxWidth = ComponentSize.chapterChipMaxWidthCompact,
       )
     }
   }

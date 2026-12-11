@@ -14,6 +14,8 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextDirection
 import app.marlboroadvance.mpvex.preferences.getPlayerButtonLabel
 import app.marlboroadvance.mpvex.ui.player.VideoAspect
 import kotlinx.coroutines.delay
@@ -71,6 +73,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.PlayerPreferences
+import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.preferences.icon
 import `is`.xyz.mpv.MPVLib
 import org.koin.compose.koinInject
@@ -127,6 +130,7 @@ fun RenderPlayerButton(
   modifier: Modifier = Modifier,
   buttonSize: Dp = ComponentSize.containerLarge,
   isPlaying: Boolean = true,
+  chapterMaxWidth: Dp = ComponentSize.chapterChipMaxWidth,
 ) {
   val clickEvent = LocalPlayerButtonsClickEvent.current
   val context    = LocalContext.current
@@ -200,10 +204,13 @@ fun RenderPlayerButton(
       // Uses LocalConfiguration, which updates on every rotation on all Android versions.
       val titleConfiguration = LocalConfiguration.current
       val titleMaxWidth = if (titleConfiguration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT) {
-        300.dp
+        ComponentSize.playerTitleWidthPortrait
       } else {
-        (titleConfiguration.screenWidthDp.dp * 0.4f).coerceIn(240.dp, 360.dp)
+        (titleConfiguration.screenWidthDp.dp * 0.4f)
+          .coerceIn(ComponentSize.playerTitleWidthMin, ComponentSize.playerTitleWidthMax)
       }
+      val reduceMotion by koinInject<PlayerPreferences>().reduceMotion.collectAsState()
+      val openPlaylistLabel = stringResource(R.string.cd_open_playlist)
       val hasPlaylistChip = playlistModeEnabled || playlistCounter != null
 
       Row(
@@ -225,6 +232,8 @@ fun RenderPlayerButton(
                 Modifier.clickable(
                   interactionSource = interactionSource,
                   indication        = ripple(),
+                  onClickLabel      = openPlaylistLabel,
+                  role              = Role.Button,
                 ) {
                   clickEvent()
                   onOpenSheet(Sheets.Playlist)
@@ -244,7 +253,8 @@ fun RenderPlayerButton(
           verticalAlignment     = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
         ) {
-          // Latch overflow per (title, width cap, orientation): ellipsis first, then
+          // Latch overflow per (title, width cap, orientation): middle ellipsis (keeps
+          // episode numbers at the end of long filenames) first, then
           // marquee. Latch-only within a key so the two layout passes can't oscillate;
           // remember is keyed on everything that changes the available width, so a
           // new title, a rotation, or a new cap re-evaluates from scratch and a title
@@ -253,17 +263,18 @@ fun RenderPlayerButton(
           var isTitleOverflowing by remember(mediaTitle, titleMaxWidth, titleConfiguration.orientation) {
             mutableStateOf(false)
           }
-          val isMarqueeActive = isTitleOverflowing && isPlaying
+          val isMarqueeActive = isTitleOverflowing && isPlaying && !reduceMotion
 
           // No fixed width cap: the title takes whatever room the top row leaves it
           // (weight with fill = false keeps the capsule snug for short titles).
           Text(
             text  = mediaTitle ?: "",
-            style = MaterialTheme.typography.titleMediumEmphasized,
+            // Direction follows the filename, so right-to-left titles read correctly.
+            style = MaterialTheme.typography.titleMediumEmphasized.copy(textDirection = TextDirection.Content),
             color = playerChromeContentColor(hideBackground),
             maxLines = 1,
-            overflow = if (isMarqueeActive) TextOverflow.Clip else TextOverflow.Ellipsis,
-            onTextLayout = { if (it.hasVisualOverflow) isTitleOverflowing = true },
+            overflow = if (isMarqueeActive) TextOverflow.Clip else TextOverflow.MiddleEllipsis,
+            onTextLayout = { if (it.hasVisualOverflow || it.isLineEllipsized(0)) isTitleOverflowing = true },
             modifier = Modifier
               .weight(1f, fill = false)
               .then(
@@ -272,7 +283,7 @@ fun RenderPlayerButton(
                     iterations         = Int.MAX_VALUE,
                     initialDelayMillis = 1500,
                     repeatDelayMillis  = 1500,
-                    spacing            = MarqueeSpacing(48.dp),
+                    spacing            = MarqueeSpacing(MaterialTheme.spacing.extraLarge),
                   )
                 } else {
                   Modifier
@@ -298,7 +309,7 @@ fun RenderPlayerButton(
                   bottom = MaterialTheme.spacing.extraSmall,
                 ),
                 verticalAlignment     = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
               ) {
                 playlistCounter?.let { (current, total) ->
                   Text(
@@ -311,7 +322,7 @@ fun RenderPlayerButton(
                   Icon(
                     imageVector        = ImageVector.vectorResource(R.drawable.ic_sym_chevron_right),
                     contentDescription = null,
-                    modifier           = Modifier.size(18.dp),
+                    modifier           = Modifier.size(IconSize.small),
                   )
                 }
               }
@@ -346,9 +357,12 @@ fun RenderPlayerButton(
     PlayerButton.CURRENT_CHAPTER -> {
       chapters.getOrNull(currentChapter ?: 0)?.let { activeChapter ->
         CurrentChapter(
-          chapter  = activeChapter,
-          modifier = modifier,
-          onClick  = {
+          chapter        = activeChapter,
+          hideBackground = hideBackground,
+          height         = buttonSize,
+          maxWidth       = chapterMaxWidth,
+          modifier       = modifier,
+          onClick        = {
             clickEvent()
             onOpenSheet(Sheets.Chapters)
           },

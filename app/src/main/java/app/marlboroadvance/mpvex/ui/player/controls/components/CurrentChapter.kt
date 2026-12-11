@@ -7,9 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
@@ -17,10 +15,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,16 +28,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import app.marlboroadvance.mpvex.preferences.AppearancePreferences
+import androidx.compose.ui.unit.Dp
+import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
-import app.marlboroadvance.mpvex.ui.player.controls.PlayerChrome
-import app.marlboroadvance.mpvex.ui.theme.controlColor
+import app.marlboroadvance.mpvex.ui.player.controls.playerChromeContentColor
+import app.marlboroadvance.mpvex.ui.player.controls.playerGlassFill
+import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import dev.vivvvek.seeker.Segment
 import `is`.xyz.mpv.Utils
@@ -46,34 +46,30 @@ import org.koin.compose.koinInject
 @Composable
 fun CurrentChapter(
   chapter: Segment,
+  hideBackground: Boolean,
   modifier: Modifier = Modifier,
+  height: Dp = ComponentSize.containerLarge,
+  maxWidth: Dp = ComponentSize.chapterChipMaxWidth,
   onClick: () -> Unit = {},
 ) {
-  val appearancePreferences = koinInject<AppearancePreferences>()
+  val reduceMotion by koinInject<PlayerPreferences>().reduceMotion.collectAsState()
 
+  // Same height and glass as the neighbouring player buttons.
   Surface(
+    onClick = onClick,
     modifier =
       modifier
-        .height(45.dp)
-        .widthIn(max = 220.dp)
-        .clip(CircleShape)
-        .clickable(onClick = onClick),
+        .height(height)
+        .widthIn(max = maxWidth),
     shape = CircleShape,
-    color =
-        MaterialTheme.colorScheme.surfaceContainer.copy(
-          alpha = PlayerChrome.StandardFillAlpha,
-        ),
-    contentColor = MaterialTheme.colorScheme.onSurface,
-    tonalElevation = 0.dp,
-    border =
-        BorderStroke(
-          PlayerChrome.RimWidth,
-          MaterialTheme.colorScheme.outlineVariant,
-        ),
+    color = if (hideBackground) Color.Transparent else playerGlassFill(),
+    contentColor = playerChromeContentColor(hideBackground),
   ) {
     AnimatedContent(
       targetState = chapter,
-      modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
+      modifier = Modifier
+        .wrapContentHeight(Alignment.CenterVertically)
+        .padding(horizontal = MaterialTheme.spacing.medium),
       transitionSpec = {
         if (targetState.start > initialState.start) {
           (slideInVertically { height -> height } + fadeIn())
@@ -96,7 +92,7 @@ fun CurrentChapter(
                     style = MaterialTheme.typography.bodyMedium,
           maxLines = 1,
           overflow = TextOverflow.Clip,
-          color = MaterialTheme.colorScheme.primary,
+          color = if (hideBackground) LocalContentColor.current else MaterialTheme.colorScheme.primary,
         )
         currentChapter.name.let {
           Text(
@@ -104,7 +100,6 @@ fun CurrentChapter(
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 1,
-            color = MaterialTheme.colorScheme.onSurface,
             overflow = TextOverflow.Clip,
           )
           Text(
@@ -113,8 +108,7 @@ fun CurrentChapter(
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.basicMarquee(),
+            modifier = if (reduceMotion) Modifier else Modifier.basicMarquee(),
           )
         }
       }

@@ -855,6 +855,7 @@
   <string name="cd_frame_back">Previous frame</string>
   <string name="cd_frame_forward">Next frame</string>
   <string name="cd_reset_zoom">Reset zoom</string>
+  <string name="cd_open_playlist">Open playlist</string>
   <string name="cd_take_snapshot">Take screenshot</string>
   <string name="cd_clear_ab_loop">Clear A-B loop</string>
   <string name="cd_decrease_speed">Decrease speed</string>

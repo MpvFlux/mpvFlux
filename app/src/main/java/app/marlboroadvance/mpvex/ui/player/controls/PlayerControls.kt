@@ -846,8 +846,8 @@ fun PlayerControls(
 
           AnimatedVisibility(
             visible = controlsShown && !areControlsLocked,
-            enter = if (!reduceMotion) slideInHorizontally(playerControlsEnterAnimationSpec()) { -it } + fadeIn(playerControlsEnterAnimationSpec()) else fadeIn(playerControlsEnterAnimationSpec()),
-            exit = if (!reduceMotion) slideOutHorizontally(playerControlsExitAnimationSpec()) { -it } + fadeOut(playerControlsExitAnimationSpec()) else fadeOut(playerControlsExitAnimationSpec()),
+            enter = if (!reduceMotion) slideInVertically(playerControlsEnterAnimationSpec()) { -it } + fadeIn(playerControlsEnterAnimationSpec()) else fadeIn(playerControlsEnterAnimationSpec()),
+            exit = if (!reduceMotion) slideOutVertically(playerControlsExitAnimationSpec()) { -it } + fadeOut(playerControlsExitAnimationSpec()) else fadeOut(playerControlsExitAnimationSpec()),
             modifier = Modifier.constrainAs(topLeftControls) {
               top.linkTo(parent.top, topMargin(if (isCompactLayout) spacing.extraLarge else spacing.small))
               start.linkTo(parent.start, startMargin(spacing.large))
@@ -860,8 +860,8 @@ fun PlayerControls(
 
           AnimatedVisibility(
             visible = controlsShown && !areControlsLocked && !isCompactLayout,
-            enter = if (!reduceMotion) slideInHorizontally(playerControlsEnterAnimationSpec()) { it } + fadeIn(playerControlsEnterAnimationSpec()) else fadeIn(playerControlsEnterAnimationSpec()),
-            exit = if (!reduceMotion) slideOutHorizontally(playerControlsExitAnimationSpec()) { it } + fadeOut(playerControlsExitAnimationSpec()) else fadeOut(playerControlsExitAnimationSpec()),
+            enter = if (!reduceMotion) slideInVertically(playerControlsEnterAnimationSpec()) { -it } + fadeIn(playerControlsEnterAnimationSpec()) else fadeIn(playerControlsEnterAnimationSpec()),
+            exit = if (!reduceMotion) slideOutVertically(playerControlsExitAnimationSpec()) { -it } + fadeOut(playerControlsExitAnimationSpec()) else fadeOut(playerControlsExitAnimationSpec()),
             modifier = Modifier.constrainAs(topRightControls) { top.linkTo(parent.top, topMargin(spacing.small)); end.linkTo(parent.end, endMargin(spacing.large)) },
           ) { TopRightPlayerControlsLandscape(buttons = topRightButtons, chapters = chapters, currentChapter = currentChapter, isSpeedNonOne = isSpeedNonOne, currentZoom = videoZoom, mediaTitle = mediaTitle, hideBackground = hideBackground, decoder = decoder, playbackSpeed = playbackSpeed ?: 1f, onBackPress = onBackPress, onOpenSheet = onOpenSheet, viewModel = viewModel, activity = activity) }
 
