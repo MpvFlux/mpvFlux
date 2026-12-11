@@ -48,16 +48,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import app.marlboroadvance.mpvex.R
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeOut
@@ -155,6 +160,10 @@ object MainScreen : Screen {
     val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val scaleSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    // Tab changes move the whole screen, so they use the slow spring.
+    val pageSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
+    // graphicsLayer translation isn't mirrored automatically, unlike the pager itself.
+    val pageDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
     val primary = MaterialTheme.colorScheme.primary
     val onPrimaryContainer = MaterialTheme.colorScheme.onPrimaryContainer
     val primaryContainer = MaterialTheme.colorScheme.primaryContainer
@@ -208,7 +217,7 @@ object MainScreen : Screen {
                     selected = selected,
                     onClick = {
                       scope.launch {
-                        pagerState.animateScrollToPage(index)
+                        pagerState.animateScrollToPage(index, animationSpec = pageSpec)
                       }
                     },
                     icon = {
@@ -261,7 +270,7 @@ object MainScreen : Screen {
                   railExpanded = false,
                   onClick = {
                     scope.launch {
-                      pagerState.animateScrollToPage(index)
+                      pagerState.animateScrollToPage(index, animationSpec = pageSpec)
                     }
                   },
                   icon = {
@@ -306,13 +315,33 @@ object MainScreen : Screen {
                 // Index fallback keeps a transient out-of-range page from crashing.
                 key = { page -> currentNavItems.getOrNull(page) ?: page },
               ) { page ->
-                when (currentNavItems.getOrNull(page)) {
-                  null -> Unit
-                  MainTab.Home -> FolderListScreen.Content()
-                  MainTab.Recents -> RecentlyPlayedScreen.Content()
-                  MainTab.Playlists -> PlaylistScreen.Content()
-                  MainTab.Network -> NetworkScreen.Content()
-                  MainTab.Audio -> ExtractedAudioScreen.Content()
+                // Neighbouring pages stay composed, so they need to know when they're off screen.
+                val isCurrentTab by remember(page) { derivedStateOf { pagerState.currentPage == page } }
+                // Parallax: the lower page trails and dims while the next one slides over it.
+                // Pager state is read only in the graphics layer, so nothing recomposes per frame.
+                Box(
+                  modifier = Modifier
+                    .fillMaxSize()
+                    .zIndex(page.toFloat())
+                    .graphicsLayer {
+                      val covered =
+                        pagerState.currentPage - page + pagerState.currentPageOffsetFraction
+                      // At rest (0 or fully covered) the page keeps its normal position.
+                      val progress = if (covered > 0f && covered < 1f) covered else 0f
+                      translationX = progress * size.width * PARALLAX_SHIFT * pageDirection
+                      alpha = 1f - progress * PARALLAX_DIM
+                    }
+                ) {
+                  CompositionLocalProvider(LocalIsCurrentTab provides isCurrentTab) {
+                    when (currentNavItems.getOrNull(page)) {
+                      null -> Unit
+                      MainTab.Home -> FolderListScreen.Content()
+                      MainTab.Recents -> RecentlyPlayedScreen.Content()
+                      MainTab.Playlists -> PlaylistScreen.Content()
+                      MainTab.Network -> NetworkScreen.Content()
+                      MainTab.Audio -> ExtractedAudioScreen.Content()
+                    }
+                  }
                 }
               }
             }
@@ -324,6 +353,15 @@ object MainScreen : Screen {
 }
 
 val LocalNavigationBarHeight = compositionLocalOf { 0.dp }
+
+/** False for a tab page that is composed but off screen, e.g. so it leaves Back alone. */
+val LocalIsCurrentTab = compositionLocalOf { true }
+
+/** Share of the page width the lower page lags behind during a tab change. */
+private const val PARALLAX_SHIFT = 0.3f
+
+/** How much the lower page fades while it is being covered. */
+private const val PARALLAX_DIM = 0.15f
 
 @Composable
 private fun NavigationLabel(@StringRes labelRes: Int, selected: Boolean) {

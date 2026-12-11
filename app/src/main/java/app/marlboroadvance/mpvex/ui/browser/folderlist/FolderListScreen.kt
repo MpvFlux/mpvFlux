@@ -68,6 +68,7 @@ import app.marlboroadvance.mpvex.preferences.SortOrder
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.presentation.components.pullrefresh.PullRefreshBox
+import app.marlboroadvance.mpvex.ui.browser.LocalIsCurrentTab
 import app.marlboroadvance.mpvex.ui.browser.LocalNavigationBarHeight
 import app.marlboroadvance.mpvex.ui.browser.NavigationBarState
 import app.marlboroadvance.mpvex.ui.browser.cards.FolderCard
@@ -270,7 +271,8 @@ object FolderListScreen : Screen {
       selectionManager.clear()
     }
     // Back closes search first (selection, when active, takes the back press before this).
-    BackHandler(enabled = searchActive && !selectionManager.isInSelectionMode) {
+    // Only while Home is the visible tab: this page stays composed next to Recents.
+    BackHandler(enabled = LocalIsCurrentTab.current && searchActive && !selectionManager.isInSelectionMode) {
       searchActive = false
       searchQuery = ""
     }
