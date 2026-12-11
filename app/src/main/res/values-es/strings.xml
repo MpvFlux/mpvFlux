@@ -1392,11 +1392,12 @@
   <string name="pref_wyzie_key_summary_none">Sin añadir. La búsqueda en línea necesita tu propia clave.</string>
   <string name="pref_wyzie_key_summary_set">Añadida, termina en %1$s</string>
   <string name="pref_wyzie_key_description">La búsqueda de subtítulos en línea usa tu propia clave gratuita de Wyzie. No se incluye al exportar los ajustes.</string>
-  <string name="pref_wyzie_key_test">Probar clave</string>
   <string name="pref_wyzie_key_works">La clave funciona</string>
   <string name="pref_wyzie_key_test_failed">No se pudo probar la clave. Revisa tu conexión e inténtalo de nuevo.</string>
   <string name="pref_wyzie_key_get">Obtener una clave gratis</string>
-  <string name="pref_wyzie_key_test_and_save">Probar y guardar</string>
+  <string name="pref_wyzie_key_add">Añadir</string>
+  <string name="pref_wyzie_key_added">Clave verificada y añadida</string>
+  <string name="pref_wyzie_key_added_limit">Clave añadida, pero alcanzó su límite diario</string>
   <string name="pref_wyzie_key_save_anyway">Guardar igualmente</string>
   <string name="pref_wyzie_key_replace">Cambiar clave</string>
   <string name="pref_wyzie_key_saved">Clave guardada</string>

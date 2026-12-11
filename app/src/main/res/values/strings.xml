@@ -1493,11 +1493,12 @@
   <string name="pref_wyzie_key_summary_none">Not added. Online search needs your own key.</string>
   <string name="pref_wyzie_key_summary_set">Added, ends in %1$s</string>
   <string name="pref_wyzie_key_description">Online subtitle search uses your own free Wyzie key. It is left out of settings exports.</string>
-  <string name="pref_wyzie_key_test">Test key</string>
   <string name="pref_wyzie_key_works">Key works</string>
   <string name="pref_wyzie_key_test_failed">Couldn\'t test the key. Check your connection and try again.</string>
   <string name="pref_wyzie_key_get">Get a free key</string>
-  <string name="pref_wyzie_key_test_and_save">Test and save</string>
+  <string name="pref_wyzie_key_add">Add</string>
+  <string name="pref_wyzie_key_added">Key checked and added</string>
+  <string name="pref_wyzie_key_added_limit">Key added, but its daily limit is reached</string>
   <string name="pref_wyzie_key_save_anyway">Save anyway</string>
   <string name="pref_wyzie_key_replace">Replace key</string>
   <string name="pref_wyzie_key_saved">Key saved</string>

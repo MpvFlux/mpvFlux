@@ -62,6 +62,11 @@ import org.koin.compose.koinInject
 /** How many trailing characters of a saved key the row shows. */
 private const val VisibleKeyChars = 4
 
+/** Every Wyzie key starts with this; the field shows it fixed so the user types only the rest. */
+private const val KeyPrefix = "wyzie-"
+
+private fun String.withoutKeyPrefix(): String = trim().removePrefix(KeyPrefix)
+
 /**
  * Settings row for the user's own Wyzie API key. The sheet adds, replaces or removes it.
  */
@@ -91,7 +96,7 @@ fun WyzieApiKeyPreference() {
 }
 
 /**
- * Two views: a field with a single "test and save" action while there is no key (or it is being
+ * Two views: a field with a single "add" action (tests in the background, then saves) while there is no key (or it is being
  * replaced), and the saved key's status once there is one.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -125,9 +130,14 @@ private fun WyzieApiKeySheet(onDismiss: () -> Unit) {
       val failure = repository.testKey(key).exceptionOrNull()
       testing = false
       when {
-        failure == null -> save(key, WyzieKeyStatus.Working)
-        (failure as? WyzieKeyException)?.kind == WyzieKeyException.Kind.DailyLimit ->
+        failure == null -> {
+          save(key, WyzieKeyStatus.Working)
+          Toast.makeText(context, R.string.pref_wyzie_key_added, Toast.LENGTH_SHORT).show()
+        }
+        (failure as? WyzieKeyException)?.kind == WyzieKeyException.Kind.DailyLimit -> {
           save(key, WyzieKeyStatus.LimitReached)
+          Toast.makeText(context, R.string.pref_wyzie_key_added_limit, Toast.LENGTH_SHORT).show()
+        }
         else -> error = failure
       }
     }
@@ -167,7 +177,7 @@ private fun WyzieApiKeySheet(onDismiss: () -> Unit) {
         KeyEntry(
           input = input,
           onInputChange = {
-            input = it.trim()
+            input = it.withoutKeyPrefix()
             error = null
           },
           testing = testing,
@@ -175,8 +185,8 @@ private fun WyzieApiKeySheet(onDismiss: () -> Unit) {
           // A rejected key can't be saved; one that simply couldn't be checked can.
           canSaveAnyway = error != null &&
             (error as? WyzieKeyException)?.kind != WyzieKeyException.Kind.Invalid,
-          onTestAndSave = { testAndSave(input) },
-          onSaveAnyway = { save(input, WyzieKeyStatus.Unchecked) },
+          onTestAndSave = { testAndSave(KeyPrefix + input) },
+          onSaveAnyway = { save(KeyPrefix + input, WyzieKeyStatus.Unchecked) },
         )
       } else {
         SavedKey(
@@ -184,7 +194,6 @@ private fun WyzieApiKeySheet(onDismiss: () -> Unit) {
           status = status,
           testing = testing,
           errorText = errorText,
-          onTest = { testAndSave(savedKey) },
           onReplace = {
             replacing = true
             error = null
@@ -235,6 +244,7 @@ private fun KeyEntry(
     onValueChange = onInputChange,
     enabled = !testing,
     label = { Text(stringResource(R.string.pref_wyzie_key_title)) },
+    prefix = { Text(KeyPrefix) },
     singleLine = true,
     isError = errorText != null,
     supportingText = errorText?.let { { Text(it) } },
@@ -268,7 +278,7 @@ private fun KeyEntry(
     if (testing) {
       LoadingIndicator(modifier = Modifier.size(IconSize.medium))
     } else {
-      Text(stringResource(R.string.pref_wyzie_key_test_and_save))
+      Text(stringResource(R.string.pref_wyzie_key_add))
     }
   }
   if (canSaveAnyway) {
@@ -285,7 +295,6 @@ private fun SavedKey(
   status: WyzieKeyStatus,
   testing: Boolean,
   errorText: String?,
-  onTest: () -> Unit,
   onReplace: () -> Unit,
   onRemove: () -> Unit,
 ) {
@@ -322,17 +331,6 @@ private fun SavedKey(
 
   errorText?.let {
     Text(text = it, style = MaterialTheme.typography.bodySmall, color = scheme.error)
-  }
-
-  // A key that already tested fine needs no further test.
-  if (status != WyzieKeyStatus.Working) {
-    TextButton(onClick = onTest, enabled = !testing, modifier = Modifier.fillMaxWidth()) {
-      if (testing) {
-        LoadingIndicator(modifier = Modifier.size(IconSize.medium))
-      } else {
-        Text(stringResource(R.string.pref_wyzie_key_test))
-      }
-    }
   }
 
   Row(

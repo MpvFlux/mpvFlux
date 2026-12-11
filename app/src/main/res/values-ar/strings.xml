@@ -1545,11 +1545,12 @@
   <string name="pref_wyzie_key_summary_none">لم تتم إضافته. يحتاج البحث عبر الإنترنت إلى مفتاحك الخاص.</string>
   <string name="pref_wyzie_key_summary_set">تمت الإضافة، ينتهي بـ %1$s</string>
   <string name="pref_wyzie_key_description">يستخدم البحث عن الترجمة عبر الإنترنت مفتاح Wyzie المجاني الخاص بك. لا يتم تضمينه عند تصدير الإعدادات.</string>
-  <string name="pref_wyzie_key_test">اختبار المفتاح</string>
   <string name="pref_wyzie_key_works">المفتاح يعمل</string>
   <string name="pref_wyzie_key_test_failed">تعذر اختبار المفتاح. تحقق من اتصالك وحاول مجدداً.</string>
   <string name="pref_wyzie_key_get">احصل على مفتاح مجاني</string>
-  <string name="pref_wyzie_key_test_and_save">اختبار وحفظ</string>
+  <string name="pref_wyzie_key_add">إضافة</string>
+  <string name="pref_wyzie_key_added">تم التحقق من المفتاح وإضافته</string>
+  <string name="pref_wyzie_key_added_limit">تمت إضافة المفتاح، لكنه بلغ حده اليومي</string>
   <string name="pref_wyzie_key_save_anyway">حفظ على أي حال</string>
   <string name="pref_wyzie_key_replace">استبدال المفتاح</string>
   <string name="pref_wyzie_key_saved">تم حفظ المفتاح</string>
