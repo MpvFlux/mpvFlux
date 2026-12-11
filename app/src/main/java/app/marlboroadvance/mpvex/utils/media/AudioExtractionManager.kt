@@ -128,7 +128,8 @@ object AudioExtractionManager {
         }
 
         val entry = withContext(Dispatchers.IO) {
-          AudioFolderStore.list(appContext, treeUri).firstOrNull { it.uri == created }
+          // Only for the name and size shown afterwards: a failed read must not fail the extraction.
+          runCatching { AudioFolderStore.list(appContext, treeUri) }.getOrNull()?.firstOrNull { it.uri == created }
         }
         // Finished: the file is complete, so it is no longer "pending".
         withContext(NonCancellable + Dispatchers.IO) { clearPending(appContext, created.toString()) }

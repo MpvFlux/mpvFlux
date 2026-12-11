@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.util.Log
+import java.io.IOException
 
 /**
  * Access to the user-chosen "Extract audio" folder through the Storage Access Framework.
@@ -79,7 +80,7 @@ object AudioFolderStore {
     }.getOrNull() ?: treeUri.lastPathSegment.orEmpty()
   }
 
-  /** Audio files directly inside the folder, newest first. */
+  /** Audio files directly inside the folder, newest first. Throws when the folder can't be read. */
   fun list(context: Context, treeUri: Uri): List<AudioFile> {
     val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
       treeUri,
@@ -93,7 +94,10 @@ object AudioFolderStore {
       DocumentsContract.Document.COLUMN_LAST_MODIFIED,
     )
     val result = mutableListOf<AudioFile>()
-    context.contentResolver.query(childrenUri, projection, null, null, null)?.use { c ->
+    // A null cursor means the provider failed, which is not the same as an empty folder.
+    val cursor = context.contentResolver.query(childrenUri, projection, null, null, null)
+      ?: throw IOException("No cursor for $childrenUri")
+    cursor.use { c ->
       while (c.moveToNext()) {
         val id = c.getString(0) ?: continue
         val name = c.getString(1) ?: continue

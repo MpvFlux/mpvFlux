@@ -1270,6 +1270,8 @@
   <string name="audio_tab_title">Extracted audio</string>
   <string name="audio_empty_title">No extracted audio yet</string>
   <string name="audio_empty_message">Long-press a video and tap the music note to save its audio here.</string>
+  <string name="audio_load_error_title">Couldn\'t read the folder</string>
+  <string name="audio_load_error_message">Check that the storage is connected, then try again.</string>
   <string name="audio_no_folder_title">No folder chosen</string>
   <string name="audio_no_folder_message">Choose the folder where extracted audio is saved.</string>
   <string name="pref_audio_category">Extracted audio</string>

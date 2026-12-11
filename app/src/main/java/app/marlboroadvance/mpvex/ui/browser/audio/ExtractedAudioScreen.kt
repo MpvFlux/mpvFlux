@@ -2,18 +2,18 @@ package app.marlboroadvance.mpvex.ui.browser.audio
 
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import android.content.ClipData
+import android.content.Context
 import android.content.Intent
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DriveFileRenameOutline
@@ -29,11 +29,11 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -55,7 +55,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.BrowserPreferences
+import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.ui.browser.LocalNavigationBarHeight
+import app.marlboroadvance.mpvex.ui.browser.cards.BrowserCardDimens
+import app.marlboroadvance.mpvex.ui.browser.cards.UnifiedChip
+import app.marlboroadvance.mpvex.ui.browser.cards.rememberBrowserCardDimens
 import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackHost
 import app.marlboroadvance.mpvex.ui.browser.components.BrowserTopBar
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
@@ -63,6 +67,8 @@ import app.marlboroadvance.mpvex.ui.browser.dialogs.DeleteConfirmationDialog
 import app.marlboroadvance.mpvex.ui.browser.dialogs.RenameDialog
 import app.marlboroadvance.mpvex.ui.browser.sheets.rememberAudioFolderPicker
 import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
+import app.marlboroadvance.mpvex.ui.browser.states.ErrorState
+import app.marlboroadvance.mpvex.ui.player.PlayerActivity
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import app.marlboroadvance.mpvex.utils.media.MediaUtils
 import app.marlboroadvance.mpvex.utils.storage.AudioFolderStore
@@ -78,12 +84,14 @@ object ExtractedAudioScreen {
   fun Content() {
     val context = LocalContext.current
     val preferences = koinInject<BrowserPreferences>()
+    val playerPreferences = koinInject<PlayerPreferences>()
     val viewModel: ExtractedAudioViewModel = viewModel(
       factory = ExtractedAudioViewModel.factory(context.applicationContext as android.app.Application, preferences),
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pickFolder = rememberAudioFolderPicker()
     val navBarHeight = LocalNavigationBarHeight.current
+    val dimens = rememberBrowserCardDimens()
 
     // Files can change outside the app (file manager, other apps).
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -149,6 +157,13 @@ object ExtractedAudioScreen {
             },
           )
 
+          state.loadFailed -> ErrorState(
+            title = stringResource(R.string.audio_load_error_title),
+            message = stringResource(R.string.audio_load_error_message),
+            onRetry = viewModel::refresh,
+            bottomPadding = navBarHeight,
+          )
+
           state.files.isEmpty() -> EmptyState(
             icon = Icons.Rounded.LibraryMusic,
             title = stringResource(R.string.audio_empty_title),
@@ -161,10 +176,13 @@ object ExtractedAudioScreen {
             contentPadding = PaddingValues(start = MaterialTheme.spacing.smaller, top = MaterialTheme.spacing.smaller, end = MaterialTheme.spacing.smaller, bottom = navBarHeight + MaterialTheme.spacing.larger),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
           ) {
-            items(state.files, key = { it.uri.toString() }) { file ->
+            itemsIndexed(state.files, key = { _, file -> file.uri.toString() }) { index, file ->
               AudioFileRow(
                 file = file,
-                onPlay = { MediaUtils.playFile(file.uri, context, "audio_tab") },
+                index = index,
+                count = state.files.size,
+                dimens = dimens,
+                onPlay = { playAudio(context, state.files, index, playerPreferences.playlistMode.get()) },
                 onShare = {
                   val intent = Intent(Intent.ACTION_SEND).apply {
                     type = "audio/*"
@@ -194,7 +212,8 @@ object ExtractedAudioScreen {
         },
         currentName = file.baseName,
         titleRes = R.string.rename_title_file,
-        extension = file.extension.takeIf { it.isNotEmpty() }?.let { ".$it" },
+        // As written on disk: the lower-cased [AudioFile.extension] would rename "Song.MP3".
+        extension = file.name.removePrefix(file.baseName).takeIf { it.isNotEmpty() },
         existingNames = remember(state.files) { state.files.mapTo(HashSet()) { it.name } },
       )
     }
@@ -215,48 +234,80 @@ object ExtractedAudioScreen {
   }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+/** How many neighbouring files go to the player, so the intent stays under Android's size limit. */
+private const val MaxPlaylistSize = 500
+
+/** Plays [files] from [index] with Next/Previous, or just that file when playlist mode is off. */
+private fun playAudio(
+  context: Context,
+  files: List<AudioFolderStore.AudioFile>,
+  index: Int,
+  playlistMode: Boolean,
+) {
+  if (!playlistMode || files.size == 1) {
+    MediaUtils.playFile(files[index].uri, context, "audio_tab")
+    return
+  }
+  val start = (index - MaxPlaylistSize / 2).coerceIn(0, maxOf(0, files.size - MaxPlaylistSize))
+  val uris = files.subList(start, minOf(files.size, start + MaxPlaylistSize)).map { it.uri }
+  val intent = Intent(Intent.ACTION_VIEW, files[index].uri).apply {
+    setClass(context, PlayerActivity::class.java)
+    addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    putParcelableArrayListExtra("playlist", ArrayList(uris))
+    putExtra("playlist_index", index - start)
+    putExtra("launch_source", "playlist")
+  }
+  context.startActivity(intent)
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AudioFileRow(
   file: AudioFolderStore.AudioFile,
+  index: Int,
+  count: Int,
+  dimens: BrowserCardDimens,
   onPlay: () -> Unit,
   onShare: () -> Unit,
   onRename: () -> Unit,
   onDelete: () -> Unit,
 ) {
   var showMenu by remember { mutableStateOf(false) }
-  val supporting = remember(file) {
+  val format = file.extension.uppercase()
+  val detailLine = remember(file) {
     listOfNotNull(
-      file.extension.uppercase().takeIf { it.isNotEmpty() },
       VideoScanUtils.formatFileSize(file.size),
       file.lastModified.takeIf { it > 0 }?.let { DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(it)) },
     ).joinToString(" · ")
   }
 
-  ListItem(
-    modifier = Modifier
-      .clip(MaterialTheme.shapes.medium)
-      .combinedClickable(onClick = onPlay, onLongClick = { showMenu = true }),
-    colors = ListItemDefaults.colors(
-      containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-      headlineColor = MaterialTheme.colorScheme.onSurface,
-      supportingColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    ),
+  // Same connected-list row and leading tile as the video and folder cards.
+  SegmentedListItem(
+    onClick = onPlay,
+    onLongClick = { showMenu = true },
+    shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
     leadingContent = {
       Box(
         modifier = Modifier
-          .size(MaterialTheme.spacing.extraLarge)
-          .clip(MaterialTheme.shapes.small)
-          .background(MaterialTheme.colorScheme.secondaryContainer),
+          .size(dimens.folderTileSize)
+          .clip(MaterialTheme.shapes.large)
+          .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         contentAlignment = Alignment.Center,
       ) {
-        Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+        Icon(
+          Icons.Rounded.MusicNote,
+          contentDescription = null,
+          modifier = Modifier.size(dimens.folderIconSize),
+          tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
       }
     },
-    headlineContent = {
-      Text(file.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
+    supportingContent = {
+      Column(verticalArrangement = Arrangement.spacedBy(dimens.detailsSpacing)) {
+        Text(detailLine, style = MaterialTheme.typography.bodySmall)
+        if (format.isNotEmpty()) UnifiedChip(text = format, size = dimens.chipSize)
+      }
     },
-    supportingContent = { Text(supporting, maxLines = 1, style = MaterialTheme.typography.bodySmall) },
     trailingContent = {
       Box {
         IconButton(onClick = { showMenu = true }) {
@@ -281,5 +332,7 @@ private fun AudioFileRow(
         }
       }
     },
-  )
+  ) {
+    Text(file.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMediumEmphasized)
+  }
 }

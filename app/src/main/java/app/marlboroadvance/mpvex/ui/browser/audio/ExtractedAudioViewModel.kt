@@ -34,6 +34,8 @@ class ExtractedAudioViewModel(
     /** False when a folder is set but the app lost access to it. */
     val hasAccess: Boolean = false,
     val files: List<AudioFolderStore.AudioFile> = emptyList(),
+    /** True when the folder is reachable but its files couldn't be listed. */
+    val loadFailed: Boolean = false,
   )
 
   private val _state = MutableStateFlow(UiState())
@@ -65,12 +67,14 @@ class ExtractedAudioViewModel(
       val newState = withContext(Dispatchers.IO) {
         if (treeUri == null) return@withContext UiState(isLoading = false)
         val access = AudioFolderStore.hasAccess(context, treeUri)
+        val listing = if (access) runCatching { AudioFolderStore.list(context, treeUri) } else null
         UiState(
           isLoading = false,
           folderUri = treeUri,
           folderName = AudioFolderStore.displayName(context, treeUri),
           hasAccess = access,
-          files = if (access) runCatching { AudioFolderStore.list(context, treeUri) }.getOrDefault(emptyList()) else emptyList(),
+          files = listing?.getOrNull().orEmpty(),
+          loadFailed = listing?.isFailure == true,
         )
       }
       _state.value = newState

@@ -33,13 +33,11 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -51,7 +49,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -80,6 +77,7 @@ import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.ui.browser.LocalNavigationBarHeight
 import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackHost
+import app.marlboroadvance.mpvex.ui.browser.components.BrowserTopBar
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
 import app.marlboroadvance.mpvex.ui.preferences.PreferencesScreen
@@ -96,7 +94,7 @@ import org.koin.compose.koinInject
 
 @Serializable
 object NetworkScreen : Screen {
-  @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+  @OptIn(ExperimentalMaterial3ExpressiveApi::class)
   @Composable
   override fun Content() {
     val context = LocalContext.current
@@ -169,9 +167,14 @@ object NetworkScreen : Screen {
 
     Scaffold(
       topBar = {
-        TopAppBar(
-          title = { Text(stringResource(R.string.nav_network)) },
-          actions = {
+        BrowserTopBar(
+          title = stringResource(R.string.nav_network),
+          isInSelectionMode = false,
+          selectedCount = 0,
+          totalCount = 0,
+          onCancelSelection = {},
+          onSettingsClick = { backstack.add(PreferencesScreen) },
+          additionalActions = {
             if (recentStreams.isNotEmpty()) {
               IconButton(onClick = {
                 val cleared = recentStreams
@@ -180,9 +183,6 @@ object NetworkScreen : Screen {
               }) {
                 Icon(Icons.Filled.DeleteSweep, contentDescription = stringResource(R.string.network_clear_history))
               }
-            }
-            IconButton(onClick = { backstack.add(PreferencesScreen) }) {
-              Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings))
             }
           },
         )
