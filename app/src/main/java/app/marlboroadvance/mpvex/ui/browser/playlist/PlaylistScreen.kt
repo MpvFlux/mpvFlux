@@ -164,7 +164,8 @@ object PlaylistScreen : Screen {
             icon = Icons.AutoMirrored.Filled.PlaylistPlay,
             title = stringResource(R.string.playlists_empty_title),
             message = stringResource(R.string.playlists_empty_message),
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            bottomPadding = navBarHeight
           )
         } else {
           val listState = rememberLazyListState()

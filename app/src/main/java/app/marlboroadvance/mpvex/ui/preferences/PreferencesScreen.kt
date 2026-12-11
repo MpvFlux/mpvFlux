@@ -1,7 +1,6 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
 import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
-import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -55,6 +54,7 @@ import app.marlboroadvance.mpvex.preferences.PreferredLanguage
 import app.marlboroadvance.mpvex.preferences.SubtitlesPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
+import app.marlboroadvance.mpvex.ui.browser.states.NoSearchResultsState
 import app.marlboroadvance.mpvex.ui.theme.DarkMode
 import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
@@ -334,7 +334,13 @@ object PreferencesScreen : Screen {
                       }
                     }
                 } else if (debouncedSearchQuery.isNotEmpty() && searchResults.isEmpty()) {
-                    item { SearchEmptyState() }
+                    item {
+                        NoSearchResultsState(
+                            query = debouncedSearchQuery.trim(),
+                            onClearSearch = { searchQuery = "" },
+                            modifier = Modifier.fillParentMaxSize(),
+                        )
+                    }
                 } else {
                     itemsIndexed(
                         items = searchResults,
@@ -418,31 +424,6 @@ fun SearchField(
             .fillMaxWidth()
             .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.smaller),
     )
-}
-
-@Composable
-private fun SearchEmptyState() {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = MaterialTheme.spacing.largest),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(
-                imageVector = Icons.Outlined.Settings,
-                contentDescription = null,
-                modifier = Modifier.size(ComponentSize.illustration),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(MaterialTheme.spacing.medium))
-            Text(
-                text = stringResource(R.string.settings_search_no_results),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
 }
 
 /** Highlights every case-insensitive occurrence of [query] in [text]. */

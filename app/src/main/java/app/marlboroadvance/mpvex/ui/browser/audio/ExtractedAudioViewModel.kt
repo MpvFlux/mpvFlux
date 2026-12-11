@@ -28,6 +28,8 @@ class ExtractedAudioViewModel(
 
   data class UiState(
     val isLoading: Boolean = true,
+    /** False until the folder has been read once; later refreshes keep the current screen up. */
+    val hasLoaded: Boolean = false,
     /** null when no folder is chosen. */
     val folderUri: Uri? = null,
     val folderName: String? = null,
@@ -63,7 +65,12 @@ class ExtractedAudioViewModel(
     loadJob = viewModelScope.launch {
       val context = getApplication<Application>()
       val treeUri = AudioFolderStore.parse(preferences.audioOutputTreeUri.get())
-      _state.value = _state.value.copy(isLoading = true, folderUri = treeUri)
+      val previous = _state.value
+      _state.value = previous.copy(
+        isLoading = true,
+        folderUri = treeUri,
+        hasLoaded = previous.hasLoaded && previous.folderUri == treeUri,
+      )
       val newState = withContext(Dispatchers.IO) {
         if (treeUri == null) return@withContext UiState(isLoading = false)
         val access = AudioFolderStore.hasAccess(context, treeUri)
@@ -77,7 +84,7 @@ class ExtractedAudioViewModel(
           loadFailed = listing?.isFailure == true,
         )
       }
-      _state.value = newState
+      _state.value = newState.copy(hasLoaded = true)
     }
   }
 

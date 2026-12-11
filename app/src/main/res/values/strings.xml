@@ -927,8 +927,8 @@
   <string name="why_is_this_needed">Why is this needed?</string>
   <string name="play_all">Play All</string>
   <string name="url_copied">URL copied</string>
-  <string name="empty_playlist">Empty Playlist</string>
-  <string name="empty_playlist_message">Add some videos to this playlist</string>
+  <string name="empty_playlist">Empty playlist</string>
+  <string name="empty_playlist_message">Long-press a video and choose Add to playlist.</string>
   <string name="playlist_options">Playlist Options</string>
   <string name="create_empty_playlist">Create Empty Playlist</string>
   <string name="create_empty_playlist_desc">Create a new blank playlist</string>
@@ -1225,6 +1225,8 @@
   <string name="welcome_stream_title">Only stream from links</string>
   <string name="welcome_stream_description">Play network streams without giving access to your files.</string>
   <string name="welcome_recommended">Recommended</string>
+  <string name="welcome_access_settings_hint">Android opens Settings. Turn on access for MpvFlux, then come back.</string>
+  <string name="welcome_access_denied">Access wasn\'t granted. Tap again to try. Android may open Settings.</string>
 
   <!-- Network tab -->
   <string name="network_url_label">Stream link</string>
@@ -1270,6 +1272,10 @@
   <string name="player_open_retry">Retry</string>
   <string name="player_open_close">Close</string>
   <string name="audio_tab_title">Extracted audio</string>
+  <string name="audio_access_lost_title">Folder access lost</string>
+  <string name="audio_access_lost_message">Choose the folder again to see your extracted audio.</string>
+  <string name="empty_folder_refresh">Refresh</string>
+  <string name="history_open_settings">Open settings</string>
   <string name="audio_empty_title">No extracted audio yet</string>
   <string name="audio_empty_message">Long-press a video and tap the music note to save its audio here.</string>
   <string name="audio_load_error_title">Couldn\'t read the folder</string>

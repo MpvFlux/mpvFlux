@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -30,7 +31,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
@@ -66,6 +66,7 @@ import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackSta
 import app.marlboroadvance.mpvex.ui.browser.dialogs.DeleteConfirmationDialog
 import app.marlboroadvance.mpvex.ui.browser.dialogs.RenameDialog
 import app.marlboroadvance.mpvex.ui.browser.sheets.rememberAudioFolderPicker
+import app.marlboroadvance.mpvex.ui.browser.states.DelayedLoadingIndicator
 import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
 import app.marlboroadvance.mpvex.ui.browser.states.ErrorState
 import app.marlboroadvance.mpvex.ui.player.PlayerActivity
@@ -141,19 +142,19 @@ object ExtractedAudioScreen {
     ) { padding ->
       Box(modifier = Modifier.padding(padding).fillMaxSize()) {
         when {
-          state.isLoading && state.files.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            LoadingIndicator()
-          }
+          !state.hasLoaded && state.files.isEmpty() -> DelayedLoadingIndicator()
 
           state.folderUri == null || !state.hasAccess -> EmptyState(
             icon = Icons.Rounded.FolderOpen,
             title = stringResource(
-              if (state.folderUri == null) R.string.audio_no_folder_title else R.string.extract_audio_folder_access_lost,
+              if (state.folderUri == null) R.string.audio_no_folder_title else R.string.audio_access_lost_title,
             ),
-            message = stringResource(R.string.audio_no_folder_message),
+            message = stringResource(
+              if (state.folderUri == null) R.string.audio_no_folder_message else R.string.audio_access_lost_message,
+            ),
             modifier = Modifier.fillMaxSize(),
             action = {
-              FilledTonalButton(onClick = pickFolder) { Text(stringResource(R.string.extract_audio_choose_folder)) }
+              FilledTonalButton(onClick = pickFolder, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.extract_audio_choose_folder)) }
             },
           )
 

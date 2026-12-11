@@ -1,9 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.states
 
 import app.marlboroadvance.mpvex.ui.theme.spacing
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
@@ -42,15 +40,10 @@ fun LoadingState(
 
     Spacer(modifier = Modifier.height(MaterialTheme.spacing.larger))
 
-    // Animated Text Container for fluid transitions
+    // Title and message are announced as one element by TalkBack.
     Column(
       horizontalAlignment = Alignment.CenterHorizontally,
-      modifier = Modifier.animateContentSize(
-        animationSpec = spring(
-          dampingRatio = Spring.DampingRatioLowBouncy,
-          stiffness = Spring.StiffnessLow
-        )
-      )
+      modifier = Modifier.semantics(mergeDescendants = true) {},
     ) {
       Text(
         text = title,

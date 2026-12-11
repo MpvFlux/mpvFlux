@@ -58,6 +58,7 @@ import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackHost
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import app.marlboroadvance.mpvex.ui.browser.selection.rememberSelectionManager
 import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
+import app.marlboroadvance.mpvex.ui.browser.states.DelayedLoadingIndicator
 import app.marlboroadvance.mpvex.ui.player.PlayerActivity
 import app.marlboroadvance.mpvex.LocalSafeBack
 import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
@@ -424,9 +425,7 @@ private fun PlaylistVideoListContent(
   }
 
   if (isLoading) {
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-      LoadingIndicator(modifier = Modifier.size(LoadingIndicatorSize), color = MaterialTheme.colorScheme.primary)
-    }
+    DelayedLoadingIndicator(modifier = modifier)
   } else if (videoItems.isEmpty()) {
     EmptyState(icon = Icons.AutoMirrored.Outlined.PlaylistAdd, title = stringResource(R.string.empty_playlist), message = stringResource(R.string.empty_playlist_message), modifier = modifier.fillMaxSize())
   } else {
@@ -512,6 +511,3 @@ private fun StreamUrlDialog(url: String, onDismiss: () -> Unit, onCopy: () -> Un
     shape = MaterialTheme.shapes.extraLarge
   )
 }
-
-// Loading indicator size; no matching spacing token.
-private val LoadingIndicatorSize = 64.dp

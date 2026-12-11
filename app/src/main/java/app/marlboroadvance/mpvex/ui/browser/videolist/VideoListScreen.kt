@@ -44,7 +44,6 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import app.marlboroadvance.mpvex.ui.browser.components.ThumbnailPrefetchEffect
@@ -115,6 +114,7 @@ import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackSta
 import app.marlboroadvance.mpvex.ui.browser.selection.rememberSelectionManager
 import app.marlboroadvance.mpvex.ui.browser.sheets.MarkAsHost
 import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
+import app.marlboroadvance.mpvex.ui.browser.states.DelayedLoadingIndicator
 import app.marlboroadvance.mpvex.ui.browser.states.ErrorState
 import app.marlboroadvance.mpvex.LocalSafeBack
 import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
@@ -122,6 +122,9 @@ import app.marlboroadvance.mpvex.utils.media.CopyPasteOps
 import app.marlboroadvance.mpvex.utils.media.MediaUtils
 import app.marlboroadvance.mpvex.utils.sort.SortUtils
 import kotlinx.coroutines.flow.collectLatest
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import my.nanihadesuka.compose.LazyColumnScrollbar
@@ -784,9 +787,7 @@ private fun VideoListContent(
 
   when {
     isLoading && videosWithInfo.isEmpty() -> {
-      Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        LoadingIndicator(modifier = Modifier.size(LoadingIndicatorSize), color = MaterialTheme.colorScheme.primary)
-      }
+      DelayedLoadingIndicator(modifier = modifier)
     }
     loadError && videosWithInfo.isEmpty() -> {
       ErrorState(
@@ -797,12 +798,33 @@ private fun VideoListContent(
       )
     }
     videosWithInfo.isEmpty() && !isLoading && !noSearchResults -> {
-      EmptyState(
-        icon = Icons.Filled.VideoLibrary,
-        title = stringResource(R.string.no_videos_in_folder),
-        message = stringResource(R.string.no_videos_in_folder_message),
-        modifier = modifier.fillMaxSize(),
-      )
+      val refreshScope = rememberCoroutineScope()
+      PullRefreshBox(isRefreshing = isRefreshing, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
+        EmptyState(
+          icon = Icons.Filled.VideoLibrary,
+          title = stringResource(R.string.no_videos_in_folder),
+          message = stringResource(R.string.no_videos_in_folder_message),
+          action = {
+            FilledTonalButton(
+              onClick = {
+                refreshScope.launch {
+                  isRefreshing.value = true
+                  try {
+                    onRefresh()
+                    delay(EmptyRefreshVisibleMillis)
+                  } finally {
+                    isRefreshing.value = false
+                  }
+                }
+              },
+              enabled = !isRefreshing.value,
+              shapes = ButtonDefaults.shapes(),
+            ) {
+              Text(stringResource(R.string.empty_folder_refresh))
+            }
+          },
+        )
+      }
     }
     else -> {
       val rememberedListIndex = rememberSaveable { mutableIntStateOf(0) }
@@ -1040,5 +1062,4 @@ private fun VideoSortBottomSheet(
   )
 }
 
-// Loading indicator size; no matching spacing token.
-private val LoadingIndicatorSize = 64.dp
+private const val EmptyRefreshVisibleMillis = 800L

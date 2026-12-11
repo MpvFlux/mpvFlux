@@ -4,6 +4,7 @@ import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MotionScheme
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.LocalFocusManager
@@ -670,10 +671,10 @@ private fun FolderListContent(
               horizontalAlignment = Alignment.CenterHorizontally,
               verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
             ) {
-              FilledTonalButton(onClick = onRescan) {
+              FilledTonalButton(onClick = onRescan, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(R.string.empty_folders_rescan))
               }
-              TextButton(onClick = onOpenFolderSettings) {
+              TextButton(onClick = onOpenFolderSettings, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(R.string.empty_folders_settings))
               }
             }

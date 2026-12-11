@@ -70,7 +70,6 @@ class PlaylistDetailViewModel(
     // Observe playlist items and load video metadata
     viewModelScope.launch(Dispatchers.IO) {
       playlistRepository.observePlaylistItems(playlistId).distinctUntilChanged().collectLatest { items ->
-        _isLoading.value = true
         try {
           if (items.isEmpty()) {
             _videoItems.value = emptyList()
@@ -157,7 +156,6 @@ class PlaylistDetailViewModel(
    */
   suspend fun refreshNow() {
     try {
-      _isLoading.value = true
       // Trigger a refresh by reloading playlist items
       val items = playlistRepository.getPlaylistItems(playlistId)
       val playlist = _playlist.value

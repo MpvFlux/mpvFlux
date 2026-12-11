@@ -50,12 +50,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -65,7 +68,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.marlboroadvance.mpvex.R
+import app.marlboroadvance.mpvex.utils.permission.hasStorageAccess
 
 // ExperimentalMaterial3ExpressiveApi is already opted in project-wide via build.gradle.kts.
 @SuppressLint("UseKtx")
@@ -79,13 +84,25 @@ fun PermissionDeniedState(
   val context = LocalContext.current
   var showExplanationDialog by remember { mutableStateOf(false) }
 
+  // Set on the welcome screen once access was asked for and the user came back without it.
+  var accessRequested by rememberSaveable { mutableStateOf(false) }
+  var accessNotGranted by rememberSaveable { mutableStateOf(false) }
+  LifecycleResumeEffect(Unit) {
+    if (accessRequested && !hasStorageAccess(context)) accessNotGranted = true
+    onPauseOrDispose {}
+  }
+
   // Theme roles, so the first screen a new user sees matches their chosen theme,
   // light/dark mode and dynamic color.
   val colors = MaterialTheme.colorScheme
 
   if (onContinueWithoutAccess != null) {
     WelcomeChoiceContent(
-      onGrantAccess = onRequestPermission,
+      onGrantAccess = {
+        accessRequested = true
+        onRequestPermission()
+      },
+      accessNotGranted = accessNotGranted,
       onContinueWithoutAccess = onContinueWithoutAccess,
       onWhyClick = { showExplanationDialog = true },
       modifier = modifier,
@@ -312,6 +329,7 @@ private fun WelcomeChoiceContent(
   onGrantAccess: () -> Unit,
   onContinueWithoutAccess: () -> Unit,
   onWhyClick: () -> Unit,
+  accessNotGranted: Boolean,
   modifier: Modifier = Modifier,
 ) {
   val colors = MaterialTheme.colorScheme
@@ -383,6 +401,21 @@ private fun WelcomeChoiceContent(
           emphasized = true,
           onClick = onGrantAccess,
         )
+
+        // Android 11+ leaves the app for a Settings page, so say so up front.
+        if (accessNotGranted || Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+          Text(
+            text = stringResource(
+              if (accessNotGranted) R.string.welcome_access_denied else R.string.welcome_access_settings_hint,
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            color = if (accessNotGranted) colors.error else colors.onSurfaceVariant,
+            modifier = Modifier
+              .padding(top = MaterialTheme.spacing.smaller)
+              .semantics { if (accessNotGranted) liveRegion = LiveRegionMode.Polite },
+          )
+        }
 
         Spacer(modifier = Modifier.height(MaterialTheme.spacing.small))
 

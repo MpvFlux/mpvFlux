@@ -235,7 +235,7 @@ object NetworkScreen : Screen {
               message = stringResource(R.string.network_empty_message),
               bottomPadding = navBarHeight,
               action = {
-                FilledTonalButton(onClick = ::paste) {
+                FilledTonalButton(onClick = ::paste, shapes = ButtonDefaults.shapes()) {
                   Icon(Icons.Filled.ContentPaste, contentDescription = null)
                   Text(
                     stringResource(R.string.network_paste_link),

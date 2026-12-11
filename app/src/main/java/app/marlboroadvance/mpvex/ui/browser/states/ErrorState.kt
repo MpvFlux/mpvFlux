@@ -3,6 +3,7 @@ package app.marlboroadvance.mpvex.ui.browser.states
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,7 +32,7 @@ fun ErrorState(
     iconContainerColor = MaterialTheme.colorScheme.errorContainer,
     iconContentColor = MaterialTheme.colorScheme.onErrorContainer,
     action = {
-      FilledTonalButton(onClick = onRetry) {
+      FilledTonalButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
         Text(stringResource(R.string.action_retry))
       }
     },

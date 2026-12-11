@@ -67,6 +67,8 @@ import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackHost
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import app.marlboroadvance.mpvex.ui.browser.selection.rememberSelectionManager
 import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
+import app.marlboroadvance.mpvex.ui.browser.states.DelayedLoadingIndicator
+import app.marlboroadvance.mpvex.ui.preferences.openSetting
 import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import app.marlboroadvance.mpvex.utils.media.MediaUtils
@@ -256,13 +258,23 @@ object RecentlyPlayedScreen : Screen {
             title = stringResource(R.string.history_disabled),
             message = stringResource(R.string.history_disabled_message),
             modifier = Modifier.fillMaxSize().padding(padding),
+            bottomPadding = LocalNavigationBarHeight.current,
+            action = {
+              FilledTonalButton(
+                onClick = {
+                  backStack.add(app.marlboroadvance.mpvex.ui.preferences.PreferencesScreen)
+                  backStack.openSetting(app.marlboroadvance.mpvex.ui.preferences.AdvancedPreferencesScreen)
+                },
+                shapes = ButtonDefaults.shapes(),
+              ) {
+                Text(stringResource(R.string.history_open_settings))
+              }
+            },
           )
         }
 
         isLoading && recentItems.isEmpty() -> {
-          Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-            LoadingIndicator(modifier = Modifier.size(LoadingIndicatorSize), color = MaterialTheme.colorScheme.primary)
-          }
+          DelayedLoadingIndicator(modifier = Modifier.padding(padding))
         }
 
         recentItems.isEmpty() -> {
@@ -271,6 +283,7 @@ object RecentlyPlayedScreen : Screen {
             title = stringResource(R.string.no_recent_items),
             message = stringResource(R.string.no_recent_items_message),
             modifier = Modifier.fillMaxSize().padding(padding),
+            bottomPadding = LocalNavigationBarHeight.current,
           )
         }
 
@@ -519,6 +532,3 @@ private fun RecentItemsContent(
     }
   }
 }
-
-// Loading indicator size; no matching spacing token.
-private val LoadingIndicatorSize = 64.dp
