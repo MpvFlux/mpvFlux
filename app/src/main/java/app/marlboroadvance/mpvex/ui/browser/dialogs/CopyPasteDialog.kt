@@ -1,27 +1,23 @@
 package app.marlboroadvance.mpvex.ui.browser.dialogs
 
-import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,13 +25,14 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.WavyProgressIndicatorDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -49,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.utils.media.CopyPasteOps
 
@@ -66,10 +64,12 @@ fun FileOperationProgressDialog(
 
   val isOperationComplete = progress.isComplete || progress.isCancelled || progress.error != null
 
-  val sheetState = rememberModalBottomSheetState(
-    skipPartiallyExpanded = true,
+  val sheetState = rememberBottomSheetState(
+    initialValue = SheetValue.Hidden,
+    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     confirmValueChange = { isOperationComplete }
   )
+  val close = rememberSheetCloser(sheetState)
 
   val operationName = when (operationType) {
     is CopyPasteOps.OperationType.Copy -> stringResource(R.string.copy_op_copying_files)
@@ -109,7 +109,7 @@ fun FileOperationProgressDialog(
           }
         }
 
-        // Action Button: Cancel (during) or Done/Close (after)
+        // Cancel while running; the labelled Done / Close button below takes over afterwards.
         if (!isOperationComplete) {
           IconButton(
             onClick = onCancel,
@@ -120,42 +120,6 @@ fun FileOperationProgressDialog(
               contentDescription = stringResource(R.string.generic_cancel),
               tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
-          }
-        } else {
-          val isSuccess = progress.isComplete && progress.error == null && !progress.isCancelled
-          
-          if (isSuccess) {
-            AnimatedVisibility(
-              visible = true,
-              enter = fadeIn() + scaleIn(animationSpec = tween(300)),
-              exit = fadeOut() + scaleOut()
-            ) {
-              IconButton(
-                onClick = onDismiss,
-                colors = IconButtonDefaults.filledIconButtonColors(
-                  containerColor = MaterialTheme.colorScheme.primaryContainer,
-                  contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
-                modifier = Modifier.size(ComponentSize.containerHero)
-              ) {
-                Icon(
-                  imageVector = Icons.Default.Check,
-                  contentDescription = stringResource(R.string.done),
-                  modifier = Modifier.size(IconSize.extraLarge)
-                )
-              }
-            }
-          } else {
-            IconButton(
-              onClick = onDismiss,
-              modifier = Modifier.size(ComponentSize.containerLarge)
-            ) {
-              Icon(
-                imageVector = Icons.Default.Close,
-                contentDescription = stringResource(R.string.dismiss),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-              )
-            }
           }
         }
       }
@@ -230,42 +194,57 @@ fun FileOperationProgressDialog(
             )
           }
         }
+
+        if (isOperationComplete) {
+          Button(
+            onClick = { close(onDismiss) },
+            modifier = Modifier
+              .fillMaxWidth()
+              .height(ComponentSize.containerLarge),
+          ) {
+            val isSuccess = progress.isComplete && progress.error == null && !progress.isCancelled
+            Text(stringResource(if (isSuccess) R.string.done else R.string.close))
+          }
+        }
       }
     }
   }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Blocking wait popup: it closes only when the caller sets [isOpen] to false. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LoadingDialog(
   isOpen: Boolean,
   message: String = "Loading...",
-  onDismissRequest: () -> Unit = {},
 ) {
   if (!isOpen) return
 
-  ModalBottomSheet(
-    onDismissRequest = onDismissRequest,
-    dragHandle = { BottomSheetDefaults.DragHandle() },
+  BasicAlertDialog(
+    onDismissRequest = {},
+    properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
   ) {
-    Column(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(MaterialTheme.spacing.large)
-        .padding(bottom = MaterialTheme.spacing.medium),
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
+    Surface(
+      shape = MaterialTheme.shapes.extraLarge,
+      color = AlertDialogDefaults.containerColor,
+      tonalElevation = AlertDialogDefaults.TonalElevation,
     ) {
-      LoadingIndicator(
-        modifier = Modifier.size(ComponentSize.containerHero),
-        color = MaterialTheme.colorScheme.primary,
-      )
-      Text(
-        text = message,
-        style = MaterialTheme.typography.bodyLarge,
-        fontWeight = FontWeight.Medium,
-        textAlign = TextAlign.Center,
-      )
+      Column(
+        modifier = Modifier.padding(MaterialTheme.spacing.large),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
+      ) {
+        LoadingIndicator(
+          modifier = Modifier.size(ComponentSize.containerHero),
+          color = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+          text = message,
+          style = MaterialTheme.typography.bodyLarge,
+          fontWeight = FontWeight.Medium,
+          textAlign = TextAlign.Center,
+        )
+      }
     }
   }
 }

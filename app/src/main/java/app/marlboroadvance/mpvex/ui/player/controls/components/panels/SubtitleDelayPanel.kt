@@ -336,6 +336,7 @@ fun DelayCardContent(
 
   if (showValueDialog) {
     var text by remember { mutableStateOf("%.3f".format(delay)) }
+    val parsed = text.replace(',', '.').toFloatOrNull()
     AlertDialog(
       onDismissRequest = { showValueDialog = false },
       title = { Text(stringResource(R.string.player_sheets_sub_delay_card_delay)) },
@@ -344,14 +345,16 @@ fun DelayCardContent(
           value = text,
           onValueChange = { text = it },
           singleLine = true,
+          isError = parsed == null,
           keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
           suffix = { Text(unit) },
         )
       },
       confirmButton = {
         TextButton(
+          enabled = parsed != null,
           onClick = {
-            text.replace(',', '.').toFloatOrNull()?.let(onDelayChange)
+            parsed?.let(onDelayChange)
             showValueDialog = false
           },
         ) { Text(stringResource(R.string.generic_ok)) }

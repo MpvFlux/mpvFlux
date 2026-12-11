@@ -52,7 +52,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -181,8 +181,9 @@ private fun ExtractAudioSheet(
   val busy = state is State.Running || state is State.Cancelling
   val latestBusy by rememberUpdatedState(busy)
 
-  val sheetState = rememberModalBottomSheetState(
-    skipPartiallyExpanded = true,
+  val sheetState = rememberBottomSheetState(
+    initialValue = SheetValue.Hidden,
+    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     // While extracting, the sheet can't be swiped away; it closes via Cancel or after finishing.
     confirmValueChange = { it != SheetValue.Hidden || !latestBusy },
   )

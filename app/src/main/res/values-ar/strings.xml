@@ -442,6 +442,7 @@
   <string name="pref_folders_clear_all">إزالة جميع المجلدات المحظورة</string>
   <string name="pref_folders_clear_all_confirm_title">إزالة جميع المجلدات المحظورة؟</string>
   <string name="pref_folders_clear_all_confirm_message">سيؤدي هذا إلى إزالة جميع المجلدات من قائمة الحظر. ويمكنك إضافتها مجدداً لاحقاً.</string>
+  <string name="pref_folders_unhide_all">إظهار الكل</string>
   <string name="pref_folders_blacklist">حظر</string>
   <string name="pref_folders_blacklisted">تم حظر المجلد (المجلدات)</string>
   <string name="pref_subtitles_searching">جارٍ البحث…</string>
@@ -823,6 +824,8 @@
   <string name="system_picker">منتقي النظام</string>
   <string name="select_storage_location">اختيار موقع التخزين</string>
   <string name="move_to">نقل إلى</string>
+  <string name="move_here">نقل إلى هنا</string>
+  <string name="copy_here">نسخ إلى هنا</string>
   <string name="confirm_selection">تأكيد التحديد</string>
   <string name="cannot_select_same_folder">لا يمكن تحديد المجلد نفسه</string>
   <string name="new_folder">مجلد جديد</string>

@@ -147,6 +147,7 @@ data class ControlLayoutEditorScreen(
       ConfirmDialog(
         title = stringResource(R.string.reset_to_default_question),
         subtitle = stringResource(R.string.reset_region_message),
+        confirmLabel = stringResource(R.string.generic_reset),
         onConfirm = {
           prefToEdit.delete()
           selectedButtons = prefToEdit.get().split(',').filter(String::isNotBlank).mapNotNull {

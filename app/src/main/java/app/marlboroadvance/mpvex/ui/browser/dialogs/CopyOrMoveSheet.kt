@@ -1,7 +1,7 @@
 package app.marlboroadvance.mpvex.ui.browser.dialogs
 
 import app.marlboroadvance.mpvex.ui.theme.spacing
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -10,12 +10,13 @@ import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -37,7 +38,11 @@ fun CopyOrMoveSheet(
   onMove: () -> Unit,
 ) {
   if (!isOpen) return
-  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+  val sheetState = rememberBottomSheetState(
+    initialValue = SheetValue.Hidden,
+    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+  )
+  val close = rememberSheetCloser(sheetState)
   ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
     Column(modifier = Modifier.navigationBarsPadding().padding(bottom = MaterialTheme.spacing.medium)) {
       Text(
@@ -45,20 +50,40 @@ fun CopyOrMoveSheet(
         style = MaterialTheme.typography.titleMedium,
         modifier = Modifier.padding(horizontal = MaterialTheme.spacing.large, vertical = MaterialTheme.spacing.smaller),
       )
-      ListItem(
-        headlineContent = { Text(stringResource(R.string.copy_to)) },
-        supportingContent = { Text(stringResource(R.string.selection_copy_summary)) },
-        leadingContent = { Icon(Icons.Rounded.ContentCopy, contentDescription = null) },
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier = Modifier.clickable { onDismiss(); onCopy() },
-      )
-      ListItem(
-        headlineContent = { Text(stringResource(R.string.move_to)) },
-        supportingContent = { Text(stringResource(R.string.selection_move_summary)) },
-        leadingContent = { Icon(Icons.AutoMirrored.Rounded.DriveFileMove, contentDescription = null) },
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier = Modifier.clickable { onDismiss(); onMove() },
-      )
+      Column(
+        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+      ) {
+        val colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+        SegmentedListItem(
+          onClick = {
+            close {
+              onDismiss()
+              onCopy()
+            }
+          },
+          shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
+          colors = colors,
+          leadingContent = { Icon(Icons.Rounded.ContentCopy, contentDescription = null) },
+          supportingContent = { Text(stringResource(R.string.selection_copy_summary)) },
+        ) {
+          Text(stringResource(R.string.copy_to))
+        }
+        SegmentedListItem(
+          onClick = {
+            close {
+              onDismiss()
+              onMove()
+            }
+          },
+          shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+          colors = colors,
+          leadingContent = { Icon(Icons.AutoMirrored.Rounded.DriveFileMove, contentDescription = null) },
+          supportingContent = { Text(stringResource(R.string.selection_move_summary)) },
+        ) {
+          Text(stringResource(R.string.move_to))
+        }
+      }
     }
   }
 }

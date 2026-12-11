@@ -7,12 +7,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -31,7 +28,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimeInput
@@ -46,9 +42,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.AdvancedPreferences
 import app.marlboroadvance.mpvex.preferences.DecoderPreferences
@@ -101,7 +94,7 @@ val scope = rememberCoroutineScope()
       ) {
         Text(
           text = stringResource(id = R.string.player_sheets_more_title),
-          style = MaterialTheme.typography.headlineMedium,
+          style = MaterialTheme.typography.headlineSmall,
         )
         Row(
           verticalAlignment = Alignment.CenterVertically,
@@ -227,116 +220,78 @@ fun TimePickerDialog(
   modifier: Modifier = Modifier,
   remainingTime: Int = 0,
 ) {
-  Dialog(
-    onDismissRequest = onDismissRequest,
-    properties = DialogProperties(usePlatformDefaultWidth = false),
-  ) {
-    Surface(
-      shape = MaterialTheme.shapes.extraLarge,
-      color = MaterialTheme.colorScheme.surfaceContainerHigh,
-      modifier = modifier
-          .width(360.dp) // Fixed wide width to fit presets
-          .padding(MaterialTheme.spacing.medium),
-    ) {
-      Column(
-        modifier =
-          Modifier
-            .verticalScroll(rememberScrollState())
-            .padding(MaterialTheme.spacing.large),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
-      ) {
-        // Header
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-              text = stringResource(R.string.timer_title), // "Sleep Timer"
-              style = MaterialTheme.typography.labelMedium,
-              color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(MaterialTheme.spacing.smaller))
-            Text(
-              text = stringResource(R.string.timer_picker_enter_timer),
-              style = MaterialTheme.typography.headlineSmall,
-              color = MaterialTheme.colorScheme.onSurface
-            )
-        }
+  val state =
+    rememberTimePickerState(
+      remainingTime / 3600,
+      (remainingTime % 3600) / 60,
+      is24Hour = true,
+    )
 
-        val state =
-          rememberTimePickerState(
-            remainingTime / 3600,
-            (remainingTime % 3600) / 60,
-            is24Hour = true,
-          )
+  AlertDialog(
+    onDismissRequest = onDismissRequest,
+    modifier = modifier,
+    title = { Text(stringResource(R.string.timer_title)) },
+    text = {
+      Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
+      ) {
+        Text(
+          text = stringResource(R.string.timer_picker_enter_timer),
+          modifier = Modifier.fillMaxWidth(),
+        )
 
         TimeInput(state = state)
-        
-        // Quick Presets
-        Column(
-            horizontalAlignment = Alignment.Start,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                stringResource(R.string.quick_presets),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(bottom = MaterialTheme.spacing.smaller)
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-            ) {
-                val presets = listOf(15, 30, 45, 60)
-                presets.forEach { minutes ->
-                    FilterChip(
-                        selected = false,
-                        onClick = { 
-                            onTimeSelect(minutes * 60)
-                            onDismissRequest()
-                        },
-                        label = { Text(stringResource(R.string.timer_preset_minutes, minutes)) },
-                        leadingIcon = null,
-                    )
-                }
-            }
-        }
 
-        // Actions
-        Row(
-          horizontalArrangement = Arrangement.SpaceBetween,
-          verticalAlignment = Alignment.CenterVertically,
-          modifier = Modifier.fillMaxWidth(),
-        ) {
-          TextButton(onClick = {
-             onTimeSelect(0)
-             onDismissRequest()
-          }) {
-              Text(stringResource(id = R.string.generic_reset))
-          }
-          Spacer(Modifier.weight(1f))
-          Row(
-              horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)
+        // Quick Presets
+        Column(modifier = Modifier.fillMaxWidth()) {
+          Text(
+            stringResource(R.string.quick_presets),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(bottom = MaterialTheme.spacing.smaller),
+          )
+          FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
           ) {
-            TextButton(onClick = onDismissRequest) {
-              Text(stringResource(id = R.string.generic_cancel))
-            }
-            Button(
-              onClick = {
-                onTimeSelect(state.hour * 3600 + state.minute * 60)
-                onDismissRequest()
-              },
-            ) {
-              Text(stringResource(id = R.string.generic_ok))
+            listOf(15, 30, 45, 60).forEach { minutes ->
+              AssistChip(
+                onClick = {
+                  onTimeSelect(minutes * 60)
+                  onDismissRequest()
+                },
+                label = { Text(stringResource(R.string.timer_preset_minutes, minutes)) },
+              )
             }
           }
         }
       }
-    }
-  }
-  }
-
-
-
-
+    },
+    confirmButton = {
+      Button(
+        onClick = {
+          onTimeSelect(state.hour * 3600 + state.minute * 60)
+          onDismissRequest()
+        },
+      ) {
+        Text(stringResource(id = R.string.generic_ok))
+      }
+    },
+    dismissButton = {
+      Row {
+        TextButton(
+          onClick = {
+            onTimeSelect(0)
+            onDismissRequest()
+          },
+        ) {
+          Text(stringResource(id = R.string.generic_reset))
+        }
+        TextButton(onClick = onDismissRequest) {
+          Text(stringResource(id = R.string.generic_cancel))
+        }
+      }
+    },
+  )
+}

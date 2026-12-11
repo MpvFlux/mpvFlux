@@ -113,13 +113,6 @@ private object PlaylistDimens {
   val SideSheetTopPadding = Grid.smaller
   const val SideSheetScrimAlpha = 0.4f
 
-  // --- Drag handle --------------------------------------------------------
-  val HandlePaddingTop = Grid.smaller
-  val HandlePaddingBottom = 2.dp
-  val HandleWidth = 32.dp
-  val HandleHeight = 4.dp
-  const val HandleAlpha = 0.4f
-
   // --- Filter row ---------------------------------------------------------
   val FilterPaddingHorizontal = Grid.small
   val FilterPaddingVertical = Grid.smaller
@@ -243,7 +236,6 @@ fun PlaylistSheet(
         customMaxHeight = screenHeight * PlaylistDimens.SheetMaxHeightFraction,
       ) {
         Column(modifier = modifier) {
-          DragHandle()
           PlaylistContent(playlist, onItemClick, isM3UPlaylist, loadingItemIndex)
         }
       }
@@ -368,24 +360,6 @@ private fun PlaylistContent(
 // ---------------------------------------------------------------------------
 // Pieces
 // ---------------------------------------------------------------------------
-
-@Composable
-private fun DragHandle() {
-  Box(
-    modifier = Modifier
-      .fillMaxWidth()
-      .padding(top = PlaylistDimens.HandlePaddingTop, bottom = PlaylistDimens.HandlePaddingBottom),
-    contentAlignment = Alignment.Center,
-  ) {
-    Box(
-      modifier = Modifier
-        .width(PlaylistDimens.HandleWidth)
-        .height(PlaylistDimens.HandleHeight)
-        .clip(CircleShape)
-        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = PlaylistDimens.HandleAlpha)),
-    )
-  }
-}
 
 @Composable
 private fun PlaylistHeader(count: Int) {

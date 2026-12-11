@@ -457,6 +457,7 @@
   <string name="pref_folders_clear_all">Quitar todas las carpetas de la lista de exclusión</string>
   <string name="pref_folders_clear_all_confirm_title">¿Quitar todas las carpetas de la lista de exclusión?</string>
   <string name="pref_folders_clear_all_confirm_message">Se quitarán todas las carpetas de la lista de exclusión. Puedes volver a agregarlas más tarde.</string>
+  <string name="pref_folders_unhide_all">Mostrar todas</string>
   <string name="pref_folders_blacklist">Lista de exclusión</string>
   <string name="pref_folders_blacklisted">Carpetas agregadas a la lista de exclusión</string>
   <!-- M3U Playlist Strings -->
@@ -853,6 +854,8 @@
   <string name="system_picker">Selector del sistema</string>
   <string name="select_storage_location">Selecciona una ubicación de almacenamiento</string>
   <string name="move_to">Mover a</string>
+  <string name="move_here">Mover aquí</string>
+  <string name="copy_here">Copiar aquí</string>
   <string name="confirm_selection">Confirmar selección</string>
   <string name="cannot_select_same_folder">No se puede seleccionar la misma carpeta</string>
   <string name="new_folder">Nueva carpeta</string>

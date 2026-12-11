@@ -490,6 +490,7 @@
   <string name="pref_folders_clear_all">Clear all blacklisted folders</string>
   <string name="pref_folders_clear_all_confirm_title">Clear all blacklisted folders?</string>
   <string name="pref_folders_clear_all_confirm_message">This will remove all folders from the blacklist. You can add them back later.</string>
+  <string name="pref_folders_unhide_all">Unhide all</string>
   <string name="pref_folders_blacklist">Blacklist</string>
   <string name="pref_folders_blacklisted">Folder(s) blacklisted</string>
   <!-- M3U Playlist Strings -->
@@ -895,6 +896,8 @@
   <string name="system_picker">System Picker</string>
   <string name="select_storage_location">Select a storage location</string>
   <string name="move_to">Move to</string>
+  <string name="move_here">Move here</string>
+  <string name="copy_here">Copy here</string>
   <string name="confirm_selection">Confirm Selection</string>
   <string name="cannot_select_same_folder">Cannot select the same folder</string>
   <string name="new_folder">New Folder</string>

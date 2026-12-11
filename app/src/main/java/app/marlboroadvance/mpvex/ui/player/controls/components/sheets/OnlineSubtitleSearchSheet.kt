@@ -502,6 +502,7 @@ fun SeriesDetailsSection(
                           SelectableDropdownMenuItem(
                               selected = selectedSeason?.season_number == season.season_number,
                               shapes = MenuDefaults.itemShape(index, tvShow.seasons.size),
+                              selectedLeadingIcon = { Icon(Icons.Default.Check, contentDescription = null) },
                               text = {
                                 Text(
                                   "Season ${season.season_number}",
@@ -552,6 +553,7 @@ fun SeriesDetailsSection(
                           SelectableDropdownMenuItem(
                               selected = selectedEpisode?.episode_number == episode.episode_number,
                               shapes = MenuDefaults.itemShape(index, episodes.size),
+                              selectedLeadingIcon = { Icon(Icons.Default.Check, contentDescription = null) },
                               text = {
                                 Column(modifier = Modifier.padding(vertical = MaterialTheme.spacing.extraSmall)) {
                                   Text(

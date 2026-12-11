@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.BottomSheetDefaults
@@ -17,7 +18,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
@@ -44,7 +47,11 @@ fun DeleteConfirmationSheet(
     if (!isOpen) return
 
     var deleteFiles by remember { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(
+      initialValue = SheetValue.Hidden,
+      enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
+    val close = rememberSheetCloser(sheetState)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -112,29 +119,34 @@ fun DeleteConfirmationSheet(
                 )
             }
 
-            // Checkbox Row
+            // Checkbox Row: the whole row toggles, not just the box.
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(value = deleteFiles, role = Role.Checkbox, onValueChange = { deleteFiles = it })
+                    .padding(vertical = MaterialTheme.spacing.small),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Checkbox(
                     checked = deleteFiles,
-                    onCheckedChange = { deleteFiles = it },
+                    onCheckedChange = null,
                 )
                 Text(
                     text = stringResource(R.string.delete_sheet_also_delete_files),
-                    modifier = Modifier.padding(start = MaterialTheme.spacing.smaller),
+                    modifier = Modifier.padding(start = MaterialTheme.spacing.small),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
 
-            DeleteActionRow(
+            SheetActionRow(
                 confirmLabel = stringResource(if (deleteFiles) R.string.delete else R.string.remove),
                 destructive = deleteFiles,
-                onCancel = onDismiss,
+                onCancel = { close(onDismiss) },
                 onConfirm = {
-                    onConfirm(deleteFiles)
-                    onDismiss()
+                    close {
+                        onConfirm(deleteFiles)
+                        onDismiss()
+                    }
                 },
             )
         }

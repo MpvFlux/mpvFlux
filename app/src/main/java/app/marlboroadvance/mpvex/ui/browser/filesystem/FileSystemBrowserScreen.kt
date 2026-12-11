@@ -761,6 +761,7 @@ fun FileSystemBrowserScreen(path: String? = null) {
       isOpen = folderPickerOpen.value,
       currentPath = currentPath,
       titlePrefix = stringResource(if (operationType.value is CopyPasteOps.OperationType.Copy) R.string.copy_to else R.string.move_to),
+      confirmLabel = stringResource(if (operationType.value is CopyPasteOps.OperationType.Copy) R.string.copy_here else R.string.move_here),
       onDismiss = { folderPickerOpen.value = false },
       onFolderSelected = { destinationPath ->
         folderPickerOpen.value = false

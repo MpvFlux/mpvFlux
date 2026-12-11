@@ -32,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
@@ -190,7 +191,10 @@ fun PlaybackSpeedSheet(
                 if (!isDefaultPreset) {
                      Button(
                         onClick = { onRemoveSpeedPreset(speed) },
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                        colors = ButtonDefaults.buttonColors(
+                          containerColor = MaterialTheme.colorScheme.errorContainer,
+                          contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        ),
                         contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.smaller, vertical = 0.dp),
                         modifier = buttonModifier
                     ) {
@@ -241,7 +245,7 @@ fun PlaybackSpeedSheet(
         ) {
           Text(text = stringResource(id = R.string.player_sheets_speed_make_default))
         }
-        Button(onClick = {
+        OutlinedButton(onClick = {
             onResetDefault()
             onResetPresets()
             onSpeedChange(1.0f)

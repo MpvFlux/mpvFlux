@@ -1,11 +1,11 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -17,7 +17,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.InputChip
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -98,7 +100,7 @@ fun AspectRatioSheet(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
       ) {
         items(presetRatios, key = { it.label }) { ratio ->
-          InputChip(
+          FilterChip(
             selected = currentRatio?.let { abs(it - ratio.ratio) < 0.01 } ?: (ratio.ratio == -1.0),
             onClick = { onSelectRatio(ratio.ratio) },
             label = { Text(ratio.label) },
@@ -124,17 +126,20 @@ fun AspectRatioSheet(
           horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
         ) {
           items(customRatios, key = { it.label }) { ratio ->
-            InputChip(
+            FilterChip(
               selected = currentRatio?.let { abs(it - ratio.ratio) < 0.01 } ?: false,
               onClick = { onSelectRatio(ratio.ratio) },
               label = { Text(ratio.label) },
               leadingIcon = null,
               trailingIcon = {
-                Icon(
-                  Icons.Default.Close,
-                  null,
-                  modifier = Modifier.clickable { onDeleteCustomRatio(ratio) },
-                )
+                // IconButton keeps a 48dp touch target, so custom chips are taller than presets.
+                IconButton(onClick = { onDeleteCustomRatio(ratio) }) {
+                  Icon(
+                    Icons.Default.Close,
+                    contentDescription = "${stringResource(R.string.delete)} ${ratio.label}",
+                    modifier = Modifier.size(FilterChipDefaults.IconSize),
+                  )
+                }
               },
               modifier = Modifier.animateItem(),
             )

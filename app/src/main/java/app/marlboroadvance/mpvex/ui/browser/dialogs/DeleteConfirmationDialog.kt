@@ -7,22 +7,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -43,7 +40,11 @@ fun DeleteConfirmationDialog(
 ) {
   if (!isOpen) return
 
-  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+  val sheetState = rememberBottomSheetState(
+    initialValue = SheetValue.Hidden,
+    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+  )
+  val close = rememberSheetCloser(sheetState)
 
   ModalBottomSheet(
     onDismissRequest = onDismiss,
@@ -87,8 +88,8 @@ fun DeleteConfirmationDialog(
         Card(
           colors =
             CardDefaults.cardColors(
-              containerColor = MaterialTheme.colorScheme.primaryContainer,
-              contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+              containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+              contentColor = MaterialTheme.colorScheme.onSurface,
             ),
           shape = MaterialTheme.shapes.extraLarge,
           modifier = Modifier.fillMaxWidth(),
@@ -126,59 +127,17 @@ fun DeleteConfirmationDialog(
         }
       }
 
-      DeleteActionRow(
+      SheetActionRow(
         confirmLabel = stringResource(R.string.delete),
         destructive = true,
-        onCancel = onDismiss,
+        onCancel = { close(onDismiss) },
         onConfirm = {
-          onConfirm()
-          onDismiss()
+          close {
+            onConfirm()
+            onDismiss()
+          }
         },
       )
-    }
-  }
-}
-
-/**
- * Cancel / confirm buttons shared by the delete sheets. The confirm button uses the
- * errorContainer colors when the action is destructive (permanent delete), primary otherwise.
- */
-@Composable
-internal fun DeleteActionRow(
-  confirmLabel: String,
-  destructive: Boolean,
-  onCancel: () -> Unit,
-  onConfirm: () -> Unit,
-) {
-  Row(
-    modifier = Modifier
-      .fillMaxWidth()
-      .padding(top = MaterialTheme.spacing.smaller),
-    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-  ) {
-    OutlinedButton(
-      onClick = onCancel,
-      modifier = Modifier
-        .weight(1f)
-        .height(ComponentSize.containerLarge),
-    ) {
-      Text(stringResource(R.string.generic_cancel))
-    }
-    Button(
-      onClick = onConfirm,
-      modifier = Modifier
-        .weight(1f)
-        .height(ComponentSize.containerLarge),
-      colors = if (destructive) {
-        ButtonDefaults.buttonColors(
-          containerColor = MaterialTheme.colorScheme.errorContainer,
-          contentColor = MaterialTheme.colorScheme.onErrorContainer,
-        )
-      } else {
-        ButtonDefaults.buttonColors()
-      },
-    ) {
-      Text(confirmLabel)
     }
   }
 }

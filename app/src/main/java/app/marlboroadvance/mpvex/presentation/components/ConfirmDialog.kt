@@ -2,85 +2,62 @@ package app.marlboroadvance.mpvex.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialogDefaults
-import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
+import app.marlboroadvance.mpvex.ui.theme.spacing
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * Confirmation for a destructive action. [confirmLabel] names the action ("Clear", "Reset") and
+ * the confirm button uses the error colors.
+ */
 @Composable
 fun ConfirmDialog(
   title: String,
   subtitle: String,
+  confirmLabel: String,
   onConfirm: () -> Unit,
   onCancel: () -> Unit,
   modifier: Modifier = Modifier,
   customContent: (@Composable () -> Unit)? = null,
 ) {
-  BasicAlertDialog(
-    onCancel,
+  AlertDialog(
+    onDismissRequest = onCancel,
     modifier = modifier,
-  ) {
-    Surface(
-      shape = MaterialTheme.shapes.extraLarge,
-      color = AlertDialogDefaults.containerColor,
-      tonalElevation = AlertDialogDefaults.TonalElevation,
-    ) {
+    title = { Text(title) },
+    text = {
       Column(
-        modifier = Modifier.padding(28.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
       ) {
-        Text(
-          title,
-          style = MaterialTheme.typography.headlineMediumEmphasized,
-          color = AlertDialogDefaults.titleContentColor,
-        )
-        Text(
-          subtitle,
-          style = MaterialTheme.typography.bodyLarge,
-          fontWeight = FontWeight.Medium,
-          color = AlertDialogDefaults.textContentColor,
-        )
-        if (customContent != null) {
-          customContent()
-        }
-        Row(
-          Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.End,
-        ) {
-          TextButton(
-            onCancel,
-            shape = MaterialTheme.shapes.extraLarge,
-          ) {
-            Text(
-              stringResource(R.string.generic_cancel),
-              fontWeight = FontWeight.Medium,
-            )
-          }
-          TextButton(
-            onConfirm,
-            shape = MaterialTheme.shapes.extraLarge,
-          ) {
-            Text(
-              stringResource(R.string.generic_confirm),
-              fontWeight = FontWeight.Bold,
-            )
-          }
-        }
+        Text(subtitle)
+        customContent?.invoke()
       }
-    }
-  }
+    },
+    confirmButton = {
+      Button(
+        onClick = onConfirm,
+        colors = ButtonDefaults.buttonColors(
+          containerColor = MaterialTheme.colorScheme.errorContainer,
+          contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        ),
+      ) {
+        Text(confirmLabel)
+      }
+    },
+    dismissButton = {
+      TextButton(onClick = onCancel) {
+        Text(stringResource(R.string.generic_cancel))
+      }
+    },
+  )
 }

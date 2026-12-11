@@ -5,7 +5,13 @@ import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import android.widget.Toast
-import androidx.compose.foundation.clickable
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,22 +31,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -83,117 +86,159 @@ fun AddToPlaylistDialog(
     playlistsFromDb.sortedBy { it.name.lowercase() }
   }
   val scope = rememberCoroutineScope()
-  var showCreateDialog by remember { mutableStateOf(false) }
   val context = LocalContext.current
-  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
 
   if (!isOpen) return
 
-  if (showCreateDialog) {
-    CreatePlaylistDialog(
-      onDismiss = { showCreateDialog = false },
-      onConfirm = { name ->
-        scope.launch {
-          val playlistId = repository.createPlaylist(name)
-          val items = videos.map { video ->
-            video.path to video.displayName
-          }
-          repository.addItemsToPlaylist(playlistId.toInt(), items)
-          val message = context.resources.getQuantityString(R.plurals.playlist_videos_added, videos.size, videos.size, name)
-          Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-          showCreateDialog = false
-          onSuccess()
-          onDismiss()
-        }
+  var isCreating by remember { mutableStateOf(false) }
+  // Set once a choice is made: blocks a second tap and lets the sheet hide over the keyboard.
+  var closing by remember { mutableStateOf(false) }
+  val focusManager = LocalFocusManager.current
+  val keyboardController = LocalSoftwareKeyboardController.current
+  val density = LocalDensity.current
+  val ime = WindowInsets.ime
+
+  val sheetState = rememberBottomSheetState(
+    initialValue = SheetValue.Hidden,
+    confirmValueChange = { targetValue ->
+      if (targetValue == SheetValue.Hidden && !closing && ime.getBottom(density) > 0) {
+        focusManager.clearFocus()
+        keyboardController?.hide()
+        false
+      } else {
+        true
       }
-    )
-    return
+    },
+  )
+
+  // The form must not open half off screen.
+  LaunchedEffect(isCreating) { if (isCreating) sheetState.expand() }
+  val close = rememberSheetCloser(sheetState)
+
+  fun addVideosTo(createPlaylist: suspend () -> Pair<Int, String>) {
+    if (closing) return
+    closing = true
+    keyboardController?.hide()
+    scope.launch {
+      val (playlistId, name) = createPlaylist()
+      val items = videos.map { video -> video.path to video.displayName }
+      repository.addItemsToPlaylist(playlistId, items)
+      val message = context.resources.getQuantityString(R.plurals.playlist_videos_added, videos.size, videos.size, name)
+      Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+      try {
+        sheetState.hide()
+      } finally {
+        onSuccess()
+        onDismiss()
+      }
+    }
   }
 
   ModalBottomSheet(
-    onDismissRequest = onDismiss,
+    onDismissRequest = {
+      when {
+        ime.getBottom(density) > 0 -> {
+          focusManager.clearFocus()
+          keyboardController?.hide()
+        }
+        // Dismissing the create form returns to the list instead of closing.
+        isCreating -> {
+          isCreating = false
+          scope.launch { sheetState.show() }
+        }
+        else -> onDismiss()
+      }
+    },
     sheetState = sheetState,
     dragHandle = { BottomSheetDefaults.DragHandle() },
     modifier = modifier,
   ) {
-    Column(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = MaterialTheme.spacing.large)
-        .padding(bottom = MaterialTheme.spacing.larger),
-      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
-    ) {
-      // Header Section
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Column(modifier = Modifier.weight(1f)) {
-          Text(
-            text = stringResource(R.string.add_to_playlist),
-            style = MaterialTheme.typography.titleLarge,
-          )
-          Text(
-            text = pluralStringResource(R.plurals.add_to_playlist_adding, videos.size, videos.size),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
+    BackHandler(enabled = isCreating) { isCreating = false }
+
+    AnimatedContent(
+      targetState = isCreating,
+      transitionSpec = {
+        if (targetState) {
+          (slideInHorizontally { it } + fadeIn()) togetherWith (slideOutHorizontally { -it } + fadeOut())
+        } else {
+          (slideInHorizontally { -it } + fadeIn()) togetherWith (slideOutHorizontally { it } + fadeOut())
         }
-      }
-
-      // Create new playlist button
-      OutlinedButton(
-        onClick = { showCreateDialog = true },
-        modifier = Modifier.fillMaxWidth(),
-        shape = CircleShape,
-      ) {
-        Icon(
-          imageVector = Icons.Filled.Add,
-          contentDescription = null,
-          modifier = Modifier.size(IconSize.small),
+      },
+      label = "addToPlaylistContent",
+    ) { creating ->
+      if (creating) {
+        CreatePlaylistForm(
+          title = stringResource(R.string.create_new_playlist),
+          cancelLabel = stringResource(R.string.back),
+          onCancel = { isCreating = false },
+          onConfirm = { name ->
+            addVideosTo { repository.createPlaylist(name).toInt() to name }
+          },
         )
-        Spacer(modifier = Modifier.width(MaterialTheme.spacing.smaller))
-        Text(
-          text = stringResource(R.string.create_new_playlist),
-          fontWeight = FontWeight.Medium,
-        )
-      }
-
-      // Existing playlists
-      if (playlists.isNotEmpty()) {
-        Text(
-          text = stringResource(R.string.existing_playlists),
-          style = MaterialTheme.typography.labelLarge,
-          color = MaterialTheme.colorScheme.primary,
-        )
-
-        LazyColumn(
-          modifier = Modifier.heightIn(max = ComponentSize.sheetListHeightTall),
-          verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-          contentPadding = PaddingValues(vertical = MaterialTheme.spacing.extraSmall),
+      } else {
+        Column(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = MaterialTheme.spacing.large)
+            .padding(bottom = MaterialTheme.spacing.larger),
+          verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
         ) {
-          items(playlists, key = { it.id }) { playlist ->
-            PlaylistItemCard(
-              playlist = playlist,
-              repository = repository,
-              onClick = {
-                scope.launch {
-                  val items = videos.map { video ->
-                    video.path to video.displayName
-                  }
-                  repository.addItemsToPlaylist(playlist.id, items)
-                  val message = context.resources.getQuantityString(R.plurals.playlist_videos_added, videos.size, videos.size, playlist.name)
-                  Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-                  onSuccess()
-                  onDismiss()
-                }
-              },
+          // Header Section
+          Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+              text = stringResource(R.string.add_to_playlist),
+              style = MaterialTheme.typography.titleLarge,
+            )
+            Text(
+              text = pluralStringResource(R.plurals.add_to_playlist_adding, videos.size, videos.size),
+              style = MaterialTheme.typography.bodyMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
           }
+
+          // Create new playlist button
+          OutlinedButton(
+            onClick = { isCreating = true },
+            modifier = Modifier.fillMaxWidth(),
+            shape = CircleShape,
+          ) {
+            Icon(
+              imageVector = Icons.Filled.Add,
+              contentDescription = null,
+              modifier = Modifier.size(IconSize.small),
+            )
+            Spacer(modifier = Modifier.width(MaterialTheme.spacing.smaller))
+            Text(
+              text = stringResource(R.string.create_new_playlist),
+              fontWeight = FontWeight.Medium,
+            )
+          }
+
+          // Existing playlists
+          if (playlists.isNotEmpty()) {
+            Text(
+              text = stringResource(R.string.existing_playlists),
+              style = MaterialTheme.typography.labelLarge,
+              color = MaterialTheme.colorScheme.primary,
+            )
+
+            LazyColumn(
+              modifier = Modifier.heightIn(max = ComponentSize.sheetListHeightTall),
+              verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+              contentPadding = PaddingValues(vertical = MaterialTheme.spacing.extraSmall),
+            ) {
+              items(playlists, key = { it.id }) { playlist ->
+                PlaylistItemCard(
+                  playlist = playlist,
+                  repository = repository,
+                  onClick = { addVideosTo { playlist.id to playlist.name } },
+                )
+              }
+            }
+          } else {
+            EmptyPlaylistsMessage()
+          }
         }
-      } else {
-        EmptyPlaylistsMessage()
       }
     }
   }
@@ -208,9 +253,8 @@ private fun PlaylistItemCard(
   val itemCount by repository.observePlaylistItemCount(playlist.id).collectAsState(initial = 0)
 
   Card(
-    modifier = Modifier
-      .fillMaxWidth()
-      .clickable(onClick = onClick),
+    onClick = onClick,
+    modifier = Modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.medium,
     colors = CardDefaults.cardColors(
       containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -284,102 +328,6 @@ private fun EmptyPlaylistsMessage() {
         text = stringResource(R.string.create_first_playlist_hint),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-    }
-  }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CreatePlaylistDialog(
-  onDismiss: () -> Unit,
-  onConfirm: (String) -> Unit,
-) {
-  var playlistName by remember { mutableStateOf("") }
-  
-  val focusManager = LocalFocusManager.current
-  val keyboardController = LocalSoftwareKeyboardController.current
-  val density = LocalDensity.current
-  val ime = WindowInsets.ime
-
-  val sheetState = rememberModalBottomSheetState(
-    skipPartiallyExpanded = true,
-    confirmValueChange = { targetValue ->
-      if (targetValue == SheetValue.Hidden) {
-        val isKeyboardVisible = ime.getBottom(density) > 0
-        if (isKeyboardVisible) {
-          focusManager.clearFocus()
-          keyboardController?.hide()
-          false
-        } else {
-          true
-        }
-      } else {
-        true
-      }
-    }
-  )
-
-  ModalBottomSheet(
-    onDismissRequest = {
-      val isKeyboardVisible = ime.getBottom(density) > 0
-      if (isKeyboardVisible) {
-        focusManager.clearFocus()
-        keyboardController?.hide()
-      } else {
-        onDismiss()
-      }
-    },
-    sheetState = sheetState,
-    dragHandle = { BottomSheetDefaults.DragHandle() },
-  ) {
-    Column(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = MaterialTheme.spacing.large)
-        .padding(bottom = MaterialTheme.spacing.larger),
-      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
-    ) {
-      // Header Section
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Text(
-          text = stringResource(R.string.create_new_playlist),
-          style = MaterialTheme.typography.titleLarge,
-          modifier = Modifier.weight(1f)
-        )
-
-        IconButton(
-          onClick = {
-            if (playlistName.isNotBlank()) {
-              onConfirm(playlistName.trim())
-            }
-          },
-          enabled = playlistName.isNotBlank(),
-          colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-          ),
-          modifier = Modifier.size(ComponentSize.containerHero)
-        ) {
-          Icon(
-            imageVector = Icons.Default.Check,
-            contentDescription = stringResource(R.string.create_playlist),
-            modifier = Modifier.size(IconSize.extraLarge)
-          )
-        }
-      }
-
-      OutlinedTextField(
-        value = playlistName,
-        onValueChange = { playlistName = it },
-        label = { Text(stringResource(R.string.playlist_name_label), fontWeight = FontWeight.Medium) },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
       )
     }
   }

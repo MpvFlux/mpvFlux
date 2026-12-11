@@ -534,6 +534,7 @@ object GesturePreferencesScreen : Screen {
         },
         confirmButton = {
           TextButton(
+            enabled = customSeekValue.toIntOrNull() in 1..120,
             onClick = {
               val value = customSeekValue.toIntOrNull()
               if (value != null && value in 1..120) {

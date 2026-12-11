@@ -1,33 +1,26 @@
 package app.marlboroadvance.mpvex.ui.browser.dialogs
 
-import app.marlboroadvance.mpvex.ui.theme.IconSize
-import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -35,7 +28,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -71,10 +63,13 @@ fun RenameDialog(
   val density = LocalDensity.current
   val ime = WindowInsets.ime
 
-  val sheetState = rememberModalBottomSheetState(
-    skipPartiallyExpanded = true,
+  // Set once a button closes the sheet, so an open keyboard no longer vetoes the hide.
+  var closing by remember { mutableStateOf(false) }
+  val sheetState = rememberBottomSheetState(
+    initialValue = SheetValue.Hidden,
+    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     confirmValueChange = { targetValue ->
-      if (targetValue == SheetValue.Hidden) {
+      if (targetValue == SheetValue.Hidden && !closing) {
         val isKeyboardVisible = ime.getBottom(density) > 0
         if (isKeyboardVisible) {
           focusManager.clearFocus()
@@ -89,6 +84,13 @@ fun RenameDialog(
     }
   )
   
+  val close = rememberSheetCloser(sheetState)
+  fun closeThen(action: () -> Unit) {
+    closing = true
+    keyboardController?.hide()
+    close(action)
+  }
+
   // Pre-select the whole stem (extension is held separately) so typing replaces it.
   var field by remember(currentName) {
     mutableStateOf(TextFieldValue(currentName, TextRange(0, currentName.length)))
@@ -120,8 +122,11 @@ fun RenameDialog(
 
   fun validateAndConfirm() {
     if (isValid) {
-      onConfirm(baseName + (extension ?: ""))
-      onDismiss()
+      val newName = baseName + (extension ?: "")
+      closeThen {
+        onConfirm(newName)
+        onDismiss()
+      }
     }
   }
 
@@ -141,38 +146,15 @@ fun RenameDialog(
     Column(
       modifier = Modifier
         .fillMaxWidth()
+        .verticalScroll(rememberScrollState())
         .padding(horizontal = MaterialTheme.spacing.large)
         .padding(bottom = MaterialTheme.spacing.larger),
       verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
     ) {
-      // Header with Title and Confirm Button
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Text(
-          text = stringResource(titleRes),
-          style = MaterialTheme.typography.titleLarge,
-          modifier = Modifier.weight(1f)
-        )
-
-        IconButton(
-          onClick = { validateAndConfirm() },
-          enabled = isValid,
-          colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-          ),
-          modifier = Modifier.size(ComponentSize.containerHero)
-        ) {
-          Icon(
-            imageVector = Icons.Default.Check,
-            contentDescription = stringResource(R.string.rename_confirm),
-            modifier = Modifier.size(IconSize.extraLarge)
-          )
-        }
-      }
+      Text(
+        text = stringResource(titleRes),
+        style = MaterialTheme.typography.titleLarge,
+      )
 
       // Input field
       OutlinedTextField(
@@ -199,6 +181,13 @@ fun RenameDialog(
           onDone = { validateAndConfirm() },
         ),
         shape = MaterialTheme.shapes.medium,
+      )
+
+      SheetActionRow(
+        confirmLabel = stringResource(R.string.rename),
+        confirmEnabled = isValid,
+        onCancel = { closeThen(onDismiss) },
+        onConfirm = { validateAndConfirm() },
       )
     }
   }

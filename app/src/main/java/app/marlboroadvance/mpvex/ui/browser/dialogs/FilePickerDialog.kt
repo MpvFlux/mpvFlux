@@ -4,12 +4,10 @@ import androidx.compose.foundation.shape.CircleShape
 import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
-import android.content.Context
 import android.content.res.Configuration
 import android.os.Environment
 import androidx.compose.foundation.MarqueeAnimationMode
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,8 +23,6 @@ import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.DriveFolderUpload
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.SdCard
-import androidx.compose.material.icons.filled.Usb
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -267,7 +263,8 @@ fun FilePickerDialog(
 
               // Content Section
               Column(
-                modifier = Modifier.fillMaxWidth(),
+                // Takes only the space left over, so Cancel stays on screen in landscape.
+                modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
               ) {
                 // Folder/Volume/File list
@@ -299,16 +296,23 @@ fun FilePickerDialog(
                   } else {
                     // Show folders
                     items(folders, key = { it.absolutePath }) { folder ->
-                      FolderItem(
-                        folder = folder,
+                      PickerEntryItem(
+                        name = folder.name,
                         onClick = { selectedPath = folder.absolutePath },
+                        maxLines = 1,
+                        nameModifier = Modifier.pickerMarquee(),
                       )
                     }
                     // Show files
                     items(files, key = { it.absolutePath }) { file ->
-                        FileItem(
-                            file = file,
-                            onClick = { onFileSelected(file.absolutePath) }
+                        PickerEntryItem(
+                            name = file.name,
+                            onClick = { onFileSelected(file.absolutePath) },
+                            icon = Icons.AutoMirrored.Filled.InsertDriveFile,
+                            iconTint = MaterialTheme.colorScheme.secondary,
+                            fontWeight = FontWeight.Normal,
+                            maxLines = 1,
+                            nameModifier = Modifier.pickerMarquee(),
                         )
                     }
                     if (folders.isEmpty() && files.isEmpty()) {
@@ -338,130 +342,9 @@ fun FilePickerDialog(
   }
 }
 
-@Composable
-private fun StorageVolumeItem(
-  context: Context,
-  volume: android.os.storage.StorageVolume,
-  volumePath: String,
-  onClick: () -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  val description = volume.getDescription(context)
-  val isPrimary = volume.isPrimary
-  val isRemovable = volume.isRemovable
-  
-  val icon = when {
-    isPrimary -> Icons.Default.Home
-    isRemovable && volumePath.contains("usb", ignoreCase = true) -> Icons.Default.Usb
-    isRemovable -> Icons.Default.SdCard
-    else -> Icons.Default.Folder
-  }
-  
-  Row(
-    modifier =
-      modifier
-        .fillMaxWidth()
-        .clickable(onClick = onClick)
-        .padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.small),
-    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Icon(
-      imageVector = icon,
-      contentDescription = null,
-      tint = MaterialTheme.colorScheme.primary,
-      modifier = Modifier.size(IconSize.extraLarge),
-    )
-    Column(
-      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
-    ) {
-      Text(
-        text = description,
-        style = MaterialTheme.typography.bodyLargeEmphasized,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
-      Text(
-        text = volumePath,
-        style = MaterialTheme.typography.bodyMedium,
-        fontWeight = FontWeight.Medium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
-    }
-  }
-}
-
-@Composable
-private fun FolderItem(
-  folder: File,
-  onClick: () -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  Row(
-    modifier =
-      modifier
-        .fillMaxWidth()
-        .clickable(onClick = onClick)
-        .padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.smaller),
-    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Icon(
-      imageVector = Icons.Default.Folder,
-      contentDescription = null,
-      tint = MaterialTheme.colorScheme.primary,
-      modifier = Modifier.size(IconSize.large),
-    )
-    Text(
-      text = folder.name,
-      style = MaterialTheme.typography.bodyLarge,
-      fontWeight = FontWeight.Medium,
-      maxLines = 1,
-      overflow = TextOverflow.Ellipsis,
-      modifier = Modifier.basicMarquee(
-        animationMode = MarqueeAnimationMode.Immediately,
-        repeatDelayMillis = 2000,
-      ),
-    )
-  }
-}
-
-@Composable
-private fun FileItem(
-  file: File,
-  onClick: () -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  Row(
-    modifier =
-      modifier
-        .fillMaxWidth()
-        .clickable(onClick = onClick)
-        .padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.smaller),
-    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Icon(
-      imageVector = Icons.AutoMirrored.Filled.InsertDriveFile,
-      contentDescription = null,
-      tint = MaterialTheme.colorScheme.secondary,
-      modifier = Modifier.size(IconSize.large),
-    )
-    Text(
-      text = file.name,
-      style = MaterialTheme.typography.bodyLarge,
-      fontWeight = FontWeight.Normal,
-      maxLines = 1,
-      overflow = TextOverflow.Ellipsis,
-      modifier = Modifier.basicMarquee(
-        animationMode = MarqueeAnimationMode.Immediately,
-        repeatDelayMillis = 2000,
-      ),
-    )
-  }
-}
+/** Scrolls long names in the picker rows. */
+private fun Modifier.pickerMarquee(): Modifier =
+  basicMarquee(animationMode = MarqueeAnimationMode.Immediately, repeatDelayMillis = 2000)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

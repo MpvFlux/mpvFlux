@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FolderOff
 import androidx.compose.material.icons.outlined.RemoveCircle
@@ -61,6 +60,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
+import app.marlboroadvance.mpvex.ui.browser.dialogs.SheetActionRow
+import app.marlboroadvance.mpvex.ui.browser.dialogs.rememberSheetCloser
 import app.marlboroadvance.mpvex.domain.media.model.VideoFolder
 import app.marlboroadvance.mpvex.preferences.FoldersPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
@@ -69,7 +70,6 @@ import app.marlboroadvance.mpvex.ui.browser.components.BrowserTopBar
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionState
 import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
 import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
-import app.marlboroadvance.mpvex.ui.theme.Alpha
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
@@ -92,7 +92,11 @@ object FoldersPreferencesScreen : Screen {
     val blacklistedFolders by preferences.blacklistedFolders.collectAsState()
     var availableFolders by remember { mutableStateOf<List<VideoFolder>>(emptyList()) }
     var showAddSheet by remember { mutableStateOf(false) }
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    // No half-open stop: Cancel and Add sit at the bottom and must show right away.
+    val sheetState = rememberBottomSheetState(
+      initialValue = SheetValue.Hidden,
+      enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
     
     var isLoading by remember { mutableStateOf(false) }
     var selectionState by remember { mutableStateOf(SelectionState<String>()) }
@@ -263,7 +267,7 @@ object FoldersPreferencesScreen : Screen {
               showClearAllDialog = false
             },
           ) {
-            Text(stringResource(R.string.generic_confirm))
+            Text(stringResource(R.string.pref_folders_unhide_all))
           }
         },
         dismissButton = {
@@ -353,6 +357,18 @@ private fun AddFolderBottomSheet(
   sheetState: androidx.compose.material3.SheetState,
 ) {
   var selectionState by remember { mutableStateOf(SelectionState<String>()) }
+  // Blocks a second tap while the sheet is animating out, so the add runs once.
+  var closing by remember { mutableStateOf(false) }
+  val close = rememberSheetCloser(sheetState)
+  val closeThen = { action: () -> Unit ->
+    if (!closing) {
+      closing = true
+      close {
+        action()
+        onDismiss()
+      }
+    }
+  }
 
   val availableFolders = remember(folders, blacklistedFolders) {
     folders.filter { it.path !in blacklistedFolders }
@@ -371,46 +387,16 @@ private fun AddFolderBottomSheet(
         .padding(horizontal = MaterialTheme.spacing.large, vertical = MaterialTheme.spacing.smaller)
         .navigationBarsPadding(),
     ) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-      ) {
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          Text(
-            text = if (selectionState.isInSelectionMode) {
-              stringResource(R.string.selected_items, selectionState.selectedCount, availableFolders.size)
-            } else {
-              stringResource(R.string.pref_folders_select_folders)
-            },
-            style = MaterialTheme.typography.headlineSmallEmphasized,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false)
-          )
-        }
-
-        IconButton(
-          onClick = {
-            onAddFolders(selectionState.selectedIds)
-            onDismiss()
-          },
-          enabled = selectionState.isInSelectionMode && !isLoading,
-        ) {
-          Icon(
-            imageVector = Icons.Outlined.Check,
-            contentDescription = stringResource(R.string.generic_confirm),
-            tint = if (selectionState.isInSelectionMode && !isLoading) {
-              MaterialTheme.colorScheme.primary
-            } else {
-              MaterialTheme.colorScheme.onSurface.copy(alpha = Alpha.disabled)
-            },
-            modifier = Modifier.size(IconSize.extraLarge)
-          )
-        }
-      }
+      Text(
+        text = if (selectionState.isInSelectionMode) {
+          stringResource(R.string.selected_items, selectionState.selectedCount, availableFolders.size)
+        } else {
+          stringResource(R.string.pref_folders_select_folders)
+        },
+        style = MaterialTheme.typography.headlineSmallEmphasized,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
 
       Spacer(modifier = Modifier.height(MaterialTheme.spacing.large))
 
@@ -418,6 +404,7 @@ private fun AddFolderBottomSheet(
         Box(
           modifier = Modifier
             .fillMaxWidth()
+            .weight(1f, fill = false)
             .height(ComponentSize.sheetListHeight),
           contentAlignment = Alignment.Center,
         ) {
@@ -430,12 +417,14 @@ private fun AddFolderBottomSheet(
           message = stringResource(R.string.pref_folders_no_folders_message),
           modifier = Modifier
             .fillMaxWidth()
+            .weight(1f, fill = false)
             .height(ComponentSize.sheetListHeight),
         )
       } else {
         LazyColumn(
           modifier = Modifier
             .fillMaxWidth()
+            .weight(1f, fill = false)
             .height(ComponentSize.sheetListHeightTall),
           verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)
         ) {
@@ -487,6 +476,17 @@ private fun AddFolderBottomSheet(
           }
         }
       }
+
+      SheetActionRow(
+        confirmLabel = stringResource(R.string.add),
+        onCancel = { closeThen {} },
+        onConfirm = {
+          val selected = selectionState.selectedIds
+          closeThen { onAddFolders(selected) }
+        },
+        confirmEnabled = selectionState.isInSelectionMode && !isLoading,
+        modifier = Modifier.padding(top = MaterialTheme.spacing.medium),
+      )
     }
   }
 }

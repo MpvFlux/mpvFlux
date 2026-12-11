@@ -15,13 +15,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Home
@@ -35,7 +35,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -43,7 +42,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +51,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,13 +67,18 @@ fun FolderPickerDialog(
   isOpen: Boolean,
   currentPath: String = Environment.getExternalStorageDirectory().absolutePath,
   titlePrefix: String = stringResource(R.string.move_to),
+  confirmLabel: String = stringResource(R.string.move_here),
   onDismiss: () -> Unit,
   onFolderSelected: (String) -> Unit,
 ) {
   if (!isOpen) return
 
   val context = LocalContext.current
-  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+  val sheetState = rememberBottomSheetState(
+    initialValue = SheetValue.Hidden,
+    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+  )
+  val close = rememberSheetCloser(sheetState)
   
   // Get all available storage volumes
   val storageVolumes = remember(isOpen) {
@@ -139,48 +146,18 @@ fun FolderPickerDialog(
         .padding(bottom = MaterialTheme.spacing.larger),
       verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
     ) {
-      // Modern Header Section
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Column(modifier = Modifier.weight(1f)) {
-          Text(
-            text = stringResource(R.string.folder_picker_title_format, titlePrefix),
-            style = MaterialTheme.typography.titleMediumEmphasized,
-            color = MaterialTheme.colorScheme.primary,
-          )
-          Text(
-            text = displayName,
-            style = MaterialTheme.typography.titleLarge,
-            maxLines = 1,
-            modifier = Modifier.basicMarquee()
-          )
-        }
-
-        IconButton(
-          onClick = { selectedPath?.let { onFolderSelected(it) } },
-          enabled = selectedPath != null && !isSameAsSource,
-          colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-          ),
-          modifier = Modifier.size(ComponentSize.containerHero)
-        ) {
-          Icon(
-            imageVector = Icons.Default.Check,
-            contentDescription = stringResource(R.string.confirm_selection),
-            modifier = Modifier.size(IconSize.extraLarge)
-          )
-        }
-      }
-
-      if (isSameAsSource) {
+      // Header
+      Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-          text = stringResource(R.string.cannot_select_same_folder),
-          style = MaterialTheme.typography.bodyMediumEmphasized,
-          color = MaterialTheme.colorScheme.error,
+          text = stringResource(R.string.folder_picker_title_format, titlePrefix),
+          style = MaterialTheme.typography.titleMediumEmphasized,
+          color = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+          text = displayName,
+          style = MaterialTheme.typography.titleLarge,
+          maxLines = 1,
+          modifier = Modifier.basicMarquee()
         )
       }
 
@@ -227,6 +204,7 @@ fun FolderPickerDialog(
       LazyColumn(
         modifier = Modifier
           .fillMaxWidth()
+          .weight(1f, fill = false)
           .height(ComponentSize.sheetListHeight),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
       ) {
@@ -244,8 +222,8 @@ fun FolderPickerDialog(
           }
         } else {
           items(folders, key = { it.absolutePath }) { folder ->
-            FolderItem(
-              folder = folder,
+            PickerEntryItem(
+              name = folder.name,
               onClick = { selectedPath = folder.absolutePath },
             )
           }
@@ -261,12 +239,29 @@ fun FolderPickerDialog(
           }
         }
       }
+
+      Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)) {
+        if (isSameAsSource) {
+          Text(
+            text = stringResource(R.string.cannot_select_same_folder),
+            style = MaterialTheme.typography.bodyMediumEmphasized,
+            color = MaterialTheme.colorScheme.error,
+          )
+        }
+        SheetActionRow(
+          confirmLabel = confirmLabel,
+          confirmEnabled = selectedPath != null && !isSameAsSource,
+          onCancel = { close(onDismiss) },
+          onConfirm = { selectedPath?.let { path -> close { onFolderSelected(path) } } },
+        )
+      }
     }
   }
 }
 
+/** Storage volume row shared by the folder and file pickers. */
 @Composable
-private fun StorageVolumeItem(
+internal fun StorageVolumeItem(
   context: Context,
   volume: android.os.storage.StorageVolume,
   volumePath: String,
@@ -275,18 +270,19 @@ private fun StorageVolumeItem(
   val description = volume.getDescription(context)
   val isPrimary = volume.isPrimary
   val isRemovable = volume.isRemovable
-  
+
   val icon = when {
     isPrimary -> Icons.Default.Home
     isRemovable && volumePath.contains("usb", ignoreCase = true) -> Icons.Default.Usb
     isRemovable -> Icons.Default.SdCard
     else -> Icons.Default.Folder
   }
-  
+
   Row(
     modifier = Modifier
       .fillMaxWidth()
       .clickable(onClick = onClick)
+      .heightIn(min = ComponentSize.containerLarge)
       .padding(vertical = MaterialTheme.spacing.small),
     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
     verticalAlignment = Alignment.CenterVertically,
@@ -311,29 +307,40 @@ private fun StorageVolumeItem(
   }
 }
 
+/** Folder or file row shared by the folder and file pickers; at least 48dp tall. */
 @Composable
-private fun FolderItem(
-  folder: File,
+internal fun PickerEntryItem(
+  name: String,
   onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  icon: ImageVector = Icons.Default.Folder,
+  iconTint: Color = MaterialTheme.colorScheme.primary,
+  fontWeight: FontWeight = FontWeight.Medium,
+  maxLines: Int = Int.MAX_VALUE,
+  nameModifier: Modifier = Modifier,
 ) {
   Row(
-    modifier = Modifier
+    modifier = modifier
       .fillMaxWidth()
       .clickable(onClick = onClick)
-      .padding(vertical = MaterialTheme.spacing.small),
+      .heightIn(min = ComponentSize.containerLarge)
+      .padding(vertical = MaterialTheme.spacing.smaller),
     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Icon(
-      imageVector = Icons.Default.Folder,
+      imageVector = icon,
       contentDescription = null,
-      tint = MaterialTheme.colorScheme.primary,
+      tint = iconTint,
       modifier = Modifier.size(IconSize.large),
     )
     Text(
-      text = folder.name,
+      text = name,
       style = MaterialTheme.typography.bodyLarge,
-      fontWeight = FontWeight.Medium,
+      fontWeight = fontWeight,
+      maxLines = maxLines,
+      overflow = TextOverflow.Ellipsis,
+      modifier = nameModifier,
     )
   }
 }

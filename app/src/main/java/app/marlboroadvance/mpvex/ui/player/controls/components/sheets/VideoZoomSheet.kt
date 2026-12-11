@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -31,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
@@ -174,12 +176,16 @@ private fun ZoomVideoSheet(
       verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
       // Pan & Zoom toggle
+      // The whole row toggles, label included.
       Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .toggleable(value = panAndZoomEnabled, role = Role.Switch, onValueChange = onPanAndZoomToggle),
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Switch(
           checked = panAndZoomEnabled,
-          onCheckedChange = onPanAndZoomToggle,
+          onCheckedChange = null,
         )
         Spacer(modifier = Modifier.width(MaterialTheme.spacing.smaller))
         Text(

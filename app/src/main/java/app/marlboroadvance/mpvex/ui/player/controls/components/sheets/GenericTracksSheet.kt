@@ -66,7 +66,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -390,10 +391,10 @@ internal fun PlayerOverlayHost(
       ) { content(dismiss) }
     }
   } else {
-    // Partial expansion kept (no skipPartiallyExpanded): the sheet opens at
+    // Partial expansion kept (default enabled values): the sheet opens at
     // half height so the video stays visible while picking a track; drag up
     // reveals the rest of the list at the capped full height.
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     val scope = rememberCoroutineScope()
     // Even fully expanded the sheet stops short of the screen height, so it never
     // reads as a full-screen takeover of the player.

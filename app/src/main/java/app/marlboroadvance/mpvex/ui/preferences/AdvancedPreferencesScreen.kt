@@ -258,6 +258,7 @@ object AdvancedPreferencesScreen : Screen {
                   ConfirmDialog(
                     stringResource(R.string.pref_advanced_clear_playback_history_confirm_title),
                     stringResource(R.string.pref_advanced_clear_playback_history_confirm_subtitle),
+                    confirmLabel = stringResource(R.string.pref_storage_clear),
                     onConfirm = {
                       scope.launch(Dispatchers.IO) {
                         runCatching {

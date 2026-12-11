@@ -177,6 +177,7 @@ object StorageScreen : Screen {
       ConfirmDialog(
         title = stringResource(R.string.pref_storage_clear_thumbnails_confirm_title),
         subtitle = stringResource(R.string.pref_storage_clear_thumbnails_confirm_subtitle),
+        confirmLabel = stringResource(R.string.pref_storage_clear),
         onConfirm = {
           confirmClearThumbnails = false
           scope.launch(Dispatchers.IO) {
@@ -193,6 +194,7 @@ object StorageScreen : Screen {
       ConfirmDialog(
         title = stringResource(R.string.pref_storage_clear_fonts_confirm_title),
         subtitle = stringResource(R.string.pref_storage_clear_fonts_confirm_subtitle),
+        confirmLabel = stringResource(R.string.pref_storage_clear),
         onConfirm = {
           confirmClearFonts = false
           scope.launch(Dispatchers.IO) {
@@ -209,6 +211,7 @@ object StorageScreen : Screen {
       ConfirmDialog(
         title = stringResource(R.string.pref_storage_clear_config_confirm_title),
         subtitle = stringResource(R.string.pref_storage_clear_config_confirm_subtitle),
+        confirmLabel = stringResource(R.string.pref_storage_clear),
         onConfirm = {
           confirmClearConfig = false
           scope.launch(Dispatchers.IO) {
@@ -228,6 +231,7 @@ object StorageScreen : Screen {
       ConfirmDialog(
         title = stringResource(R.string.pref_storage_clear_temp_confirm_title),
         subtitle = stringResource(R.string.pref_storage_clear_temp_confirm_subtitle),
+        confirmLabel = stringResource(R.string.pref_storage_clear),
         onConfirm = {
           confirmClearTemp = false
           scope.launch(Dispatchers.IO) {
@@ -244,6 +248,7 @@ object StorageScreen : Screen {
       ConfirmDialog(
         title = stringResource(R.string.pref_storage_clear_all_confirm_title),
         subtitle = stringResource(R.string.pref_storage_clear_all_confirm_subtitle),
+        confirmLabel = stringResource(R.string.pref_storage_clear_all),
         onConfirm = {
           confirmClearAll = false
           scope.launch(Dispatchers.IO) {
