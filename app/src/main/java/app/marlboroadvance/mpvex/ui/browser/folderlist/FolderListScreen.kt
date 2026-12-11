@@ -1,5 +1,14 @@
 package app.marlboroadvance.mpvex.ui.browser.folderlist
 
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.MotionScheme
+import androidx.compose.ui.node.Ref
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.IntOffset
+import app.marlboroadvance.mpvex.ui.browser.states.NoSearchResultsState
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -27,7 +36,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarToday
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -189,7 +197,9 @@ object FolderListScreen : Screen {
     val noSearchResults = searchQuery.isNotBlank() && sortedFolders.isEmpty() && allSortedFolders.isNotEmpty()
 
     // The browsing position is restored when search closes; typing scrolls matches to the top.
-    var preSearchScroll by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var preSearchScroll by rememberSaveable { mutableStateOf<Pair<Int, Int>?>(null) }
+    // Saved with the scroll position, so coming back to an active search doesn't jump to the top.
+    var scrolledQuery by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(searchActive) {
       if (!searchActive) {
         preSearchScroll?.let { (index, offset) -> listState.scrollToItem(index, offset) }
@@ -197,7 +207,21 @@ object FolderListScreen : Screen {
       }
     }
     LaunchedEffect(searchQuery) {
+      if (searchQuery == scrolledQuery) return@LaunchedEffect
+      scrolledQuery = searchQuery
       if (searchActive) listState.scrollToItem(0)
+    }
+
+    // The keyboard is put away when the results are dragged or Home is swiped off screen.
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(listState) {
+      listState.interactionSource.interactions.collect {
+        if (it is DragInteraction.Start && searchActive) focusManager.clearFocus()
+      }
+    }
+    val isCurrentTab = LocalIsCurrentTab.current
+    LaunchedEffect(isCurrentTab) {
+      if (!isCurrentTab && searchActive) focusManager.clearFocus()
     }
 
     val unlimitedNameLines by appearancePreferences.unlimitedNameLines.collectAsState()
@@ -338,6 +362,18 @@ object FolderListScreen : Screen {
             FolderListContent(
               folders = sortedFolders,
               noSearchResults = noSearchResults,
+              searchActive = searchActive,
+              searchQuery = searchQuery,
+              onClearSearch = { searchQuery = "" },
+              // Only the part of the keyboard above the navigation bar: the list already clears that.
+              modifier =
+                if (searchActive) {
+                  Modifier.windowInsetsPadding(
+                    WindowInsets.ime.exclude(WindowInsets(bottom = navigationBarHeight)),
+                  )
+                } else {
+                  Modifier
+                },
               isLoading = isLoading,
               loadError = loadError,
               isRescanning = isRescanning,
@@ -362,6 +398,7 @@ object FolderListScreen : Screen {
                 backstack.openSetting(FoldersPreferencesScreen)
               },
               onFolderClick = { folder ->
+                if (searchActive) focusManager.clearFocus()
                 if (selectionManager.isInSelectionMode) selectionManager.toggle(folder)
                 else backstack.add(VideoListScreen(folder.bucketId, folder.name))
               },
@@ -513,6 +550,9 @@ object FolderListScreen : Screen {
 private fun FolderListContent(
   folders: List<VideoFolder>,
   noSearchResults: Boolean,
+  searchActive: Boolean,
+  searchQuery: String,
+  onClearSearch: () -> Unit,
   isLoading: Boolean,
   loadError: Boolean,
   isRescanning: Boolean,
@@ -530,7 +570,15 @@ private fun FolderListContent(
   onOpenFolderSettings: () -> Unit,
   onFolderClick: (VideoFolder) -> Unit,
   onFolderLongClick: (VideoFolder) -> Unit,
+  modifier: Modifier = Modifier,
 ) {
+  // Kept so the message doesn't blank out while it fades away.
+  val unmatchedQuery = remember { Ref<String>() }
+  if (noSearchResults) unmatchedQuery.value = searchQuery.trim()
+  // Rows glide while the filter changes; standard motion, so the list doesn't bounce.
+  val rowFadeSpec = remember { MotionScheme.standard().defaultEffectsSpec<Float>() }
+  val rowPlacementSpec = remember { MotionScheme.standard().defaultSpatialSpec<IntOffset>() }
+
   // Before the saved index has been read the list is just not ready yet: show nothing instead of
   // a spinner that would vanish a frame later. A real first scan still shows the full screen.
   val showFullScreenLoading =
@@ -573,7 +621,7 @@ private fun FolderListContent(
     isRefreshing = isRefreshing,
     onRefresh = onRefresh,
     listState = listState,
-    modifier = Modifier.fillMaxSize(),
+    modifier = modifier.fillMaxSize(),
   ) {
     // Content swaps with the M3 fade-through: the old content fades out quickly, then the new
     // content fades in with a slight scale-up.
@@ -589,12 +637,10 @@ private fun FolderListContent(
       label = "folderListPane",
     ) { target ->
       when (target) {
-        FolderListPane.NoResults -> EmptyState(
-          icon = Icons.Rounded.Search,
-          title = stringResource(R.string.no_results_found),
-          message = stringResource(R.string.no_results_found_message),
+        FolderListPane.NoResults -> NoSearchResultsState(
+          query = unmatchedQuery.value.orEmpty(),
+          onClearSearch = onClearSearch,
           bottomPadding = navigationBarHeight,
-          modifier = Modifier.fillMaxSize(),
         )
 
         FolderListPane.Error -> ErrorState(
@@ -651,6 +697,16 @@ private fun FolderListContent(
                 derivedStateOf { selectionManager.isSelected(folder) }
               }
               FolderCard(
+                modifier =
+                  if (searchActive) {
+                    Modifier.animateItem(
+                      fadeInSpec = rowFadeSpec,
+                      placementSpec = rowPlacementSpec,
+                      fadeOutSpec = rowFadeSpec,
+                    )
+                  } else {
+                    Modifier
+                  },
                 folder = folder,
                 settings = folderCardSettings,
                 isSelected = isSelected,

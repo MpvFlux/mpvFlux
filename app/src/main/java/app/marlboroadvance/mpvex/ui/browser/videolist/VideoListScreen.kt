@@ -1,5 +1,20 @@
 package app.marlboroadvance.mpvex.ui.browser.videolist
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.material3.MotionScheme
+import androidx.compose.ui.node.Ref
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.IntOffset
+import app.marlboroadvance.mpvex.ui.browser.states.NoSearchResultsState
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import android.content.Intent
@@ -81,7 +96,6 @@ import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DriveFileRenameOutline
-import androidx.compose.material.icons.rounded.Search
 import app.marlboroadvance.mpvex.ui.browser.components.selectionToolbarScroll
 import app.marlboroadvance.mpvex.ui.browser.components.BrowserTopBar
 import app.marlboroadvance.mpvex.ui.browser.dialogs.AddToPlaylistDialog
@@ -333,6 +347,8 @@ data class VideoListScreen(
       searchQuery = ""
     }
 
+    val focusManager = LocalFocusManager.current
+
     val extractAudio = app.marlboroadvance.mpvex.ui.browser.sheets.rememberExtractAudioController()
 
     Scaffold(
@@ -421,6 +437,7 @@ data class VideoListScreen(
           searchActive = searchActive,
           searchQuery = searchQuery,
           noSearchResults = noSearchResults,
+          onClearSearch = { searchQuery = "" },
           videoCardSettings = videoCardSettings,
           isLoading = isLoading && videosWithPlaybackInfo.isEmpty(),
           loadError = loadError,
@@ -432,6 +449,8 @@ data class VideoListScreen(
           selectionManager = selectionManager,
           onVideoClick = remember(selectionManager) {
             { video ->
+              // So the keyboard isn't back when the player closes.
+              focusManager.clearFocus()
               if (selectionManager.isInSelectionMode) {
                 selectionManager.toggle(video)
               } else {
@@ -443,7 +462,12 @@ data class VideoListScreen(
             { video -> selectionManager.toggle(video) }
           },
           isFabVisible = isFabVisible,
-          modifier = Modifier.padding(padding),
+          modifier =
+            if (searchActive) {
+              Modifier.padding(padding).consumeWindowInsets(padding).imePadding()
+            } else {
+              Modifier.padding(padding)
+            },
           showFloatingBottomBar = showFloatingBottomBar,
         )
 
@@ -710,6 +734,7 @@ private fun VideoListContent(
   searchActive: Boolean,
   searchQuery: String,
   noSearchResults: Boolean,
+  onClearSearch: () -> Unit,
   videoCardSettings: app.marlboroadvance.mpvex.ui.browser.cards.VideoCardSettings,
   isLoading: Boolean,
   loadError: Boolean,
@@ -797,97 +822,136 @@ private fun VideoListContent(
       }
       // Search keeps the browsing position: it is saved when search opens and restored when it
       // closes; typing scrolls the matches to the top.
-      var preSearchScroll by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+      var preSearchScroll by rememberSaveable { mutableStateOf<Pair<Int, Int>?>(null) }
+      var scrolledQuery by rememberSaveable { mutableStateOf("") }
       LaunchedEffect(searchActive) {
         if (searchActive) {
-          preSearchScroll = listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+          // Already set when returning to a search that was left open.
+          if (preSearchScroll == null) preSearchScroll = listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
         } else {
           preSearchScroll?.let { (index, offset) -> listState.scrollToItem(index, offset) }
           preSearchScroll = null
         }
       }
       LaunchedEffect(searchQuery) {
+        if (searchQuery == scrolledQuery) return@LaunchedEffect
+        scrolledQuery = searchQuery
         if (searchActive) listState.scrollToItem(0)
       }
+      // Dragging the results puts the keyboard away.
+      val focusManager = LocalFocusManager.current
+      LaunchedEffect(listState, searchActive) {
+        if (!searchActive) return@LaunchedEffect
+        listState.interactionSource.interactions.collect {
+          if (it is DragInteraction.Start) focusManager.clearFocus()
+        }
+      }
+      // Kept so the no-match message doesn't blank out while it fades away.
+      val unmatchedQuery = remember { Ref<String>() }
+      if (noSearchResults) unmatchedQuery.value = searchQuery.trim()
+      // Rows glide while the filter changes; standard motion, so the list doesn't bounce.
+      val rowFadeSpec = remember { MotionScheme.standard().defaultEffectsSpec<Float>() }
+      val rowPlacementSpec = remember { MotionScheme.standard().defaultSpatialSpec<IntOffset>() }
       FabScrollHelper.trackScrollForFabVisibility(listState = listState, gridState = null, isFabVisible = isFabVisible, expanded = false, onExpandedChange = {})
       val isAtTop by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 } }
       val hasEnoughItems = videosWithInfo.size > 20
       val scrollbarAlpha by animateFloatAsState(targetValue = if (isAtTop || !hasEnoughItems) 0f else 1f, animationSpec = tween(durationMillis = 200), label = "scrollbarAlpha")
 
-      if (noSearchResults) {
-        EmptyState(
-          icon = Icons.Rounded.Search,
-          title = stringResource(R.string.no_results_found),
-          message = stringResource(R.string.no_results_found_message),
-          modifier = modifier.fillMaxSize(),
-        )
-      } else PullRefreshBox(isRefreshing = isRefreshing, onRefresh = onRefresh, listState = listState, modifier = modifier.fillMaxSize()) {
-        Box(modifier = Modifier.fillMaxSize().padding(bottom = navigationBarHeight)) {
-          ThumbnailPrefetchEffect(
-            listState = listState,
-            videoCount = videosWithInfo.size,
-            videoAt = { videosWithInfo.getOrNull(it)?.video },
+      // Same fade-through as the Home folder list.
+      AnimatedContent(
+        targetState = noSearchResults,
+        modifier = modifier.fillMaxSize(),
+        transitionSpec = {
+          (
+            fadeIn(tween(210, delayMillis = 90, easing = LinearOutSlowInEasing)) +
+              scaleIn(tween(210, delayMillis = 90, easing = LinearOutSlowInEasing), initialScale = 0.92f)
+          ).togetherWith(fadeOut(tween(90, easing = FastOutLinearInEasing)))
+        },
+        label = "videoSearchResults",
+      ) { noMatch ->
+        if (noMatch) {
+          NoSearchResultsState(
+            query = unmatchedQuery.value.orEmpty(),
+            onClearSearch = onClearSearch,
           )
-          LazyColumnScrollbar(
-            state = listState,
-            settings = browserScrollbarSettings(scrollbarAlpha),
-          ) {
-            LazyColumn(
+        } else PullRefreshBox(isRefreshing = isRefreshing, onRefresh = onRefresh, listState = listState, modifier = Modifier.fillMaxSize()) {
+          Box(modifier = Modifier.fillMaxSize().padding(bottom = navigationBarHeight)) {
+            ThumbnailPrefetchEffect(
+              listState = listState,
+              videoCount = videosWithInfo.size,
+              videoAt = { videosWithInfo.getOrNull(it)?.video },
+            )
+            LazyColumnScrollbar(
               state = listState,
-              modifier = Modifier.fillMaxSize().readableContentWidth(),
-              contentPadding = PaddingValues(top = MaterialTheme.spacing.smaller, start = MaterialTheme.spacing.smaller, end = MaterialTheme.spacing.smaller, bottom = if (showFloatingBottomBar) SelectionToolbarDefaults.contentBottomPadding() else MaterialTheme.spacing.medium),
-              // Video rows carry their own 8dp padding, so only a small gap is needed.
-              verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+              settings = browserScrollbarSettings(scrollbarAlpha),
             ) {
-              items(
-                count = videosWithInfo.size,
-                key = { index -> videosWithInfo[index].video.id },
-              ) { index ->
-                val videoWithInfo = videosWithInfo[index]
-                val video = videoWithInfo.video
+              LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize().readableContentWidth(),
+                contentPadding = PaddingValues(top = MaterialTheme.spacing.smaller, start = MaterialTheme.spacing.smaller, end = MaterialTheme.spacing.smaller, bottom = if (showFloatingBottomBar) SelectionToolbarDefaults.contentBottomPadding() else MaterialTheme.spacing.medium),
+                // Video rows carry their own 8dp padding, so only a small gap is needed.
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+              ) {
+                items(
+                  count = videosWithInfo.size,
+                  key = { index -> videosWithInfo[index].video.id },
+                ) { index ->
+                  val videoWithInfo = videosWithInfo[index]
+                  val video = videoWithInfo.video
 
-                val currentOnClick = remember(video.id, onVideoClick) {
-                  { onVideoClick(video) }
-                }
-                val currentOnLongClick = remember(video.id, onVideoLongClick) {
-                  { onVideoLongClick(video) }
-                }
-                val currentOnThumbClick = remember(video.id, tapThumbnailToSelect, onVideoClick, onVideoLongClick) {
-                  if (tapThumbnailToSelect) {
-                    { onVideoLongClick(video) }
-                  } else {
+                  val currentOnClick = remember(video.id, onVideoClick) {
                     { onVideoClick(video) }
                   }
-                }
+                  val currentOnLongClick = remember(video.id, onVideoLongClick) {
+                    { onVideoLongClick(video) }
+                  }
+                  val currentOnThumbClick = remember(video.id, tapThumbnailToSelect, onVideoClick, onVideoLongClick) {
+                    if (tapThumbnailToSelect) {
+                      { onVideoLongClick(video) }
+                    } else {
+                      { onVideoClick(video) }
+                    }
+                  }
 
-                // Read selection through a keyed derivedStateOf so toggling one card
-                // only recomposes that card, not every visible item that reads the
-                // shared SelectionManager state.
-                val isSelected by remember(selectionManager, video.id) {
-                  derivedStateOf { selectionManager.isSelected(video) }
-                }
+                  // Read selection through a keyed derivedStateOf so toggling one card
+                  // only recomposes that card, not every visible item that reads the
+                  // shared SelectionManager state.
+                  val isSelected by remember(selectionManager, video.id) {
+                    derivedStateOf { selectionManager.isSelected(video) }
+                  }
 
-                VideoCard(
-                  video = video,
-                  settings = videoCardSettings,
-                  progressPercentage = videoWithInfo.progressPercentage,
-                  isRecentlyPlayed = recentlyPlayedFilePath?.let { video.path == it } ?: false,
-                  isSelected = isSelected,
-                  isOldAndUnplayed = videoWithInfo.isOldAndUnplayed,
-                  isMarkedNew = videoWithInfo.isMarkedNew,
-                  isNew = videoWithInfo.isNew,
-                  isWatched = videoWithInfo.isWatched,
-                  onClick = currentOnClick,
-                  onLongClick = currentOnLongClick,
-                  onThumbClick = currentOnThumbClick,
-                  showSubtitleIndicator = showSubtitleIndicator,
-                  allowThumbnailGeneration = true,
-                  groupPosition = videoCardGroupPosition(
-                    hasPrevious = index > 0,
-                    hasNext = index < videosWithInfo.lastIndex,
-                  ),
-                  inSelectionMode = selectionManager.isInSelectionMode,
-                )
+                  VideoCard(
+                    modifier =
+                      if (searchActive) {
+                        Modifier.animateItem(
+                          fadeInSpec = rowFadeSpec,
+                          placementSpec = rowPlacementSpec,
+                          fadeOutSpec = rowFadeSpec,
+                        )
+                      } else {
+                        Modifier
+                      },
+                    video = video,
+                    settings = videoCardSettings,
+                    progressPercentage = videoWithInfo.progressPercentage,
+                    isRecentlyPlayed = recentlyPlayedFilePath?.let { video.path == it } ?: false,
+                    isSelected = isSelected,
+                    isOldAndUnplayed = videoWithInfo.isOldAndUnplayed,
+                    isMarkedNew = videoWithInfo.isMarkedNew,
+                    isNew = videoWithInfo.isNew,
+                    isWatched = videoWithInfo.isWatched,
+                    onClick = currentOnClick,
+                    onLongClick = currentOnLongClick,
+                    onThumbClick = currentOnThumbClick,
+                    showSubtitleIndicator = showSubtitleIndicator,
+                    allowThumbnailGeneration = true,
+                    groupPosition = videoCardGroupPosition(
+                      hasPrevious = index > 0,
+                      hasNext = index < videosWithInfo.lastIndex,
+                    ),
+                    inSelectionMode = selectionManager.isInSelectionMode,
+                  )
+                }
               }
             }
           }

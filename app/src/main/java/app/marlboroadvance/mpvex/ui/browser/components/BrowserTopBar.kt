@@ -1,5 +1,20 @@
 package app.marlboroadvance.mpvex.ui.browser.components
 
+import android.app.Activity
+import android.view.Window
+import android.view.WindowManager
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
@@ -141,6 +156,12 @@ fun BrowserTopBar(
         extractAudioEnabled = extractAudioEnabled,
       )
   }
+  // The field takes focus only when search is opened, not each time it comes back on screen
+  // (after a selection, or returning from another screen), so the keyboard doesn't reappear.
+  var searchFocused by rememberSaveable { mutableStateOf(false) }
+  LaunchedEffect(searchActive) {
+    if (!searchActive) searchFocused = false
+  }
   val mode = when {
     isInSelectionMode -> TopBarMode.Selection
     searchActive && onSearchClick != null -> TopBarMode.Search
@@ -189,6 +210,8 @@ fun BrowserTopBar(
           onQueryChange = onSearchQueryChange,
           onClose = onSearchClose,
           placeholder = searchPlaceholder,
+          autoFocus = !searchFocused,
+          onAutoFocused = { searchFocused = true },
         )
       TopBarMode.Normal ->
         NormalTopBar(
@@ -230,11 +253,23 @@ private fun SearchTopBar(
   onQueryChange: (String) -> Unit,
   onClose: () -> Unit,
   placeholder: String,
+  autoFocus: Boolean,
+  onAutoFocused: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val focusRequester = remember { FocusRequester() }
+  val focusManager = LocalFocusManager.current
   val keyboard = LocalSoftwareKeyboardController.current
-  LaunchedEffect(Unit) { focusRequester.requestFocus() }
+  LaunchedEffect(Unit) {
+    if (autoFocus) {
+      focusRequester.requestFocus()
+      onAutoFocused()
+    }
+  }
+  ResizeForKeyboardEffect()
+
+  val clearEnterEffects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+  val clearEnterSpatial = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
 
   TopAppBar(
     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
@@ -254,10 +289,32 @@ private fun SearchTopBar(
         modifier = Modifier
           .fillMaxWidth()
           .focusRequester(focusRequester),
-        placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        // The top bar's title style would otherwise make the query title-sized.
+        textStyle = MaterialTheme.typography.bodyLarge,
+        placeholder = {
+          Text(
+            placeholder,
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        },
+        leadingIcon = {
+          Icon(Icons.Rounded.Search, contentDescription = null)
+        },
         trailingIcon = {
-          if (query.isNotEmpty()) {
-            IconButton(onClick = { onQueryChange("") }) {
+          AnimatedVisibility(
+            visible = query.isNotEmpty(),
+            enter = fadeIn(clearEnterEffects) + scaleIn(clearEnterSpatial),
+            exit = fadeOut(clearEnterEffects) + scaleOut(clearEnterEffects),
+          ) {
+            IconButton(
+              onClick = {
+                onQueryChange("")
+                focusRequester.requestFocus()
+                keyboard?.show()
+              },
+            ) {
               Icon(
                 Icons.Rounded.Close,
                 contentDescription = stringResource(R.string.search_clear),
@@ -266,9 +323,14 @@ private fun SearchTopBar(
           }
         },
         singleLine = true,
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = CircleShape,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+        keyboardActions = KeyboardActions(
+          onSearch = {
+            keyboard?.hide()
+            focusManager.clearFocus()
+          },
+        ),
         colors = TextFieldDefaults.colors(
           focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
           unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -278,8 +340,40 @@ private fun SearchTopBar(
         ),
       )
     },
-    modifier = modifier,
+    // Same width cap as the result lists below it.
+    modifier = modifier.readableContentWidth(),
   )
+}
+
+/**
+ * Makes the window report the keyboard as an inset (instead of panning) while a search field is on
+ * screen, so the result lists can pad for it. Other screens keep the window's own mode.
+ */
+@Composable
+private fun ResizeForKeyboardEffect() {
+  val window = (LocalContext.current as? Activity)?.window ?: return
+  DisposableEffect(window) {
+    KeyboardResizeMode.acquire(window)
+    onDispose { KeyboardResizeMode.release(window) }
+  }
+}
+
+/** Counted, because two search bars overlap for a moment during a screen transition. */
+private object KeyboardResizeMode {
+  private var users = 0
+  private var previousMode = 0
+
+  fun acquire(window: Window) {
+    if (users++ == 0) {
+      previousMode = window.attributes.softInputMode
+      @Suppress("DEPRECATION")
+      window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+    }
+  }
+
+  fun release(window: Window) {
+    if (--users == 0) window.setSoftInputMode(previousMode)
+  }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
