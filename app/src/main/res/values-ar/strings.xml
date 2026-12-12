@@ -1138,6 +1138,19 @@
   <string name="welcome_stream_title">البث من الروابط فقط</string>
   <string name="welcome_stream_description">شغّل البث عبر الشبكة دون منح الوصول إلى ملفاتك.</string>
   <string name="welcome_recommended">موصى به</string>
+  <string name="welcome_continue">متابعة</string>
+  <string name="welcome_granted_title">تم منح الوصول</string>
+  <string name="welcome_granted_subtitle">فيديوهاتك جاهزة للإضافة إلى مكتبتك.</string>
+  <string name="welcome_searching">جارٍ البحث عن فيديوهاتك…</string>
+  <string name="welcome_no_videos">لم يُعثر على فيديوهات بعد</string>
+  <plurals name="welcome_found_folders">
+    <item quantity="zero">تم العثور على %d مجلد</item>
+    <item quantity="one">تم العثور على مجلد واحد (%d)</item>
+    <item quantity="two">تم العثور على مجلدين (%d)</item>
+    <item quantity="few">تم العثور على %d مجلدات</item>
+    <item quantity="many">تم العثور على %d مجلدًا</item>
+    <item quantity="other">تم العثور على %d مجلد</item>
+  </plurals>
 
   <!-- Network tab -->
   <string name="network_url_label">رابط البث</string>

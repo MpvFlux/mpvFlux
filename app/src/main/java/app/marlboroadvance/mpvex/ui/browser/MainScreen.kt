@@ -1,6 +1,19 @@
 package app.marlboroadvance.mpvex.ui.browser
 
 import app.marlboroadvance.mpvex.ui.theme.spacing
+import android.app.Application
+import androidx.compose.material3.MotionScheme
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.marlboroadvance.mpvex.ui.browser.folderlist.FolderListViewModel
+import app.marlboroadvance.mpvex.ui.browser.states.AccessGranted
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -64,11 +77,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import app.marlboroadvance.mpvex.R
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.runtime.rememberUpdatedState
@@ -107,10 +117,36 @@ object MainScreen : Screen {
     val storageMode = rememberStorageMode()
     val requestStorageAccess = rememberStorageAccessRequest()
 
-    // The bar hides only on the welcome choice screen. Driven here, not by the Home tab,
-    // because streaming-only mode has no Home tab.
+    // Once the welcome screen has been shown, granting access keeps it up (as "Access granted")
+    // until Continue is tapped. Users who already have access never see it.
+    var welcomePending by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(storageMode) {
-      NavigationBarState.updatePermissionState(denied = storageMode == StorageMode.NeedsChoice)
+      when (storageMode) {
+        StorageMode.NeedsChoice -> welcomePending = true
+        StorageMode.StreamingOnly -> welcomePending = false
+        StorageMode.Full -> Unit
+      }
+    }
+    val showWelcome =
+      storageMode == StorageMode.NeedsChoice || (welcomePending && storageMode == StorageMode.Full)
+
+    // The bar hides only on the welcome screen. Driven here, not by the Home tab,
+    // because streaming-only mode has no Home tab.
+    // True while leaving the welcome screen, so the bar fades in there instead of sliding.
+    var fadeInNavigation by remember { mutableStateOf(false) }
+    LaunchedEffect(showWelcome) {
+      if (showWelcome) {
+        fadeInNavigation = true
+        NavigationBarState.updatePermissionState(denied = true)
+      } else {
+        // Let the welcome screen mostly leave before the bar arrives. Only after it was shown.
+        if (NavigationBarState.isPermissionDenied) delay(NAVIGATION_REVEAL_DELAY_MS)
+        NavigationBarState.updatePermissionState(denied = false)
+        if (fadeInNavigation) {
+          delay(NAVIGATION_FADE_SETTLE_MS)
+          fadeInNavigation = false
+        }
+      }
     }
 
     val navItems = remember(storageMode, showNetworkTab, showAudioTab) {
@@ -159,7 +195,9 @@ object MainScreen : Screen {
     // Standard motion for navigation chrome (no bounce); unselected colours are M3 defaults.
     val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-    val scaleSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    // Leaving the welcome screen never bounces, whatever the app's motion setting is.
+    val revealFadeSpec = remember { MotionScheme.standard().slowEffectsSpec<Float>() }
+    val revealScaleSpec = remember { MotionScheme.standard().slowSpatialSpec<Float>() }
     // Tab changes move the whole screen, so they use the slow spring.
     val pageSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
     // graphicsLayer translation isn't mirrored automatically, unlike the pager itself.
@@ -184,10 +222,14 @@ object MainScreen : Screen {
       bottomBar = {
         AnimatedVisibility(
           visible = !useRail && showNavigation,
-          enter = fadeIn(effectsSpec) + slideInVertically(
-            animationSpec = spatialSpec,
-            initialOffsetY = { fullHeight -> fullHeight }
-          ),
+          enter = if (fadeInNavigation) {
+            fadeIn(revealFadeSpec)
+          } else {
+            fadeIn(effectsSpec) + slideInVertically(
+              animationSpec = spatialSpec,
+              initialOffsetY = { fullHeight -> fullHeight }
+            )
+          },
           exit = slideOutVertically(
             animationSpec = spatialSpec,
             targetOffsetY = { fullHeight -> fullHeight }
@@ -249,10 +291,14 @@ object MainScreen : Screen {
         Row(modifier = Modifier.fillMaxSize()) {
           AnimatedVisibility(
             visible = useRail && showNavigation,
-            enter = fadeIn(effectsSpec) + slideInHorizontally(
-              animationSpec = spatialSpec,
-              initialOffsetX = { fullWidth -> -fullWidth }
-            ),
+            enter = if (fadeInNavigation) {
+              fadeIn(revealFadeSpec)
+            } else {
+              fadeIn(effectsSpec) + slideInHorizontally(
+                animationSpec = spatialSpec,
+                initialOffsetX = { fullWidth -> -fullWidth }
+              )
+            },
             exit = slideOutHorizontally(
               animationSpec = spatialSpec,
               targetOffsetX = { fullWidth -> -fullWidth }
@@ -285,29 +331,20 @@ object MainScreen : Screen {
               }
             }
           }
-          // Welcome -> app is one transition (fade + gentle scale, standard motion) instead of the
-          // pager swapping its only page in place. The welcome screen is drawn here, not by the
-          // Home tab, so while it fades out it keeps showing the welcome choice.
-          AnimatedContent(
-            targetState = storageMode == StorageMode.NeedsChoice,
+          // The app is built underneath the welcome screen, so leaving it only has to animate the
+          // welcome layer away. The welcome screen is drawn here, not by the Home tab.
+          Box(
             modifier = Modifier
               .weight(1f)
               .fillMaxHeight(),
-            transitionSpec = {
-              (fadeIn(effectsSpec) + scaleIn(scaleSpec, initialScale = 0.92f)) togetherWith
-                (fadeOut(effectsSpec) + scaleOut(scaleSpec, targetScale = 1.05f))
-            },
-            label = "welcome_to_app",
-          ) { showWelcome ->
-            if (showWelcome) {
-              PermissionDeniedState(
-                onRequestPermission = requestStorageAccess,
-                onContinueWithoutAccess = { browserPreferences.storageChoiceMade.set(true) },
-              )
-            } else {
+          ) {
+            if (storageMode != StorageMode.NeedsChoice) {
               HorizontalPager(
                 state = pagerState,
-                modifier = Modifier.fillMaxSize(),
+                // Hidden from TalkBack while the welcome screen covers it.
+                modifier = Modifier
+                  .fillMaxSize()
+                  .then(if (showWelcome) Modifier.clearAndSetSemantics {} else Modifier),
                 beyondViewportPageCount = 1,
                 // A hidden bar (selection mode) also locks swiping, so another tab can't be left
                 // without navigation.
@@ -345,6 +382,30 @@ object MainScreen : Screen {
                 }
               }
             }
+            // Fully qualified: the surrounding Row would otherwise pick its own overload.
+            androidx.compose.animation.AnimatedVisibility(
+              visible = showWelcome,
+              enter = fadeIn(revealFadeSpec),
+              exit = fadeOut(revealFadeSpec) + scaleOut(revealScaleSpec, targetScale = 0.96f),
+            ) {
+              // The empty pointerInput keeps taps from reaching the app underneath.
+              Box(modifier = Modifier.fillMaxSize().pointerInput(Unit) {}) {
+                PermissionDeniedState(
+                  onRequestPermission = requestStorageAccess,
+                  onContinueWithoutAccess = { browserPreferences.storageChoiceMade.set(true) },
+                  granted = if (storageMode == StorageMode.Full) {
+                    rememberAccessGranted(
+                      onContinue = {
+                        browserPreferences.storageChoiceMade.set(true)
+                        welcomePending = false
+                      },
+                    )
+                  } else {
+                    null
+                  },
+                )
+              }
+            }
           }
         }
       }
@@ -352,10 +413,39 @@ object MainScreen : Screen {
   }
 }
 
+/**
+ * Starts the first library scan while the welcome screen is still up, and reports its progress.
+ * This is the same view model the Home tab uses, so the scan carries over after Continue.
+ */
+@Composable
+private fun rememberAccessGranted(onContinue: () -> Unit): AccessGranted {
+  val application = LocalContext.current.applicationContext as Application
+  val viewModel: FolderListViewModel = viewModel(factory = FolderListViewModel.factory(application))
+  LaunchedEffect(viewModel) { viewModel.onPermissionGranted() }
+
+  val folders by viewModel.videoFolders.collectAsStateWithLifecycle()
+  val isScanning by viewModel.isScanning.collectAsStateWithLifecycle()
+  val hasLoaded by viewModel.hasCompletedInitialLoad.collectAsStateWithLifecycle()
+  val loadError by viewModel.loadError.collectAsStateWithLifecycle()
+
+  return AccessGranted(
+    isSearching = !loadError && (isScanning || !hasLoaded),
+    // Null hides the count: the scan failed, and Home shows the error with a retry.
+    folderCount = if (loadError) null else folders.size,
+    onContinue = onContinue,
+  )
+}
+
 val LocalNavigationBarHeight = compositionLocalOf { 0.dp }
 
 /** False for a tab page that is composed but off screen, e.g. so it leaves Back alone. */
 val LocalIsCurrentTab = compositionLocalOf { true }
+
+/** How long the welcome screen gets to leave before the navigation bar fades in. */
+private const val NAVIGATION_REVEAL_DELAY_MS = 200L
+
+/** Long enough for that fade to start; later bar changes use the normal slide again. */
+private const val NAVIGATION_FADE_SETTLE_MS = 500L
 
 /** Share of the page width the lower page lags behind during a tab change. */
 private const val PARALLAX_SHIFT = 0.3f

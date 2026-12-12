@@ -1149,6 +1149,15 @@
   <string name="welcome_stream_title">Solo transmitir desde enlaces</string>
   <string name="welcome_stream_description">Reproduce transmisiones de red sin dar acceso a tus archivos.</string>
   <string name="welcome_recommended">Recomendado</string>
+  <string name="welcome_continue">Continuar</string>
+  <string name="welcome_granted_title">Acceso concedido</string>
+  <string name="welcome_granted_subtitle">Tus videos están listos para añadirse a tu biblioteca.</string>
+  <string name="welcome_searching">Buscando tus videos…</string>
+  <string name="welcome_no_videos">Aún no se encontraron videos</string>
+  <plurals name="welcome_found_folders">
+    <item quantity="one">Se encontró %d carpeta</item>
+    <item quantity="other">Se encontraron %d carpetas</item>
+  </plurals>
 
   <!-- Network tab -->
   <string name="network_url_label">Enlace de transmisión</string>

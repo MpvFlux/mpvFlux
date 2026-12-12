@@ -1228,6 +1228,15 @@
   <string name="welcome_stream_title">Only stream from links</string>
   <string name="welcome_stream_description">Play network streams without giving access to your files.</string>
   <string name="welcome_recommended">Recommended</string>
+  <string name="welcome_continue">Continue</string>
+  <string name="welcome_granted_title">Access granted</string>
+  <string name="welcome_granted_subtitle">Your videos are ready to be added to your library.</string>
+  <string name="welcome_searching">Finding your videos…</string>
+  <string name="welcome_no_videos">No videos found yet</string>
+  <plurals name="welcome_found_folders">
+    <item quantity="one">Found %d folder</item>
+    <item quantity="other">Found %d folders</item>
+  </plurals>
   <string name="welcome_access_settings_hint">Android opens Settings. Turn on access for MpvFlux, then come back.</string>
   <string name="welcome_access_denied">Access wasn\'t granted. Tap again to try. Android may open Settings.</string>
 

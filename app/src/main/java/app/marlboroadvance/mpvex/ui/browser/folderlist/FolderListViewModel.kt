@@ -214,8 +214,12 @@ class FolderListViewModel(
   fun onPermissionGranted() {
     // Granted on every launch too: only do the heavy scan when there is nothing indexed yet,
     // otherwise show the cache and reconcile quietly in the background.
+    // The welcome screen may already have started the first scan; don't restart it.
     viewModelScope.launch {
-      if (folderIndex.isEmpty()) performFullSystemScan() else loadVideoFolders()
+      val isEmpty = folderIndex.isEmpty()
+      // Checked after the suspending read, so two callers can't both start a scan.
+      if (currentScanJob?.isActive == true) return@launch
+      if (isEmpty) performFullSystemScan() else loadVideoFolders()
     }
   }
 
