@@ -16,7 +16,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -55,8 +54,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -469,6 +466,8 @@ fun PlayerControls(
               }
               top.linkTo(parent.top, spacing.larger)
               bottom.linkTo(parent.bottom, spacing.extraLarge)
+              // Bounded by the links so the track can shrink on short screens.
+              height = Dimension.preferredWrapContent
             },
           )
 
@@ -487,6 +486,8 @@ fun PlayerControls(
               }
               top.linkTo(parent.top, spacing.larger)
               bottom.linkTo(parent.bottom, spacing.extraLarge)
+              // Bounded by the links so the track can shrink on short screens.
+              height = Dimension.preferredWrapContent
             },
           )
 
@@ -597,6 +598,7 @@ fun PlayerControls(
             }
 
             val haptic = LocalHapticFeedback.current
+            val transportShape = playerTransportShape()
 
             val primaryColor   = MaterialTheme.colorScheme.primary
             val onPrimaryColor = MaterialTheme.colorScheme.onPrimary
@@ -622,8 +624,8 @@ fun PlayerControls(
                   modifier = Modifier
                     .graphicsLayer { scaleX = prevScale; scaleY = prevScale }
                     .size(ComponentSize.containerLarge)
-                    .clip(CircleShape)
-                    .playerGlass(CircleShape, hideBackground, GlassWeight.Strong)
+                    .clip(transportShape)
+                    .playerGlass(transportShape, hideBackground, GlassWeight.Strong)
                     // Only a real disabled state fades (M3 0.38). Buffering is shown on the
                     // Play/Pause hero alone, so Prev stays fully usable.
                     .alpha(if (!prevEnabled) PlayerChrome.DisabledAlpha else 1f)
@@ -658,20 +660,10 @@ fun PlayerControls(
               }
 
               // ── Play / Pause — M3 Expressive shape-morph hero ───────────
-              // The container shape itself is the toggle animation: a full circle
-              // (corner = half the 64dp box) when paused relaxes into a squircle
-              // (~30% corner) when playing, on the shared soft spring. A press
-              // softens the corner further (expressive squeeze) and `heroScale`
-              // shrinks the whole button. reduceMotion holds the press squeeze flat
-              // but the shape still settles via the spring.
-              val baseCorner = if (isPlaying) 19.dp else 32.dp
-              val targetCorner = if (playPressed && !reduceMotion) baseCorner - 5.dp else baseCorner
-              val heroCorner by animateDpAsState(
-                targetValue   = targetCorner,
-                animationSpec = spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow),
-                label         = "hero_corner",
-              )
-              val heroShape = RoundedCornerShape(heroCorner)
+              // The container shape itself is the toggle animation and follows the button
+              // shape setting (see playerPlayShape). A press also shrinks the button through
+              // `heroScale`; reduceMotion holds the press effects flat.
+              val heroShape = playerPlayShape(isPlaying = isPlaying, pressed = playPressed && !reduceMotion)
 
               if (isBuffering) {
                 // Buffering reuses the hero's solid `primary` disc (same 64dp, same
@@ -680,7 +672,7 @@ fun PlayerControls(
                 Box(
                   modifier = Modifier
                     .size(64.dp)
-                    .clip(CircleShape)
+                    .clip(heroShape)
                     .then(if (!hideBackground) Modifier.background(primaryColor) else Modifier),
                   contentAlignment = Alignment.Center,
                 ) {
@@ -752,8 +744,8 @@ fun PlayerControls(
                   modifier = Modifier
                     .graphicsLayer { scaleX = nextScale; scaleY = nextScale }
                     .size(ComponentSize.containerLarge)
-                    .clip(CircleShape)
-                    .playerGlass(CircleShape, hideBackground, GlassWeight.Strong)
+                    .clip(transportShape)
+                    .playerGlass(transportShape, hideBackground, GlassWeight.Strong)
                     // Only a real disabled state fades (M3 0.38). Buffering is shown on the
                     // Play/Pause hero alone, so Next stays fully usable.
                     .alpha(if (!nextEnabled) PlayerChrome.DisabledAlpha else 1f)
@@ -999,8 +991,9 @@ private fun VolumeSliderSection(
       },
     exit =
       if (!reduceMotion) {
-        slideOutHorizontally(playerControlsExitAnimationSpec()) { it } +
-          fadeOut(playerControlsExitAnimationSpec())
+        slideOutHorizontally(playerControlsExitAnimationSpec()) {
+          if (swapVolumeAndBrightness) it else -it
+        } + fadeOut(playerControlsExitAnimationSpec())
       } else {
         fadeOut(playerControlsExitAnimationSpec())
       },

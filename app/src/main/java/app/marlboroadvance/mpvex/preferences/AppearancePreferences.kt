@@ -15,6 +15,7 @@ import app.marlboroadvance.mpvex.preferences.preference.getEnum
 import app.marlboroadvance.mpvex.ui.theme.AppTheme
 import app.marlboroadvance.mpvex.ui.theme.BadgeShape
 import app.marlboroadvance.mpvex.ui.theme.DarkMode
+import app.marlboroadvance.mpvex.ui.theme.PlayerControlShape
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import kotlinx.collections.immutable.ImmutableList
 
@@ -64,6 +65,8 @@ class AppearancePreferences(
 
   val unlimitedNameLines = preferenceStore.getBoolean("unlimited_name_lines", false)
   val hidePlayerButtonsBackground = preferenceStore.getBoolean("hide_player_buttons_background", false)
+
+  val playerControlShape = preferenceStore.getEnum("player_control_shape", PlayerControlShape.Standard)
 
   /** Strength (0–100%) of the dimming drawn behind the player controls. 0 turns it off. */
   val playerControlsScrimStrength = preferenceStore.getInt("player_controls_scrim_strength", 100)

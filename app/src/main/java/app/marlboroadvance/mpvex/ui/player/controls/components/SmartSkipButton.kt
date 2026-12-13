@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -52,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.ui.player.SmartSkipDetector
 import app.marlboroadvance.mpvex.ui.player.SmartSkipRange
+import app.marlboroadvance.mpvex.ui.theme.LocalPlayerControlShape
 import dev.vivvvek.seeker.Segment
 import `is`.xyz.mpv.MPVLib
 import kotlinx.collections.immutable.ImmutableList
@@ -242,7 +242,7 @@ private fun SmartSkipChip(
   FilledTonalButton(
     onClick = onClick,
     enabled = enabled,
-    shape = CircleShape,
+    shape = LocalPlayerControlShape.current.shape,
     // The button is disabled while it fades out after a tap; keep the normal colours
     // so it doesn't flash grey on the way out.
     colors = ButtonDefaults.filledTonalButtonColors(

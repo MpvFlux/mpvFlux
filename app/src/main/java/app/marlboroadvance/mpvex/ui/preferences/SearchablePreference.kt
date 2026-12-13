@@ -408,6 +408,12 @@ object SearchablePreferences {
                 screen = PlayerControlsPreferencesScreen,
             ))
             add(SearchablePreference(
+                titleRes = R.string.pref_section_button_shape,
+                keywords = listOf("button", "shape", "control", "standard", "squircle", "expressive"),
+                category = "Layout",
+                screen = PlayerControlsPreferencesScreen,
+            ))
+            add(SearchablePreference(
                 titleRes = R.string.pref_seekbar_show_chapters_title,
                 keywords = listOf("chapters", "seekbar", "markers"),
                 category = "Layout",

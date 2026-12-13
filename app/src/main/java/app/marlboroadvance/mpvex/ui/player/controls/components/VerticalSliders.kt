@@ -10,7 +10,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -51,6 +50,10 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import kotlin.math.roundToInt
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 
 fun percentage(
   value: Float,
@@ -62,18 +65,13 @@ fun percentage(
   range: ClosedRange<Int>,
 ): Float = ((value - range.start - 0f) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
 
-private val sliderSpring = spring<Float>(
-  stiffness = Spring.StiffnessMediumLow,
-  dampingRatio = Spring.DampingRatioNoBouncy,
-)
-
 // ---------------------------------------------------------------------------
 // M3 Expressive floating tonal capsule, shared by the volume and brightness
 // gesture sliders:
 //
 //   [ value pill ]   <- current value, stable above the capsule, never under the fill
 //   (  capsule    )  <- solid surface-container track; primary fill grows up from
-//   (   fill      )     the bottom, volume boost overlays in tertiary
+//   (   fill      )     the bottom, volume boost overlays in the error red
 //   (   icon      )  <- 24dp Material Symbols icon pinned near the capsule's bottom
 //
 // The capsule is a solid tonal surface (no glass, borders, gradients or shadows) so
@@ -81,7 +79,7 @@ private val sliderSpring = spring<Float>(
 // updates instantly; only the fill glides.
 // ---------------------------------------------------------------------------
 
-private val SliderCapsuleWidth = 56.dp
+private val SliderCapsuleWidth = 48.dp
 private val SliderCapsuleHeight = 200.dp
 private val SliderInnerPadding = 4.dp
 private val SliderIconSize = 24.dp
@@ -90,11 +88,11 @@ private val SliderBorderWidth = 1.dp
 private val SliderCrossStroke = 2.dp
 
 /**
- * Fraction of the inner track at the icon's vertical centre:
- * (icon bottom padding + half icon - inner padding) / inner track height = 20dp / 192dp.
- * Once the fill passes it the icon is mostly over the fill, so its tint flips to onPrimary.
+ * Height of the icon's vertical centre above the bottom of the inner track:
+ * icon bottom padding + half icon - inner padding. Once the fill passes it the icon is
+ * mostly over the fill, so its tint flips to match the fill.
  */
-private const val IconCoveredThreshold = 0.105f
+private val SliderIconCentreInTrack = 20.dp
 
 @Composable
 fun VerticalSlider(
@@ -113,19 +111,21 @@ fun VerticalSlider(
   val capsuleColor = MaterialTheme.colorScheme.surfaceContainerHigh
   val borderColor = MaterialTheme.colorScheme.outlineVariant
 
-  // The value pill carries the boost signal: tertiary container while boosted.
+  val motionScheme = MaterialTheme.motionScheme
+
+  // The value pill carries the boost signal: red warning container while boosted.
   val pillColor by animateColorAsState(
-    targetValue = if (isBoost) MaterialTheme.colorScheme.tertiaryContainer else capsuleColor,
-    animationSpec = tween(150),
+    targetValue = if (isBoost) MaterialTheme.colorScheme.errorContainer else capsuleColor,
+    animationSpec = motionScheme.fastEffectsSpec(),
     label = "vsliderpillcolor",
   )
   val pillTextColor by animateColorAsState(
     targetValue = if (isBoost) {
-      MaterialTheme.colorScheme.onTertiaryContainer
+      MaterialTheme.colorScheme.onErrorContainer
     } else {
       MaterialTheme.colorScheme.onSurface
     },
-    animationSpec = tween(150),
+    animationSpec = motionScheme.fastEffectsSpec(),
     label = "vsliderpilltext",
   )
 
@@ -143,10 +143,12 @@ fun VerticalSlider(
     }
   }
 
+  var trackHeightPx by remember { mutableIntStateOf(0) }
+
   // Fill height glides; the gesture's value (and the label) update immediately.
   val fillFraction by animateFloatAsState(
     targetValue = currentPercentage,
-    animationSpec = sliderSpring,
+    animationSpec = motionScheme.fastEffectsSpec(),
     label = "vsliderheight",
   )
 
@@ -157,7 +159,7 @@ fun VerticalSlider(
   }
   val overflowFraction by animateFloatAsState(
     targetValue = overflowPercentage,
-    animationSpec = sliderSpring,
+    animationSpec = motionScheme.fastEffectsSpec(),
     label = "vslideroverflowheight",
   )
 
@@ -196,8 +198,10 @@ fun VerticalSlider(
       }
     }
 
+    // weight(fill = false) lets the capsule shrink on short screens so it is never clipped.
     Box(
       modifier = Modifier
+        .weight(1f, fill = false)
         .width(SliderCapsuleWidth)
         .height(SliderCapsuleHeight)
         .clip(CircleShape)
@@ -205,12 +209,15 @@ fun VerticalSlider(
         .border(SliderBorderWidth, borderColor, CircleShape),
       contentAlignment = Alignment.BottomCenter,
     ) {
-      // Inner track, inset so the fill reads as floating inside the capsule.
+      // Inner track, inset so the fill reads as floating inside the capsule. Its tint
+      // keeps the unfilled part distinct from the fill and the capsule edge.
       Box(
         modifier = Modifier
           .fillMaxSize()
           .padding(SliderInnerPadding)
-          .clip(CircleShape),
+          .clip(CircleShape)
+          .background(MaterialTheme.colorScheme.secondaryContainer)
+          .onSizeChanged { trackHeightPx = it.height },
         contentAlignment = Alignment.BottomCenter,
       ) {
         Box(
@@ -220,14 +227,14 @@ fun VerticalSlider(
             .background(MaterialTheme.colorScheme.primary),
           contentAlignment = Alignment.TopCenter,
         ) {
-          // Volume boost above 100%: a tertiary band capping the top of the fill, so the
+          // Volume boost above 100%: a red warning band capping the top of the fill, so the
           // boosted amount reads as extra capacity beyond it rather than a recolored base.
           if (overflowRange != null && overflowValue != null) {
             Box(
               Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(overflowFraction)
-                .background(MaterialTheme.colorScheme.tertiary),
+                .background(MaterialTheme.colorScheme.error),
             )
           }
         }
@@ -236,18 +243,24 @@ fun VerticalSlider(
       if (icon != null) {
         // The icon sits near the capsule's bottom; its tint follows whatever is behind
         // it (track or primary fill) so it stays readable at any level.
+        // The capsule can shrink on short screens, so the icon's position in the track is
+        // derived from the measured height.
+        val iconCentre = with(LocalDensity.current) { SliderIconCentreInTrack.toPx() }
+        val coveredThreshold = if (trackHeightPx > 0) iconCentre / trackHeightPx else 1f
         val iconTint by animateColorAsState(
           targetValue = when {
-            fillFraction > IconCoveredThreshold -> MaterialTheme.colorScheme.onPrimary
-            else -> MaterialTheme.colorScheme.onSurfaceVariant
+            fillFraction <= coveredThreshold -> MaterialTheme.colorScheme.onSecondaryContainer
+            isBoost && overflowFraction > 1f - coveredThreshold -> MaterialTheme.colorScheme.onError
+            else -> MaterialTheme.colorScheme.onPrimary
           },
-          animationSpec = tween(150),
+          animationSpec = motionScheme.fastEffectsSpec(),
           label = "vslidericontint",
         )
         val crossColor = MaterialTheme.colorScheme.error
+        val iconFadeSpec = motionScheme.fastEffectsSpec<Float>()
         AnimatedContent(
           targetState = icon,
-          transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
+          transitionSpec = { fadeIn(iconFadeSpec) togetherWith fadeOut(iconFadeSpec) },
           label = "iconanim",
         ) { currentIcon ->
           Icon(

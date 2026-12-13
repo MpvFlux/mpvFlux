@@ -2,6 +2,7 @@ package app.marlboroadvance.mpvex.ui.player.controls
 
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.IconSize
+import app.marlboroadvance.mpvex.ui.theme.LocalPlayerControlShape
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.foundation.MarqueeSpacing
 import androidx.compose.foundation.basicMarquee
@@ -32,7 +33,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
@@ -140,8 +140,8 @@ fun RenderPlayerButton(
     ConfigurationCompat.getLocales(configuration)[0] ?: java.util.Locale.getDefault()
   }
 
-  // M3 Expressive shape-morphing: round at rest → squircle-ish on press
-  val expressiveShapes = IconButtonDefaults.shapes()
+  // M3 Expressive shape-morphing: resting and pressed shapes follow the setting
+  val expressiveShapes = playerIconButtonShapes()
 
   // Spoken name for TalkBack; same label the layout editor shows for this button.
   val buttonLabel = getPlayerButtonLabel(button)
@@ -195,7 +195,7 @@ fun RenderPlayerButton(
           }
       }
 
-      val capsuleShape = MaterialTheme.shapes.extraLarge
+      val capsuleShape = LocalPlayerControlShape.current.shape
       val interactionSource = remember { MutableInteractionSource() }
 
       // Width cap for the whole capsule. Without it a long filename stretched the pill
@@ -297,7 +297,7 @@ fun RenderPlayerButton(
           // capsule actually opens the playlist.
           if (hasPlaylistChip) {
             Surface(
-              shape        = CircleShape,
+              shape        = LocalPlayerControlShape.current.innerShape,
               color        = MaterialTheme.colorScheme.primaryContainer,
               contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             ) {
@@ -743,7 +743,7 @@ private fun showOneTimeHint(context: Context, viewModel: PlayerViewModel, key: S
 // ---------------------------------------------------------------------------
 
 /**
- * Round tonal icon button used by every icon-only player button. [checked] shows the
+ * Tonal icon button used by every icon-only player button. [checked] shows the
  * "on" state (primary container). [onLongClick] adds a long-press: M3 icon buttons have
  * no long-click of their own, so presses are watched and a press held past the system
  * long-press time runs [onLongClick] instead of [onClick].
@@ -797,7 +797,7 @@ internal fun PlayerIconButton(
       }
     },
     modifier          = modifier.size(buttonSize),
-    shapes            = IconButtonDefaults.shapes(),
+    shapes            = playerIconButtonShapes(),
     colors            = if (checked) {
       IconButtonDefaults.filledTonalIconButtonColors(
         containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -882,7 +882,7 @@ internal fun PlayerValueChip(
         },
       ),
     interactionSource = interactionSource,
-    shape        = CircleShape,
+    shape        = LocalPlayerControlShape.current.shape,
     color        = when {
       highlighted -> MaterialTheme.colorScheme.primaryContainer
       hideBackground -> Color.Transparent
@@ -918,7 +918,7 @@ private fun PlayerButtonGroup(
 ) {
   Surface(
     modifier     = modifier.height(buttonSize),
-    shape        = CircleShape,
+    shape        = LocalPlayerControlShape.current.shape,
     color        = if (hideBackground) Color.Transparent else playerGlassFill(),
     contentColor = playerChromeContentColor(hideBackground),
   ) {
@@ -945,7 +945,7 @@ private fun PlayerGroupIconButton(
       onClick()
     },
     modifier = Modifier.size(buttonSize),
-    shapes   = IconButtonDefaults.shapes(),
+    shapes   = playerIconButtonShapes(),
   ) {
     Icon(imageVector = icon, contentDescription = contentDescription, modifier = Modifier.size(IconSize.small))
   }
@@ -968,7 +968,7 @@ private fun PlayerGroupTextButton(
     modifier     = Modifier
       .height(buttonSize)
       .widthIn(min = buttonSize),
-    shape        = CircleShape,
+    shape        = LocalPlayerControlShape.current.shape,
     color        = if (active) MaterialTheme.colorScheme.tertiaryContainer else Color.Transparent,
     contentColor = if (active) {
       MaterialTheme.colorScheme.onTertiaryContainer

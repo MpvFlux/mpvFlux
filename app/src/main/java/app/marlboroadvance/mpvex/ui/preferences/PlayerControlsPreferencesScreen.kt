@@ -10,6 +10,24 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import app.marlboroadvance.mpvex.ui.theme.Stroke
 import app.marlboroadvance.mpvex.ui.theme.spacing
+import app.marlboroadvance.mpvex.ui.theme.ComponentSize
+import app.marlboroadvance.mpvex.ui.theme.IconSize
+import app.marlboroadvance.mpvex.ui.theme.PlayerControlShape
+import app.marlboroadvance.mpvex.ui.player.controls.GlassWeight
+import app.marlboroadvance.mpvex.ui.player.controls.playerChromeContentColor
+import app.marlboroadvance.mpvex.ui.player.controls.playerGlass
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.contentDescription
+import app.marlboroadvance.mpvex.ui.player.controls.playerPlayShape
+import app.marlboroadvance.mpvex.ui.player.controls.playerTransportShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -229,6 +247,38 @@ object PlayerControlsPreferencesScreen : Screen {
 
           item {
             PreferenceSection(
+              title = stringResource(R.string.pref_section_button_shape),
+              startInset = PreferenceHeaderStartInsetNoIcon,
+            ) {
+              val controlShape by appearancePrefs.playerControlShape.collectAsState()
+              val hideButtonBackground by appearancePrefs.hidePlayerButtonsBackground.collectAsState()
+              val shapeLabels = PlayerControlShape.entries.associateWith { stringResource(it.titleRes) }
+
+              PreferenceCard {
+                PreferenceChoice(
+                  options = PlayerControlShape.entries.toList(),
+                  selected = controlShape,
+                  onSelect = { appearancePrefs.playerControlShape.set(it) },
+                  label = { shapeLabels.getValue(it) },
+                  footer = {
+                    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)) {
+                      ControlShapePreview()
+                      if (hideButtonBackground) {
+                        Text(
+                          text = stringResource(R.string.pref_button_shape_hidden_note),
+                          style = MaterialTheme.typography.bodySmall,
+                          color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                      }
+                    }
+                  },
+                )
+              }
+            }
+          }
+
+          item {
+            PreferenceSection(
               title = stringResource(R.string.pref_player_controls),
               startInset = PreferenceHeaderStartInsetNoIcon,
             ) {
@@ -440,6 +490,69 @@ object PlayerControlsPreferencesScreen : Screen {
           }
         }
       }
+    }
+  }
+
+  /**
+   * Previous, Play and Next in the selected shape, on black like the video behind them. Tapping
+   * Play switches between paused and playing to show how its shape changes.
+   */
+  @Composable
+  private fun ControlShapePreview() {
+    var isPlaying by remember { mutableStateOf(false) }
+    val transportShape = playerTransportShape()
+    val playLabel = stringResource(if (isPlaying) R.string.cd_pause else R.string.cd_play)
+
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .clip(MaterialTheme.shapes.medium)
+        .background(Color.Black)
+        .padding(vertical = MaterialTheme.spacing.smaller),
+      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium, Alignment.CenterHorizontally),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      TransportPreviewButton(R.drawable.ic_sym_skip_previous_fill, transportShape)
+      Box(
+        modifier = Modifier
+          .size(ComponentSize.containerLarge)
+          .clip(playerPlayShape(isPlaying = isPlaying, size = ComponentSize.containerLarge))
+          .background(MaterialTheme.colorScheme.primary)
+          .clickable(role = Role.Button, onClickLabel = playLabel) { isPlaying = !isPlaying }
+          .semantics { contentDescription = playLabel },
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(
+          imageVector = ImageVector.vectorResource(
+            if (isPlaying) R.drawable.ic_sym_pause_fill else R.drawable.ic_sym_play_arrow_fill,
+          ),
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.onPrimary,
+          modifier = Modifier.size(IconSize.medium),
+        )
+      }
+      TransportPreviewButton(R.drawable.ic_sym_skip_next_fill, transportShape)
+    }
+  }
+
+  /** A picture of the Previous or Next button; not a control. */
+  @Composable
+  private fun TransportPreviewButton(
+    iconRes: Int,
+    shape: Shape,
+  ) {
+    Box(
+      modifier = Modifier
+        .size(ComponentSize.badge)
+        .playerGlass(shape, hideBackground = false, weight = GlassWeight.Strong),
+      contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+        imageVector = ImageVector.vectorResource(iconRes),
+        contentDescription = null,
+        tint = playerChromeContentColor(hideBackground = false),
+        modifier = Modifier.size(IconSize.small),
+      )
     }
   }
 

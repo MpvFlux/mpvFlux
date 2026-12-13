@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material3.Icon
@@ -38,6 +37,7 @@ import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.ui.player.controls.playerChromeContentColor
 import app.marlboroadvance.mpvex.ui.player.controls.playerGlassFill
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
+import app.marlboroadvance.mpvex.ui.theme.LocalPlayerControlShape
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import dev.vivvvek.seeker.Segment
 import `is`.xyz.mpv.Utils
@@ -61,7 +61,7 @@ fun CurrentChapter(
       modifier
         .height(height)
         .widthIn(max = maxWidth),
-    shape = CircleShape,
+    shape = LocalPlayerControlShape.current.shape,
     color = if (hideBackground) Color.Transparent else playerGlassFill(),
     contentColor = playerChromeContentColor(hideBackground),
   ) {

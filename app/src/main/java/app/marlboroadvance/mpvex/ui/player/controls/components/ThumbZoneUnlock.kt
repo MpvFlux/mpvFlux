@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -53,6 +52,7 @@ import app.marlboroadvance.mpvex.ui.player.controls.playerControlsEnterAnimation
 import app.marlboroadvance.mpvex.ui.player.controls.playerControlsExitAnimationSpec
 import app.marlboroadvance.mpvex.ui.player.controls.playerGlass
 import app.marlboroadvance.mpvex.ui.theme.IconSize
+import app.marlboroadvance.mpvex.ui.theme.LocalPlayerControlShape
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import kotlinx.coroutines.delay
 
@@ -165,7 +165,7 @@ fun ThumbZoneUnlock(
       .heightIn(min = MaterialTheme.spacing.largest)
       // Same Strong glass (fill + rim) as Prev/Next. playerGlass clips to the shape
       // itself; with hideBackground on it only clips, so nothing is drawn.
-      .playerGlass(CircleShape, hideBackground, GlassWeight.Strong)
+      .playerGlass(LocalPlayerControlShape.current.shape, hideBackground, GlassWeight.Strong)
       .drawBehind {
         if (successFillAlpha > 0f) {
           drawRect(color = fillColor, alpha = successFillAlpha.coerceIn(0f, 1f))

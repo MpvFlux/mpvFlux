@@ -1,17 +1,35 @@
 package app.marlboroadvance.mpvex.ui.player.controls
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButtonShapes
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.toPath
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.marlboroadvance.mpvex.ui.theme.LocalPlayerControlShape
+import app.marlboroadvance.mpvex.ui.theme.PlayerControlShape
+import androidx.graphics.shapes.Morph
 
 // ---------------------------------------------------------------------------
 // Player chrome style — the single source of truth for every control drawn
@@ -89,6 +107,73 @@ fun playerGlassFill(weight: GlassWeight = GlassWeight.Standard): Color =
 @ReadOnlyComposable
 fun playerChromeContentColor(hideBackground: Boolean): Color =
   if (hideBackground) Color.White else MaterialTheme.colorScheme.onSurface
+
+/** Resting and pressed shapes of the player's icon buttons, from Settings > Player Layout. */
+@Composable
+fun playerIconButtonShapes(): IconButtonShapes {
+  val controlShape = LocalPlayerControlShape.current
+  return if (controlShape.iconShape == null) {
+    IconButtonDefaults.shapes()
+  } else {
+    IconButtonDefaults.shapes(shape = controlShape.iconShape, pressedShape = controlShape.pressedShape)
+  }
+}
+
+/** Shape of the Previous and Next buttons. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun playerTransportShape(): Shape {
+  val controlShape = LocalPlayerControlShape.current
+  return if (controlShape == PlayerControlShape.Expressive) {
+    MaterialShapes.Cookie9Sided.toShape()
+  } else {
+    controlShape.shape
+  }
+}
+
+/**
+ * Shape of the Play/Pause button, animated between the paused and playing states. Expressive
+ * morphs a 9-sided cookie into a 4-sided one; the other styles tighten the corners, a little
+ * more while [pressed]. [size] is the button's size, so a smaller preview keeps the proportions.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun playerPlayShape(
+  isPlaying: Boolean,
+  pressed: Boolean = false,
+  size: Dp = PlayButtonSize,
+): Shape {
+  val controlShape = LocalPlayerControlShape.current
+  val animationSpec = spring<Float>(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow)
+
+  if (controlShape == PlayerControlShape.Expressive) {
+    val morph = remember { Morph(MaterialShapes.Cookie9Sided, MaterialShapes.Cookie4Sided) }
+    val progress by animateFloatAsState(
+      targetValue = if (isPlaying) 1f else 0f,
+      animationSpec = animationSpec,
+      label = "play_morph",
+    )
+    // Read here, not inside the shape, so every animation frame builds a new shape and redraws.
+    val fraction = progress
+    return GenericShape { bounds, _ ->
+      // The morph is defined on a 1x1 square.
+      val path = morph.toPath(progress = fraction)
+      path.transform(Matrix().apply { scale(x = bounds.width, y = bounds.height) })
+      addPath(path)
+    }
+  }
+
+  val baseCorner = if (isPlaying) controlShape.playPlayingCorner else controlShape.playPausedCorner
+  val corner by animateDpAsState(
+    targetValue = if (pressed) baseCorner - 5.dp else baseCorner,
+    animationSpec = spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow),
+    label = "play_corner",
+  )
+  return RoundedCornerShape(corner * (size / PlayButtonSize))
+}
+
+/** Size of the Play/Pause button that the corner sizes are written for. */
+private val PlayButtonSize = 64.dp
 
 /**
  * Clips to [shape] and paints the player glass behind the content. With

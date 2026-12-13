@@ -993,6 +993,11 @@
   <string name="pref_section_landscape_controls">Landscape Controls</string>
   <string name="pref_section_portrait_controls">Portrait Controls</string>
   <string name="pref_section_seekbar_style">Seekbar Style</string>
+  <string name="pref_section_button_shape">Button Shape</string>
+  <string name="pref_button_shape_standard">Standard</string>
+  <string name="pref_button_shape_squircle">Squircle</string>
+  <string name="pref_button_shape_expressive">Expressive</string>
+  <string name="pref_button_shape_hidden_note">Button backgrounds are hidden, so the shape shows only on press and on active buttons.</string>
   <string name="pref_section_behavior">Behavior</string>
   <string name="custom_ms_value">Custom (%1$d ms)</string>
   <string name="value_ms">%1$d ms</string>
