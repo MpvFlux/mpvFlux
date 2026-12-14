@@ -1291,7 +1291,6 @@
   <string name="audio_tab_title">Extracted audio</string>
   <string name="audio_access_lost_title">Folder access lost</string>
   <string name="audio_access_lost_message">Choose the folder again to see your extracted audio.</string>
-  <string name="empty_folder_refresh">Refresh</string>
   <string name="history_open_settings">Open settings</string>
   <string name="audio_empty_title">No extracted audio yet</string>
   <string name="audio_empty_message">Long-press a video and tap the music note to save its audio here.</string>
@@ -1431,6 +1430,9 @@
   <string name="seekbar_style_standard">Standard</string>
   <string name="seekbar_style_thick">Thick</string>
   <string name="seekbar_style_expressive">Expressive</string>
+  <string name="seekbar_description">Seek</string>
+  <string name="seekbar_position">%1$s of %2$s</string>
+  <string name="seekbar_fine_scrub">Fine %1$sx</string>
   <string name="pref_exact_value">Exact value</string>
   <string name="pref_hide_time_error">Enter at least 100 ms</string>
   <!-- Preference summaries -->

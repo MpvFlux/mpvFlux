@@ -124,9 +124,6 @@ import app.marlboroadvance.mpvex.utils.media.CopyPasteOps
 import app.marlboroadvance.mpvex.utils.media.MediaUtils
 import app.marlboroadvance.mpvex.utils.sort.SortUtils
 import kotlinx.coroutines.flow.collectLatest
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import my.nanihadesuka.compose.LazyColumnScrollbar
@@ -814,31 +811,11 @@ private fun VideoListContent(
       )
     }
     videosWithInfo.isEmpty() && !isLoading && !noSearchResults -> {
-      val refreshScope = rememberCoroutineScope()
       PullRefreshBox(isRefreshing = isRefreshing, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
         EmptyState(
           icon = Icons.Filled.VideoLibrary,
           title = stringResource(R.string.no_videos_in_folder),
           message = stringResource(R.string.no_videos_in_folder_message),
-          action = {
-            FilledTonalButton(
-              onClick = {
-                refreshScope.launch {
-                  isRefreshing.value = true
-                  try {
-                    onRefresh()
-                    delay(EmptyRefreshVisibleMillis)
-                  } finally {
-                    isRefreshing.value = false
-                  }
-                }
-              },
-              enabled = !isRefreshing.value,
-              shapes = ButtonDefaults.shapes(),
-            ) {
-              Text(stringResource(R.string.empty_folder_refresh))
-            }
-          },
         )
       }
     }
@@ -1077,5 +1054,3 @@ private fun VideoSortBottomSheet(
     ),
   )
 }
-
-private const val EmptyRefreshVisibleMillis = 800L

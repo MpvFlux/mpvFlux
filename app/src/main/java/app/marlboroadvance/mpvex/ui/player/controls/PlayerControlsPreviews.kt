@@ -110,7 +110,7 @@ private fun PlayerChromePreview() {
 private fun SeekbarStylesPreview() {
   PreviewPlayerSurface {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-      // Standard: slim 6dp track + 5x24dp pill thumb with a gap around it.
+      // Standard: slim 4dp track + 4x28dp pill thumb with a gap around it.
       StandardSeekbar(
         position = 400f,
         duration = 1000f,
@@ -119,7 +119,7 @@ private fun SeekbarStylesPreview() {
         onSeek = {},
         onSeekFinished = {},
       )
-      // Thick: bold 14dp track + 7x24dp pill thumb, with A-B loop markers.
+      // Thick: bold 16dp track + 4x44dp pill thumb, with A-B loop markers.
       StandardSeekbar(
         position = 400f,
         duration = 1000f,
@@ -130,7 +130,7 @@ private fun SeekbarStylesPreview() {
         loopStart = 550f,
         loopEnd = 700f,
       )
-      // Expressive: asymmetric 18dp played / 8dp unplayed track + 7x30dp pill thumb.
+      // Expressive: asymmetric 16dp played / 8dp unplayed track + 6x36dp pill thumb.
       StandardSeekbar(
         position = 400f,
         duration = 1000f,

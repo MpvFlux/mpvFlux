@@ -827,7 +827,6 @@ fun PlayerControls(
               // Left timer is display-only (no tap action), so it renders as plain text.
               positionTimerOnClick = null,
               chapters = if (showChapterMarkers) chaptersImm else persistentListOf(),
-              paused = paused ?: false,
               seekbarStyle = seekbarStyle,
               timerColor = timerColor,
               loopStart = abLoopA?.toFloat(),
