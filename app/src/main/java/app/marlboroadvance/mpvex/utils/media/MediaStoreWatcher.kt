@@ -28,8 +28,8 @@ import app.marlboroadvance.mpvex.utils.storage.StorageVolumeUtils
  *   MediaStore doesn't index never changes its table.
  * - Nothing is registered while the app is in the background or the player is open, so
  *   downloads finishing during playback don't make hidden lists reload.
- * - On return, the set of mounted volumes and MediaStore's generation counter (Android 11+)
- *   tell us whether anything changed while we were away, so lists only refresh when needed.
+ * - On start, each volume's MediaStore version and generation are compared with what the folder
+ *   index was last synchronized against ([MediaSyncState]), so lists only refresh when needed.
  */
 object MediaStoreWatcher {
   private const val TAG = "MediaStoreWatcher"
@@ -41,19 +41,19 @@ object MediaStoreWatcher {
   private var observer: ContentObserver? = null
   private var volumeReceiver: BroadcastReceiver? = null
   private var stoppedOnce = false
-  private var generationAtStop = -1L
   private var volumesAtStop = emptySet<String>()
 
   fun start(context: Context) {
     if (observer != null || volumeReceiver != null) return
     val appContext = context.applicationContext
 
-    if (stoppedOnce && changedWhileStopped(appContext)) {
-      scheduleNotify()
-    }
-
     watchMediaStore(appContext)
     watchVolumes(appContext)
+
+    // Checked after registering, so a change can't slip in between.
+    if (needsRefresh(appContext)) {
+      scheduleNotify()
+    }
   }
 
   fun stop(context: Context) {
@@ -65,7 +65,6 @@ object MediaStoreWatcher {
     volumeReceiver?.let { runCatching { appContext.unregisterReceiver(it) } }
     volumeReceiver = null
     stoppedOnce = true
-    generationAtStop = currentGeneration(appContext)
     volumesAtStop = mountedVolumes(appContext)
   }
 
@@ -119,12 +118,14 @@ object MediaStoreWatcher {
     handler.postDelayed(notifyRunnable, DEBOUNCE_MS)
   }
 
-  private fun changedWhileStopped(context: Context): Boolean {
-    if (mountedVolumes(context) != volumesAtStop) return true
-    // Below Android 11 there is no generation counter, so assume something changed.
-    if (generationAtStop < 0) return true
-    val now = currentGeneration(context)
-    return now < 0 || now != generationAtStop
+  private fun needsRefresh(context: Context): Boolean {
+    if (stoppedOnce) {
+      // Below Android 11 there is no generation counter, so assume something changed.
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return true
+      // Also covers drives MediaStore doesn't index.
+      if (mountedVolumes(context) != volumesAtStop) return true
+    }
+    return MediaSyncState.hasUnsyncedChanges(context)
   }
 
   /** Paths of the mounted volumes, to notice a card or drive added or removed while away. */
@@ -133,14 +134,4 @@ object MediaStoreWatcher {
       .filter { it.state == Environment.MEDIA_MOUNTED || it.state == Environment.MEDIA_MOUNTED_READ_ONLY }
       .map { StorageVolumeUtils.getVolumePath(it) ?: it.uuid.orEmpty() }
       .toSet()
-
-  /** Sum of the generation counters of all external volumes, or -1 if unavailable. */
-  private fun currentGeneration(context: Context): Long {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return -1L
-    return runCatching {
-      MediaStore.getExternalVolumeNames(context).sumOf { volume ->
-        MediaStore.getGeneration(context, volume)
-      }
-    }.getOrDefault(-1L)
-  }
 }

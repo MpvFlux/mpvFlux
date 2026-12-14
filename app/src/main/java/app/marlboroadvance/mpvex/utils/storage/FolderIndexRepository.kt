@@ -13,8 +13,10 @@ import app.marlboroadvance.mpvex.database.entities.FolderIndexEntity
 import app.marlboroadvance.mpvex.database.entities.FolderVideoEntity
 import app.marlboroadvance.mpvex.domain.media.model.Video
 import app.marlboroadvance.mpvex.domain.media.model.VideoFolder
+import app.marlboroadvance.mpvex.utils.media.MediaSyncState
 import app.marlboroadvance.mpvex.utils.permission.PermissionUtils
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -28,6 +30,8 @@ import java.nio.file.NoSuchFileException
 import java.nio.file.NotDirectoryException
 import java.nio.file.attribute.BasicFileAttributes
 import java.util.Locale
+import java.util.Objects
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -90,6 +94,9 @@ class FolderIndexRepository(
   private val writeMutex = Mutex()
   private val seedMutex = Mutex()
 
+  // "volume:version" pairs whose cached videos were already reset in this process.
+  private val resetVolumeVersions = ConcurrentHashMap.newKeySet<String>()
+
   // Bumped on every write; guards the in-memory rollup against being stored stale.
   private val version = AtomicLong(0)
 
@@ -149,11 +156,16 @@ class FolderIndexRepository(
     withContext(Dispatchers.IO) {
       // Also when the scan fails, so an ejected volume's folders still leave the lists.
       refreshMountedRoots()
-      val scanned = FolderViewScanner.scanAllFolders(context)
-      if (scanned == null) {
+      // Read before the scan: a change made while it runs then differs from what gets saved.
+      val volumes = MediaSyncState.capture(context)
+      resetStaleVideoCaches(volumes)
+
+      val result = FolderViewScanner.scanAllFolders(context)
+      if (result == null) {
         Log.w(TAG, "Library scan failed, keeping existing index")
         return@withContext
       }
+      val scanned = result.folders
 
       writeMutex.withLock {
         val roots = refreshMountedRoots()
@@ -218,7 +230,37 @@ class FolderIndexRepository(
         }
         Log.d(TAG, "Reconciled index: ${upserts.size} upserted, ${removed.size} removed, ${scanned.size} scanned")
       }
+
+      // Only for volumes read in full and still mounted; without access MediaStore returns a partial list.
+      ensureActive()
+      if (hasStorageAccess()) {
+        val roots = refreshMountedRoots()
+        MediaSyncState.save(context, volumes.filter { it.root in result.completeRoots && it.root in roots })
+      }
     }
+
+  /**
+   * Discards the cached videos of folders on volumes with no sync record or a new MediaStore
+   * version, where stored media IDs and URIs may be wrong. The folder rows themselves are kept.
+   */
+  private suspend fun resetStaleVideoCaches(volumes: List<MediaSyncState.Volume>) {
+    val stale =
+      volumes.filter {
+        MediaSyncState.isVersionStale(context, it) && "${it.name}:${it.version}" !in resetVolumeVersions
+      }
+    if (stale.isEmpty()) return
+
+    writeMutex.withLock {
+      val reset =
+        dao
+          .getAllFolders()
+          .filter { row ->
+            row.videosIndexedAt > 0L && stale.any { row.path == it.root || row.path.startsWith("${it.root}/") }
+          }.map { it.copy(signature = "", videosIndexedAt = 0L) }
+      if (reset.isNotEmpty()) dao.applyChanges(reset, emptyList())
+    }
+    resetVolumeVersions += stale.map { "${it.name}:${it.version}" }
+  }
 
   /**
    * Stored folders to take off the list now: gone or without a video (deleted, renamed or moved
@@ -639,13 +681,16 @@ class FolderIndexRepository(
     var size = 0L
     var duration = 0L
     var newest = 0L
+    var identity = 0L
     for (v in videos) {
       pathHash += v.path.hashCode().toLong() * 31 + v.dateModified
+      // MediaStore can give an unchanged file a new ID and URI.
+      identity += Objects.hash(v.path, v.id, v.uri.toString()).toLong()
       size += v.size
       duration += v.duration
       if (v.dateModified > newest) newest = v.dateModified
     }
-    return "${videos.size}:$size:$duration:$newest:$pathHash"
+    return "${videos.size}:$size:$duration:$newest:$pathHash:$identity"
   }
 
   private fun Video.toEntity(folderPath: String) =

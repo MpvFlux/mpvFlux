@@ -1,6 +1,7 @@
 package app.marlboroadvance.mpvex.utils.storage
 
 import android.content.Context
+import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
 import app.marlboroadvance.mpvex.domain.media.model.VideoFolder
@@ -58,17 +59,25 @@ object FolderViewScanner {
     suspend fun getAllVideoFolders(context: Context): List<VideoFolder> =
         KoinJavaComponent.get<FolderIndexRepository>(FolderIndexRepository::class.java).getVideoFolders()
 
+    /** Result of [scanAllFolders]. [completeRoots] are the volumes that were read in full. */
+    data class ScanResult(
+        val folders: Map<String, FolderData>,
+        val completeRoots: Set<String>
+    )
+
     /**
      * Library-wide scan: MediaStore plus a filesystem walk of external volumes.
      * Returns null when MediaStore could not be queried, so callers never treat a
      * failed scan as "the library is empty".
      */
-    suspend fun scanAllFolders(context: Context): Map<String, FolderData>? = withContext(Dispatchers.IO) {
+    suspend fun scanAllFolders(context: Context): ScanResult? = withContext(Dispatchers.IO) {
         val allFolders = mutableMapOf<String, FolderData>()
         val mediaStoreOk = scanMediaStoreImmediateChildren(context, allFolders)
         if (!mediaStoreOk) return@withContext null
-        scanExternalVolumes(context, allFolders)
-        allFolders
+        val completeRoots = scanExternalVolumes(context, allFolders).toMutableSet()
+        // The primary volume is covered by MediaStore alone.
+        completeRoots += Environment.getExternalStorageDirectory().absolutePath
+        ScanResult(allFolders, completeRoots)
     }
 
     /**
@@ -87,13 +96,14 @@ object FolderViewScanner {
         )
         
         try {
-            context.contentResolver.query(
+            val result = context.contentResolver.query(
                 MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
                 projection,
                 null,
                 null,
                 null
-            )?.use { cursor ->
+            ) ?: return false
+            result.use { cursor ->
                 val dataColumn = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATA)
                 val sizeColumn = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE)
                 val durationColumn = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DURATION)
@@ -151,19 +161,17 @@ object FolderViewScanner {
     }
     
     /**
-     * Scan external volumes (USB OTG, SD cards) via filesystem
+     * Scan external volumes (USB OTG, SD cards) via filesystem.
+     * Returns the roots of the volumes that were read without errors.
      */
     private fun scanExternalVolumes(
         context: Context,
         folders: MutableMap<String, FolderData>
-    ) {
+    ): Set<String> {
+        val completeRoots = mutableSetOf<String>()
         try {
             val externalVolumes = StorageVolumeUtils.getExternalStorageVolumes(context)
-            
-            if (externalVolumes.isEmpty()) {
-                return
-            }
-            
+
             for (volume in externalVolumes) {
                 val volumePath = StorageVolumeUtils.getVolumePath(volume)
                 if (volumePath == null) {
@@ -175,28 +183,32 @@ object FolderViewScanner {
                     continue
                 }
                 
-                scanDirectoryRecursive(volumeDir, folders, maxDepth = 20)
+                if (scanDirectoryRecursive(volumeDir, folders, maxDepth = 20)) {
+                    completeRoots += volumePath
+                }
             }
         } catch (e: Exception) {
             Log.e(TAG, "External volume scan error", e)
         }
+        return completeRoots
     }
     
     /**
-     * Recursively scan directory for videos
+     * Recursively scan directory for videos. Returns false if any part couldn't be read.
      */
     private fun scanDirectoryRecursive(
         directory: File,
         folders: MutableMap<String, FolderData>,
         maxDepth: Int,
         currentDepth: Int = 0
-    ) {
-        if (currentDepth >= maxDepth) return
-        if (!directory.exists() || !directory.canRead() || !directory.isDirectory) return
-        
+    ): Boolean {
+        if (currentDepth >= maxDepth) return true
+        if (!directory.exists() || !directory.canRead() || !directory.isDirectory) return false
+
+        var complete = true
         try {
-            val files = directory.listFiles() ?: return
-            
+            val files = directory.listFiles() ?: return false
+
             val videoFiles = mutableListOf<File>()
             val subdirectories = mutableListOf<File>()
             
@@ -216,6 +228,7 @@ object FolderViewScanner {
                         }
                     }
                 } catch (e: SecurityException) {
+                    complete = false
                     continue
                 }
             }
@@ -251,10 +264,12 @@ object FolderViewScanner {
             
             // Recurse into subdirectories
             for (subdir in subdirectories) {
-                scanDirectoryRecursive(subdir, folders, maxDepth, currentDepth + 1)
+                if (!scanDirectoryRecursive(subdir, folders, maxDepth, currentDepth + 1)) complete = false
             }
         } catch (e: Exception) {
             Log.w(TAG, "Error scanning: ${directory.absolutePath}", e)
+            complete = false
         }
+        return complete
     }
 }
