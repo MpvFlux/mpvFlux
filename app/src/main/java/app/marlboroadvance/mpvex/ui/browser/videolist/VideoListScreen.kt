@@ -74,7 +74,7 @@ import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.marlboroadvance.mpvex.domain.media.model.Video
 import app.marlboroadvance.mpvex.domain.thumbnail.ThumbnailRepository
@@ -163,6 +163,7 @@ data class VideoListScreen(
     val videosWithPlaybackInfo by viewModel.videosWithPlaybackInfo.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val loadError by viewModel.loadError.collectAsStateWithLifecycle()
+    val isLeaving by viewModel.isLeaving.collectAsStateWithLifecycle()
     val recentlyPlayedFilePath by viewModel.recentlyPlayedFilePath.collectAsStateWithLifecycle()
     val lastPlayedInFolderPath by viewModel.lastPlayedInFolderPath.collectAsStateWithLifecycle()
     val showSubtitleIndicator by browserPreferences.showSubtitleIndicator.collectAsState()
@@ -332,7 +333,10 @@ data class VideoListScreen(
 
     // On return, videos deleted outside the app are dropped before anything is drawn.
     val view = LocalView.current
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { view.holdDrawUntil(viewModel.onScreenStarted()) }
+    LifecycleStartEffect(viewModel) {
+      view.holdDrawUntil(viewModel.onScreenStarted())
+      onStopOrDispose { viewModel.onScreenStopped() }
+    }
 
     // The folder lost its last video (move/delete): it is gone from the folder list, so leave it.
     // While the move/copy result dialog is open we wait: leaving happens when it is dismissed.
@@ -451,6 +455,7 @@ data class VideoListScreen(
           videoCardSettings = videoCardSettings,
           isLoading = isLoading && videosWithPlaybackInfo.isEmpty(),
           loadError = loadError,
+          isLeaving = isLeaving,
           onRetry = { viewModel.refresh() },
           isRefreshing = isRefreshing,
           recentlyPlayedFilePath = lastPlayedInFolderPath ?: recentlyPlayedFilePath,
@@ -749,6 +754,7 @@ private fun VideoListContent(
   videoCardSettings: app.marlboroadvance.mpvex.ui.browser.cards.VideoCardSettings,
   isLoading: Boolean,
   loadError: Boolean,
+  isLeaving: Boolean,
   onRetry: () -> Unit,
   isRefreshing: androidx.compose.runtime.MutableState<Boolean>,
   recentlyPlayedFilePath: String?,
@@ -794,6 +800,8 @@ private fun VideoListContent(
   }
 
   when {
+    // Nothing is left and the screen is closing: no "empty folder" message on the way out.
+    isLeaving && videosWithInfo.isEmpty() -> Unit
     isLoading && videosWithInfo.isEmpty() -> {
       DelayedLoadingIndicator(modifier = modifier)
     }

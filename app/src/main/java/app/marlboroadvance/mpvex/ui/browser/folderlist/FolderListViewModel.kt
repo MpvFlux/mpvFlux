@@ -76,6 +76,9 @@ class FolderListViewModel(
 
   private var currentScanJob: Job? = null
 
+  // The check for deleted folders that is still running, shared so two never run at once.
+  private var listCheck: Job? = null
+
   // Folder/file paths reported by MediaLibraryEvents since the last debounced refresh.
   private val pendingChangedPaths: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
@@ -94,11 +97,14 @@ class FolderListViewModel(
   init {
     observeLibraryChanges()
 
+    val startupCheck = Job()
+    listCheck = startupCheck
     viewModelScope.launch {
       // Folders deleted while the app was closed are dropped before the cache is shown.
       pruneMissingFolders()
       // Cached folders show right after; later index writes (any screen) flow in here too.
       observeIndex()
+      startupCheck.complete()
 
       // Reconcile quietly in the background when there is already an index (no spinner).
       // An empty index is seeded once the storage permission callback fires.
@@ -193,7 +199,9 @@ class FolderListViewModel(
    * The returned job completes as soon as the list is right.
    */
   fun onScreenStarted(): Job {
+    listCheck?.takeIf { it.isActive }?.let { return it }
     val listChecked = Job()
+    listCheck = listChecked
     viewModelScope.launch {
       // Something went away, so it may have been renamed or moved: look for the new one now.
       val removed = pruneMissingFolders(onListUpdated = { listChecked.complete() })

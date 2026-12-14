@@ -16,13 +16,17 @@ import app.marlboroadvance.mpvex.domain.media.model.VideoFolder
 import app.marlboroadvance.mpvex.utils.permission.PermissionUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.koin.java.KoinJavaComponent
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.NoSuchFileException
+import java.nio.file.NotDirectoryException
+import java.nio.file.attribute.BasicFileAttributes
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
 
@@ -36,6 +40,8 @@ import java.util.concurrent.atomic.AtomicLong
  * - After that only affected folders are re-read ([refreshFolder]); [reconcileAll] is a cheap
  *   diff-and-write-changes pass used for unscoped "library changed" events.
  * - Recursive totals for the tree view are rolled up in memory from the stored rows.
+ * - Folders on an unmounted volume keep their rows but are left out of every list, and a row is
+ *   only deleted as gone or empty when [folderState] can confirm it.
  *
  * All work runs on [Dispatchers.IO].
  */
@@ -53,6 +59,33 @@ class FolderIndexRepository(
     val lastModified: Long,
     val hasSubfolders: Boolean,
   )
+
+  /** What [checkOpenFolder] found on disk. */
+  enum class FolderCheck {
+    /** Gone or without a video: its record has been deleted. */
+    EMPTIED,
+
+    /** Its volume isn't mounted: the record is kept. */
+    UNMOUNTED,
+
+    /** Can't be inspected right now: the record is kept. */
+    UNREADABLE,
+
+    HAS_VIDEOS,
+  }
+
+  private enum class FolderState(
+    val confirmedEmpty: Boolean = false,
+  ) {
+    MISSING(confirmedEmpty = true),
+    NO_VIDEOS(confirmedEmpty = true),
+    HAS_VIDEOS,
+    UNKNOWN,
+    UNMOUNTED,
+  }
+
+  // Mount paths of the mounted volumes; empty while unknown.
+  private val mountedRoots = MutableStateFlow<Set<String>>(emptySet())
 
   private val writeMutex = Mutex()
   private val seedMutex = Mutex()
@@ -77,15 +110,15 @@ class FolderIndexRepository(
   // Album view (folders that directly contain videos)
   // ---------------------------------------------------------------------------------------
 
-  /** Emits the album-view folder list whenever any folder row changes. */
+  /** Emits the album-view folder list whenever a folder row or the set of mounted volumes changes. */
   fun observeVideoFolders(): Flow<List<VideoFolder>> =
-    dao.observeAllFolders().map { rows -> rows.toVideoFolders() }
+    combine(dao.observeAllFolders(), mountedRoots) { rows, roots -> rows.onMounted(roots).toVideoFolders() }
 
   /** Cached folders; seeds the index first if it has never been built. */
   suspend fun getVideoFolders(): List<VideoFolder> =
     withContext(Dispatchers.IO) {
       seedIfEmpty()
-      dao.getAllFolders().toVideoFolders()
+      dao.getAllFolders().onMounted(refreshMountedRoots()).toVideoFolders()
     }
 
   suspend fun isEmpty(): Boolean = withContext(Dispatchers.IO) { dao.folderCount() == 0 }
@@ -114,27 +147,16 @@ class FolderIndexRepository(
    */
   suspend fun reconcileAll() =
     withContext(Dispatchers.IO) {
+      // Also when the scan fails, so an ejected volume's folders still leave the lists.
+      refreshMountedRoots()
       val scanned = FolderViewScanner.scanAllFolders(context)
       if (scanned == null) {
         Log.w(TAG, "Library scan failed, keeping existing index")
         return@withContext
       }
 
-      // A successful but empty scan means "no videos" only when storage access is granted (without
-      // it MediaStore also returns nothing). In that case verify each stored folder directly, so a
-      // folder whose last video was just deleted is dropped instead of lingering with stale data.
-      val emptiedFolders: Set<String> =
-        if (scanned.isEmpty() && hasStorageAccess()) {
-          dao
-            .getAllFolders()
-            .map { it.path }
-            .filter { path -> !File(path).exists() || VideoScanUtils.getVideosInFolder(context, path).isEmpty() }
-            .toSet()
-        } else {
-          emptySet()
-        }
-
       writeMutex.withLock {
+        val roots = refreshMountedRoots()
         val existing = dao.getAllFolders().associateBy { it.path }
         val now = System.currentTimeMillis()
 
@@ -168,11 +190,13 @@ class FolderIndexRepository(
             )
         }
 
-        // An empty scan can also mean "permission missing / MediaStore not ready": in that case
-        // only drop folders whose directory is really gone, or that were verified empty above.
+        // A folder missing from the scan is only dropped if it could be inspected. An empty scan can
+        // also mean "MediaStore not ready", so then it must be confirmed gone or empty.
         val removed =
           existing.keys.filter { path ->
-            path !in scanned && (scanned.isNotEmpty() || !File(path).exists() || path in emptiedFolders)
+            if (path in scanned) return@filter false
+            val state = folderState(path, roots)
+            state.confirmedEmpty || (state == FolderState.HAS_VIDEOS && scanned.isNotEmpty())
           }
 
         if (upserts.isNotEmpty() || removed.isNotEmpty()) {
@@ -184,38 +208,123 @@ class FolderIndexRepository(
     }
 
   /**
-   * Stored folders that are gone or no longer hold a video (deleted, renamed or moved outside the
-   * app). Lists each folder only up to its first video, with no MediaStore query or recursive
-   * walk, so it can run before the cached list is shown.
+   * Stored folders to take off the list now: gone or without a video (deleted, renamed or moved
+   * outside the app), or on an unmounted volume. Lists each folder only up to its first video, with
+   * no MediaStore query or recursive walk, so it can run before the cached list is shown.
    */
   suspend fun findMissing(): Set<String> =
     withContext(Dispatchers.IO) {
-      // Without access every directory can look missing.
-      if (!hasStorageAccess()) return@withContext emptySet()
-      dao.getAllFolders().map { it.path }.filterNot { stillHasVideos(it) }.toSet()
+      val roots = refreshMountedRoots()
+      dao
+        .getAllFolders()
+        .map { it.path }
+        .filter { path ->
+          val state = folderState(path, roots)
+          state.confirmedEmpty || state == FolderState.UNMOUNTED
+        }.toSet()
     }
 
+  /** Deletes the rows of [paths] that are confirmed gone or empty; the others are kept. */
   suspend fun removeFolders(paths: Set<String>) =
     withContext(Dispatchers.IO) {
       writeMutex.withLock {
-        dao.applyChanges(emptyList(), paths.toList())
-        invalidateRollup()
+        val roots = refreshMountedRoots()
+        val confirmed = paths.filter { folderState(it, roots).confirmedEmpty }
+        if (confirmed.isNotEmpty()) {
+          dao.applyChanges(emptyList(), confirmed)
+          invalidateRollup()
+        }
       }
     }
 
-  private fun stillHasVideos(folderPath: String): Boolean {
-    val directory = File(folderPath)
-    if (!directory.isDirectory) return false
-    return try {
-      Files.newDirectoryStream(directory.toPath()).use { entries ->
-        entries.any { isVideoName(it.fileName.toString()) }
+  /** Checks the folder a screen is showing, and deletes its record if it is confirmed gone or empty. */
+  suspend fun checkOpenFolder(folderPath: String): FolderCheck =
+    withContext(Dispatchers.IO) {
+      writeMutex.withLock {
+        when (folderState(folderPath, refreshMountedRoots())) {
+          FolderState.MISSING -> {
+            removeSubtreeLocked(folderPath)
+            FolderCheck.EMPTIED
+          }
+          FolderState.NO_VIDEOS -> {
+            dao.applyChanges(emptyList(), listOf(folderPath))
+            invalidateRollup()
+            FolderCheck.EMPTIED
+          }
+          FolderState.UNMOUNTED -> FolderCheck.UNMOUNTED
+          FolderState.UNKNOWN -> FolderCheck.UNREADABLE
+          FolderState.HAS_VIDEOS -> FolderCheck.HAS_VIDEOS
+        }
       }
-    } catch (e: Exception) {
-      // Can't be listed: leave it to the full scan.
-      Log.w(TAG, "Could not list $folderPath", e)
-      true
     }
+
+  private fun folderState(
+    folderPath: String,
+    roots: Set<String>,
+  ): FolderState {
+    // Without access every directory can look missing.
+    if (!hasStorageAccess()) return FolderState.UNKNOWN
+    if (isUnmounted(folderPath, roots)) return FolderState.UNMOUNTED
+    // Without the volume list an absent folder can't be told from an ejected one.
+    if (roots.isEmpty()) return FolderState.UNKNOWN
+
+    val state = inspectDirectory(folderPath)
+    // Ejected while it was being read: what was seen can't be trusted.
+    if (state.confirmedEmpty && isUnmounted(folderPath, refreshMountedRoots())) return FolderState.UNMOUNTED
+    return state
   }
+
+  private fun inspectDirectory(folderPath: String): FolderState =
+    try {
+      val directory = File(folderPath).toPath()
+      if (!Files.readAttributes(directory, BasicFileAttributes::class.java).isDirectory) {
+        FolderState.MISSING
+      } else {
+        Files.newDirectoryStream(directory).use { entries ->
+          if (entries.any { isVideoName(it.fileName.toString()) }) FolderState.HAS_VIDEOS else FolderState.NO_VIDEOS
+        }
+      }
+    } catch (_: NoSuchFileException) {
+      FolderState.MISSING
+    } catch (_: NotDirectoryException) {
+      FolderState.MISSING
+    } catch (e: Exception) {
+      // An access or I/O failure says nothing about what the folder holds.
+      Log.w(TAG, "Could not inspect $folderPath", e)
+      FolderState.UNKNOWN
+    }
+
+  private fun refreshMountedRoots(): Set<String> {
+    val roots = readMountedRoots()
+    if (mountedRoots.value != roots) {
+      mountedRoots.value = roots
+      invalidateRollup()
+    }
+    return roots
+  }
+
+  private fun readMountedRoots(): Set<String> {
+    val mounted =
+      StorageVolumeUtils.getAllStorageVolumes(context).filter {
+        it.state == Environment.MEDIA_MOUNTED || it.state == Environment.MEDIA_MOUNTED_READ_ONLY
+      }
+    val roots =
+      mounted.mapNotNull {
+        if (it.isPrimary) Environment.getExternalStorageDirectory().absolutePath else StorageVolumeUtils.getVolumePath(it)
+      }
+    // A volume without a path would make its folders look unmounted, so the list counts as unknown.
+    return if (roots.size == mounted.size) roots.toSet() else emptySet()
+  }
+
+  private fun isUnmounted(
+    path: String,
+    roots: Set<String>,
+  ): Boolean =
+    roots.isNotEmpty() &&
+      path.startsWith("/storage/") &&
+      roots.none { path == it || path.startsWith("$it/") }
+
+  private fun List<FolderIndexEntity>.onMounted(roots: Set<String>) = filterNot { isUnmounted(it.path, roots) }
 
   private fun isVideoName(name: String): Boolean {
     // Android's trash leaves the file in place under one of these names.
@@ -263,6 +372,17 @@ class FolderIndexRepository(
     writeMutex.withLock {
       val existing = dao.getFolder(folderPath)
       if (existing == null && videos.isEmpty()) return@withLock
+
+      // Nothing read can also mean the volume is gone or the folder can't be read: keep the row then.
+      if (videos.isEmpty()) {
+        val state = folderState(folderPath, refreshMountedRoots())
+        if (state == FolderState.UNMOUNTED || state == FolderState.UNKNOWN) return@withLock
+        if (state.confirmedEmpty) {
+          dao.applyChanges(emptyList(), listOf(folderPath))
+          invalidateRollup()
+          return@withLock
+        }
+      }
 
       val signature = signatureOf(videos)
       if (existing != null && existing.videosIndexedAt > 0L && existing.signature == signature) {
@@ -321,10 +441,13 @@ class FolderIndexRepository(
       }
     }
 
-  /** Removes a folder and everything under it (deleted/renamed/moved away). */
+  /** Removes a folder and everything under it, keeping any row that isn't confirmed gone or empty. */
   suspend fun removeSubtree(folderPath: String) =
     withContext(Dispatchers.IO) {
-      writeMutex.withLock { removeSubtreeLocked(folderPath) }
+      writeMutex.withLock {
+        val roots = refreshMountedRoots()
+        removeSubtreeLocked(folderPath) { folderState(it, roots).confirmedEmpty }
+      }
     }
 
   /**
@@ -354,9 +477,16 @@ class FolderIndexRepository(
     }
   }
 
-  private suspend fun removeSubtreeLocked(folderPath: String) {
+  private suspend fun removeSubtreeLocked(
+    folderPath: String,
+    canRemove: (String) -> Boolean = { true },
+  ) {
     val prefix = folderPath.trimEnd('/') + "/"
-    val paths = dao.getAllFolders().map { it.path }.filter { it == folderPath || it.startsWith(prefix) }
+    val paths =
+      dao
+        .getAllFolders()
+        .map { it.path }
+        .filter { (it == folderPath || it.startsWith(prefix)) && canRemove(it) }
     if (paths.isNotEmpty()) {
       dao.applyChanges(emptyList(), paths)
       invalidateRollup()
@@ -382,10 +512,12 @@ class FolderIndexRepository(
    */
   suspend fun rolledUp(): Map<String, RolledFolder> =
     withContext(Dispatchers.IO) {
+      // First, so that a mount change drops the cached totals.
+      val roots = refreshMountedRoots()
       rollupCache?.let { return@withContext it }
       seedIfEmpty()
       val startVersion = version.get()
-      val computed = computeRollup(dao.getAllFolders())
+      val computed = computeRollup(dao.getAllFolders().onMounted(roots))
       if (version.get() == startVersion) rollupCache = computed
       computed
     }

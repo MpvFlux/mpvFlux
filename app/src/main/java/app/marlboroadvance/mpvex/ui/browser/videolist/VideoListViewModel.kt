@@ -14,6 +14,7 @@ import app.marlboroadvance.mpvex.utils.history.RecentlyPlayedOps
 import app.marlboroadvance.mpvex.utils.media.MediaLibraryEvents
 import app.marlboroadvance.mpvex.utils.media.MetadataRetrieval
 import app.marlboroadvance.mpvex.utils.history.PlaybackHistoryCache
+import app.marlboroadvance.mpvex.utils.storage.FolderIndexRepository
 import app.marlboroadvance.mpvex.utils.storage.FolderViewScanner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -70,6 +71,7 @@ class VideoListViewModel(
   // playbackStateRepository and recentlyPlayedRepository are provided by BaseBrowserViewModel
   private val appearancePreferences: app.marlboroadvance.mpvex.preferences.AppearancePreferences by inject()
   private val browserPreferences: app.marlboroadvance.mpvex.preferences.BrowserPreferences by inject()
+  private val folderIndex: FolderIndexRepository by inject()
   // Using MediaFileRepository singleton directly
 
   // Internal source of truth (pre-enrichment). The UI consumes [videosWithPlaybackInfo] only.
@@ -95,6 +97,13 @@ class VideoListViewModel(
 
   /** One-shot: the folder this screen shows just lost its last video (confirmed after a rescan). */
   val folderEmptied: SharedFlow<Unit> = _folderEmptied.asSharedFlow()
+
+  private val _isLeaving = MutableStateFlow(false)
+
+  /** True once the return check found nothing left to show, so the empty state isn't drawn. */
+  val isLeaving: StateFlow<Boolean> = _isLeaving.asStateFlow()
+
+  private var returnCheck: Job? = null
 
   // Recomputes when either the video list OR the recently-played history changes. Reading _videos
   // as a flow (not _videos.value snapshot inside the map) keeps the highlight correct after the
@@ -203,30 +212,47 @@ class VideoListViewModel(
   }
 
   /**
-   * Screen started again: drop videos deleted outside the app without waiting for a rescan.
-   * The returned job completes as soon as the list is right.
+   * Screen started again: drop videos deleted outside the app without waiting for a rescan, and
+   * leave at once if that emptied the folder. The returned job completes as soon as the list is right.
    */
   fun onScreenStarted(): Job {
-    val listChecked = Job()
-    viewModelScope.launch {
+    returnCheck?.takeIf { it.isActive }?.let { return it }
+    return viewModelScope.launch {
       val videos = _videos.value
       val missing = withContext(Dispatchers.IO) {
         videos.filterNot { File(it.path).exists() }.mapTo(HashSet()) { it.path }
       }
-      if (missing.isEmpty()) return@launch
+      // An empty list that had videos still needs the check: an earlier one may have been cancelled.
+      val nothingLeft = hadVideos && missing.size == videos.size
+      if (missing.isEmpty() && !nothingLeft) return@launch
+
+      if (nothingLeft) {
+        when (folderIndex.checkOpenFolder(bucketId)) {
+          FolderIndexRepository.FolderCheck.EMPTIED,
+          FolderIndexRepository.FolderCheck.UNMOUNTED,
+          -> {
+            hadVideos = false
+            _isLeaving.value = true
+            _videos.value = emptyList()
+            _videosWithPlaybackInfo.value = emptyList()
+            _folderEmptied.tryEmit(Unit)
+            return@launch
+          }
+          // Not proof that the videos are gone: leave the list as it is.
+          FolderIndexRepository.FolderCheck.UNREADABLE -> return@launch
+          FolderIndexRepository.FolderCheck.HAS_VIDEOS -> Unit
+        }
+      }
 
       _videos.update { list -> list.filterNot { it.path in missing } }
       _videosWithPlaybackInfo.update { list -> list.filterNot { it.video.path in missing } }
+      loadVideos()
+    }.also { returnCheck = it }
+  }
 
-      if (hadVideos && !File(bucketId).isDirectory) {
-        // The whole folder is gone: leave now instead of waiting for the rescan.
-        hadVideos = false
-        _folderEmptied.tryEmit(Unit)
-      } else {
-        loadVideos()
-      }
-    }.invokeOnCompletion { listChecked.complete() }
-    return listChecked
+  /** The screen is no longer shown: a check still running must not change it or navigate. */
+  fun onScreenStopped() {
+    returnCheck?.cancel()
   }
 
   override suspend fun renameVideo(video: Video, newDisplayName: String): Result<Unit> {
@@ -282,7 +308,10 @@ class VideoListViewModel(
 
         // Show initial list immediately so thumbnails can start generating
         _videos.value = mergedList
-        if (mergedList.isNotEmpty()) hadVideos = true
+        if (mergedList.isNotEmpty()) {
+          hadVideos = true
+          _isLeaving.value = false
+        }
         awaitPlaybackInfo(mergedList.size)
         _isLoading.value = false // Stop loading spinner as soon as we have the basic list
 
@@ -310,8 +339,12 @@ class VideoListViewModel(
           if (retryVideoList.isNotEmpty()) {
             hadVideos = true
           } else if (hadVideos) {
-            hadVideos = false
-            _folderEmptied.tryEmit(Unit)
+            if (folderIndex.checkOpenFolder(bucketId) == FolderIndexRepository.FolderCheck.UNREADABLE) {
+              _loadError.value = true
+            } else {
+              hadVideos = false
+              _folderEmptied.tryEmit(Unit)
+            }
           }
 
           if (MetadataRetrieval.isVideoMetadataNeeded(browserPreferences) && retryVideoList.isNotEmpty()) {
