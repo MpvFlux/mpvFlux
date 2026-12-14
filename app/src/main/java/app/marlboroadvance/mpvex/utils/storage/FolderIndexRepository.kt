@@ -163,11 +163,24 @@ class FolderIndexRepository(
         val upserts = ArrayList<FolderIndexEntity>()
         for ((path, data) in scanned) {
           val old = existing[path]
+          // The filesystem walk can't read durations (0 = unknown): keep the one worked out when the
+          // folder was opened, as long as its videos look the same.
+          val duration =
+            if (data.totalDuration == 0L &&
+              old != null &&
+              old.videoCount == data.videoCount &&
+              old.totalSize == data.totalSize &&
+              old.lastModified == data.lastModified
+            ) {
+              old.totalDuration
+            } else {
+              data.totalDuration
+            }
           if (old != null &&
             old.name == data.name &&
             old.videoCount == data.videoCount &&
             old.totalSize == data.totalSize &&
-            old.totalDuration == data.totalDuration &&
+            old.totalDuration == duration &&
             old.lastModified == data.lastModified &&
             old.hasSubfolders == data.hasSubfolders
           ) {
@@ -179,7 +192,7 @@ class FolderIndexRepository(
               name = data.name,
               videoCount = data.videoCount,
               totalSize = data.totalSize,
-              totalDuration = data.totalDuration,
+              totalDuration = duration,
               lastModified = data.lastModified,
               hasSubfolders = data.hasSubfolders,
               // Keep the stored video rows/signature: they are revalidated the next time the
@@ -385,7 +398,13 @@ class FolderIndexRepository(
       }
 
       val signature = signatureOf(videos)
-      if (existing != null && existing.videosIndexedAt > 0L && existing.signature == signature) {
+      // The duration is compared too: a library scan can overwrite the row's total without touching
+      // its signature, and this is what puts it back.
+      if (existing != null &&
+        existing.videosIndexedAt > 0L &&
+        existing.signature == signature &&
+        existing.totalDuration == videos.sumOf { it.duration }
+      ) {
         return@withLock
       }
 
