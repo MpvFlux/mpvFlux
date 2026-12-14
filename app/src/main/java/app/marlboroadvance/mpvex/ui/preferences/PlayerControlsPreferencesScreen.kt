@@ -10,22 +10,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import app.marlboroadvance.mpvex.ui.theme.Stroke
 import app.marlboroadvance.mpvex.ui.theme.spacing
-import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.PlayerControlShape
-import app.marlboroadvance.mpvex.ui.player.controls.GlassWeight
-import app.marlboroadvance.mpvex.ui.player.controls.playerChromeContentColor
-import app.marlboroadvance.mpvex.ui.player.controls.playerGlass
+import app.marlboroadvance.mpvex.ui.theme.LocalAmoledMode
+import app.marlboroadvance.mpvex.ui.theme.LocalPlayerControlShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.semantics.contentDescription
 import app.marlboroadvance.mpvex.ui.player.controls.playerPlayShape
 import app.marlboroadvance.mpvex.ui.player.controls.playerTransportShape
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.foundation.layout.Arrangement
@@ -254,25 +250,20 @@ object PlayerControlsPreferencesScreen : Screen {
               val hideButtonBackground by appearancePrefs.hidePlayerButtonsBackground.collectAsState()
               val shapeLabels = PlayerControlShape.entries.associateWith { stringResource(it.titleRes) }
 
-              PreferenceCard {
-                PreferenceChoice(
-                  options = PlayerControlShape.entries.toList(),
+              Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)) {
+                ControlShapeCards(
                   selected = controlShape,
-                  onSelect = { appearancePrefs.playerControlShape.set(it) },
                   label = { shapeLabels.getValue(it) },
-                  footer = {
-                    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)) {
-                      ControlShapePreview()
-                      if (hideButtonBackground) {
-                        Text(
-                          text = stringResource(R.string.pref_button_shape_hidden_note),
-                          style = MaterialTheme.typography.bodySmall,
-                          color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                      }
-                    }
-                  },
+                  onSelect = { appearancePrefs.playerControlShape.set(it) },
                 )
+                if (hideButtonBackground) {
+                  Text(
+                    text = stringResource(R.string.pref_button_shape_hidden_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium),
+                  )
+                }
               }
             }
           }
@@ -494,32 +485,78 @@ object PlayerControlsPreferencesScreen : Screen {
   }
 
   /**
-   * Previous, Play and Next in the selected shape, on black like the video behind them. Tapping
-   * Play switches between paused and playing to show how its shape changes.
+   * The control shapes as three side-by-side cards, each drawing its own transport buttons.
+   * Tapping the selected card again switches its Play button between paused and playing to show
+   * how the shape changes.
    */
   @Composable
-  private fun ControlShapePreview() {
-    var isPlaying by remember { mutableStateOf(false) }
-    val transportShape = playerTransportShape()
-    val playLabel = stringResource(if (isPlaying) R.string.cd_pause else R.string.cd_play)
-
+  private fun ControlShapeCards(
+    selected: PlayerControlShape,
+    label: (PlayerControlShape) -> String,
+    onSelect: (PlayerControlShape) -> Unit,
+  ) {
     Row(
       modifier = Modifier
         .fillMaxWidth()
-        .clip(MaterialTheme.shapes.medium)
-        .background(Color.Black)
-        .padding(vertical = MaterialTheme.spacing.smaller),
-      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium, Alignment.CenterHorizontally),
+        .padding(horizontal = MaterialTheme.spacing.medium)
+        .selectableGroup(),
+      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+    ) {
+      PlayerControlShape.entries.forEach { shape ->
+        val checked = shape == selected
+        var isPlaying by remember { mutableStateOf(false) }
+        Surface(
+          selected = checked,
+          onClick = { if (checked) isPlaying = !isPlaying else onSelect(shape) },
+          shape = MaterialTheme.shapes.large,
+          color = if (checked) MaterialTheme.colorScheme.secondaryContainer else preferenceCardColor(),
+          contentColor = if (checked) {
+            MaterialTheme.colorScheme.onSecondaryContainer
+          } else {
+            MaterialTheme.colorScheme.onSurface
+          },
+          border = if (checked) BorderStroke(Stroke.thick, MaterialTheme.colorScheme.primary) else null,
+          modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+        ) {
+          Column(
+            modifier = Modifier.padding(
+              horizontal = MaterialTheme.spacing.smaller,
+              vertical = MaterialTheme.spacing.small,
+            ),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+          ) {
+            CompositionLocalProvider(LocalPlayerControlShape provides shape) {
+              ControlShapePreview(isPlaying = isPlaying)
+            }
+            Text(
+              text = label(shape),
+              style = MaterialTheme.typography.labelLarge,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+        }
+      }
+    }
+  }
+
+  /** A picture of Previous, Play and Next in the current control shape; not controls. */
+  @Composable
+  private fun ControlShapePreview(isPlaying: Boolean) {
+    val transportShape = playerTransportShape()
+    val playSize = MaterialTheme.spacing.larger
+
+    Row(
+      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       TransportPreviewButton(R.drawable.ic_sym_skip_previous_fill, transportShape)
       Box(
         modifier = Modifier
-          .size(ComponentSize.containerLarge)
-          .clip(playerPlayShape(isPlaying = isPlaying, size = ComponentSize.containerLarge))
-          .background(MaterialTheme.colorScheme.primary)
-          .clickable(role = Role.Button, onClickLabel = playLabel) { isPlaying = !isPlaying }
-          .semantics { contentDescription = playLabel },
+          .size(playSize)
+          .clip(playerPlayShape(isPlaying = isPlaying, size = playSize))
+          .background(MaterialTheme.colorScheme.primary),
         contentAlignment = Alignment.Center,
       ) {
         Icon(
@@ -528,30 +565,37 @@ object PlayerControlsPreferencesScreen : Screen {
           ),
           contentDescription = null,
           tint = MaterialTheme.colorScheme.onPrimary,
-          modifier = Modifier.size(IconSize.medium),
+          modifier = Modifier.size(IconSize.small),
         )
       }
       TransportPreviewButton(R.drawable.ic_sym_skip_next_fill, transportShape)
     }
   }
 
-  /** A picture of the Previous or Next button; not a control. */
+  /** The Previous or Next button of a shape card. */
   @Composable
   private fun TransportPreviewButton(
     iconRes: Int,
     shape: Shape,
   ) {
+    // Solid fill, so the shape stands out on the card; in AMOLED the lowest container is black.
+    val fill = if (LocalAmoledMode.current) {
+      MaterialTheme.colorScheme.surfaceContainerHighest
+    } else {
+      MaterialTheme.colorScheme.surfaceContainerLowest
+    }
     Box(
       modifier = Modifier
-        .size(ComponentSize.badge)
-        .playerGlass(shape, hideBackground = false, weight = GlassWeight.Strong),
+        .size(IconSize.medium)
+        .clip(shape)
+        .background(fill),
       contentAlignment = Alignment.Center,
     ) {
       Icon(
         imageVector = ImageVector.vectorResource(iconRes),
         contentDescription = null,
-        tint = playerChromeContentColor(hideBackground = false),
-        modifier = Modifier.size(IconSize.small),
+        tint = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.size(MaterialTheme.spacing.medium),
       )
     }
   }

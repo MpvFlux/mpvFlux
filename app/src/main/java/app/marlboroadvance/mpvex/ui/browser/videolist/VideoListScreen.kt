@@ -68,11 +68,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.marlboroadvance.mpvex.domain.media.model.Video
 import app.marlboroadvance.mpvex.domain.thumbnail.ThumbnailRepository
@@ -129,6 +131,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import my.nanihadesuka.compose.LazyColumnScrollbar
 import app.marlboroadvance.mpvex.ui.browser.components.browserScrollbarSettings
+import app.marlboroadvance.mpvex.ui.browser.components.holdDrawUntil
 import org.koin.compose.koinInject
 import java.io.File
 import kotlin.math.roundToInt
@@ -326,6 +329,10 @@ data class VideoListScreen(
         lifecycleOwner.lifecycle.removeObserver(observer)
       }
     }
+
+    // On return, videos deleted outside the app are dropped before anything is drawn.
+    val view = LocalView.current
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { view.holdDrawUntil(viewModel.onScreenStarted()) }
 
     // The folder lost its last video (move/delete): it is gone from the folder list, so leave it.
     // While the move/copy result dialog is open we wait: leaving happens when it is dismissed.

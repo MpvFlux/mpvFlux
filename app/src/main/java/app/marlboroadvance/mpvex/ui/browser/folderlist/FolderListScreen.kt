@@ -49,6 +49,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -62,6 +64,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
@@ -129,6 +132,7 @@ import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import my.nanihadesuka.compose.LazyColumnScrollbar
 import app.marlboroadvance.mpvex.ui.browser.components.browserScrollbarSettings
+import app.marlboroadvance.mpvex.ui.browser.components.holdDrawUntil
 import org.koin.compose.koinInject
 
 @Serializable
@@ -282,6 +286,15 @@ object FolderListScreen : Screen {
       onPermissionGranted = { viewModel.onPermissionGranted() },
     )
 
+    // On return the folders are checked before anything is drawn. Rows don't glide during that
+    // check, so a removed folder never leaves a visible gap that closes afterwards.
+    val view = LocalView.current
+    var isCheckingFolders by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
+      isCheckingFolders = true
+      view.holdDrawUntil(viewModel.onScreenStarted()) { isCheckingFolders = false }
+    }
+
     // Bar visibility per storage mode, and the welcome screen, are handled by MainScreen.
     val requestStorageAccess = rememberStorageAccessRequest()
 
@@ -404,6 +417,7 @@ object FolderListScreen : Screen {
                 else backstack.add(VideoListScreen(folder.bucketId, folder.name))
               },
               onFolderLongClick = { selectionManager.toggle(it) },
+              isCheckingFolders = isCheckingFolders,
             )
           }
           is PermissionStatus.Denied -> {
@@ -571,12 +585,13 @@ private fun FolderListContent(
   onOpenFolderSettings: () -> Unit,
   onFolderClick: (VideoFolder) -> Unit,
   onFolderLongClick: (VideoFolder) -> Unit,
+  isCheckingFolders: Boolean,
   modifier: Modifier = Modifier,
 ) {
   // Kept so the message doesn't blank out while it fades away.
   val unmatchedQuery = remember { Ref<String>() }
   if (noSearchResults) unmatchedQuery.value = searchQuery.trim()
-  // Rows glide while the filter changes; standard motion, so the list doesn't bounce.
+  // Rows glide when folders are filtered, added or moved; standard motion, so no bounce.
   val rowFadeSpec = remember { MotionScheme.standard().defaultEffectsSpec<Float>() }
   val rowPlacementSpec = remember { MotionScheme.standard().defaultSpatialSpec<IntOffset>() }
 
@@ -698,16 +713,12 @@ private fun FolderListContent(
                 derivedStateOf { selectionManager.isSelected(folder) }
               }
               FolderCard(
-                modifier =
-                  if (searchActive) {
-                    Modifier.animateItem(
-                      fadeInSpec = rowFadeSpec,
-                      placementSpec = rowPlacementSpec,
-                      fadeOutSpec = rowFadeSpec,
-                    )
-                  } else {
-                    Modifier
-                  },
+                // A removed folder only fades out while searching: otherwise it just goes.
+                modifier = Modifier.animateItem(
+                  fadeInSpec = rowFadeSpec,
+                  placementSpec = if (isCheckingFolders) null else rowPlacementSpec,
+                  fadeOutSpec = if (searchActive) rowFadeSpec else null,
+                ),
                 folder = folder,
                 settings = folderCardSettings,
                 isSelected = isSelected,

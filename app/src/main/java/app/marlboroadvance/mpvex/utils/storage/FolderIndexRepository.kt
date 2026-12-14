@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.util.Log
+import android.webkit.MimeTypeMap
 import androidx.core.content.ContextCompat
 import app.marlboroadvance.mpvex.database.dao.FolderIndexDao
 import app.marlboroadvance.mpvex.database.entities.FolderIndexEntity
@@ -21,6 +22,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.koin.java.KoinJavaComponent
 import java.io.File
+import java.nio.file.Files
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
 
@@ -180,6 +182,48 @@ class FolderIndexRepository(
         Log.d(TAG, "Reconciled index: ${upserts.size} upserted, ${removed.size} removed, ${scanned.size} scanned")
       }
     }
+
+  /**
+   * Stored folders that are gone or no longer hold a video (deleted, renamed or moved outside the
+   * app). Lists each folder only up to its first video, with no MediaStore query or recursive
+   * walk, so it can run before the cached list is shown.
+   */
+  suspend fun findMissing(): Set<String> =
+    withContext(Dispatchers.IO) {
+      // Without access every directory can look missing.
+      if (!hasStorageAccess()) return@withContext emptySet()
+      dao.getAllFolders().map { it.path }.filterNot { stillHasVideos(it) }.toSet()
+    }
+
+  suspend fun removeFolders(paths: Set<String>) =
+    withContext(Dispatchers.IO) {
+      writeMutex.withLock {
+        dao.applyChanges(emptyList(), paths.toList())
+        invalidateRollup()
+      }
+    }
+
+  private fun stillHasVideos(folderPath: String): Boolean {
+    val directory = File(folderPath)
+    if (!directory.isDirectory) return false
+    return try {
+      Files.newDirectoryStream(directory.toPath()).use { entries ->
+        entries.any { isVideoName(it.fileName.toString()) }
+      }
+    } catch (e: Exception) {
+      // Can't be listed: leave it to the full scan.
+      Log.w(TAG, "Could not list $folderPath", e)
+      true
+    }
+  }
+
+  private fun isVideoName(name: String): Boolean {
+    // Android's trash leaves the file in place under one of these names.
+    if (name.startsWith(".trashed-") || name.startsWith(".pending-")) return false
+    val extension = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
+    return extension in FileTypeUtils.VIDEO_EXTENSIONS ||
+      MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)?.startsWith("video/") == true
+  }
 
   /** Same notion of "storage access" the browser uses: all-files access on Android 11+, else the runtime permission. */
   private fun hasStorageAccess(): Boolean =

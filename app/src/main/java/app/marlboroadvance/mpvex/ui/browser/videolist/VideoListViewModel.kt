@@ -16,7 +16,10 @@ import app.marlboroadvance.mpvex.utils.media.MetadataRetrieval
 import app.marlboroadvance.mpvex.utils.history.PlaybackHistoryCache
 import app.marlboroadvance.mpvex.utils.storage.FolderViewScanner
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -197,6 +200,33 @@ class VideoListViewModel(
       // Playback info is flow-driven, so progress bars already follow the database.
       Log.d(tag, "ensureDataLoaded: Data already present, skipping redundant scan")
     }
+  }
+
+  /**
+   * Screen started again: drop videos deleted outside the app without waiting for a rescan.
+   * The returned job completes as soon as the list is right.
+   */
+  fun onScreenStarted(): Job {
+    val listChecked = Job()
+    viewModelScope.launch {
+      val videos = _videos.value
+      val missing = withContext(Dispatchers.IO) {
+        videos.filterNot { File(it.path).exists() }.mapTo(HashSet()) { it.path }
+      }
+      if (missing.isEmpty()) return@launch
+
+      _videos.update { list -> list.filterNot { it.path in missing } }
+      _videosWithPlaybackInfo.update { list -> list.filterNot { it.video.path in missing } }
+
+      if (hadVideos && !File(bucketId).isDirectory) {
+        // The whole folder is gone: leave now instead of waiting for the rescan.
+        hadVideos = false
+        _folderEmptied.tryEmit(Unit)
+      } else {
+        loadVideos()
+      }
+    }.invokeOnCompletion { listChecked.complete() }
+    return listChecked
   }
 
   override suspend fun renameVideo(video: Video, newDisplayName: String): Result<Unit> {

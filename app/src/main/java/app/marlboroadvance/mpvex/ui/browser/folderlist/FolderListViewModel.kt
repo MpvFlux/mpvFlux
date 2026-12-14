@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -91,15 +92,17 @@ class FolderListViewModel(
   }
 
   init {
-    // Cached folders show immediately; later index writes (any screen) flow in here too.
-    observeIndex()
-
     observeLibraryChanges()
 
-    // Reconcile quietly in the background when there is already an index (no spinner).
-    // An empty index is seeded once the storage permission callback fires.
     viewModelScope.launch {
-      if (!folderIndex.isEmpty()) loadVideoFolders()
+      // Folders deleted while the app was closed are dropped before the cache is shown.
+      pruneMissingFolders()
+      // Cached folders show right after; later index writes (any screen) flow in here too.
+      observeIndex()
+
+      // Reconcile quietly in the background when there is already an index (no spinner).
+      // An empty index is seeded once the storage permission callback fires.
+      if (!folderIndex.isEmpty() && currentScanJob?.isActive != true) loadVideoFolders()
     }
 
     // Drop the old SharedPreferences folder cache; the Room index replaces it.
@@ -184,6 +187,37 @@ class FolderListViewModel(
   override fun refresh() {
     performFullSystemScan()
   }
+
+  /**
+   * Screen started again: drop folders deleted outside the app without waiting for a scan.
+   * The returned job completes as soon as the list is right.
+   */
+  fun onScreenStarted(): Job {
+    val listChecked = Job()
+    viewModelScope.launch {
+      // Something went away, so it may have been renamed or moved: look for the new one now.
+      val removed = pruneMissingFolders(onListUpdated = { listChecked.complete() })
+      if (removed && currentScanJob?.isActive != true) loadVideoFolders()
+    }.invokeOnCompletion { listChecked.complete() }
+    return listChecked
+  }
+
+  private suspend fun pruneMissingFolders(onListUpdated: () -> Unit = {}): Boolean =
+    try {
+      val missing = folderIndex.findMissing()
+      if (missing.isNotEmpty()) {
+        // Update the list directly: waiting for Room to re-emit would be a few frames late.
+        _allVideoFolders.update { folders -> folders.filterNot { it.path in missing } }
+        _videoFolders.update { folders -> folders.filterNot { it.path in missing } }
+        onListUpdated()
+        folderIndex.removeFolders(missing)
+      }
+      missing.isNotEmpty()
+    } catch (e: Exception) {
+      if (e is CancellationException) throw e
+      Log.w(TAG, "Could not prune missing folders", e)
+      false
+    }
 
   /** Rescan button: a full scan that also drives [isRescanning] for the scanning screen. */
   fun rescan() {
