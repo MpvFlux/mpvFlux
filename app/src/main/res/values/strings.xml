@@ -1427,9 +1427,9 @@
     <item quantity="other">%d buttons</item>
   </plurals>
   <string name="pref_layout_region_empty">No buttons yet. Tap to add.</string>
+  <string name="seekbar_style_slim">Slim</string>
   <string name="seekbar_style_standard">Standard</string>
   <string name="seekbar_style_thick">Thick</string>
-  <string name="seekbar_style_expressive">Expressive</string>
   <string name="seekbar_description">Seek</string>
   <string name="seekbar_position">%1$s of %2$s</string>
   <string name="seekbar_fine_scrub">Fine %1$sx</string>

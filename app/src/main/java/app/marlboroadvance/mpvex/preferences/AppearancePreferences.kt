@@ -77,7 +77,18 @@ class AppearancePreferences(
   /** Network tab on the home screen. Forced on while storage access isn't granted. */
   val showNetworkTab = preferenceStore.getBoolean("show_network_tab", true)
   val thumbnailPosition = preferenceStore.getEnum("thumbnail_position", ThumbnailPosition.Smart)
-  val seekbarStyle = preferenceStore.getEnum("seekbar_style", SeekbarStyle.Thick)
+  val seekbarStyle = preferenceStore.getObject(
+    key = "seekbar_style",
+    defaultValue = SeekbarStyle.Thick,
+    serializer = { it.name },
+    // "Expressive" was removed; anyone who had it moves to Standard.
+    deserializer = { name ->
+      when (name) {
+        "Expressive" -> SeekbarStyle.Standard
+        else -> SeekbarStyle.entries.firstOrNull { it.name == name } ?: SeekbarStyle.Thick
+      }
+    },
+  )
 
   val seekbarTimerColor = preferenceStore.getEnum("seekbar_timer_color", TimerColor.White)
 

@@ -29,6 +29,7 @@ import app.marlboroadvance.mpvex.ui.player.controls.components.StandardSeekbar
 import app.marlboroadvance.mpvex.ui.player.controls.components.ThumbZoneUnlock
 import app.marlboroadvance.mpvex.ui.player.controls.components.VerticalSlider
 import app.marlboroadvance.mpvex.ui.player.controls.components.VideoTimer
+import dev.vivvvek.seeker.Segment
 import kotlinx.collections.immutable.persistentListOf
 
 // ---------------------------------------------------------------------------
@@ -110,36 +111,25 @@ private fun PlayerChromePreview() {
 private fun SeekbarStylesPreview() {
   PreviewPlayerSurface {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-      // Standard: 8dp track + 4x28dp pill thumb with a gap around it.
-      StandardSeekbar(
-        position = 400f,
-        duration = 1000f,
-        chapters = persistentListOf(),
-        seekbarStyle = SeekbarStyle.Standard,
-        onSeek = {},
-        onSeekFinished = {},
+      // One seekbar per style, each with chapter cuts and an A-B loop.
+      val chapters = persistentListOf(
+        Segment("Intro", 0f),
+        Segment("Part A", 200f),
+        Segment("Part B", 650f),
+        Segment("Credits", 880f),
       )
-      // Thick: bold 16dp track + 8x44dp pill thumb, with A-B loop markers.
-      StandardSeekbar(
-        position = 400f,
-        duration = 1000f,
-        chapters = persistentListOf(),
-        seekbarStyle = SeekbarStyle.Thick,
-        onSeek = {},
-        onSeekFinished = {},
-        loopStart = 550f,
-        loopEnd = 700f,
-      )
-      // Expressive: wavy track while playing + 6x36dp pill thumb.
-      StandardSeekbar(
-        isPlaying = true,
-        position = 400f,
-        duration = 1000f,
-        chapters = persistentListOf(),
-        seekbarStyle = SeekbarStyle.Expressive,
-        onSeek = {},
-        onSeekFinished = {},
-      )
+      SeekbarStyle.entries.forEach { style ->
+        StandardSeekbar(
+          position = 400f,
+          duration = 1000f,
+          chapters = chapters,
+          seekbarStyle = style,
+          onSeek = {},
+          onSeekFinished = {},
+          loopStart = 500f,
+          loopEnd = 750f,
+        )
+      }
     }
   }
 }

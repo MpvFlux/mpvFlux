@@ -1464,9 +1464,9 @@
     <item quantity="other">%d زر</item>
   </plurals>
   <string name="pref_layout_region_empty">لا توجد أزرار بعد. انقر للإضافة.</string>
+  <string name="seekbar_style_slim">نحيف</string>
   <string name="seekbar_style_standard">قياسي</string>
   <string name="seekbar_style_thick">سميك</string>
-  <string name="seekbar_style_expressive">تعبيري</string>
   <string name="pref_exact_value">قيمة دقيقة</string>
   <string name="pref_hide_time_error">أدخل 100 مللي ثانية على الأقل</string>
   <string name="pref_appearance_home_summary">السمة: %1$s · القوائم والصور المصغّرة</string>

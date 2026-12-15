@@ -603,9 +603,9 @@ object PlayerControlsPreferencesScreen : Screen {
   @Composable
   private fun seekbarStyleLabel(style: SeekbarStyle): String = stringResource(
     when (style) {
+      SeekbarStyle.Slim -> R.string.seekbar_style_slim
       SeekbarStyle.Standard -> R.string.seekbar_style_standard
       SeekbarStyle.Thick -> R.string.seekbar_style_thick
-      SeekbarStyle.Expressive -> R.string.seekbar_style_expressive
     },
   )
 }
