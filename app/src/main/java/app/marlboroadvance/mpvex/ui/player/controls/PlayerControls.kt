@@ -828,6 +828,7 @@ fun PlayerControls(
               positionTimerOnClick = null,
               chapters = if (showChapterMarkers) chaptersImm else persistentListOf(),
               seekbarStyle = seekbarStyle,
+              isPlaying = paused == false,
               timerColor = timerColor,
               loopStart = abLoopA?.toFloat(),
               loopEnd = abLoopB?.toFloat(),

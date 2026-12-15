@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -104,6 +105,8 @@ class FolderListViewModel(
       pruneMissingFolders()
       // Cached folders show right after; later index writes (any screen) flow in here too.
       observeIndex()
+      // The first frame is held until the index has been read, so it is never an empty list.
+      _hasCheckedIndex.first { it }
       startupCheck.complete()
 
       // Reconcile quietly in the background when there is already an index (no spinner).
@@ -139,11 +142,10 @@ class FolderListViewModel(
         if (folders.isNotEmpty()) {
           _allVideoFolders.value = folders
           _hasCompletedInitialLoad.value = true
-        } else if (_hasCompletedInitialLoad.value) {
-          // Index was emptied after a completed load (all videos removed).
-          _allVideoFolders.value = emptyList()
         } else {
-          // Nothing indexed yet (first launch): the scan state may show right away.
+          // Index was emptied after a completed load (all videos removed).
+          if (_hasCompletedInitialLoad.value) _allVideoFolders.value = emptyList()
+          // Nothing indexed: the scan or empty state may show right away.
           _hasCheckedIndex.value = true
         }
       }.launchIn(viewModelScope)

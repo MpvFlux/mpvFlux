@@ -128,7 +128,6 @@ import app.marlboroadvance.mpvex.utils.permission.rememberStorageAccessRequest
 import app.marlboroadvance.mpvex.utils.sort.SortUtils
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionStatus
-import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import my.nanihadesuka.compose.LazyColumnScrollbar
 import app.marlboroadvance.mpvex.ui.browser.components.browserScrollbarSettings
@@ -163,7 +162,6 @@ object FolderListScreen : Screen {
     val gesturePreferences = koinInject<GesturePreferences>()
 
     val videoFolders by viewModel.videoFolders.collectAsStateWithLifecycle()
-    val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val loadError by viewModel.loadError.collectAsStateWithLifecycle()
     val isRescanning by viewModel.isRescanning.collectAsStateWithLifecycle()
     val hasCompletedInitialLoad by viewModel.hasCompletedInitialLoad.collectAsStateWithLifecycle()
@@ -388,7 +386,6 @@ object FolderListScreen : Screen {
                 } else {
                   Modifier
                 },
-              isLoading = isLoading,
               loadError = loadError,
               isRescanning = isRescanning,
               hasCompletedInitialLoad = hasCompletedInitialLoad,
@@ -568,7 +565,6 @@ private fun FolderListContent(
   searchActive: Boolean,
   searchQuery: String,
   onClearSearch: () -> Unit,
-  isLoading: Boolean,
   loadError: Boolean,
   isRescanning: Boolean,
   hasCompletedInitialLoad: Boolean,
@@ -595,33 +591,18 @@ private fun FolderListContent(
   val rowFadeSpec = remember { MotionScheme.standard().defaultEffectsSpec<Float>() }
   val rowPlacementSpec = remember { MotionScheme.standard().defaultSpatialSpec<IntOffset>() }
 
-  // Before the saved index has been read the list is just not ready yet: show nothing instead of
-  // a spinner that would vanish a frame later. A real first scan still shows the full screen.
-  val showFullScreenLoading =
-    hasCheckedIndex && ((isLoading && folders.isEmpty()) || (!hasCompletedInitialLoad && folders.isEmpty()))
+  // Before the saved index has been read the draw is still held, so no spinner is needed that
+  // would vanish a frame later. With nothing cached, the first scan shows the full screen.
+  val showFullScreenLoading = hasCheckedIndex && folders.isEmpty() && !hasCompletedInitialLoad
   // A background scan or pull-to-refresh leaves the empty state in place (the pull spinner is
   // enough); only the Rescan button swaps it for the scanning screen.
-  val showEmpty = folders.isEmpty() && !isLoading && hasCompletedInitialLoad
-
-  // The first-launch scanning screen (nothing cached to show) only appears if it lasts long
-  // enough to matter, so a quick scan never flashes it. A user-requested rescan skips that delay
-  // and is held on screen briefly by the view model.
-  var showScanningScreen by remember { mutableStateOf(false) }
-  LaunchedEffect(showFullScreenLoading) {
-    if (showFullScreenLoading) {
-      delay(350)
-      showScanningScreen = true
-    } else {
-      showScanningScreen = false
-    }
-  }
+  val showEmpty = folders.isEmpty() && hasCompletedInitialLoad
 
   val pane =
     when {
       noSearchResults -> FolderListPane.NoResults
       loadError && folders.isEmpty() && !isRescanning -> FolderListPane.Error
-      (isRescanning && folders.isEmpty()) || (showFullScreenLoading && showScanningScreen) -> FolderListPane.Scanning
-      showFullScreenLoading -> FolderListPane.Pending
+      (isRescanning && folders.isEmpty()) || showFullScreenLoading -> FolderListPane.Scanning
       showEmpty -> FolderListPane.Empty
       else -> FolderListPane.List
     }
@@ -671,9 +652,6 @@ private fun FolderListContent(
           message = stringResource(R.string.please_wait),
           modifier = Modifier.fillMaxSize(),
         )
-
-        // Waiting out the short delay before the scanning screen: show nothing, not a spinner flash.
-        FolderListPane.Pending -> Box(modifier = Modifier.fillMaxSize())
 
         FolderListPane.Empty -> EmptyState(
           icon = Icons.Rounded.VideoLibrary,
@@ -747,7 +725,7 @@ private fun FolderListContent(
 }
 
 /** What the folder list area currently shows; changes animate with a fade-through. */
-private enum class FolderListPane { NoResults, Error, Scanning, Pending, Empty, List }
+private enum class FolderListPane { NoResults, Error, Scanning, Empty, List }
 
 @Composable
 private fun FolderSortDialog(

@@ -54,8 +54,22 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
+import androidx.compose.material3.WavyProgressIndicatorDefaults
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.PI
+import kotlin.math.sin
+import kotlinx.coroutines.delay
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -106,6 +120,8 @@ fun SeekbarWithTimers(
     modifier: Modifier = Modifier,
     hideBackground: Boolean = false,
     timerColor: TimerColor = TimerColor.White,
+    /** Drives the Expressive style's wave. */
+    isPlaying: Boolean = false,
 ) {
     val clickEvent = LocalPlayerButtonsClickEvent.current
     val haptics = LocalHapticFeedback.current
@@ -203,6 +219,7 @@ fun SeekbarWithTimers(
                 loopStart = loopStart,
                 loopEnd = loopEnd,
                 onFineScrubRate = { fineScrubRate = it },
+                isPlaying = isPlaying,
             )
 
             // Time bubble above the thumb while dragging. It pops out of the handle: the
@@ -264,8 +281,10 @@ private fun AnimatedSeekbar(
     loopStart: Float?,
     loopEnd: Float?,
     onFineScrubRate: (Float) -> Unit,
+    isPlaying: Boolean,
 ) {
     StandardSeekbarImpl(
+        isPlaying = isPlaying,
         position = position,
         duration = duration,
         chapters = chapters,
@@ -363,8 +382,10 @@ fun StandardSeekbar(
     loopStart: Float? = null,
     loopEnd: Float? = null,
     modifier: Modifier = Modifier,
+    isPlaying: Boolean = false,
 ) {
     StandardSeekbarImpl(
+        isPlaying = isPlaying,
         position = { position },
         duration = duration,
         chapters = chapters,
@@ -405,6 +426,7 @@ private fun StandardSeekbarImpl(
     loopEnd: Float?,
     modifier: Modifier = Modifier,
     onFineScrubRate: (Float) -> Unit = {},
+    isPlaying: Boolean = false,
 ) {
     // Until the duration is known the bar is dimmed and not interactive.
     val ready = duration > 0f
@@ -451,6 +473,74 @@ private fun StandardSeekbarImpl(
     val seekLabel = stringResource(R.string.seekbar_description)
     val positionTemplate = stringResource(R.string.seekbar_position)
 
+    // Standard and Thick: one track drawn in pieces around the thumb and chapter starts.
+    val cutTrack: @Composable (SliderState) -> Unit = { sliderState ->
+        Canvas(modifier = Modifier.fillMaxWidth().height(metrics.activeTrackHeight)) {
+            val range = (sliderState.trackRange.endInclusive - sliderState.trackRange.start).takeIf { it > 0f } ?: 1f
+            val fraction = ((sliderState.value - sliderState.trackRange.start) / range).coerceIn(0f, 1f)
+            drawSeekTrack(
+                fraction = fraction,
+                chapterFractions = chapterCache.get(chapters, duration, size.width, 12.dp.toPx()),
+                activeColor = activeColor,
+                inactiveColor = inactiveColor,
+                activeTrackHeightPx = metrics.activeTrackHeight.toPx(),
+                inactiveTrackHeightPx = metrics.inactiveTrackHeight.toPx(),
+                innerCornerPx = metrics.innerCorner.toPx(),
+                chapterGapHalfPx = metrics.chapterGapHalf.toPx(),
+                thumbGapHalfPx = thumbWidth.toPx() / 2f + metrics.thumbClearance.toPx(),
+                stopDotRadiusPx = metrics.stopDotRadius.toPx(),
+            )
+            drawLoopMarkers(duration, loopStart, loopEnd, loopColor)
+        }
+    }
+    // The Expressive track is the library's wavy indicator. Chapter starts and the thumb gap
+    // are clipped out of it, so it shows the same cuts as the other two styles.
+    val waveTrack: @Composable (SliderState) -> Unit = { state ->
+        val waving = isPlaying && !isScrubbing && !reduceMotion && ready
+        val wavelength = WavyProgressIndicatorDefaults.LinearDeterminateWavelength
+        // The wave keeps travelling until it has flattened, then its animation is stopped.
+        var waveSpeed by remember { mutableStateOf(0.dp) }
+        LaunchedEffect(waving) {
+            if (!waving) delay(WAVE_FLATTEN_MILLIS)
+            waveSpeed = if (waving) wavelength else 0.dp
+        }
+        val amplitude = remember(waving) { { _: Float -> if (waving) 1f else 0f } }
+        fun fraction(): Float {
+            val range = (state.trackRange.endInclusive - state.trackRange.start).takeIf { it > 0f } ?: 1f
+            return ((state.value - state.trackRange.start) / range).coerceIn(0f, 1f)
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                // The slider already speaks the position; the indicator would repeat it.
+                .clearAndSetSemantics {}
+                .drawWithContent {
+                    val thumbGapHalf = thumbWidth.toPx() / 2f + metrics.thumbClearance.toPx()
+                    val chapterGapHalf = metrics.chapterGapHalf.toPx()
+                    // The indicator mirrors itself in RTL, so the cuts must too.
+                    fun xOf(f: Float) = size.width * if (layoutDirection == LayoutDirection.Rtl) 1f - f else f
+                    val thumbX = xOf(fraction())
+                    val gaps = chapterCache.get(chapters, duration, size.width, 12.dp.toPx())
+                        .map { (xOf(it) - chapterGapHalf) to (xOf(it) + chapterGapHalf) }
+                    withoutRanges(gaps + (thumbX - thumbGapHalf to thumbX + thumbGapHalf)) {
+                        this@drawWithContent.drawContent()
+                    }
+                    drawLoopMarkers(duration, loopStart, loopEnd, loopColor)
+                },
+        ) {
+            LinearWavyProgressIndicator(
+                progress = { fraction() },
+                modifier = Modifier.fillMaxWidth(),
+                color = activeColor,
+                trackColor = inactiveColor,
+                gapSize = 0.dp,
+                amplitude = amplitude,
+                wavelength = wavelength,
+                waveSpeed = waveSpeed,
+            )
+        }
+    }
+
     Slider(
         state = sliderState,
         onValueChange = { onSeek(fine.map(it, seekRange)) },
@@ -491,50 +581,54 @@ private fun StandardSeekbarImpl(
                 }
             },
         interactionSource = interactionSource,
-        track = { sliderState ->
-            Canvas(modifier = Modifier.fillMaxWidth().height(metrics.activeTrackHeight)) {
-                val range = (sliderState.trackRange.endInclusive - sliderState.trackRange.start).takeIf { it > 0f } ?: 1f
-                val fraction = ((sliderState.value - sliderState.trackRange.start) / range).coerceIn(0f, 1f)
-                drawSeekTrack(
-                    fraction = fraction,
-                    chapterFractions = chapterCache.get(chapters, duration, size.width, 12.dp.toPx()),
-                    activeColor = activeColor,
-                    inactiveColor = inactiveColor,
-                    activeTrackHeightPx = metrics.activeTrackHeight.toPx(),
-                    inactiveTrackHeightPx = metrics.inactiveTrackHeight.toPx(),
-                    innerCornerPx = metrics.innerCorner.toPx(),
-                    chapterGapHalfPx = metrics.chapterGapHalf.toPx(),
-                    thumbGapHalfPx = thumbWidth.toPx() / 2f + metrics.thumbClearance.toPx(),
-                    stopDotRadiusPx = metrics.stopDotRadius.toPx(),
+        track = if (seekbarStyle == SeekbarStyle.Expressive) waveTrack else cutTrack,
+        thumb = {
+            if (seekbarStyle == SeekbarStyle.Expressive) {
+                Box(
+                    modifier = Modifier
+                        .width(thumbWidth)
+                        .height(thumbHeight)
+                        .background(activeColor, CircleShape),
                 )
-                // A-B loop markers and range highlight. Guarded against unknown/zero
-                // duration so fractions never divide by zero or go out of range.
-                if (duration > 0f && (loopStart != null || loopEnd != null)) {
-                    // Never shorter than 16dp, so they stay visible on a slim track.
-                    val markerHeight = maxOf(16.dp.toPx(), size.height)
-                    val top = (size.height - markerHeight) / 2f
-                    fun xOf(seconds: Float) = (seconds / duration).coerceIn(0f, 1f) * size.width
-                    listOfNotNull(loopStart, loopEnd).forEach { marker ->
-                        drawLine(color = loopColor, start = Offset(xOf(marker), top), end = Offset(xOf(marker), top + markerHeight), strokeWidth = 2.dp.toPx())
-                    }
-                    if (loopStart != null && loopEnd != null) {
-                        val minPx = xOf(minOf(loopStart, loopEnd))
-                        val maxPx = xOf(maxOf(loopStart, loopEnd))
-                        drawRect(color = loopColor.copy(alpha = Alpha.loopRange), topLeft = Offset(minPx, top), size = Size(maxPx - minPx, markerHeight))
-                    }
-                }
+            } else {
+                // The library's thumb halves its width while pressed or dragged.
+                SliderDefaults.Thumb(
+                    interactionSource = interactionSource,
+                    colors = SliderDefaults.colors(thumbColor = activeColor, disabledThumbColor = activeColor),
+                    enabled = ready,
+                    thumbSize = DpSize(metrics.thumbWidth, metrics.thumbHeight),
+                )
             }
         },
-        thumb = {
-            // Vertically rounded pill in the accent colour, one geometry per style.
-            Box(
-                modifier = Modifier
-                    .width(thumbWidth)
-                    .height(thumbHeight)
-                    .background(activeColor, CircleShape),
-            )
-        }
     )
+}
+
+private const val WAVE_FLATTEN_MILLIS = 600L
+
+/** A-B loop markers and range highlight, drawn over either track. */
+private fun DrawScope.drawLoopMarkers(duration: Float, loopStart: Float?, loopEnd: Float?, color: Color) {
+    // Guarded against unknown/zero duration so fractions never divide by zero.
+    if (duration <= 0f || (loopStart == null && loopEnd == null)) return
+    // Never shorter than 16dp, so they stay visible on a slim track.
+    val markerHeight = maxOf(16.dp.toPx(), size.height)
+    val top = (size.height - markerHeight) / 2f
+    fun xOf(seconds: Float) = (seconds / duration).coerceIn(0f, 1f) * size.width
+    listOfNotNull(loopStart, loopEnd).forEach { marker ->
+        drawLine(color = color, start = Offset(xOf(marker), top), end = Offset(xOf(marker), top + markerHeight), strokeWidth = 2.dp.toPx())
+    }
+    if (loopStart != null && loopEnd != null) {
+        val minPx = xOf(minOf(loopStart, loopEnd))
+        val maxPx = xOf(maxOf(loopStart, loopEnd))
+        drawRect(color = color.copy(alpha = Alpha.loopRange), topLeft = Offset(minPx, top), size = Size(maxPx - minPx, markerHeight))
+    }
+}
+
+/** Runs [block] with the horizontal [ranges] (start to end, in px) left undrawn. */
+private fun DrawScope.withoutRanges(ranges: List<Pair<Float, Float>>, block: DrawScope.() -> Unit) {
+    val range = ranges.firstOrNull() ?: return block()
+    clipRect(left = range.first, top = -size.height, right = range.second, bottom = size.height * 2f, clipOp = ClipOp.Difference) {
+        withoutRanges(ranges.drop(1), block)
+    }
 }
 
 /**
@@ -569,13 +663,12 @@ private class FineScrub {
 /**
  * Per-style seekbar geometry.
  *
- * Standard   - slim, minimal M3: 4dp track, 4x28dp pill thumb (narrows to 2dp on drag).
- * Thick      - bold media-player track: 16dp track, 4x44dp pill thumb with a 6dp gap
- *              (narrows to 2dp on drag).
- * Expressive - M3 Expressive-inspired asymmetric timeline: the played side runs 16dp
- *              tall against an 8dp unplayed side, both centred on the same axis, with a
- *              6x36dp pill thumb (grows to 40dp on drag). (A custom style inspired by
- *              M3 Expressive, not an official slider preset.)
+ * Standard   - 8dp fully rounded track, the library's 4x28dp thumb (narrows to 2dp on press).
+ * Thick      - 16dp fully rounded track, the library's 8x44dp thumb with a 6dp gap
+ *              (narrows to 4dp on press).
+ * Expressive - the library's wavy progress indicator as the track (waves while playing, flat
+ *              when paused or scrubbing), with a 6x36dp pill thumb (grows to 40dp on drag).
+ *              Its track is drawn by the indicator, so the track sizes here are its defaults.
  */
 internal data class SeekbarMetrics(
     val activeTrackHeight: Dp,
@@ -592,19 +685,21 @@ internal data class SeekbarMetrics(
 
 internal fun seekbarMetrics(style: SeekbarStyle): SeekbarMetrics = when (style) {
     SeekbarStyle.Standard -> SeekbarMetrics(
-        activeTrackHeight = 4.dp, inactiveTrackHeight = 4.dp,
+        activeTrackHeight = 8.dp, inactiveTrackHeight = 8.dp,
         thumbWidth = 4.dp, thumbDragWidth = 2.dp, thumbHeight = 28.dp, thumbDragHeight = 28.dp,
         thumbClearance = 4.dp, chapterGapHalf = 2.dp, innerCorner = 2.dp, stopDotRadius = 2.dp,
     )
     SeekbarStyle.Thick -> SeekbarMetrics(
         activeTrackHeight = 16.dp, inactiveTrackHeight = 16.dp,
-        thumbWidth = 4.dp, thumbDragWidth = 2.dp, thumbHeight = 44.dp, thumbDragHeight = 44.dp,
-        thumbClearance = 6.dp, chapterGapHalf = 2.dp, innerCorner = 2.dp, stopDotRadius = 4.dp,
+        thumbWidth = 8.dp, thumbDragWidth = 4.dp, thumbHeight = 44.dp, thumbDragHeight = 44.dp,
+        thumbClearance = 6.dp, chapterGapHalf = 2.dp, innerCorner = 2.dp, stopDotRadius = 2.dp,
     )
     SeekbarStyle.Expressive -> SeekbarMetrics(
-        activeTrackHeight = 16.dp, inactiveTrackHeight = 8.dp,
+        activeTrackHeight = WavyProgressIndicatorDefaults.LinearContainerHeight,
+        inactiveTrackHeight = WavyProgressIndicatorDefaults.LinearContainerHeight,
         thumbWidth = 6.dp, thumbDragWidth = 6.dp, thumbHeight = 36.dp, thumbDragHeight = 40.dp,
-        thumbClearance = 4.dp, chapterGapHalf = 2.dp, innerCorner = 2.dp, stopDotRadius = 4.dp,
+        thumbClearance = 4.dp, chapterGapHalf = 2.dp, innerCorner = 2.dp,
+        stopDotRadius = WavyProgressIndicatorDefaults.LinearTrackStopIndicatorSize / 2,
     )
 }
 
@@ -747,27 +842,57 @@ fun SeekbarStylePreview(style: SeekbarStyle, modifier: Modifier = Modifier, show
     Canvas(modifier = modifier.width(120.dp).height(28.dp)) {
         val fraction = 0.4f
         // Mini metrics, ~0.7x of the real styles so all three fit a 28dp strip.
-        val (activeH, inactiveH, thumbH) = when (style) {
-            SeekbarStyle.Standard -> Triple(4.dp.toPx(), 4.dp.toPx(), 20.dp.toPx())
-            SeekbarStyle.Thick -> Triple(12.dp.toPx(), 12.dp.toPx(), 28.dp.toPx())
-            SeekbarStyle.Expressive -> Triple(12.dp.toPx(), 4.dp.toPx(), 26.dp.toPx())
+        val (trackH, thumbH) = when (style) {
+            SeekbarStyle.Standard -> 6.dp.toPx() to 20.dp.toPx()
+            SeekbarStyle.Thick -> 11.dp.toPx() to 28.dp.toPx()
+            SeekbarStyle.Expressive -> 3.dp.toPx() to 26.dp.toPx()
         }
         val thumbW = when (style) {
-            SeekbarStyle.Standard, SeekbarStyle.Thick -> 3.dp.toPx()
+            SeekbarStyle.Standard -> 3.dp.toPx()
+            SeekbarStyle.Thick -> 6.dp.toPx()
             SeekbarStyle.Expressive -> 4.dp.toPx()
         }
-        drawSeekTrack(
-            fraction = fraction,
-            chapterFractions = if (showChapters) listOf(0.18f, 0.72f) else emptyList(),
-            activeColor = activeColor,
-            inactiveColor = inactiveColor,
-            activeTrackHeightPx = activeH,
-            inactiveTrackHeightPx = inactiveH,
-            innerCornerPx = 2.dp.toPx(),
-            chapterGapHalfPx = 2.dp.toPx(),
-            thumbGapHalfPx = thumbW / 2f + 4.dp.toPx(),
-            stopDotRadiusPx = 2.dp.toPx(),
-        )
+        val chapterFractions = if (showChapters) listOf(0.18f, 0.72f) else emptyList()
+        val thumbGapHalf = thumbW / 2f + 4.dp.toPx()
+        if (style == SeekbarStyle.Expressive) {
+            // Still picture of the wave: played side waves, unplayed side is flat.
+            val played = size.width * fraction
+            val amplitude = 2.dp.toPx()
+            val wavelength = 20.dp.toPx()
+            val middle = size.height / 2f
+            val wave = Path().apply {
+                var x = trackH / 2f
+                moveTo(x, middle)
+                while (x < played - thumbGapHalf) {
+                    lineTo(x, middle + amplitude * sin(x / wavelength * 2f * PI.toFloat()))
+                    x += 1f
+                }
+            }
+            val gaps = chapterFractions.map { (size.width * it - 2.dp.toPx()) to (size.width * it + 2.dp.toPx()) }
+            withoutRanges(gaps) {
+                drawPath(wave, activeColor, style = Stroke(width = trackH, cap = StrokeCap.Round))
+                drawLine(
+                    color = inactiveColor,
+                    start = Offset(played + thumbGapHalf, middle),
+                    end = Offset(size.width - trackH / 2f, middle),
+                    strokeWidth = trackH,
+                    cap = StrokeCap.Round,
+                )
+            }
+        } else {
+            drawSeekTrack(
+                fraction = fraction,
+                chapterFractions = chapterFractions,
+                activeColor = activeColor,
+                inactiveColor = inactiveColor,
+                activeTrackHeightPx = trackH,
+                inactiveTrackHeightPx = trackH,
+                innerCornerPx = 2.dp.toPx(),
+                chapterGapHalfPx = 2.dp.toPx(),
+                thumbGapHalfPx = thumbGapHalf,
+                stopDotRadiusPx = 1.5.dp.toPx(),
+            )
+        }
         // The style's pill thumb, standing taller than the track.
         val x = size.width * fraction
         drawRoundRect(
