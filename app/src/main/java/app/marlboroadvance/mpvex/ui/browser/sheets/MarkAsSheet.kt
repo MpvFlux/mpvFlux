@@ -123,7 +123,7 @@ fun MarkAsSheet(
  * Afterwards [onApplied] runs (to leave selection mode) and one [feedback] message is shown:
  * success (with Undo, since a mark is reversible) only after the mark succeeded, otherwise an error.
  *
- * The screen must place an `ActionFeedbackHost(feedback)` to draw the message.
+ * The message is drawn by the app-wide `ActionFeedbackProvider`.
  */
 @Composable
 fun MarkAsHost(
@@ -162,7 +162,7 @@ fun MarkAsHost(
           feedback.show(
             message = resources.getQuantityString(plural, videos.size, videos.size),
             icon = icons.getValue(mark),
-            onUndo = { scope.launch { VideoMarkOps.undo(snapshot) } },
+            onUndo = { feedback.launch { VideoMarkOps.undo(snapshot) } },
           )
         }
       }

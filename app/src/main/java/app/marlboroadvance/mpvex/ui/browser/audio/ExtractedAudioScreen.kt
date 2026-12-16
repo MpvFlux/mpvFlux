@@ -61,7 +61,6 @@ import app.marlboroadvance.mpvex.ui.browser.LocalNavigationBarHeight
 import app.marlboroadvance.mpvex.ui.browser.cards.BrowserCardDimens
 import app.marlboroadvance.mpvex.ui.browser.cards.UnifiedChip
 import app.marlboroadvance.mpvex.ui.browser.cards.rememberBrowserCardDimens
-import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackHost
 import app.marlboroadvance.mpvex.ui.browser.components.BrowserTopBar
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import app.marlboroadvance.mpvex.ui.browser.dialogs.DeleteConfirmationDialog
@@ -200,7 +199,6 @@ object ExtractedAudioScreen {
             }
           }
         }
-        ActionFeedbackHost(feedback)
       }
     }
 

@@ -101,7 +101,6 @@ import app.marlboroadvance.mpvex.ui.browser.dialogs.RenameDialog
 import app.marlboroadvance.mpvex.ui.browser.dialogs.VisibilityToggle
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionManager
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionSummary
-import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackHost
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import app.marlboroadvance.mpvex.ui.browser.selection.rememberSelectionManager
 import app.marlboroadvance.mpvex.ui.browser.sheets.SortBottomSheet
@@ -470,8 +469,6 @@ object FolderListScreen : Screen {
           },
         )
       }
-
-      ActionFeedbackHost(feedback)
 
       // "Mark as" for every video in the selected folders, with Undo.
       MarkAsHost(

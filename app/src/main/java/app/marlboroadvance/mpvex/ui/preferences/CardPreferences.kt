@@ -545,7 +545,6 @@ fun PreferenceScreenScaffold(
     modifier: Modifier = Modifier,
     large: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {},
-    snackbarHost: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     PreferenceScreenScaffold(
@@ -566,7 +565,6 @@ fun PreferenceScreenScaffold(
             )
         },
         modifier = modifier,
-        snackbarHost = snackbarHost,
         content = content,
     )
 }
@@ -580,7 +578,6 @@ fun PreferenceScreenScaffold(
 fun PreferenceScreenScaffold(
     topBar: @Composable (TopAppBarScrollBehavior) -> Unit,
     modifier: Modifier = Modifier,
-    snackbarHost: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -589,7 +586,6 @@ fun PreferenceScreenScaffold(
             .fillMaxSize()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = rememberPreferenceBackgroundColor(),
-        snackbarHost = snackbarHost,
         topBar = { topBar(scrollBehavior) },
         content = content,
     )

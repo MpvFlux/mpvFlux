@@ -14,7 +14,6 @@ import android.app.Application
 import android.os.storage.StorageManager
 import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
-import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackHost
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
@@ -118,8 +117,6 @@ object FoldersPreferencesScreen : Screen {
         onUndo = { preferences.blacklistedFolders.set(previous) },
       )
     }
-
-    ActionFeedbackHost(feedback)
 
     PreferenceScreenScaffold(
       topBar = { scrollBehavior ->

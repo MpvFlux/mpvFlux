@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.mediainfo
 
+import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackProvider
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -70,7 +71,7 @@ class MediaInfoActivity : ComponentActivity() {
 
       MpvexTheme {
         Surface(color = MaterialTheme.colorScheme.surface) {
-          MediaInfoScreen(viewModel = viewModel, onBack = { finish() })
+          ActionFeedbackProvider { MediaInfoScreen(viewModel = viewModel, onBack = { finish() }) }
         }
       }
     }

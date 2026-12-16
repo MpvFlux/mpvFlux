@@ -53,7 +53,6 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.ui.unit.Dp
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionManager
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionSummary
-import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackHost
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import app.marlboroadvance.mpvex.ui.browser.selection.rememberSelectionManager
 import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
@@ -159,8 +158,6 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
 
     val extractAudio = app.marlboroadvance.mpvex.ui.browser.sheets.rememberExtractAudioController()
     app.marlboroadvance.mpvex.ui.browser.sheets.ExtractAudioHost(extractAudio)
-
-    ActionFeedbackHost(feedback)
 
     Scaffold(
       topBar = {

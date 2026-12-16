@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.material.icons.rounded.ErrorOutline
+import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import androidx.compose.material.icons.rounded.Android
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
@@ -113,19 +115,14 @@ object AboutScreen : Screen {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
-    val snackbarHostState = remember { SnackbarHostState() }
+    val feedback = rememberActionFeedbackState()
 
     val noBrowserMessage = stringResource(R.string.about_no_browser)
     val debugCopiedMessage = stringResource(R.string.about_debug_info_copied)
 
-    val showMessage: (String) -> Unit = { message ->
-      scope.launch {
-        snackbarHostState.currentSnackbarData?.dismiss()
-        snackbarHostState.showSnackbar(message)
-      }
-    }
+    val showMessage: (String) -> Unit = { message -> feedback.show(message, Icons.Rounded.ContentCopy) }
     val open: (String) -> Unit = { url ->
-      if (!openLink(context, url)) showMessage(noBrowserMessage)
+      if (!openLink(context, url)) feedback.show(noBrowserMessage, Icons.Rounded.ErrorOutline, isError = true)
     }
     val copyText: (String, suspend () -> String, String) -> Unit = { label, text, message ->
       scope.launch {
@@ -199,7 +196,6 @@ object AboutScreen : Screen {
     PreferenceScreenScaffold(
       title = { Text(text = stringResource(R.string.pref_about_title)) },
       onBack = backstack::removeLastOrNull,
-      snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { paddingValues ->
       LazyColumn(
         modifier = Modifier

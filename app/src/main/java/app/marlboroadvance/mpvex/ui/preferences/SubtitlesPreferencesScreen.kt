@@ -1,5 +1,9 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.material.icons.rounded.ErrorOutline
+import app.marlboroadvance.mpvex.ui.browser.components.rememberSheetActionFeedbackState
+import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
+import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackSheetHost
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
@@ -54,10 +58,6 @@ import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
@@ -115,12 +115,11 @@ object SubtitlesPreferencesScreen : Screen {
     val backstack = LocalBackStack.current
     val preferences = koinInject<SubtitlesPreferences>()
     val screenScope = rememberCoroutineScope()
-    val snackbarHostState = remember { SnackbarHostState() }
+    val feedback = rememberActionFeedbackState()
 
     PreferenceScreenScaffold(
       title = { Text(text = stringResource(R.string.pref_subtitles)) },
       onBack = backstack::removeLastOrNull,
-      snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
       ProvidePreferenceLocals {
         var customFontEntries by remember { mutableStateOf<List<CustomFontEntry>>(emptyList()) }
@@ -130,7 +129,8 @@ object SubtitlesPreferencesScreen : Screen {
         var isFontViewerLoading by remember { mutableStateOf(false) }
         // A font removed from the list but not yet deleted from disk, so the user can still undo.
         var pendingFontDelete by remember { mutableStateOf<CustomFontEntry?>(null) }
-        val fontSnackbarHostState = remember { SnackbarHostState() }
+        // The sheet covers the app snackbar, so font Undo has its own, shown inside the sheet.
+        val fontFeedback = rememberSheetActionFeedbackState()
 
         val commitPendingFontDelete: () -> Unit = {
           pendingFontDelete?.let { entry ->
@@ -182,22 +182,17 @@ object SubtitlesPreferencesScreen : Screen {
           commitPendingFontDelete()
           pendingFontDelete = entry
           fontViewerEntries = fontViewerEntries.filterNot { it.first == entry }
-          screenScope.launch {
-            fontSnackbarHostState.currentSnackbarData?.dismiss()
-            val result = fontSnackbarHostState.showSnackbar(
-              message = context.getString(R.string.font_removed),
-              actionLabel = context.getString(R.string.mark_as_undo),
-              duration = SnackbarDuration.Short,
-            )
-            if (result == SnackbarResult.ActionPerformed) {
+          fontFeedback.show(
+            message = context.getString(R.string.font_removed),
+            icon = Icons.Rounded.Delete,
+            onUndo = {
               if (pendingFontDelete == entry) {
                 pendingFontDelete = null
                 fontLoadTrigger++
               }
-            } else if (pendingFontDelete == entry) {
-              commitPendingFontDelete()
-            }
-          }
+            },
+            onDismissed = { if (pendingFontDelete == entry) commitPendingFontDelete() },
+          )
         }
 
         val subtitleSaveFolder by preferences.subtitleSaveFolder.collectAsState()
@@ -459,9 +454,7 @@ object SubtitlesPreferencesScreen : Screen {
                   onClick = {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(context.getString(R.string.wyzie_url)))
                     runCatching { context.startActivity(intent) }.onFailure {
-                      screenScope.launch {
-                        snackbarHostState.showSnackbar(context.getString(R.string.about_no_browser))
-                      }
+                      feedback.show(context.getString(R.string.about_no_browser), Icons.Rounded.ErrorOutline, isError = true)
                     }
                   },
                   shapes = ButtonDefaults.shapes(),
@@ -576,7 +569,11 @@ object SubtitlesPreferencesScreen : Screen {
                                 )
                               },
                             )
-                            snackbarHostState.showSnackbar(message)
+                            feedback.show(
+                              message = message,
+                              icon = if (result.isSuccess) Icons.Rounded.Delete else Icons.Rounded.ErrorOutline,
+                              isError = result.isFailure,
+                            )
                           }
                         },
                         shapes = ButtonDefaults.shapes(),
@@ -605,6 +602,7 @@ object SubtitlesPreferencesScreen : Screen {
           ModalBottomSheet(
             onDismissRequest = {
               commitPendingFontDelete()
+              fontFeedback.dismiss()
               showFontViewerSheet = false
               fontViewerEntries = emptyList()
               isFontViewerLoading = false
@@ -724,8 +722,8 @@ object SubtitlesPreferencesScreen : Screen {
                 }
               }
 
-              SnackbarHost(
-                hostState = fontSnackbarHostState,
+              ActionFeedbackSheetHost(
+                state = fontFeedback,
                 modifier = Modifier.align(Alignment.BottomCenter),
               )
             }

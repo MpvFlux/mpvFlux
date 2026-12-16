@@ -5,6 +5,8 @@
 
 package app.marlboroadvance.mpvex.ui.mediainfo
 
+import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
+import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackState
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Dashboard
@@ -62,8 +64,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.ButtonGroupDefaults
@@ -104,7 +104,6 @@ import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -116,8 +115,7 @@ import java.io.File
  */
 internal class CopyActions(
   private val context: Context,
-  private val scope: CoroutineScope,
-  private val snackbarHostState: SnackbarHostState,
+  private val feedback: ActionFeedbackState,
 ) {
   fun copyValue(label: String, value: String) =
     copy(label, value, context.getString(R.string.media_info_copied, label))
@@ -128,11 +126,9 @@ internal class CopyActions(
     showMessage(message)
   }
 
-  fun showMessage(message: String) {
-    scope.launch {
-      snackbarHostState.currentSnackbarData?.dismiss()
-      snackbarHostState.showSnackbar(message)
-    }
+  fun showMessage(message: String, isError: Boolean = false) {
+    val icon = if (isError) Icons.Rounded.ErrorOutline else Icons.Rounded.ContentCopy
+    feedback.show(message, icon, isError = isError)
   }
 }
 
@@ -146,8 +142,8 @@ internal fun MediaInfoScreen(
   val context = LocalContext.current
   val resources = LocalResources.current
   val scope = rememberCoroutineScope()
-  val snackbarHostState = remember { SnackbarHostState() }
-  val copyActions = remember(context) { CopyActions(context, scope, snackbarHostState) }
+  val feedback = rememberActionFeedbackState()
+  val copyActions = remember(context, feedback) { CopyActions(context, feedback) }
   val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
   // Lives here, above AnimatedContent, so the selected tab survives retry / reload.
   val pagerState = rememberPagerState(pageCount = { 2 })
@@ -168,13 +164,12 @@ internal fun MediaInfoScreen(
       } else {
         R.string.media_info_share_failed_generic
       }
-    copyActions.showMessage(resources.getString(message))
+    copyActions.showMessage(resources.getString(message), isError = true)
   }
 
   Scaffold(
     modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
     containerColor = surface,
-    snackbarHost = { SnackbarHost(snackbarHostState) },
     topBar = {
       LargeFlexibleTopAppBar(
         title = {

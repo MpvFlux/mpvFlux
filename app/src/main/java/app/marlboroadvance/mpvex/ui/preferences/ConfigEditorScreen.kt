@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.material.icons.rounded.ErrorOutline
+import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Spring
@@ -14,8 +16,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.*
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -66,8 +66,8 @@ data class ConfigEditorScreen(
     val backStack = LocalBackStack.current
     val preferences = koinInject<AdvancedPreferences>()
     val scope = rememberCoroutineScope()
-    // Errors use a Snackbar (themed, stays on this screen) instead of a Toast.
-    val snackbarHostState = remember { SnackbarHostState() }
+    // Errors use the app snackbar (themed) instead of a Toast.
+    val feedback = rememberActionFeedbackState()
 
     val (fileName, initialValue) = when (configType) {
       ConfigType.MPV_CONF   -> "mpv.conf"   to preferences.mpvConf.get()
@@ -136,7 +136,7 @@ data class ConfigEditorScreen(
           }
         } catch (e: Exception) {
           withContext(Dispatchers.Main) {
-            snackbarHostState.showSnackbar(context.getString(R.string.failed_to_save, e.message.orEmpty()))
+            feedback.show(context.getString(R.string.failed_to_save, e.message.orEmpty()), Icons.Rounded.ErrorOutline, isError = true)
           }
         }
       }
@@ -172,7 +172,6 @@ if (showDiscardDialog) {
 PreferenceScreenScaffold(
   onBack = { if (hasUnsavedChanges) showDiscardDialog = true else backStack.removeLastOrNull() },
       large = false,
-      snackbarHost = { SnackbarHost(snackbarHostState) },
       title = {
         Column {
           Text(text = screenTitle)

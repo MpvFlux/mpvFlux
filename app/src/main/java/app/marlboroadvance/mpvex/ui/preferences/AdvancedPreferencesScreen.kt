@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.material.icons.rounded.ErrorOutline
+import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FileUpload
@@ -21,8 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.*
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -68,8 +68,8 @@ object AdvancedPreferencesScreen : Screen {
     val subtitlesPreferences = koinInject<SubtitlesPreferences>()
     val settingsManager = koinInject<SettingsManager>()
     val scope = rememberCoroutineScope()
-    // Errors use a Snackbar (themed, stays on this screen) instead of a Toast.
-    val snackbarHostState = remember { SnackbarHostState() }
+    // Errors use the app snackbar (themed) instead of a Toast.
+    val feedback = rememberActionFeedbackState()
     var showImportDialog by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
     var importStats by remember { mutableStateOf<SettingsManager.ImportStats?>(null) }
@@ -82,7 +82,7 @@ object AdvancedPreferencesScreen : Screen {
           scope.launch {
             settingsManager.exportSettings(it).fold(
               onSuccess = { stats -> exportStats = stats; showExportDialog = true },
-              onFailure = { error -> snackbarHostState.showSnackbar(context.getString(R.string.export_failed, error.message.orEmpty())) },
+              onFailure = { error -> feedback.show(context.getString(R.string.export_failed, error.message.orEmpty()), Icons.Rounded.ErrorOutline, isError = true) },
             )
           }
         }
@@ -93,7 +93,7 @@ object AdvancedPreferencesScreen : Screen {
           scope.launch {
             settingsManager.importSettings(it).fold(
               onSuccess = { stats -> importStats = stats; showImportDialog = true },
-              onFailure = { error -> snackbarHostState.showSnackbar(context.getString(R.string.import_failed, error.message.orEmpty())) },
+              onFailure = { error -> feedback.show(context.getString(R.string.import_failed, error.message.orEmpty()), Icons.Rounded.ErrorOutline, isError = true) },
             )
           }
         }
@@ -134,7 +134,6 @@ object AdvancedPreferencesScreen : Screen {
     PreferenceScreenScaffold(
       title = { Text(text = stringResource(R.string.pref_advanced)) },
       onBack = backStack::removeLastOrNull,
-      snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
       ProvidePreferenceLocals {
         val locationPicker = rememberLauncherForActivityResult(OpenDocumentTreeContract()) { uri ->

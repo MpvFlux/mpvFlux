@@ -63,7 +63,6 @@ import app.marlboroadvance.mpvex.ui.browser.dialogs.DeleteConfirmationSheet
 import app.marlboroadvance.mpvex.ui.browser.playlist.PlaylistDetailScreen
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionManager
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionSummary
-import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackHost
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import app.marlboroadvance.mpvex.ui.browser.selection.rememberSelectionManager
 import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
@@ -202,8 +201,6 @@ object RecentlyPlayedScreen : Screen {
 
   val extractAudio = app.marlboroadvance.mpvex.ui.browser.sheets.rememberExtractAudioController()
   app.marlboroadvance.mpvex.ui.browser.sheets.ExtractAudioHost(extractAudio)
-
-  ActionFeedbackHost(feedback)
 
   Scaffold(
         topBar = {

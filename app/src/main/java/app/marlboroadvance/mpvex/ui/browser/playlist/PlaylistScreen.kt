@@ -50,8 +50,8 @@ import app.marlboroadvance.mpvex.ui.browser.components.SelectionAction
 import app.marlboroadvance.mpvex.ui.browser.components.SelectionToolbar
 import app.marlboroadvance.mpvex.ui.browser.components.SelectionToolbarDefaults
 import app.marlboroadvance.mpvex.ui.browser.components.BrowserTopBar
+import app.marlboroadvance.mpvex.ui.browser.components.actionFeedbackClearance
 import app.marlboroadvance.mpvex.ui.browser.dialogs.DeleteConfirmationDialog
-import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackHost
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import app.marlboroadvance.mpvex.ui.browser.selection.rememberSelectionManager
 import app.marlboroadvance.mpvex.ui.browser.sheets.PlaylistActionSheet
@@ -124,8 +124,6 @@ object PlaylistScreen : Screen {
 
     BackHandler(enabled = selectionManager.isInSelectionMode) { selectionManager.clear() }
 
-    ActionFeedbackHost(feedback)
-
     Scaffold(
       topBar = {
         BrowserTopBar(
@@ -151,7 +149,7 @@ object PlaylistScreen : Screen {
             text = { Text(stringResource(R.string.playlist_new)) },
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.padding(bottom = navBarHeight),
+            modifier = Modifier.padding(bottom = navBarHeight).actionFeedbackClearance(),
           )
         }
       }

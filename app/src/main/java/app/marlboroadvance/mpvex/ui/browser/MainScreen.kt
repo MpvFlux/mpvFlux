@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.marlboroadvance.mpvex.ui.browser.components.actionFeedbackClearance
 import app.marlboroadvance.mpvex.ui.browser.folderlist.FolderListViewModel
 import app.marlboroadvance.mpvex.ui.browser.states.AccessGranted
 import androidx.annotation.StringRes
@@ -238,6 +239,7 @@ object MainScreen : Screen {
           Box(
             modifier = Modifier
               .fillMaxWidth()
+              .actionFeedbackClearance()
               .windowInsetsPadding(WindowInsets.navigationBars)
               .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small)
           ) {

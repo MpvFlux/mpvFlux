@@ -134,6 +134,7 @@ fun SelectionToolbar(
     Box(
       modifier =
         Modifier
+          .actionFeedbackClearance()
           .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
           .padding(bottom = FloatingToolbarDefaults.ScreenOffset)
           // TalkBack announces "Selection actions" when the toolbar appears and reads its
