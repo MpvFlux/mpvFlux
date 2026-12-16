@@ -274,13 +274,14 @@ private fun StopConfirmContent(state: State.Running, onKeepGoing: () -> Unit, on
     modifier = Modifier.fillMaxWidth(),
     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller, Alignment.End),
   ) {
-    TextButton(onClick = onKeepGoing) { Text(stringResource(R.string.extract_audio_keep_going)) }
+    TextButton(onClick = onKeepGoing, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.extract_audio_keep_going)) }
     Button(
       onClick = onStop,
       colors = ButtonDefaults.buttonColors(
-        containerColor = MaterialTheme.colorScheme.error,
-        contentColor = MaterialTheme.colorScheme.onError,
+        containerColor = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
       ),
+      shapes = ButtonDefaults.shapes(),
     ) { Text(stringResource(R.string.extract_audio_stop)) }
   }
 }
@@ -358,7 +359,7 @@ private fun PickContent(
         )
       }
     }
-    TextButton(onClick = pickFolder) {
+    TextButton(onClick = pickFolder, shapes = ButtonDefaults.shapes()) {
       Text(stringResource(if (folderOk) R.string.change else R.string.extract_audio_choose_folder))
     }
   }
@@ -426,7 +427,7 @@ private fun PickContent(
     modifier = Modifier.fillMaxWidth(),
     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller, Alignment.End),
   ) {
-    TextButton(onClick = onDismiss) { Text(stringResource(R.string.generic_cancel)) }
+    TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.generic_cancel)) }
     Button(
       enabled = folderOk && treeUri != null && selected?.isSupported == true,
       onClick = {
@@ -442,6 +443,7 @@ private fun PickContent(
           onSuccess = { preferences.showAudioTab.set(true) },
         )
       },
+      shapes = ButtonDefaults.shapes(),
     ) {
       Text(stringResource(R.string.extract_audio_action))
     }
@@ -472,7 +474,7 @@ private fun RunningContent(state: State.Running, onCancel: () -> Unit) {
   }
   Spacer(Modifier.height(MaterialTheme.spacing.medium))
   Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-    TextButton(onClick = onCancel) { Text(stringResource(R.string.generic_cancel)) }
+    TextButton(onClick = onCancel, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.generic_cancel)) }
   }
 }
 
@@ -491,7 +493,7 @@ private fun CancellingContent(state: State.Cancelling) {
   LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
   Spacer(Modifier.height(MaterialTheme.spacing.medium))
   Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-    TextButton(onClick = {}, enabled = false) { Text(stringResource(R.string.generic_cancel)) }
+    TextButton(onClick = {}, enabled = false, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.generic_cancel)) }
   }
 }
 
@@ -591,11 +593,11 @@ private fun DoneContent(state: State.Done, onDismiss: () -> Unit) {
     modifier = Modifier.fillMaxWidth(),
     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller, Alignment.End),
   ) {
-    TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
+    TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.close)) }
     Button(onClick = {
       MediaUtils.playFile(state.fileUri, context, "extract_audio")
       onDismiss()
-    }) { Text(stringResource(R.string.generic_open)) }
+    }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.generic_open)) }
   }
 }
 
@@ -713,7 +715,7 @@ private fun ErrorContent(state: State.Error, onDismiss: () -> Unit) {
   )
   Spacer(Modifier.height(MaterialTheme.spacing.large))
   Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-    TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
+    TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.close)) }
   }
 }
 

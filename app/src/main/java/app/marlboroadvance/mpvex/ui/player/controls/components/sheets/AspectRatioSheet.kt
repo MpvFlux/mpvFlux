@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -133,7 +134,7 @@ fun AspectRatioSheet(
               leadingIcon = null,
               trailingIcon = {
                 // IconButton keeps a 48dp touch target, so custom chips are taller than presets.
-                IconButton(onClick = { onDeleteCustomRatio(ratio) }) {
+                IconButton(onClick = { onDeleteCustomRatio(ratio) }, shapes = IconButtonDefaults.shapes()) {
                   Icon(
                     Icons.Rounded.Close,
                     contentDescription = "${stringResource(R.string.delete)} ${ratio.label}",
@@ -255,6 +256,7 @@ private fun AddCustomRatioRow(
             errorMessage = invalidRatioError
           }
         },
+        shapes = IconButtonDefaults.shapes(),
       ) {
         Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.add))
       }

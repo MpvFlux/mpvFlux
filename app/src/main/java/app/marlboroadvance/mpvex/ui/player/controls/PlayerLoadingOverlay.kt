@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -95,7 +96,7 @@ fun PlayerLoadingOverlay(
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
         .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-      IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopStart)) {
+      IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopStart), shapes = IconButtonDefaults.shapes()) {
         Icon(
           Icons.AutoMirrored.Rounded.ArrowBack,
           contentDescription = stringResource(R.string.player_open_close),
@@ -173,14 +174,8 @@ private fun OpenFailedCard(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller, Alignment.End),
       ) {
-        TextButton(onClick = onClose) { Text(stringResource(R.string.player_open_close)) }
-        Button(
-          onClick = onRetry,
-          colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.error,
-            contentColor = MaterialTheme.colorScheme.onError,
-          ),
-        ) { Text(stringResource(R.string.player_open_retry)) }
+        TextButton(onClick = onClose, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.player_open_close)) }
+        Button(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.player_open_retry)) }
       }
     }
   }

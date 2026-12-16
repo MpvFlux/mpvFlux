@@ -36,6 +36,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -113,7 +115,7 @@ internal fun MediaInfoReport(sections: List<ReportSection>, copyActions: CopyAct
         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
         trailingIcon = {
           if (query.isNotEmpty()) {
-            IconButton(onClick = { query = "" }) {
+            IconButton(onClick = { query = "" }, shapes = IconButtonDefaults.shapes()) {
               Icon(Icons.Rounded.Clear, contentDescription = stringResource(R.string.media_info_clear_search))
             }
           }
@@ -137,6 +139,7 @@ internal fun MediaInfoReport(sections: List<ReportSection>, copyActions: CopyAct
               expanded.clear()
               if (!allExpanded) expanded.addAll(sections.map { it.name })
             },
+            shapes = ButtonDefaults.shapes(),
           ) {
             Icon(
               imageVector = if (allExpanded) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore,

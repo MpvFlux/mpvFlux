@@ -351,10 +351,11 @@ fun DelayCardContent(
             parsed?.let(onDelayChange)
             showValueDialog = false
           },
+          shapes = ButtonDefaults.shapes(),
         ) { Text(stringResource(R.string.generic_ok)) }
       },
       dismissButton = {
-        TextButton(onClick = { showValueDialog = false }) { Text(stringResource(R.string.generic_cancel)) }
+        TextButton(onClick = { showValueDialog = false }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.generic_cancel)) }
       },
     )
   }

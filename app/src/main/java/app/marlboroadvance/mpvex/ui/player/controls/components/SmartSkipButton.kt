@@ -4,14 +4,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
@@ -37,7 +33,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
@@ -229,20 +224,18 @@ private fun SmartSkipChip(
   reduceMotion: Boolean,
   onClick: () -> Unit,
 ) {
-  val interactionSource = remember { MutableInteractionSource() }
-  val pressed by interactionSource.collectIsPressedAsState()
-  val scale by animateFloatAsState(
-    targetValue = if (pressed && !reduceMotion) 0.95f else 1f,
-    animationSpec = spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow),
-    label = "SmartSkipPressScale",
-  )
   val container = MaterialTheme.colorScheme.secondaryContainer
   val content = MaterialTheme.colorScheme.onSecondaryContainer
+  val controlShape = LocalPlayerControlShape.current
 
   FilledTonalButton(
     onClick = onClick,
     enabled = enabled,
-    shape = LocalPlayerControlShape.current.shape,
+    shapes = ButtonDefaults.shapes(
+      shape = controlShape.shape,
+      // The press morph is the only press effect; reduced motion holds it flat.
+      pressedShape = if (reduceMotion) controlShape.shape else controlShape.pressedShape,
+    ),
     // The button is disabled while it fades out after a tap; keep the normal colours
     // so it doesn't flash grey on the way out.
     colors = ButtonDefaults.filledTonalButtonColors(
@@ -252,10 +245,7 @@ private fun SmartSkipChip(
       disabledContentColor = content,
     ),
     contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-    interactionSource = interactionSource,
-    modifier = Modifier
-      .graphicsLayer { scaleX = scale; scaleY = scale }
-      .heightIn(min = 48.dp),
+    modifier = Modifier.heightIn(min = 48.dp),
   ) {
     Icon(
       imageVector = ImageVector.vectorResource(R.drawable.ic_sym_skip_next_fill),

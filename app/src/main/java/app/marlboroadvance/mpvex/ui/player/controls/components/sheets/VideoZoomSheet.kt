@@ -14,6 +14,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -137,6 +139,7 @@ private fun ZoomVideoSheet(
           onZoomChange(newZoom)
         },
         modifier = Modifier.size(ComponentSize.containerLarge),
+        shapes = IconButtonDefaults.shapes(),
       ) {
         Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.decrease_zoom), modifier = Modifier.size(IconSize.small))
       }
@@ -157,6 +160,7 @@ private fun ZoomVideoSheet(
           onZoomChange(newZoom)
         },
         modifier = Modifier.size(ComponentSize.containerLarge),
+        shapes = IconButtonDefaults.shapes(),
       ) {
         Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.increase_zoom), modifier = Modifier.size(IconSize.small))
       }
@@ -200,18 +204,20 @@ private fun ZoomVideoSheet(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
       ) {
-        OutlinedButton(
+        Button(
           onClick = onSetAsDefault,
           enabled = !isDefault,
           modifier = Modifier.weight(1f),
+          shapes = ButtonDefaults.shapes(),
         ) {
           Text(stringResource(R.string.set_as_default), style = MaterialTheme.typography.labelMedium)
         }
 
-        Button(
+        OutlinedButton(
           onClick = onReset,
           enabled = !isZero,
           modifier = Modifier.weight(1f),
+          shapes = ButtonDefaults.shapes(),
         ) {
           Text(stringResource(R.string.generic_reset), style = MaterialTheme.typography.labelMedium)
         }

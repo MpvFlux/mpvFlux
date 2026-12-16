@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddCircle
 import androidx.compose.material.icons.rounded.RemoveCircle
 import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -164,7 +165,7 @@ data class ControlLayoutEditorScreen(
       onBack = backstack::removeLastOrNull,
       large = false,
       actions = {
-        IconButton(onClick = { showResetDialog = true }) {
+        IconButton(onClick = { showResetDialog = true }, shapes = IconButtonDefaults.shapes()) {
           Icon(
             Icons.Rounded.Restore,
             contentDescription = stringResource(R.string.pref_layout_reset_default),

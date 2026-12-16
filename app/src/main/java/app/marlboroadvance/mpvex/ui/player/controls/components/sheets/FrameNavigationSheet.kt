@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -319,8 +320,6 @@ private fun FrameNavigationCard(
         ButtonDefaults.buttonColors(
           containerColor = MaterialTheme.colorScheme.primary,
           contentColor = MaterialTheme.colorScheme.onPrimary,
-          disabledContainerColor = MaterialTheme.colorScheme.primary,
-          disabledContentColor = MaterialTheme.colorScheme.onPrimary,
         )
 
       // Frame info, timestamp and navigation buttons
@@ -497,10 +496,11 @@ private fun ControlButtons(
       enabled = !isSnapshotLoading && !isFrameStepping,
       colors = buttonColors,
       contentPadding = PaddingValues(0.dp),
+      shapes = ButtonDefaults.shapes(),
     ) {
       Icon(
         Icons.Rounded.FastRewind,
-        contentDescription = null,
+        contentDescription = stringResource(R.string.cd_frame_back),
         modifier = Modifier.size(MaterialTheme.spacing.larger),
       )
     }
@@ -511,10 +511,11 @@ private fun ControlButtons(
       enabled = !isSnapshotLoading && !isFrameStepping,
       colors = buttonColors,
       contentPadding = PaddingValues(0.dp),
+      shapes = ButtonDefaults.shapes(),
     ) {
       Icon(
         if (isPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
-        contentDescription = null,
+        contentDescription = stringResource(if (isPaused) R.string.cd_play else R.string.cd_pause),
         modifier = Modifier.size(MaterialTheme.spacing.larger),
       )
     }
@@ -525,10 +526,11 @@ private fun ControlButtons(
       enabled = !isSnapshotLoading && !isFrameStepping,
       colors = buttonColors,
       contentPadding = PaddingValues(0.dp),
+      shapes = ButtonDefaults.shapes(),
     ) {
       Icon(
         Icons.Rounded.FastForward,
-        contentDescription = null,
+        contentDescription = stringResource(R.string.cd_frame_forward),
         modifier = Modifier.size(MaterialTheme.spacing.larger),
       )
     }
@@ -539,16 +541,17 @@ private fun ControlButtons(
       enabled = !isSnapshotLoading && !isFrameStepping,
       colors = buttonColors,
       contentPadding = PaddingValues(0.dp),
+      shapes = ButtonDefaults.shapes(),
     ) {
       if (isSnapshotLoading) {
         LoadingIndicator(
           modifier = Modifier.size(MaterialTheme.spacing.larger),
-          color = MaterialTheme.colorScheme.onPrimary,
+          color = MaterialTheme.colorScheme.primary,
         )
       } else {
         Icon(
           Icons.Rounded.CameraAlt,
-          contentDescription = null,
+          contentDescription = stringResource(R.string.cd_take_snapshot),
           modifier = Modifier.size(MaterialTheme.spacing.larger),
         )
       }
@@ -570,7 +573,7 @@ private fun FrameNavigationCardTitle(
       stringResource(R.string.player_sheets_frame_navigation_title),
       style = MaterialTheme.typography.headlineMedium,
     )
-    IconButton(onClose) {
+    IconButton(onClose, shapes = IconButtonDefaults.shapes()) {
       Icon(
         Icons.Rounded.Close,
         stringResource(R.string.close),

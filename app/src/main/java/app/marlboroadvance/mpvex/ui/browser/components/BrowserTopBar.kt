@@ -274,7 +274,7 @@ private fun SearchTopBar(
   TopAppBar(
     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
     navigationIcon = {
-      IconButton(onClick = onClose) {
+      IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) {
         Icon(
           Icons.AutoMirrored.Rounded.ArrowBack,
           contentDescription = stringResource(R.string.search_close),
@@ -314,6 +314,7 @@ private fun SearchTopBar(
                 focusRequester.requestFocus()
                 keyboard?.show()
               },
+              shapes = IconButtonDefaults.shapes(),
             ) {
               Icon(
                 Icons.Rounded.Close,
@@ -431,7 +432,7 @@ private fun NormalTopBar(
   }
   val navigationIconContent: @Composable () -> Unit = {
       if (onBackClick != null) {
-        IconButton(onClick = onBackClick) {
+        IconButton(onClick = onBackClick, shapes = IconButtonDefaults.shapes()) {
           Icon(
             Icons.AutoMirrored.Rounded.ArrowBack,
             contentDescription = stringResource(R.string.back),
@@ -442,7 +443,7 @@ private fun NormalTopBar(
   val actionsContent: @Composable RowScope.() -> Unit = {
       additionalActions()
       if (onSearchClick != null) {
-        IconButton(onClick = onSearchClick) {
+        IconButton(onClick = onSearchClick, shapes = IconButtonDefaults.shapes()) {
           Icon(
             Icons.Rounded.Search,
             contentDescription = stringResource(R.string.search),
@@ -450,7 +451,7 @@ private fun NormalTopBar(
         }
       }
       if (onSortClick != null) {
-        IconButton(onClick = onSortClick) {
+        IconButton(onClick = onSortClick, shapes = IconButtonDefaults.shapes()) {
           Icon(
             painter = painterResource(R.drawable.sort_by_alpha_24px),
             contentDescription = stringResource(R.string.sort),
@@ -458,7 +459,7 @@ private fun NormalTopBar(
         }
       }
       if (onSettingsClick != null) {
-        IconButton(onClick = onSettingsClick) {
+        IconButton(onClick = onSettingsClick, shapes = IconButtonDefaults.shapes()) {
           // Small dot when an app update is waiting.
           app.marlboroadvance.mpvex.ui.update.SettingsIconWithUpdateDot {
             Icon(
@@ -662,6 +663,7 @@ private fun SelectionTopBar(
             } else {
               IconButtonDefaults.iconButtonColors()
             },
+            shapes = IconButtonDefaults.shapes(),
           ) {
             Icon(imageVector = action.icon, contentDescription = action.label)
           }
@@ -670,7 +672,7 @@ private fun SelectionTopBar(
       if (toggle != null) {
         val toggleLabel = stringResource(if (allSelected) R.string.deselect_all else R.string.select_all)
         ToolbarTooltip(toggleLabel, TooltipAnchorPosition.Below) {
-          IconButton(onClick = toggle) {
+          IconButton(onClick = toggle, shapes = IconButtonDefaults.shapes()) {
             Icon(
               if (allSelected) Icons.Rounded.Deselect else Icons.Rounded.SelectAll,
               contentDescription = toggleLabel,

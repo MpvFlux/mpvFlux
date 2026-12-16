@@ -823,6 +823,12 @@
   <string name="cd_clear_ab_loop">Borrar bucle A-B</string>
   <string name="cd_decrease_speed">Reducir velocidad</string>
   <string name="cd_increase_speed">Aumentar velocidad</string>
+  <string name="cd_increase_value">Aumentar valor</string>
+  <string name="cd_decrease_value">Disminuir valor</string>
+  <string name="cd_expand">Expandir</string>
+  <string name="cd_collapse">Contraer</string>
+  <string name="cd_seek_back_10">Retroceder 10 segundos</string>
+  <string name="cd_seek_forward_10">Avanzar 10 segundos</string>
   <string name="cd_reorder">Reordenar</string>
   <string name="cd_reorder_done">Finalizar reordenamiento</string>
   <string name="cd_drag_to_reorder">Arrastrar para reordenar</string>

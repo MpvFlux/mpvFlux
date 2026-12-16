@@ -5,6 +5,7 @@ import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.R
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -117,7 +118,7 @@ fun DeleteProgressDialog(
       }
     },
     confirmButton = {
-      TextButton(onClick = onCancel) {
+      TextButton(onClick = onCancel, shapes = ButtonDefaults.shapes()) {
         Text(text = stringResource(R.string.cancel))
       }
     },

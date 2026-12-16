@@ -2,6 +2,7 @@ package app.marlboroadvance.mpvex.ui.preferences
 
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.SegmentedListItem
@@ -552,7 +553,7 @@ fun PreferenceScreenScaffold(
             PreferenceTopBar(
                 title = title,
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.back),

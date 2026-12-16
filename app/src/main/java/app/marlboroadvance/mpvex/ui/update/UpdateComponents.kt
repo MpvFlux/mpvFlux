@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -155,7 +156,7 @@ fun UpdateAvailableDialog(
         )
       }
     },
-    confirmButton = { Button(onClick = onView) { Text(stringResource(R.string.update_view_update)) } },
-    dismissButton = { TextButton(onClick = onLater) { Text(stringResource(R.string.update_later)) } },
+    confirmButton = { Button(onClick = onView, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.update_view_update)) } },
+    dismissButton = { TextButton(onClick = onLater, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.update_later)) } },
   )
 }

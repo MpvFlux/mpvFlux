@@ -418,7 +418,7 @@
   <string name="crash_screen_logs_title">Crash logs:</string>
   <string name="crash_screen_share">Share crash logs</string>
   <string name="crash_screen_restart">Restart the app</string>
-  <string name="crash_screen_fix_crash">Fix Crash (Delete Database)</string>
+  <string name="crash_screen_fix_crash">Fix crash (delete database)</string>
   <string name="crash_screen_database_deleted">Database deleted successfully. Please restart the app.</string>
   <string name="crash_screen_database_hint">This crash appears to be database-related. Try deleting the database to fix it.</string>
   <string name="timer_picker_enter_timer">Enter time</string>
@@ -862,6 +862,12 @@
   <string name="cd_clear_ab_loop">Clear A-B loop</string>
   <string name="cd_decrease_speed">Decrease speed</string>
   <string name="cd_increase_speed">Increase speed</string>
+  <string name="cd_increase_value">Increase value</string>
+  <string name="cd_decrease_value">Decrease value</string>
+  <string name="cd_expand">Expand</string>
+  <string name="cd_collapse">Collapse</string>
+  <string name="cd_seek_back_10">Back 10 seconds</string>
+  <string name="cd_seek_forward_10">Forward 10 seconds</string>
   <string name="cd_reorder">Reorder</string>
   <string name="cd_reorder_done">Done reordering</string>
   <string name="cd_drag_to_reorder">Drag to reorder</string>
@@ -887,7 +893,7 @@
   <string name="delete_sheet_warning_files">This will permanently delete the original video file(s) from your device storage. This action cannot be undone.</string>
   <string name="delete_sheet_warning_history">This will remove the selected items from your recently played list. The original video files will not be deleted.</string>
   <string name="delete_sheet_also_delete_files">Also delete original file(s)</string>
-  <string name="create_new_playlist">Create New Playlist</string>
+  <string name="create_new_playlist">Create new playlist</string>
   <string name="existing_playlists">Existing Playlists</string>
   <string name="no_playlists_yet">No playlists yet</string>
   <string name="create_first_playlist_hint">Create your first playlist above</string>
@@ -926,7 +932,7 @@
   <string name="loading_search_device">Please wait while we search your device</string>
   <string name="storage_access_required_title">Storage Access\nRequired</string>
   <string name="storage_access_required_message">MpvFlux needs \"All file access\" to discover media and subtitles across your device.</string>
-  <string name="grant_access">Grant Access</string>
+  <string name="grant_access">Grant access</string>
   <string name="why_is_this_needed">Why is this needed?</string>
   <string name="play_all">Play All</string>
   <string name="url_copied">URL copied</string>

@@ -245,6 +245,7 @@ private fun ToolbarIconButton(action: SelectionAction) {
       onClick = action.onClick,
       enabled = action.enabled,
       colors = toolbarIconButtonColors(action.destructive),
+      shapes = IconButtonDefaults.shapes(),
     ) {
       Icon(action.icon, contentDescription = action.label)
     }
@@ -284,6 +285,7 @@ private fun ToolbarLabeledButton(action: SelectionAction) {
     enabled = action.enabled,
     colors = colors,
     modifier = Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall / 2),
+    shapes = ButtonDefaults.shapes(),
   ) {
     // The text already names the action, so the icon is decorative here.
     Icon(action.icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
@@ -298,7 +300,7 @@ private fun OverflowButton(actions: List<SelectionAction>) {
   val moreLabel = stringResource(R.string.cd_more_options)
   Box {
     ToolbarTooltip(moreLabel) {
-      IconButton(onClick = { showMenu = true }) {
+      IconButton(onClick = { showMenu = true }, shapes = IconButtonDefaults.shapes()) {
         Icon(Icons.Rounded.MoreVert, contentDescription = moreLabel)
       }
     }

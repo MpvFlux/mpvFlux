@@ -194,14 +194,14 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
           additionalActions = {
             when {
               isReorderMode -> {
-                IconButton(onClick = { isReorderMode = false }) {
+                IconButton(onClick = { isReorderMode = false }, shapes = IconButtonDefaults.shapes()) {
                   Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.cd_reorder_done), tint = MaterialTheme.colorScheme.primary)
                 }
               }
               !selectionManager.isInSelectionMode && videos.isNotEmpty() -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                   if (playlist?.isM3uPlaylist != true) {
-                    IconButton(onClick = { isReorderMode = true }) {
+                    IconButton(onClick = { isReorderMode = true }, shapes = IconButtonDefaults.shapes()) {
                       Icon(Icons.Rounded.SwapVert, contentDescription = stringResource(R.string.cd_reorder), tint = MaterialTheme.colorScheme.onSurface)
                     }
                     Spacer(Modifier.width(MaterialTheme.spacing.smaller))
@@ -233,7 +233,7 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
                           context.startActivity(intent)
                       }
                     },
-                    shape = MaterialTheme.shapes.medium
+                    shapes = ButtonDefaults.shapes(shape = MaterialTheme.shapes.medium)
                   ) {
                     Icon(Icons.Rounded.PlayArrow, contentDescription = null, Modifier.size(18.dp))
                     Spacer(Modifier.width(MaterialTheme.spacing.smaller))
@@ -376,11 +376,11 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
             title = { Text(stringResource(R.string.dialog_remove_from_playlist_title), style = MaterialTheme.typography.headlineSmallEmphasized) },
             text = { Text(stringResource(R.string.dialog_remove_from_playlist_message), style = MaterialTheme.typography.bodyMedium) },
             confirmButton = {
-              TextButton(onClick = { selectionManager.deleteSelected(); deleteDialogOpen.value = false }) {
+              TextButton(onClick = { selectionManager.deleteSelected(); deleteDialogOpen.value = false }, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(R.string.remove), color = MaterialTheme.colorScheme.error)
               }
             },
-            dismissButton = { TextButton(onClick = { deleteDialogOpen.value = false }) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = { TextButton(onClick = { deleteDialogOpen.value = false }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.cancel)) } },
             shape = MaterialTheme.shapes.extraLarge
         )
     }
@@ -480,7 +480,7 @@ private fun PlaylistVideoListContent(
                   )
 
                   if (isReorderMode) {
-                    IconButton(onClick = { }, modifier = Modifier.size(MaterialTheme.spacing.extraLarge).draggableHandle()) {
+                    IconButton(onClick = { }, modifier = Modifier.size(MaterialTheme.spacing.extraLarge).draggableHandle(), shapes = IconButtonDefaults.shapes()) {
                       Icon(Icons.Rounded.DragHandle, contentDescription = stringResource(R.string.cd_drag_to_reorder), tint = MaterialTheme.colorScheme.primary)
                     }
                   }
@@ -500,13 +500,13 @@ private fun StreamUrlDialog(url: String, onDismiss: () -> Unit, onCopy: () -> Un
     title = { Text(stringResource(R.string.dialog_stream_url_title), style = MaterialTheme.typography.headlineSmallEmphasized) },
     text = { Text(text = url, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth()) },
     confirmButton = {
-      TextButton(onClick = { onCopy(); onDismiss() }) {
+      TextButton(onClick = { onCopy(); onDismiss() }, shapes = ButtonDefaults.shapes()) {
         Icon(Icons.Rounded.ContentCopy, contentDescription = null, Modifier.size(18.dp))
         Spacer(Modifier.width(MaterialTheme.spacing.smaller))
         Text(stringResource(R.string.copy))
       }
     },
-    dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+    dismissButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.close)) } },
     shape = MaterialTheme.shapes.extraLarge
   )
 }

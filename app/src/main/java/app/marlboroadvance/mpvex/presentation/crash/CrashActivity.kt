@@ -30,6 +30,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -259,6 +261,7 @@ class CrashActivity : ComponentActivity() {
                 }
               },
               modifier = Modifier.fillMaxWidth(),
+              shapes = ButtonDefaults.shapes(),
             ) {
               Text(stringResource(R.string.crash_screen_fix_crash))
             }
@@ -283,6 +286,7 @@ class CrashActivity : ComponentActivity() {
                 }
               },
               modifier = Modifier.weight(1f),
+              shapes = ButtonDefaults.shapes(),
             ) { Text(stringResource(R.string.crash_screen_share)) }
             FilledIconButton(
               onClick = {
@@ -293,8 +297,9 @@ class CrashActivity : ComponentActivity() {
                   ),
                 )
               },
+              shapes = IconButtonDefaults.shapes(),
             ) {
-              Icon(Icons.Rounded.ContentCopy, null)
+              Icon(Icons.Rounded.ContentCopy, stringResource(R.string.copy))
             }
           }
           OutlinedButton(
@@ -303,6 +308,7 @@ class CrashActivity : ComponentActivity() {
               startActivity(Intent(this@CrashActivity, MainActivity::class.java))
             },
             modifier = Modifier.fillMaxWidth(),
+            shapes = ButtonDefaults.shapes(),
           ) {
             Text(stringResource(R.string.crash_screen_restart))
           }

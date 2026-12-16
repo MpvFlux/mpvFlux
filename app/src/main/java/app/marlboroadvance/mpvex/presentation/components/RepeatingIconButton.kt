@@ -1,8 +1,9 @@
 package app.marlboroadvance.mpvex.presentation.components
 
-import android.view.MotionEvent
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -10,12 +11,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInteropFilter
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 
-@OptIn(ExperimentalComposeUiApi::class)
+/**
+ * Tonal icon button that repeats [onClick] while held, getting faster. A plain tap, a
+ * keyboard press or an accessibility click calls [onClick] once.
+ */
 @Composable
 fun RepeatingIconButton(
   onClick: () -> Unit,
@@ -28,36 +31,41 @@ fun RepeatingIconButton(
   content: @Composable () -> Unit,
 ) {
   val currentClickListener by rememberUpdatedState(onClick)
-  var pressed by remember { mutableStateOf(false) }
+  // True once a held press has started repeating, so its release doesn't add one more click.
+  var repeated by remember { mutableStateOf(false) }
 
   FilledTonalIconButton(
-    modifier =
-      modifier.pointerInteropFilter {
-        pressed =
-          when (it.action) {
-            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> true
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> false
-            else -> pressed
-          }
-
-        true
-      },
-    onClick = {},
+    onClick = {
+      if (!repeated) currentClickListener()
+      repeated = false
+    },
+    shapes = IconButtonDefaults.shapes(),
+    modifier = modifier,
     enabled = enabled,
     interactionSource = interactionSource,
     content = content,
   )
 
-  LaunchedEffect(pressed, enabled) {
-    var currentDelayMillis = maxDelayMillis
+  LaunchedEffect(interactionSource, enabled) {
+    interactionSource.interactions.collectLatest { interaction ->
+      when (interaction) {
+        is PressInteraction.Press -> {
+          repeated = false
+          var currentDelayMillis = maxDelayMillis
+          delay(currentDelayMillis)
+          while (enabled) {
+            repeated = true
+            currentClickListener()
+            currentDelayMillis =
+              (currentDelayMillis - (currentDelayMillis * delayDecayFactor))
+                .toLong()
+                .coerceAtLeast(minDelayMillis)
+            delay(currentDelayMillis)
+          }
+        }
 
-    while (enabled && pressed) {
-      currentClickListener()
-      delay(currentDelayMillis)
-      currentDelayMillis =
-        (currentDelayMillis - (currentDelayMillis * delayDecayFactor))
-          .toLong()
-          .coerceAtLeast(minDelayMillis)
+        is PressInteraction.Cancel -> repeated = false
+      }
     }
   }
 }

@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -78,7 +79,7 @@ fun MultiCardPanel(
             )
           },
           navigationIcon = {
-            IconButton(onClick = onDismissRequest) {
+            IconButton(onClick = onDismissRequest, shapes = IconButtonDefaults.shapes()) {
               Icon(imageVector = Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back))
             }
           },
@@ -120,7 +121,7 @@ fun MultiCardPanel(
                 shadow = Shadow(blurRadius = 20f),
               ),
           )
-          IconButton(onDismissRequest) {
+          IconButton(onDismissRequest, shapes = IconButtonDefaults.shapes()) {
             Icon(imageVector = Icons.Rounded.Close, contentDescription = stringResource(R.string.close))
           }
         }

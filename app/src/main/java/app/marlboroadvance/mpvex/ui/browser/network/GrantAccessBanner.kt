@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -58,9 +59,9 @@ fun GrantAccessBanner(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller, Alignment.End),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        TextButton(onClick = onDismiss) { Text(stringResource(R.string.grant_banner_not_now)) }
+        TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.grant_banner_not_now)) }
         // Filled, not tonal: a tonal button would blend into secondaryContainer.
-        Button(onClick = onGrant) { Text(stringResource(R.string.grant_access)) }
+        Button(onClick = onGrant, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.grant_access)) }
       }
     }
   }

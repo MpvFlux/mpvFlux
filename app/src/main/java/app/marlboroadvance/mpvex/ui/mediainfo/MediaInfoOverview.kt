@@ -46,6 +46,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -330,7 +331,7 @@ private fun LazyListScope.trackItems(
   if (tracks.size > COLLAPSED_TRACK_COUNT) {
     item(key = "${keyPrefix}_toggle") {
       Box(Modifier.fillMaxWidth().animateItem(), contentAlignment = Alignment.Center) {
-        TextButton(onClick = onToggle) {
+        TextButton(onClick = onToggle, shapes = ButtonDefaults.shapes()) {
           Text(
             if (expanded) {
               stringResource(R.string.media_info_show_less)

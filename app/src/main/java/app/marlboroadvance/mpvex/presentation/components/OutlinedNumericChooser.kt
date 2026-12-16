@@ -47,7 +47,7 @@ fun OutlinedNumericChooser(
       onClick = { onChange(value - step) },
       modifier = Modifier.size(48.dp)
     ) {
-      Icon(decreaseIcon, null)
+      Icon(decreaseIcon, stringResource(R.string.cd_decrease_value))
     }
     var valueString by remember { mutableStateOf(valueFormatter?.invoke(value) ?: value.toString()) }
     var previousIntValue by remember { mutableStateOf(value) }
@@ -84,7 +84,7 @@ fun OutlinedNumericChooser(
       onClick = { onChange(value + step) },
       modifier = Modifier.size(48.dp)
     ) {
-      Icon(increaseIcon, null)
+      Icon(increaseIcon, stringResource(R.string.cd_increase_value))
     }
   }
 }
@@ -113,7 +113,7 @@ fun OutlinedNumericChooser(
       onClick = { onChange(value - step) },
       modifier = Modifier.size(48.dp)
     ) {
-      Icon(decreaseIcon, null)
+      Icon(decreaseIcon, stringResource(R.string.cd_decrease_value))
     }
     var valueString by remember { mutableStateOf(valueFormatter?.invoke(value) ?: value.toString().dropLastWhile { it == '0' }.dropLastWhile { it == '.' }) }
     var previousFloatValue by remember { mutableStateOf(value) }
@@ -152,7 +152,7 @@ fun OutlinedNumericChooser(
       onClick = { onChange(value + step) },
       modifier = Modifier.size(48.dp)
     ) {
-      Icon(increaseIcon, null)
+      Icon(increaseIcon, stringResource(R.string.cd_increase_value))
     }
   }
 }

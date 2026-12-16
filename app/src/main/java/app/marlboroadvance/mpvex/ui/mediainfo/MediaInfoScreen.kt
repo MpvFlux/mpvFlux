@@ -47,6 +47,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -198,7 +199,7 @@ internal fun MediaInfoScreen(
             null
           },
         navigationIcon = {
-          IconButton(onClick = onBack) {
+          IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
             Icon(
               Icons.AutoMirrored.Rounded.ArrowBack,
               contentDescription = stringResource(R.string.media_info_back),
@@ -359,7 +360,7 @@ private fun OverflowMenu(
 ) {
   var expanded by remember { mutableStateOf(false) }
   Box {
-    IconButton(onClick = { expanded = true }) {
+    IconButton(onClick = { expanded = true }, shapes = IconButtonDefaults.shapes()) {
       Icon(Icons.Rounded.MoreVert, contentDescription = contentDescription)
     }
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -502,7 +503,7 @@ private fun MediaInfoError(message: String?, onRetry: () -> Unit) {
       )
     }
     Spacer(Modifier.height(MaterialTheme.spacing.large))
-    Button(onClick = onRetry) {
+    Button(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
       Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
       Spacer(Modifier.size(ButtonDefaults.IconSpacing))
       Text(stringResource(R.string.media_info_retry))

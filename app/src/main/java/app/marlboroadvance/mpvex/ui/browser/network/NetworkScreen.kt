@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -180,7 +181,7 @@ object NetworkScreen : Screen {
                 val cleared = recentStreams
                 viewModel.clearHistory(cleared)
                 feedback.show(historyCleared, Icons.Rounded.DeleteSweep, onUndo = { viewModel.restore(cleared) })
-              }) {
+              }, shapes = IconButtonDefaults.shapes()) {
                 Icon(Icons.Rounded.DeleteSweep, contentDescription = stringResource(R.string.network_clear_history))
               }
             }
@@ -354,11 +355,11 @@ private fun StreamInput(
       leadingIcon = { Icon(Icons.Rounded.Link, contentDescription = null) },
       trailingIcon = {
         if (value.isEmpty()) {
-          IconButton(onClick = onPaste) {
+          IconButton(onClick = onPaste, shapes = IconButtonDefaults.shapes()) {
             Icon(Icons.Rounded.ContentPaste, contentDescription = stringResource(R.string.network_paste_link))
           }
         } else {
-          IconButton(onClick = onClear) {
+          IconButton(onClick = onClear, shapes = IconButtonDefaults.shapes()) {
             Icon(Icons.Rounded.Clear, contentDescription = stringResource(R.string.network_clear_input))
           }
         }
@@ -385,6 +386,7 @@ private fun StreamInput(
         modifier = Modifier
           .weight(1f)
           .heightIn(min = ButtonDefaults.MediumContainerHeight),
+        shapes = ButtonDefaults.shapes(),
       ) {
         Icon(Icons.Rounded.PlayArrow, contentDescription = null)
         Text(
@@ -396,6 +398,7 @@ private fun StreamInput(
         onClick = onSave,
         enabled = value.isNotBlank(),
         modifier = Modifier.size(ButtonDefaults.MediumContainerHeight),
+        shapes = IconButtonDefaults.shapes(),
       ) {
         Icon(Icons.Rounded.BookmarkAdd, contentDescription = stringResource(R.string.network_save_stream_title))
       }
@@ -460,7 +463,7 @@ private fun StreamRow(
         )
       }
       Box {
-        IconButton(onClick = { menuOpen = true }) {
+        IconButton(onClick = { menuOpen = true }, shapes = IconButtonDefaults.shapes()) {
           Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.network_more_options))
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -533,10 +536,11 @@ private fun StreamEditorDialog(
             onConfirm(name.trim().ifEmpty { NetworkViewModel.defaultStreamName(uri) }, uri.toString())
           }
         },
+        shapes = ButtonDefaults.shapes(),
       ) { Text(stringResource(R.string.save)) }
     },
     dismissButton = {
-      TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+      TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.cancel)) }
     },
   )
 }

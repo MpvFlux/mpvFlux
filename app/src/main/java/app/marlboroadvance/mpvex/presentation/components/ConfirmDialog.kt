@@ -50,12 +50,13 @@ fun ConfirmDialog(
           containerColor = MaterialTheme.colorScheme.errorContainer,
           contentColor = MaterialTheme.colorScheme.onErrorContainer,
         ),
+        shapes = ButtonDefaults.shapes(),
       ) {
         Text(confirmLabel)
       }
     },
     dismissButton = {
-      TextButton(onClick = onCancel) {
+      TextButton(onClick = onCancel, shapes = ButtonDefaults.shapes()) {
         Text(stringResource(R.string.generic_cancel))
       }
     },

@@ -163,6 +163,7 @@ object StorageScreen : Screen {
                   colors = ButtonDefaults.textButtonColors(
                     contentColor = MaterialTheme.colorScheme.error,
                   ),
+                  shapes = ButtonDefaults.shapes(),
                 ) {
                   Text(stringResource(R.string.pref_storage_clear_all))
                 }
@@ -343,7 +344,7 @@ private fun ThumbnailStorageCard(
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onClear) {
+        TextButton(onClick = onClear, shapes = ButtonDefaults.shapes()) {
           Text(stringResource(R.string.pref_storage_clear))
         }
       }

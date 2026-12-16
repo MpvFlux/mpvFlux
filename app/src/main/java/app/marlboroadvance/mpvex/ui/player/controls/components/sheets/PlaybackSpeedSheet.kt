@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -182,8 +184,8 @@ fun PlaybackSpeedSheet(
 
             // Add / Remove Preset Buttons
             val buttonModifier = Modifier
-                .height(SpeedSheetDimens.ActionButtonHeight)
-                .width(SpeedSheetDimens.ActionButtonWidth)
+                .heightIn(min = SpeedSheetDimens.ActionButtonHeight)
+                .widthIn(min = SpeedSheetDimens.ActionButtonWidth)
             
             val isCurrentSpeedSaved = remember(speed, speedPresets) { speedPresets.any { kotlin.math.abs(it - speed) < 0.001f } }
             val isDefaultPreset = remember(speed) { defaultPresets.any { kotlin.math.abs(it - speed) < 0.001f } }
@@ -196,20 +198,22 @@ fun PlaybackSpeedSheet(
                           containerColor = MaterialTheme.colorScheme.errorContainer,
                           contentColor = MaterialTheme.colorScheme.onErrorContainer,
                         ),
-                        contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.smaller, vertical = 0.dp),
-                        modifier = buttonModifier
+                        modifier = buttonModifier,
+                        shapes = ButtonDefaults.shapes(),
                     ) {
-                       Icon(Icons.Rounded.Remove, null, modifier = Modifier.size(MaterialTheme.spacing.medium).padding(end = MaterialTheme.spacing.extraSmall))
+                       Icon(Icons.Rounded.Remove, null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                       Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                        Text(stringResource(R.string.remove))
                     }
                 }
             } else {
                  Button(
                     onClick = { onAddSpeedPreset(speed) },
-                    contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.smaller, vertical = 0.dp),
-                    modifier = buttonModifier
+                    modifier = buttonModifier,
+                    shapes = ButtonDefaults.shapes(),
                 ) {
-                  Icon(Icons.Rounded.Add, null, modifier = Modifier.size(MaterialTheme.spacing.medium).padding(end = MaterialTheme.spacing.extraSmall))
+                  Icon(Icons.Rounded.Add, null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                  Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                   Text(stringResource(R.string.add))
                 }
             }
@@ -243,6 +247,7 @@ fun PlaybackSpeedSheet(
         Button(
           modifier = Modifier.weight(1f),
           onClick = { onMakeDefault(speed) },
+          shapes = ButtonDefaults.shapes(),
         ) {
           Text(text = stringResource(id = R.string.player_sheets_speed_make_default))
         }
@@ -250,7 +255,7 @@ fun PlaybackSpeedSheet(
             onResetDefault()
             onResetPresets()
             onSpeedChange(1.0f)
-        }) {
+        }, shapes = ButtonDefaults.shapes()) {
           Text(text = stringResource(id = R.string.generic_reset))
         }
       }

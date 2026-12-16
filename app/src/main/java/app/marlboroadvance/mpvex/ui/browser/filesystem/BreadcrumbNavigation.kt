@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -55,6 +56,7 @@ fun BreadcrumbNavigation(
       TextButton(
         onClick = { onBreadcrumbClick(component) },
         modifier = Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall),
+        shapes = ButtonDefaults.shapes(),
       ) {
         Text(
           text = component.name,

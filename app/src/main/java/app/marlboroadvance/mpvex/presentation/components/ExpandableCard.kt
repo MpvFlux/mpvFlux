@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
@@ -26,6 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import app.marlboroadvance.mpvex.R
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.tooling.preview.Preview
@@ -79,8 +82,12 @@ fun ExpandableCard(
       IconButton(
         modifier = Modifier.rotate(rotationState),
         onClick = { onExpand(!isExpanded) },
+        shapes = IconButtonDefaults.shapes(),
       ) {
-        Icon(Icons.Rounded.ArrowDropDown, null)
+        Icon(
+          Icons.Rounded.ArrowDropDown,
+          contentDescription = stringResource(if (isExpanded) R.string.cd_collapse else R.string.cd_expand),
+        )
       }
     }
     Box(

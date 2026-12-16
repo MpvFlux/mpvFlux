@@ -30,6 +30,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LoadingIndicator
@@ -961,7 +962,7 @@ private fun FileSystemBrowserContent(
         message = error,
         modifier = modifier.fillMaxSize(),
         action = {
-          FilledTonalButton(onClick = { retryScope.launch { onRefresh() } }) {
+          FilledTonalButton(onClick = { retryScope.launch { onRefresh() } }, shapes = ButtonDefaults.shapes()) {
             Text(stringResource(R.string.media_info_retry))
           }
         },

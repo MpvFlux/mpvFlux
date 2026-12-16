@@ -12,6 +12,7 @@ import androidx.compose.material.icons.rounded.Gradient
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.NotInterested
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -97,11 +98,13 @@ fun VideoSettingsDebandCard(modifier: Modifier = Modifier) {
                     }
                   }
                 },
+                shapes = IconButtonDefaults.toggleableShapes(),
               ) {
+                val optionLabel = stringResource(it.titleRes)
                 when (it) {
-                  Debanding.None -> Icon(Icons.Rounded.NotInterested, null)
-                  Debanding.CPU -> Icon(Icons.Rounded.Memory, null)
-                  Debanding.GPU -> Icon(painterResource(R.drawable.expansion_card), null)
+                  Debanding.None -> Icon(Icons.Rounded.NotInterested, optionLabel)
+                  Debanding.CPU -> Icon(Icons.Rounded.Memory, optionLabel)
+                  Debanding.GPU -> Icon(painterResource(R.drawable.expansion_card), optionLabel)
                 }
               }
             }

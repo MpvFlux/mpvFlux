@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -224,15 +225,15 @@ object DecoderPreferencesScreen : Screen {
             }
           },
           confirmButton = {
-            Button(onClick = {
+            TextButton(onClick = {
               preferences.gpuNext.set(true)
               showGpuNextWarning = false
-            }) {
+            }, shapes = ButtonDefaults.shapes()) {
               Text(stringResource(R.string.pref_decoder_gpu_next_enable_anyway))
             }
           },
           dismissButton = {
-            TextButton(onClick = { showGpuNextWarning = false }) {
+            TextButton(onClick = { showGpuNextWarning = false }, shapes = ButtonDefaults.shapes()) {
               Text(stringResource(R.string.generic_cancel))
             }
           },

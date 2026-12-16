@@ -1078,7 +1078,7 @@ fun AddTrackRow(
     FilledTonalButton(
       onClick = onClick,
       modifier = Modifier.weight(1f),
-      shape = MaterialTheme.shapes.extraLarge,
+      shapes = ButtonDefaults.shapes(shape = MaterialTheme.shapes.extraLarge),
       contentPadding = PaddingValues(
         horizontal = MaterialTheme.spacing.medium,
         vertical = SheetDimens.AddButtonPaddingVertical,

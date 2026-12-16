@@ -5,6 +5,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.SheetValue
 import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
@@ -463,6 +464,7 @@ object SubtitlesPreferencesScreen : Screen {
                       }
                     }
                   },
+                  shapes = ButtonDefaults.shapes(),
                 ) {
                   Text(
                     text = stringResource(R.string.wyzie_host),
@@ -532,6 +534,7 @@ object SubtitlesPreferencesScreen : Screen {
                       containerColor = MaterialTheme.colorScheme.errorContainer,
                       contentColor = MaterialTheme.colorScheme.onErrorContainer,
                     ),
+                    shapes = ButtonDefaults.shapes(),
                   ) {
                     Text(stringResource(R.string.pref_storage_clear))
                   }
@@ -575,13 +578,14 @@ object SubtitlesPreferencesScreen : Screen {
                             )
                             snackbarHostState.showSnackbar(message)
                           }
-                        }
+                        },
+                        shapes = ButtonDefaults.shapes(),
                       ) {
                         Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
                       }
                     },
                     dismissButton = {
-                      TextButton(onClick = { showClearDialog = false }) {
+                      TextButton(onClick = { showClearDialog = false }, shapes = ButtonDefaults.shapes()) {
                         Text(stringResource(android.R.string.cancel))
                       }
                     }
@@ -624,6 +628,7 @@ object SubtitlesPreferencesScreen : Screen {
                 onClick = {
                   fontFilePicker.launch(arrayOf("font/ttf", "font/otf", "application/x-font-ttf", "application/x-font-otf", "*/*"))
                 },
+                shapes = ButtonDefaults.shapes(),
               ) {
                 Icon(
                   Icons.Rounded.Add,
@@ -661,19 +666,13 @@ object SubtitlesPreferencesScreen : Screen {
               } else {
                 LazyColumn {
                   items(fontViewerEntries, key = { it.first.familyName }) { (fontEntry, fontFamily) ->
-                    val dismissState = rememberSwipeToDismissBoxState(
-                      confirmValueChange = { value ->
-                        if (value == SwipeToDismissBoxValue.EndToStart) {
-                          removeFont(fontEntry)
-                          true
-                        } else {
-                          false
-                        }
-                      },
-                    )
+                    val dismissState = rememberSwipeToDismissBoxState()
                     SwipeToDismissBox(
                       state = dismissState,
                       enableDismissFromStartToEnd = false,
+                      onDismiss = { value ->
+                        if (value == SwipeToDismissBoxValue.EndToStart) removeFont(fontEntry)
+                      },
                       backgroundContent = {
                         Box(
                           modifier = Modifier
@@ -710,7 +709,7 @@ object SubtitlesPreferencesScreen : Screen {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                           )
                         }
-                        IconButton(onClick = { removeFont(fontEntry) }) {
+                        IconButton(onClick = { removeFont(fontEntry) }, shapes = IconButtonDefaults.shapes()) {
                           Icon(
                             Icons.Rounded.Delete,
                             contentDescription = stringResource(R.string.delete_font),
@@ -833,7 +832,7 @@ fun MultiChoicePreference(
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Box(modifier = Modifier.weight(1f)) { title() }
-        TextButton(onClick = closeSheet) {
+        TextButton(onClick = closeSheet, shapes = ButtonDefaults.shapes()) {
           Text(stringResource(R.string.done))
         }
       }
@@ -848,7 +847,7 @@ fun MultiChoicePreference(
         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
         trailingIcon = {
           if (query.isNotEmpty()) {
-            IconButton(onClick = { query = "" }) {
+            IconButton(onClick = { query = "" }, shapes = IconButtonDefaults.shapes()) {
               Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.cd_clear_search))
             }
           }

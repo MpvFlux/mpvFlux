@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.BottomSheetDefaults
@@ -114,7 +116,8 @@ fun FileOperationProgressDialog(
         if (!isOperationComplete) {
           IconButton(
             onClick = onCancel,
-            modifier = Modifier.size(ComponentSize.containerLarge)
+            modifier = Modifier.size(ComponentSize.containerLarge),
+            shapes = IconButtonDefaults.shapes(),
           ) {
             Icon(
               imageVector = Icons.Rounded.Close,
@@ -201,7 +204,8 @@ fun FileOperationProgressDialog(
             onClick = { close(onDismiss) },
             modifier = Modifier
               .fillMaxWidth()
-              .height(ComponentSize.containerLarge),
+              .heightIn(min = ComponentSize.containerLarge),
+            shapes = ButtonDefaults.shapes(),
           ) {
             val isSuccess = progress.isComplete && progress.error == null && !progress.isCancelled
             Text(stringResource(if (isSuccess) R.string.done else R.string.close))

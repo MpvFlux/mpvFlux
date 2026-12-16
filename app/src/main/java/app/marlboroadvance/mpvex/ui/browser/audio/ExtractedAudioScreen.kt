@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -133,7 +134,7 @@ object ExtractedAudioScreen {
           totalCount = state.files.size,
           onCancelSelection = {},
           additionalActions = {
-            IconButton(onClick = pickFolder) {
+            IconButton(onClick = pickFolder, shapes = IconButtonDefaults.shapes()) {
               Icon(Icons.Rounded.FolderOpen, contentDescription = stringResource(R.string.pref_audio_folder_title))
             }
           },
@@ -311,7 +312,7 @@ private fun AudioFileRow(
     },
     trailingContent = {
       Box {
-        IconButton(onClick = { showMenu = true }) {
+        IconButton(onClick = { showMenu = true }, shapes = IconButtonDefaults.shapes()) {
           Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.cd_more_options))
         }
         DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {

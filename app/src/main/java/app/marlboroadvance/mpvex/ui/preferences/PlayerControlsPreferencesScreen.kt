@@ -41,6 +41,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
@@ -114,12 +116,13 @@ object PlayerControlsPreferencesScreen : Screen {
               appearancePrefs.portraitBottomControls.delete()
               showResetDialog = false
             },
+            shapes = ButtonDefaults.shapes(),
           ) {
             Text(stringResource(R.string.generic_reset))
           }
         },
         dismissButton = {
-          TextButton(onClick = { showResetDialog = false }) {
+          TextButton(onClick = { showResetDialog = false }, shapes = ButtonDefaults.shapes()) {
             Text(stringResource(R.string.generic_cancel))
           }
         },
@@ -131,7 +134,7 @@ object PlayerControlsPreferencesScreen : Screen {
       title = { Text(text = stringResource(R.string.pref_layout_title)) },
       onBack = backstack::removeLastOrNull,
       actions = {
-        IconButton(onClick = { showResetDialog = true }) {
+        IconButton(onClick = { showResetDialog = true }, shapes = IconButtonDefaults.shapes()) {
           Icon(
             Icons.Rounded.Restore,
             contentDescription = stringResource(R.string.pref_layout_reset_default),
@@ -338,6 +341,7 @@ object PlayerControlsPreferencesScreen : Screen {
                         customTimeValue = playerTimeToDisappear.toString()
                         showCustomTimeDialog = true
                       },
+                      shapes = IconButtonDefaults.shapes(),
                     ) {
                       Icon(
                         imageVector = Icons.Rounded.Edit,
@@ -383,12 +387,13 @@ object PlayerControlsPreferencesScreen : Screen {
                           showCustomTimeDialog = false
                         }
                       },
+                      shapes = ButtonDefaults.shapes(),
                     ) {
                       Text(stringResource(R.string.generic_ok))
                     }
                   },
                   dismissButton = {
-                    TextButton(onClick = { showCustomTimeDialog = false }) {
+                    TextButton(onClick = { showCustomTimeDialog = false }, shapes = ButtonDefaults.shapes()) {
                       Text(stringResource(R.string.generic_cancel))
                     }
                   },

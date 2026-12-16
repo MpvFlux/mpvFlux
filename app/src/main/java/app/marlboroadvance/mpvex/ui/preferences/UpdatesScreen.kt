@@ -305,19 +305,20 @@ private fun StatusBody(
           Button(
             onClick = { openInBrowser(context, releasePageUrl(state.release)) },
             colors = actionColors,
+            shapes = ButtonDefaults.shapes(),
           ) {
             Text(stringResource(R.string.update_view_on_github))
             Spacer(Modifier.width(MaterialTheme.spacing.smaller))
             Icon(ImageVector.vectorResource(R.drawable.ic_sym_open_in_new), null, Modifier.size(IconSize.small))
           }
-          TextButton(onClick = { manager.check() }) {
+          TextButton(onClick = { manager.check() }, shapes = ButtonDefaults.shapes()) {
             Text(stringResource(R.string.update_check_now))
           }
         }
       }
 
       else -> {
-        Button(onClick = { manager.check() }, colors = actionColors) {
+        Button(onClick = { manager.check() }, colors = actionColors, shapes = ButtonDefaults.shapes()) {
           Icon(ImageVector.vectorResource(R.drawable.ic_sym_sync), null, Modifier.size(IconSize.small))
           Spacer(Modifier.width(MaterialTheme.spacing.smaller))
           Text(stringResource(R.string.update_check_now))

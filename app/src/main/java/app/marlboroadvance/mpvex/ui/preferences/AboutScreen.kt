@@ -234,8 +234,8 @@ object AboutScreen : Screen {
             },
             modifier = Modifier
               .fillMaxWidth()
-              .height(ComponentSize.containerHero),
-            shape = CircleShape,
+              .heightIn(min = ComponentSize.containerHero),
+            shapes = ButtonDefaults.shapes(),
           ) {
             Icon(
               imageVector = Icons.Rounded.ContentCopy,

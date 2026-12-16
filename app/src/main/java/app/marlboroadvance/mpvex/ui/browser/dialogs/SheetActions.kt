@@ -3,7 +3,7 @@ package app.marlboroadvance.mpvex.ui.browser.dialogs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -46,7 +46,8 @@ internal fun SheetActionRow(
       onClick = onCancel,
       modifier = Modifier
         .weight(1f)
-        .height(ComponentSize.containerLarge),
+        .heightIn(min = ComponentSize.containerLarge),
+      shapes = ButtonDefaults.shapes(),
     ) {
       Text(cancelLabel)
     }
@@ -55,7 +56,7 @@ internal fun SheetActionRow(
       enabled = confirmEnabled,
       modifier = Modifier
         .weight(1f)
-        .height(ComponentSize.containerLarge),
+        .heightIn(min = ComponentSize.containerLarge),
       colors = if (destructive) {
         ButtonDefaults.buttonColors(
           containerColor = MaterialTheme.colorScheme.errorContainer,
@@ -64,6 +65,7 @@ internal fun SheetActionRow(
       } else {
         ButtonDefaults.buttonColors()
       },
+      shapes = ButtonDefaults.shapes(),
     ) {
       Text(confirmLabel)
     }

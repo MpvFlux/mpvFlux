@@ -184,7 +184,7 @@ fun OnlineSubtitleSearchSheet(
             leadingIcon = {
               IconButton(onClick = { 
                 searchQuery = mediaInfo.title
-              }) {
+              }, shapes = IconButtonDefaults.shapes()) {
                 Icon(Icons.Rounded.AutoFixHigh, stringResource(R.string.cd_use_video_title), tint = MaterialTheme.colorScheme.primary)
               }
             },
@@ -194,7 +194,7 @@ fun OnlineSubtitleSearchSheet(
                   IconButton(onClick = { 
                     searchQuery = ""
                     onClearMediaSelection()
-                  }) {
+                  }, shapes = IconButtonDefaults.shapes()) {
                     Icon(Icons.Rounded.Close, stringResource(R.string.cd_clear_search))
                   }
                 }
@@ -206,7 +206,11 @@ fun OnlineSubtitleSearchSheet(
                 // Verified Only Toggle
                 val hasHashMatches = remember(searchResults) { searchResults.any { it.isHashMatch } }
                 if (hasHashMatches || showVerifiedOnly) {
-                    IconButton(onClick = { showVerifiedOnly = !showVerifiedOnly }) {
+                    IconToggleButton(
+                      checked = showVerifiedOnly,
+                      onCheckedChange = { showVerifiedOnly = it },
+                      shapes = IconButtonDefaults.toggleableShapes(),
+                    ) {
                       Icon(
                           if (showVerifiedOnly) Icons.Rounded.Verified else Icons.Rounded.FilterList,
                           contentDescription = stringResource(R.string.show_verified_only),
@@ -221,7 +225,7 @@ fun OnlineSubtitleSearchSheet(
                     onSearchMedia(searchQuery)
                   }
                   keyboardController?.hide()
-                }) {
+                }, shapes = IconButtonDefaults.shapes()) {
                   Icon(Icons.Rounded.Search, stringResource(R.string.settings_search_title), tint = MaterialTheme.colorScheme.primary)
                 }
               }
@@ -414,7 +418,7 @@ fun WyzieSubtitleRow(
                     }
                 }
             }
-            IconButton(onClick = onDownload) {
+            IconButton(onClick = onDownload, shapes = IconButtonDefaults.shapes()) {
                 Icon(imageVector = Icons.Rounded.Download, contentDescription = stringResource(R.string.download), tint = accentColor)
             }
         }
@@ -489,7 +493,7 @@ fun SeriesDetailsSection(
                       onClick = { seasonDropdownExpanded.value = true },
                       contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.small, vertical = 0.dp),
                       modifier = Modifier.height(OnlineSheetDimens.FilterButtonHeight),
-                      shape = MaterialTheme.shapes.small
+                      shapes = ButtonDefaults.shapes(shape = MaterialTheme.shapes.small)
                   ) {
                       Text(
                           text = selectedSeason?.let { "S${it.season_number}" } ?: stringResource(R.string.season),
@@ -533,7 +537,7 @@ fun SeriesDetailsSection(
                       enabled = selectedSeason != null && !isFetchingEpisodes,
                       contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.small, vertical = 0.dp),
                       modifier = Modifier.height(OnlineSheetDimens.FilterButtonHeight),
-                      shape = MaterialTheme.shapes.small
+                      shapes = ButtonDefaults.shapes(shape = MaterialTheme.shapes.small)
                   ) {
                       if (isFetchingEpisodes) {
                           LoadingIndicator(
@@ -589,7 +593,8 @@ fun SeriesDetailsSection(
 
                 IconButton(
                     onClick = onClose,
-                    modifier = Modifier.size(SheetDimens.MinTouchTarget)
+                    modifier = Modifier.size(SheetDimens.MinTouchTarget),
+                    shapes = IconButtonDefaults.shapes(),
                 ) {
                     Icon(Icons.Rounded.Close, stringResource(R.string.close), modifier = Modifier.size(MaterialTheme.spacing.medium))
                 }

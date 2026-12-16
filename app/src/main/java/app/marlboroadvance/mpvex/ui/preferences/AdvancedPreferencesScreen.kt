@@ -104,7 +104,7 @@ object AdvancedPreferencesScreen : Screen {
         onDismissRequest = { showExportDialog = false },
         title = { Text(stringResource(R.string.dialog_export_complete)) },
         text = { Text(stringResource(R.string.dialog_export_success, exportStats?.totalExported ?: 0), style = MaterialTheme.typography.bodyMedium) },
-        confirmButton = { TextButton(onClick = { showExportDialog = false }) { Text(stringResource(R.string.generic_ok)) } },
+        confirmButton = { TextButton(onClick = { showExportDialog = false }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.generic_ok)) } },
         shape = MaterialTheme.shapes.extraLarge
       )
     }
@@ -126,7 +126,7 @@ object AdvancedPreferencesScreen : Screen {
             style = MaterialTheme.typography.bodyMedium
           )
         },
-        confirmButton = { TextButton(onClick = { restartApp(context) }) { Text(stringResource(R.string.generic_restart)) } },
+        confirmButton = { TextButton(onClick = { restartApp(context) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.generic_restart)) } },
         shape = MaterialTheme.shapes.extraLarge
       )
     }
@@ -205,7 +205,7 @@ object AdvancedPreferencesScreen : Screen {
                   onClick = { locationPicker.launch(null) },
                   trailingContent = {
                     val canClear = mpvConfStorageLocation.isNotBlank()
-                    IconButton(onClick = { preferences.mpvConfStorageUri.delete() }, enabled = canClear) {
+                    IconButton(onClick = { preferences.mpvConfStorageUri.delete() }, enabled = canClear, shapes = IconButtonDefaults.shapes()) {
                       Icon(
                         imageVector = Icons.Rounded.Clear,
                         contentDescription = stringResource(R.string.pref_advanced_clear_folder),

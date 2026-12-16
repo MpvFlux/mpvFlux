@@ -6,6 +6,7 @@ import androidx.compose.material.icons.rounded.RemoveCircle
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.SegmentedListItem
@@ -142,7 +143,7 @@ object FoldersPreferencesScreen : Screen {
             scrollBehavior = scrollBehavior,
             additionalActions = {
                 if (!selectionState.isInSelectionMode && blacklistedFolders.isNotEmpty()) {
-                    IconButton(onClick = { showClearAllDialog = true }) {
+                    IconButton(onClick = { showClearAllDialog = true }, shapes = IconButtonDefaults.shapes()) {
                         Icon(
                             Icons.Rounded.Restore,
                             contentDescription = stringResource(R.string.pref_folders_clear_all),
@@ -226,6 +227,7 @@ object FoldersPreferencesScreen : Screen {
             modifier = Modifier
               .fillMaxWidth()
               .padding(MaterialTheme.spacing.medium),
+            shapes = ButtonDefaults.shapes(),
           ) {
             Icon(
               imageVector = Icons.Rounded.Folder,
@@ -267,12 +269,13 @@ object FoldersPreferencesScreen : Screen {
               updateHidden(emptySet(), R.plurals.selection_folders_unhidden, blacklistedFolders.size, Icons.Rounded.Visibility)
               showClearAllDialog = false
             },
+            shapes = ButtonDefaults.shapes(),
           ) {
             Text(stringResource(R.string.pref_folders_unhide_all))
           }
         },
         dismissButton = {
-          TextButton(onClick = { showClearAllDialog = false }) {
+          TextButton(onClick = { showClearAllDialog = false }, shapes = ButtonDefaults.shapes()) {
             Text(stringResource(R.string.generic_cancel))
           }
         },
@@ -324,7 +327,7 @@ private fun BlacklistedFolderItem(
     },
     trailingContent = if (!isInSelectionMode) {
       {
-        IconButton(onClick = onRemove) {
+        IconButton(onClick = onRemove, shapes = IconButtonDefaults.shapes()) {
           Icon(
             imageVector = Icons.Rounded.RemoveCircle,
             contentDescription = stringResource(R.string.delete),

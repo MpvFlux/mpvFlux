@@ -174,7 +174,8 @@ fun FolderPickerDialog(
             modifier = Modifier.size(ComponentSize.containerLarge),
             colors = IconButtonDefaults.filledTonalIconButtonColors(
               containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            )
+            ),
+            shapes = IconButtonDefaults.shapes(),
           ) {
             Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back))
           }
@@ -185,7 +186,8 @@ fun FolderPickerDialog(
           modifier = Modifier.size(ComponentSize.containerLarge),
           colors = IconButtonDefaults.filledTonalIconButtonColors(
             containerColor = MaterialTheme.colorScheme.secondaryContainer,
-          )
+          ),
+          shapes = IconButtonDefaults.shapes(),
         ) {
           Icon(Icons.Rounded.Home, stringResource(R.string.home))
         }
@@ -196,7 +198,8 @@ fun FolderPickerDialog(
           modifier = Modifier.size(ComponentSize.containerLarge),
           colors = IconButtonDefaults.filledTonalIconButtonColors(
             containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-          )
+          ),
+          shapes = IconButtonDefaults.shapes(),
         ) {
           Icon(Icons.Rounded.CreateNewFolder, stringResource(R.string.new_folder))
         }
@@ -385,24 +388,24 @@ private fun CreateFolderDialog(
       }
     },
     confirmButton = {
-      Button(
+      TextButton(
         onClick = {
-          if (folderName.isBlank()) return@Button
+          if (folderName.isBlank()) return@TextButton
           val newFolder = File(parentPath, folderName)
           if (newFolder.exists()) {
             error = folderExistsError
-            return@Button
+            return@TextButton
           }
           if (newFolder.mkdirs()) onFolderCreated(newFolder.absolutePath)
           else error = folderCreateError
         },
-        shape = CircleShape,
+        shapes = ButtonDefaults.shapes(),
       ) {
         Text(stringResource(R.string.create))
       }
     },
     dismissButton = {
-      TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+      TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.cancel)) }
     },
     shape = MaterialTheme.shapes.extraLarge,
   )

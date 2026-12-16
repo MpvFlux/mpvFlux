@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
@@ -146,7 +147,7 @@ fun ActionFeedbackHost(state: ActionFeedbackState) {
           contentColor = content,
           actionContentColor = content,
           action = data.visuals.actionLabel?.let { label ->
-            { TextButton(onClick = { data.performAction() }) { Text(label) } }
+            { TextButton(onClick = { data.performAction() }, shapes = ButtonDefaults.shapes()) { Text(label) } }
           },
         ) {
           Row(

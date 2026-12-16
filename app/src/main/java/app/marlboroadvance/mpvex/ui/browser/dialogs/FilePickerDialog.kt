@@ -328,7 +328,7 @@ fun FilePickerDialog(
               ) {
                   TextButton(
                     onClick = onDismiss,
-                    shape = CircleShape,
+                    shapes = ButtonDefaults.shapes(),
                     // Reduced padding for the button itself if needed, or rely on Row padding
                   ) {
                     Text(stringResource(R.string.generic_cancel))
@@ -360,7 +360,8 @@ private fun NavigationButtons(
       colors = IconButtonDefaults.filledTonalIconButtonColors(
         containerColor = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-      )
+      ),
+      shapes = IconButtonDefaults.shapes(),
     ) {
       Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), modifier = Modifier.size(iconSize))
     }
@@ -372,7 +373,8 @@ private fun NavigationButtons(
     colors = IconButtonDefaults.filledTonalIconButtonColors(
       containerColor = MaterialTheme.colorScheme.secondaryContainer,
       contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    )
+    ),
+    shapes = IconButtonDefaults.shapes(),
   ) {
     Icon(Icons.Rounded.Home, stringResource(R.string.home), modifier = Modifier.size(iconSize))
   }
@@ -383,7 +385,8 @@ private fun NavigationButtons(
     colors = IconButtonDefaults.filledTonalIconButtonColors(
       containerColor = MaterialTheme.colorScheme.tertiaryContainer,
       contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-    )
+    ),
+    shapes = IconButtonDefaults.shapes(),
   ) {
     Icon(Icons.Rounded.DriveFolderUpload, stringResource(R.string.system_picker), modifier = Modifier.size(iconSize))
   }

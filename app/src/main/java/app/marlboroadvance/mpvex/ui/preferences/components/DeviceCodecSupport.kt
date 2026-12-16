@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -217,6 +218,7 @@ fun CopyCodecReportAction(codecs: List<CodecCatalog.Codec>) {
         Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
       }
     },
+    shapes = IconButtonDefaults.shapes(),
   ) {
     Icon(
       imageVector = ImageVector.vectorResource(R.drawable.ic_sym_content_copy),

@@ -452,6 +452,7 @@ fun RenderPlayerButton(
           showOneTimeHint(context, viewModel, HINT_KEY_ASPECT_RATIO, longPressHint)
         },
         onLongClick    = { onOpenSheet(Sheets.AspectRatios) },
+        onLongClickLabel = stringResource(R.string.aspect_ratio),
         hideBackground = hideBackground,
         contentDescription = buttonLabel,
         buttonSize     = buttonSize,
@@ -553,6 +554,7 @@ fun RenderPlayerButton(
             showOneTimeHint(context, viewModel, HINT_KEY_FRAME_NAVIGATION, frameNavHint)
           },
           onLongClick    = { onOpenSheet(Sheets.FrameNavigation) },
+          onLongClickLabel = stringResource(R.string.player_sheets_frame_navigation_title),
           hideBackground = hideBackground,
           contentDescription = buttonLabel,
           buttonSize     = buttonSize,
@@ -758,6 +760,7 @@ internal fun PlayerIconButton(
   modifier: Modifier = Modifier,
   checked: Boolean = false,
   onLongClick: (() -> Unit)? = null,
+  onLongClickLabel: String? = null,
   contentDescription: String? = null,
   iconModifier: Modifier = Modifier,
 ) {
@@ -796,7 +799,21 @@ internal fun PlayerIconButton(
         onClick()
       }
     },
-    modifier          = modifier.size(buttonSize),
+    modifier          = modifier
+      .size(buttonSize)
+      .then(
+        if (onLongClick != null) {
+          Modifier.semantics {
+            // `this.` picks the semantics action, not the shadowing parameter.
+            this.onLongClick(label = onLongClickLabel) {
+              onLongClick.invoke()
+              true
+            }
+          }
+        } else {
+          Modifier
+        },
+      ),
     shapes            = playerIconButtonShapes(),
     colors            = if (checked) {
       IconButtonDefaults.filledTonalIconButtonColors(

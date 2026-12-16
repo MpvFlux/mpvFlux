@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import app.marlboroadvance.mpvex.R
 import android.content.res.Configuration.ORIENTATION_PORTRAIT
@@ -620,6 +621,15 @@ fun PlayerControls(
               if (showSkip) {
                 val prevEnabled = viewModel.hasPrevious()
                 val previousLabel = stringResource(R.string.cd_previous)
+                val seekBackLabel = stringResource(R.string.cd_seek_back_10)
+                val seekBack = {
+                  haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                  val newPos = (viewModel.precisePosition.value - 10f)
+                    .coerceAtLeast(0f)
+                    .toInt()
+                  resetControlsTimestamp = System.currentTimeMillis()
+                  viewModel.seekTo(newPos)
+                }
                 Box(
                   modifier = Modifier
                     .graphicsLayer { scaleX = prevScale; scaleY = prevScale }
@@ -629,7 +639,15 @@ fun PlayerControls(
                     // Only a real disabled state fades (M3 0.38). Buffering is shown on the
                     // Play/Pause hero alone, so Prev stays fully usable.
                     .alpha(if (!prevEnabled) PlayerChrome.DisabledAlpha else 1f)
-                    .semantics { contentDescription = previousLabel }
+                    .semantics {
+                      contentDescription = previousLabel
+                      if (prevEnabled) {
+                        onLongClick(label = seekBackLabel) {
+                          seekBack()
+                          true
+                        }
+                      }
+                    }
                     .clickable(
                       interactionSource = prevInteraction,
                       role              = Role.Button,
@@ -640,14 +658,7 @@ fun PlayerControls(
                         viewModel.playPrevious()
                       },
                     )
-                    .onLongPressNoConsume(enabled = prevEnabled) {
-                      haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                      val newPos = (viewModel.precisePosition.value - 10f)
-                        .coerceAtLeast(0f)
-                        .toInt()
-                      resetControlsTimestamp = System.currentTimeMillis()
-                      viewModel.seekTo(newPos)
-                    },
+                    .onLongPressNoConsume(enabled = prevEnabled) { seekBack() },
                   contentAlignment = Alignment.Center,
                 ) {
                   Icon(
@@ -740,6 +751,16 @@ fun PlayerControls(
               if (showSkip) {
                 val nextEnabled = viewModel.hasNext()
                 val nextLabel = stringResource(R.string.cd_next)
+                val seekForwardLabel = stringResource(R.string.cd_seek_forward_10)
+                val seekForward = {
+                  haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                  val maxPos = viewModel.effectiveDuration.value
+                  val newPos = (viewModel.precisePosition.value + 10f)
+                    .coerceAtMost(maxPos)
+                    .toInt()
+                  resetControlsTimestamp = System.currentTimeMillis()
+                  viewModel.seekTo(newPos)
+                }
                 Box(
                   modifier = Modifier
                     .graphicsLayer { scaleX = nextScale; scaleY = nextScale }
@@ -749,7 +770,15 @@ fun PlayerControls(
                     // Only a real disabled state fades (M3 0.38). Buffering is shown on the
                     // Play/Pause hero alone, so Next stays fully usable.
                     .alpha(if (!nextEnabled) PlayerChrome.DisabledAlpha else 1f)
-                    .semantics { contentDescription = nextLabel }
+                    .semantics {
+                      contentDescription = nextLabel
+                      if (nextEnabled) {
+                        onLongClick(label = seekForwardLabel) {
+                          seekForward()
+                          true
+                        }
+                      }
+                    }
                     .clickable(
                       interactionSource = nextInteraction,
                       role              = Role.Button,
@@ -760,15 +789,7 @@ fun PlayerControls(
                         viewModel.playNext()
                       },
                     )
-                    .onLongPressNoConsume(enabled = nextEnabled) {
-                      haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                      val maxPos = viewModel.effectiveDuration.value
-                      val newPos = (viewModel.precisePosition.value + 10f)
-                        .coerceAtMost(maxPos)
-                        .toInt()
-                      resetControlsTimestamp = System.currentTimeMillis()
-                      viewModel.seekTo(newPos)
-                    },
+                    .onLongPressNoConsume(enabled = nextEnabled) { seekForward() },
                   contentAlignment = Alignment.Center,
                 ) {
                   Icon(

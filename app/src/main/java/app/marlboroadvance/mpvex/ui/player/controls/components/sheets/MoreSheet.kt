@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
 import app.marlboroadvance.mpvex.preferences.PlayerButton
 import app.marlboroadvance.mpvex.preferences.icon
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -100,7 +101,7 @@ val scope = rememberCoroutineScope()
           verticalAlignment = Alignment.CenterVertically,
         ) {
           var isSleepTimerDialogShown by remember { mutableStateOf(false) }
-          TextButton(onClick = { isSleepTimerDialogShown = true }) {
+          TextButton(onClick = { isSleepTimerDialogShown = true }, shapes = ButtonDefaults.shapes()) {
             Row(
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
@@ -126,7 +127,7 @@ val scope = rememberCoroutineScope()
               }
             }
           }
-          TextButton(onClick = onEnterFiltersPanel) {
+          TextButton(onClick = onEnterFiltersPanel, shapes = ButtonDefaults.shapes()) {
             Row(
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
@@ -269,11 +270,12 @@ fun TimePickerDialog(
       }
     },
     confirmButton = {
-      Button(
+      TextButton(
         onClick = {
           onTimeSelect(state.hour * 3600 + state.minute * 60)
           onDismissRequest()
         },
+        shapes = ButtonDefaults.shapes(),
       ) {
         Text(stringResource(id = R.string.generic_ok))
       }
@@ -285,10 +287,11 @@ fun TimePickerDialog(
             onTimeSelect(0)
             onDismissRequest()
           },
+          shapes = ButtonDefaults.shapes(),
         ) {
           Text(stringResource(id = R.string.generic_reset))
         }
-        TextButton(onClick = onDismissRequest) {
+        TextButton(onClick = onDismissRequest, shapes = ButtonDefaults.shapes()) {
           Text(stringResource(id = R.string.generic_cancel))
         }
       }

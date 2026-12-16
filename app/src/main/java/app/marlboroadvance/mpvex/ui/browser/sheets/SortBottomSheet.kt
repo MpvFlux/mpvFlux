@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -194,7 +195,7 @@ fun SortBottomSheet(
         }
 
         if (onReset != null) {
-          TextButton(onClick = onReset) {
+          TextButton(onClick = onReset, shapes = ButtonDefaults.shapes()) {
             Icon(
               imageVector = Icons.Rounded.RestartAlt,
               contentDescription = null,

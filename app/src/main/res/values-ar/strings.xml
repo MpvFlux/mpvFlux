@@ -794,6 +794,12 @@
   <string name="cd_clear_ab_loop">مسح حلقة A-B</string>
   <string name="cd_decrease_speed">خفض السرعة</string>
   <string name="cd_increase_speed">زيادة السرعة</string>
+  <string name="cd_increase_value">زيادة القيمة</string>
+  <string name="cd_decrease_value">إنقاص القيمة</string>
+  <string name="cd_expand">توسيع</string>
+  <string name="cd_collapse">طي</string>
+  <string name="cd_seek_back_10">الرجوع 10 ثوانٍ</string>
+  <string name="cd_seek_forward_10">التقدم 10 ثوانٍ</string>
   <string name="cd_reorder">إعادة الترتيب</string>
   <string name="cd_reorder_done">تم الترتيب</string>
   <string name="cd_drag_to_reorder">اسحب لإعادة الترتيب</string>

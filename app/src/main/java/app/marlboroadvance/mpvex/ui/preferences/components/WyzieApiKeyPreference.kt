@@ -4,6 +4,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -237,6 +238,7 @@ private fun KeyEntry(
         Toast.makeText(context, R.string.about_no_browser, Toast.LENGTH_SHORT).show()
       }
     },
+    shapes = ButtonDefaults.shapes(),
   ) {
     Text(stringResource(R.string.pref_wyzie_key_get))
   }
@@ -262,6 +264,7 @@ private fun KeyEntry(
             }
           }
         },
+        shapes = IconButtonDefaults.shapes(),
       ) {
         Icon(
           imageVector = Icons.Rounded.ContentPaste,
@@ -275,6 +278,7 @@ private fun KeyEntry(
     onClick = onTestAndSave,
     enabled = input.isNotEmpty() && !testing,
     modifier = Modifier.fillMaxWidth(),
+    shapes = ButtonDefaults.shapes(),
   ) {
     if (testing) {
       LoadingIndicator(modifier = Modifier.size(IconSize.medium))
@@ -283,7 +287,7 @@ private fun KeyEntry(
     }
   }
   if (canSaveAnyway) {
-    TextButton(onClick = onSaveAnyway, modifier = Modifier.fillMaxWidth()) {
+    TextButton(onClick = onSaveAnyway, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
       Text(stringResource(R.string.pref_wyzie_key_save_anyway))
     }
   }
@@ -338,7 +342,7 @@ private fun SavedKey(
     modifier = Modifier.fillMaxWidth(),
     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
   ) {
-    FilledTonalButton(onClick = onReplace, enabled = !testing, modifier = Modifier.weight(1f)) {
+    FilledTonalButton(onClick = onReplace, enabled = !testing, modifier = Modifier.weight(1f), shapes = ButtonDefaults.shapes()) {
       Text(stringResource(R.string.pref_wyzie_key_replace))
     }
     OutlinedButton(
@@ -346,6 +350,7 @@ private fun SavedKey(
       enabled = !testing,
       colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.error),
       modifier = Modifier.weight(1f),
+      shapes = ButtonDefaults.shapes(),
     ) {
       Text(stringResource(R.string.remove))
     }

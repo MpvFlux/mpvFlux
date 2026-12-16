@@ -9,7 +9,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.*
@@ -22,6 +23,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -76,7 +78,8 @@ data class ConfigEditorScreen(
       ConfigType.INPUT_CONF -> stringResource(R.string.pref_advanced_input_conf)
     }
 
-    var configText by remember { mutableStateOf(initialValue) }
+    // Not saveable, like the unsaved-changes flag below. The cursor starts at the top.
+    val textState = remember { TextFieldState(initialValue, TextRange.Zero) }
     var hasUnsavedChanges by remember { mutableStateOf(false) }
     val mpvConfStorageLocation by preferences.mpvConfStorageUri.collectAsState()
 
@@ -90,7 +93,12 @@ data class ConfigEditorScreen(
           if (configFile != null && configFile.exists()) {
             context.contentResolver.openInputStream(configFile.uri)?.copyTo(tempFile.outputStream())
             val content = tempFile.readLines().joinToString("\n")
-            withContext(Dispatchers.Main) { configText = content }
+            withContext(Dispatchers.Main) {
+              textState.edit {
+                replace(0, length, content)
+                selection = TextRange.Zero
+              }
+            }
           }
         }
         tempFile.deleteIfExists()
@@ -98,6 +106,7 @@ data class ConfigEditorScreen(
     }
 
     fun saveConfig() {
+      val configText = textState.text.toString()
       scope.launch(Dispatchers.IO) {
         try {
           when (configType) {
@@ -147,12 +156,13 @@ if (showDiscardDialog) {
           showDiscardDialog = false
           backStack.removeLastOrNull()
         },
+        shapes = ButtonDefaults.shapes(),
       ) {
         Text(stringResource(R.string.config_discard), color = MaterialTheme.colorScheme.error)
       }
     },
     dismissButton = {
-      TextButton(onClick = { showDiscardDialog = false }) {
+      TextButton(onClick = { showDiscardDialog = false }, shapes = ButtonDefaults.shapes()) {
         Text(stringResource(R.string.generic_cancel))
       }
     },
@@ -185,6 +195,7 @@ PreferenceScreenScaffold(
           IconButton(
             onClick = { saveConfig() },
             modifier = Modifier.scale(saveScale).padding(end = MaterialTheme.spacing.smaller),
+            shapes = IconButtonDefaults.shapes(),
           ) {
             Icon(
               Icons.Rounded.Check,
@@ -212,11 +223,14 @@ PreferenceScreenScaffold(
             border = BorderStroke(Stroke.thin,MaterialTheme.colorScheme.outlineVariant)
         ) {
             BasicTextField(
-              value = configText,
-              onValueChange = { configText = it; hasUnsavedChanges = true },
+              state = textState,
+              // Runs for user input only, so loading the file doesn't count as a change.
+              inputTransformation = InputTransformation {
+                if (!originalText.contentEquals(asCharSequence())) hasUnsavedChanges = true
+              },
+              scrollState = scrollState,
               modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(scrollState)
                 .padding(MaterialTheme.spacing.medium),
               textStyle = TextStyle(
                 fontSize = MaterialTheme.typography.bodyMedium.fontSize,

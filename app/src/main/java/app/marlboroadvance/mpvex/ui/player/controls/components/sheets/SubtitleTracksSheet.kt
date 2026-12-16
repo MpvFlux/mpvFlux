@@ -166,6 +166,7 @@ fun SubtitlesSheet(
                     containerColor = MaterialTheme.colorScheme.errorContainer,
                     contentColor = MaterialTheme.colorScheme.onErrorContainer,
                   ),
+                  shapes = IconButtonDefaults.shapes(),
                 ) {
                   Icon(
                     Icons.Rounded.Delete,

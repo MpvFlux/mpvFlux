@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -167,7 +168,7 @@ fun CollapsibleReleaseNotes(
       maxBlocks = if (expanded) Int.MAX_VALUE else collapsedBlocks,
     )
     if (total > collapsedBlocks) {
-      TextButton(onClick = { expanded = !expanded }) {
+      TextButton(onClick = { expanded = !expanded }, shapes = ButtonDefaults.shapes()) {
         Text(stringResource(if (expanded) R.string.update_show_less else R.string.update_show_more))
       }
     }
