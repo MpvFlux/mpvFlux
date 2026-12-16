@@ -350,9 +350,9 @@ fun PlayerSheets(
           PlaylistSheet(
             playlist = playlistImmutable,
             onDismissRequest = onDismissRequest,
+            // The sheet closes itself; wait for it before switching files.
             onItemClick = { item ->
               scope.launch {
-                onDismissRequest()
                 delay(200)
                 viewModel.playPlaylistItem(item.index)
               }

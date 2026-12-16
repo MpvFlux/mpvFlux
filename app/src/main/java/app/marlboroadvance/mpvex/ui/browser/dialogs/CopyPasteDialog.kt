@@ -1,5 +1,10 @@
 package app.marlboroadvance.mpvex.ui.browser.dialogs
 
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Error
+import androidx.compose.material.icons.rounded.Info
+import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.foundation.layout.Arrangement
@@ -10,10 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.BottomSheetDefaults
@@ -42,7 +43,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -77,6 +77,7 @@ fun FileOperationProgressDialog(
   }
 
   ModalBottomSheet(
+    containerColor = sheetContainerColor(),
     onDismissRequest = { if (isOperationComplete) onDismiss() },
     sheetState = sheetState,
     dragHandle = { BottomSheetDefaults.DragHandle() },
@@ -116,7 +117,7 @@ fun FileOperationProgressDialog(
             modifier = Modifier.size(ComponentSize.containerLarge)
           ) {
             Icon(
-              imageVector = Icons.Default.Close,
+              imageVector = Icons.Rounded.Close,
               contentDescription = stringResource(R.string.generic_cancel),
               tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -135,15 +136,15 @@ fun FileOperationProgressDialog(
               message = progress.error,
               containerColor = MaterialTheme.colorScheme.errorContainer,
               contentColor = MaterialTheme.colorScheme.onErrorContainer,
-              icon = Icons.Default.Error
+              icon = Icons.Rounded.Error
             )
           }
           progress.isCancelled -> {
             StatusCard(
               message = stringResource(R.string.copy_op_cancelled),
-              containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+              containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
               contentColor = MaterialTheme.colorScheme.onSurface,
-              icon = Icons.Default.Info
+              icon = Icons.Rounded.Info
             )
           }
           progress.isComplete -> {
@@ -151,7 +152,7 @@ fun FileOperationProgressDialog(
               message = stringResource(R.string.copy_op_completed),
               containerColor = MaterialTheme.colorScheme.primaryContainer,
               contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-              icon = Icons.Default.CheckCircle
+              icon = Icons.Rounded.CheckCircle
             )
           }
           else -> {
@@ -240,8 +241,7 @@ fun LoadingDialog(
         )
         Text(
           text = message,
-          style = MaterialTheme.typography.bodyLarge,
-          fontWeight = FontWeight.Medium,
+          style = MaterialTheme.typography.bodyLargeEmphasized,
           textAlign = TextAlign.Center,
         )
       }

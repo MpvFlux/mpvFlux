@@ -12,8 +12,8 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -138,7 +138,7 @@ private fun ZoomVideoSheet(
         },
         modifier = Modifier.size(ComponentSize.containerLarge),
       ) {
-        Icon(Icons.Default.Remove, contentDescription = stringResource(R.string.decrease_zoom), modifier = Modifier.size(IconSize.small))
+        Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.decrease_zoom), modifier = Modifier.size(IconSize.small))
       }
 
       SliderItem(
@@ -158,7 +158,7 @@ private fun ZoomVideoSheet(
         },
         modifier = Modifier.size(ComponentSize.containerLarge),
       ) {
-        Icon(Icons.Default.Add, contentDescription = stringResource(R.string.increase_zoom), modifier = Modifier.size(IconSize.small))
+        Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.increase_zoom), modifier = Modifier.size(IconSize.small))
       }
     }
 

@@ -1,6 +1,10 @@
 package app.marlboroadvance.mpvex.ui.browser.dialogs
 
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.InsertDriveFile
+import androidx.compose.material.icons.rounded.DriveFolderUpload
+import androidx.compose.material.icons.rounded.Home
 import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
@@ -18,11 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
-import androidx.compose.material.icons.filled.DriveFolderUpload
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -198,8 +197,7 @@ fun FilePickerDialog(
                       )
                       Text(
                         text = displayName,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
+                        style = MaterialTheme.typography.bodyMediumEmphasized,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -237,8 +235,7 @@ fun FilePickerDialog(
                           )
                           Text(
                             text = displayName,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium,
+                            style = MaterialTheme.typography.bodyMediumEmphasized,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -308,7 +305,7 @@ fun FilePickerDialog(
                         PickerEntryItem(
                             name = file.name,
                             onClick = { onFileSelected(file.absolutePath) },
-                            icon = Icons.AutoMirrored.Filled.InsertDriveFile,
+                            icon = Icons.AutoMirrored.Rounded.InsertDriveFile,
                             iconTint = MaterialTheme.colorScheme.secondary,
                             fontWeight = FontWeight.Normal,
                             maxLines = 1,
@@ -334,7 +331,7 @@ fun FilePickerDialog(
                     shape = CircleShape,
                     // Reduced padding for the button itself if needed, or rely on Row padding
                   ) {
-                    Text(stringResource(R.string.generic_cancel), fontWeight = FontWeight.Medium)
+                    Text(stringResource(R.string.generic_cancel))
                   }
               }
           }
@@ -365,7 +362,7 @@ private fun NavigationButtons(
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
       )
     ) {
-      Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), modifier = Modifier.size(iconSize))
+      Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), modifier = Modifier.size(iconSize))
     }
   }
 
@@ -377,7 +374,7 @@ private fun NavigationButtons(
       contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
     )
   ) {
-    Icon(Icons.Default.Home, stringResource(R.string.home), modifier = Modifier.size(iconSize))
+    Icon(Icons.Rounded.Home, stringResource(R.string.home), modifier = Modifier.size(iconSize))
   }
 
   FilledTonalIconButton(
@@ -388,7 +385,7 @@ private fun NavigationButtons(
       contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
     )
   ) {
-    Icon(Icons.Default.DriveFolderUpload, stringResource(R.string.system_picker), modifier = Modifier.size(iconSize))
+    Icon(Icons.Rounded.DriveFolderUpload, stringResource(R.string.system_picker), modifier = Modifier.size(iconSize))
   }
 }
 

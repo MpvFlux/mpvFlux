@@ -21,8 +21,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -97,7 +97,7 @@ fun PlayerLoadingOverlay(
     ) {
       IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopStart)) {
         Icon(
-          Icons.AutoMirrored.Filled.ArrowBack,
+          Icons.AutoMirrored.Rounded.ArrowBack,
           contentDescription = stringResource(R.string.player_open_close),
           tint = Color.White,
         )
@@ -158,7 +158,7 @@ private fun OpenFailedCard(
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
-      Icon(Icons.Outlined.ErrorOutline, contentDescription = null)
+      Icon(Icons.Rounded.ErrorOutline, contentDescription = null)
       Text(
         text = stringResource(R.string.player_open_failed_title),
         style = MaterialTheme.typography.titleLarge,

@@ -1,18 +1,16 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.panels
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Gradient
-import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.NotInterested
+import androidx.compose.material.icons.rounded.Gradient
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.NotInterested
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
@@ -58,7 +56,7 @@ fun VideoSettingsDebandCard(modifier: Modifier = Modifier) {
     isExpanded,
     title = {
       Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
-        Icon(Icons.Default.Gradient, null)
+        Icon(Icons.Rounded.Gradient, null)
         Text(stringResource(R.string.player_sheets_deband_title))
       }
     },
@@ -68,47 +66,52 @@ fun VideoSettingsDebandCard(modifier: Modifier = Modifier) {
   ) {
     ProvidePreferenceLocals {
       Column {
-        Row(
+        // Wraps instead of scrolling sideways: side sheets don't scroll horizontally.
+        FlowRow(
           Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
             .padding(start = MaterialTheme.spacing.extraSmall, end = MaterialTheme.spacing.medium),
-          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-          Debanding.entries.forEach {
-            IconToggleButton(
-              checked = deband == it,
-              onCheckedChange = { _ ->
-                decoderPreferences.debanding.set(it)
+          Row(
+            modifier = Modifier.align(Alignment.CenterVertically),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Debanding.entries.forEach {
+              IconToggleButton(
+                checked = deband == it,
+                onCheckedChange = { _ ->
+                  decoderPreferences.debanding.set(it)
+                  when (it) {
+                    Debanding.None -> {
+                      MPVLib.setOptionString("deband", "no")
+                      MPVLib.command("vf", "remove", "@deband")
+                    }
+                    Debanding.CPU -> {
+                      MPVLib.setOptionString("deband", "no")
+                      MPVLib.command("vf", "add", "@deband:gradfun=radius=12")
+                    }
+                    Debanding.GPU -> {
+                      MPVLib.setOptionString("deband", "yes")
+                      MPVLib.command("vf", "remove", "@deband")
+                    }
+                  }
+                },
+              ) {
                 when (it) {
-                  Debanding.None -> {
-                    MPVLib.setOptionString("deband", "no")
-                    MPVLib.command("vf", "remove", "@deband")
-                  }
-                  Debanding.CPU -> {
-                    MPVLib.setOptionString("deband", "no")
-                    MPVLib.command("vf", "add", "@deband:gradfun=radius=12")
-                  }
-                  Debanding.GPU -> {
-                    MPVLib.setOptionString("deband", "yes")
-                    MPVLib.command("vf", "remove", "@deband")
-                  }
+                  Debanding.None -> Icon(Icons.Rounded.NotInterested, null)
+                  Debanding.CPU -> Icon(Icons.Rounded.Memory, null)
+                  Debanding.GPU -> Icon(painterResource(R.drawable.expansion_card), null)
                 }
-              },
-            ) {
-              when (it) {
-                Debanding.None -> Icon(Icons.Default.NotInterested, null)
-                Debanding.CPU -> Icon(Icons.Default.Memory, null)
-                Debanding.GPU -> Icon(painterResource(R.drawable.expansion_card), null)
               }
             }
+
+            Text(stringResource(deband.titleRes))
           }
-
-          Text(stringResource(deband.titleRes))
-
-          Spacer(Modifier.weight(1f))
           FilledTonalButton(
-            modifier = Modifier.heightIn(min = SheetDimens.MinTouchTarget),
+            modifier = Modifier
+              .align(Alignment.CenterVertically)
+              .heightIn(min = SheetDimens.MinTouchTarget),
             shapes = ButtonDefaults.shapes(),
             colors = sheetTonalButtonColors(),
             onClick = {

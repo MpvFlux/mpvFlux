@@ -5,6 +5,11 @@
 
 package app.marlboroadvance.mpvex.ui.mediainfo
 
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.UnfoldLess
+import androidx.compose.material.icons.rounded.UnfoldMore
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -31,11 +36,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.UnfoldLess
-import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -110,11 +110,11 @@ internal fun MediaInfoReport(sections: List<ReportSection>, copyActions: CopyAct
         onValueChange = { query = it },
         modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.medium),
         placeholder = { Text(stringResource(R.string.media_info_search_hint)) },
-        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
         trailingIcon = {
           if (query.isNotEmpty()) {
             IconButton(onClick = { query = "" }) {
-              Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.media_info_clear_search))
+              Icon(Icons.Rounded.Clear, contentDescription = stringResource(R.string.media_info_clear_search))
             }
           }
         },
@@ -139,7 +139,7 @@ internal fun MediaInfoReport(sections: List<ReportSection>, copyActions: CopyAct
             },
           ) {
             Icon(
-              imageVector = if (allExpanded) Icons.Filled.UnfoldLess else Icons.Filled.UnfoldMore,
+              imageVector = if (allExpanded) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore,
               contentDescription = null,
             )
             Spacer(Modifier.width(MaterialTheme.spacing.smaller))
@@ -227,7 +227,7 @@ private fun ReportSectionCard(
       )
       Spacer(Modifier.width(MaterialTheme.spacing.smaller))
       Icon(
-        Icons.Filled.ExpandMore,
+        Icons.Rounded.ExpandMore,
         contentDescription = null,
         modifier = Modifier.graphicsLayer { rotationZ = chevronRotation },
         tint = MaterialTheme.colorScheme.onSurfaceVariant,

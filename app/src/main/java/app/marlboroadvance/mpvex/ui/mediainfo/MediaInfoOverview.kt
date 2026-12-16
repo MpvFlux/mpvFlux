@@ -6,6 +6,13 @@
 
 package app.marlboroadvance.mpvex.ui.mediainfo
 
+import androidx.compose.material.icons.rounded.BatteryAlert
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Subtitles
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -39,13 +46,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BatteryAlert
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -161,7 +161,7 @@ private fun LazyListScope.sectionItems(
     item(key = "video_${blockIndex}_header") {
       SectionHeader(
         title = block.title,
-        icon = Icons.Filled.Movie,
+        icon = Icons.Rounded.Movie,
         accent = MaterialTheme.colorScheme.secondaryContainer,
         onAccent = MaterialTheme.colorScheme.onSecondaryContainer,
       )
@@ -172,7 +172,7 @@ private fun LazyListScope.sectionItems(
     item(key = "audio_header") {
       SectionHeader(
         title = stringResource(R.string.media_info_section_audio),
-        icon = Icons.Filled.MusicNote,
+        icon = Icons.Rounded.MusicNote,
         accent = MaterialTheme.colorScheme.tertiaryContainer,
         onAccent = MaterialTheme.colorScheme.onTertiaryContainer,
         trailing = trackCount(details.audioTracks.size),
@@ -184,7 +184,7 @@ private fun LazyListScope.sectionItems(
     item(key = "subtitles_header") {
       SectionHeader(
         title = stringResource(R.string.media_info_section_subtitles),
-        icon = Icons.Filled.Subtitles,
+        icon = Icons.Rounded.Subtitles,
         accent = MaterialTheme.colorScheme.primaryContainer,
         onAccent = MaterialTheme.colorScheme.onPrimaryContainer,
         trailing = trackCount(details.subtitleTracks.size),
@@ -196,7 +196,7 @@ private fun LazyListScope.sectionItems(
     item(key = "file_header") {
       SectionHeader(
         title = stringResource(R.string.media_info_section_file),
-        icon = Icons.Filled.Description,
+        icon = Icons.Rounded.Description,
         accent = MaterialTheme.colorScheme.surfaceContainerHighest,
         onAccent = MaterialTheme.colorScheme.onSurfaceVariant,
       )
@@ -389,7 +389,7 @@ private fun DecoderCard(verdict: DecoderVerdict) {
         contentAlignment = Alignment.Center,
       ) {
         Icon(
-          imageVector = if (hardware) Icons.Filled.Memory else Icons.Filled.BatteryAlert,
+          imageVector = if (hardware) Icons.Rounded.Memory else Icons.Rounded.BatteryAlert,
           contentDescription = null,
           modifier = Modifier.size(IconSize.medium),
           tint = onAccent,
@@ -511,7 +511,7 @@ private fun TrackItem(
       if (expandable) {
         {
           Icon(
-            Icons.Filled.ExpandMore,
+            Icons.Rounded.ExpandMore,
             contentDescription = null,
             modifier = Modifier.graphicsLayer { rotationZ = chevronRotation },
             tint = MaterialTheme.colorScheme.onSurfaceVariant,

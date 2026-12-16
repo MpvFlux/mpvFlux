@@ -11,7 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.*
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -187,7 +187,7 @@ PreferenceScreenScaffold(
             modifier = Modifier.scale(saveScale).padding(end = MaterialTheme.spacing.smaller),
           ) {
             Icon(
-              Icons.Outlined.Check,
+              Icons.Rounded.Check,
               contentDescription = stringResource(R.string.save),
               tint = MaterialTheme.colorScheme.primary,
               modifier = Modifier.size(IconSize.large),

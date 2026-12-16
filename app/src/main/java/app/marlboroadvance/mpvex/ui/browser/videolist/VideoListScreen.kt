@@ -1,15 +1,13 @@
 package app.marlboroadvance.mpvex.ui.browser.videolist
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.material.icons.rounded.AccessTime
+import androidx.compose.material.icons.rounded.CalendarToday
+import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.MotionScheme
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.LocalFocusManager
@@ -28,6 +26,7 @@ import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import app.marlboroadvance.mpvex.ui.browser.cards.videoCardGroupPosition
 import app.marlboroadvance.mpvex.ui.browser.sheets.rememberSortOrderLabels
 import app.marlboroadvance.mpvex.ui.browser.sheets.SortOption
+import app.marlboroadvance.mpvex.ui.utils.fadeThroughTransition
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import app.marlboroadvance.mpvex.utils.media.OpenDocumentTreeContract
 import androidx.compose.foundation.layout.Arrangement
@@ -39,10 +38,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.SwapVert
-import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -813,7 +808,7 @@ private fun VideoListContent(
     videosWithInfo.isEmpty() && !isLoading && !noSearchResults -> {
       PullRefreshBox(isRefreshing = isRefreshing, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
         EmptyState(
-          icon = Icons.Filled.VideoLibrary,
+          icon = Icons.Rounded.VideoLibrary,
           title = stringResource(R.string.no_videos_in_folder),
           message = stringResource(R.string.no_videos_in_folder_message),
         )
@@ -876,12 +871,7 @@ private fun VideoListContent(
       AnimatedContent(
         targetState = noSearchResults,
         modifier = modifier.fillMaxSize(),
-        transitionSpec = {
-          (
-            fadeIn(tween(210, delayMillis = 90, easing = LinearOutSlowInEasing)) +
-              scaleIn(tween(210, delayMillis = 90, easing = LinearOutSlowInEasing), initialScale = 0.92f)
-          ).togetherWith(fadeOut(tween(90, easing = FastOutLinearInEasing)))
-        },
+        transitionSpec = fadeThroughTransition(),
         label = "videoSearchResults",
       ) { noMatch ->
         if (noMatch) {
@@ -1028,9 +1018,9 @@ private fun VideoSortBottomSheet(
         label = stringResource(R.string.sort_type_title),
         icon = ImageVector.vectorResource(id = R.drawable.sort_by_alpha_24px),
       ),
-      SortOption(VideoSortType.Duration.name, stringResource(R.string.sort_type_duration), Icons.Filled.AccessTime),
-      SortOption(VideoSortType.Date.name, stringResource(R.string.sort_type_date), Icons.Filled.CalendarToday),
-      SortOption(VideoSortType.Size.name, stringResource(R.string.sort_type_size), Icons.Filled.SwapVert),
+      SortOption(VideoSortType.Duration.name, stringResource(R.string.sort_type_duration), Icons.Rounded.AccessTime),
+      SortOption(VideoSortType.Date.name, stringResource(R.string.sort_type_date), Icons.Rounded.CalendarToday),
+      SortOption(VideoSortType.Size.name, stringResource(R.string.sort_type_size), Icons.Rounded.SwapVert),
     ),
     getLabelForType = { key, _ ->
       when (key) {

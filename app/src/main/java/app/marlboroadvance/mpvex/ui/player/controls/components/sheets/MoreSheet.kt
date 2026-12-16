@@ -15,10 +15,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Tune
 import app.marlboroadvance.mpvex.preferences.PlayerButton
 import app.marlboroadvance.mpvex.preferences.icon
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -105,7 +105,7 @@ val scope = rememberCoroutineScope()
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
             ) {
-              Icon(imageVector = Icons.Outlined.Timer, contentDescription = null)
+              Icon(imageVector = Icons.Rounded.Timer, contentDescription = null)
               Text(
                 text =
                   if (remainingTime == 0) {
@@ -131,7 +131,7 @@ val scope = rememberCoroutineScope()
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
             ) {
-              Icon(imageVector = Icons.Default.Tune, contentDescription = null)
+              Icon(imageVector = Icons.Rounded.Tune, contentDescription = null)
               Text(text = stringResource(id = R.string.player_sheets_filters_title))
             }
           }

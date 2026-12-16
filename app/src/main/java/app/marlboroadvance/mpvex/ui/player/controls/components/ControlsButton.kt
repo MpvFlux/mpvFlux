@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -187,7 +187,7 @@ fun ControlsGroup(
 @Composable
 private fun PreviewControlsButton() {
     ControlsButton(
-        Icons.Default.PlayArrow,
+        Icons.Rounded.PlayArrow,
         onClick = {},
     )
 }

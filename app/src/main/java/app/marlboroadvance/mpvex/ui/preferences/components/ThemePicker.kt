@@ -21,7 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -181,7 +181,7 @@ private fun ThemeSwatchCard(
       ) {
         // Scale and fade driven by an animated value (no scoped AnimatedVisibility overloads).
         Icon(
-          imageVector = Icons.Filled.Check,
+          imageVector = Icons.Rounded.Check,
           contentDescription = null,
           tint = colors.onPrimary,
           modifier = Modifier

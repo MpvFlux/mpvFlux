@@ -22,9 +22,9 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AddCircle
-import androidx.compose.material.icons.outlined.RemoveCircle
-import androidx.compose.material.icons.outlined.Restore
+import androidx.compose.material.icons.rounded.AddCircle
+import androidx.compose.material.icons.rounded.RemoveCircle
+import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -166,7 +166,7 @@ data class ControlLayoutEditorScreen(
       actions = {
         IconButton(onClick = { showResetDialog = true }) {
           Icon(
-            Icons.Outlined.Restore,
+            Icons.Rounded.Restore,
             contentDescription = stringResource(R.string.pref_layout_reset_default),
             tint = MaterialTheme.colorScheme.primary,
           )
@@ -221,7 +221,7 @@ data class ControlLayoutEditorScreen(
                                verticalArrangement = Arrangement.Center
                            ) {
                                Icon(
-                                   imageVector = Icons.Outlined.AddCircle,
+                                   imageVector = Icons.Rounded.AddCircle,
                                    contentDescription = null,
                                    modifier = Modifier.padding(bottom = MaterialTheme.spacing.small).size(IconSize.hero),
                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -268,7 +268,7 @@ data class ControlLayoutEditorScreen(
                                   button = button,
                                   enabled = true,
                                   onClick = { selectedButtons = selectedButtons - button },
-                                  badgeIcon = Icons.Outlined.RemoveCircle,
+                                  badgeIcon = Icons.Rounded.RemoveCircle,
                                   badgeColor = MaterialTheme.colorScheme.error,
                                   elevation = elevation,
                               )
@@ -299,7 +299,7 @@ data class ControlLayoutEditorScreen(
                                   button = button,
                                   enabled = isEnabled,
                                   onClick = { selectedButtons = selectedButtons + button },
-                                  badgeIcon = Icons.Outlined.AddCircle,
+                                  badgeIcon = Icons.Rounded.AddCircle,
                                   badgeColor = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = Alpha.disabled),
                               )
                           }

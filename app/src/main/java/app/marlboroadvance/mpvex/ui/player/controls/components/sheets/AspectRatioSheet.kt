@@ -13,8 +13,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -135,7 +135,7 @@ fun AspectRatioSheet(
                 // IconButton keeps a 48dp touch target, so custom chips are taller than presets.
                 IconButton(onClick = { onDeleteCustomRatio(ratio) }) {
                   Icon(
-                    Icons.Default.Close,
+                    Icons.Rounded.Close,
                     contentDescription = "${stringResource(R.string.delete)} ${ratio.label}",
                     modifier = Modifier.size(FilterChipDefaults.IconSize),
                   )
@@ -256,7 +256,7 @@ private fun AddCustomRatioRow(
           }
         },
       ) {
-        Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add))
+        Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.add))
       }
     }
 

@@ -1,5 +1,10 @@
 package app.marlboroadvance.mpvex.ui.browser
 
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.WatchLater
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import android.app.Application
 import androidx.compose.material3.MotionScheme
@@ -36,11 +41,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.LibraryMusic
-import androidx.compose.material.icons.filled.WatchLater
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.Schedule
@@ -79,7 +80,6 @@ import androidx.compose.ui.zIndex
 import app.marlboroadvance.mpvex.R
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleOut
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.runtime.rememberUpdatedState
 import app.marlboroadvance.mpvex.preferences.AppearancePreferences
@@ -472,10 +472,10 @@ internal enum class MainTab(
   val unselectedIcon: ImageVector,
   @StringRes val labelRes: Int,
 ) {
-  Home(Icons.Filled.Home, Icons.Outlined.Home, R.string.home),
+  Home(Icons.Rounded.Home, Icons.Outlined.Home, R.string.home),
   // A clock, because History's filled and outlined glyphs are identical.
-  Recents(Icons.Filled.WatchLater, Icons.Outlined.Schedule, R.string.recents),
-  Playlists(Icons.AutoMirrored.Filled.PlaylistPlay, Icons.AutoMirrored.Outlined.PlaylistPlay, R.string.playlists),
-  Network(Icons.Filled.Language, Icons.Outlined.Language, R.string.nav_network),
-  Audio(Icons.Filled.LibraryMusic, Icons.Outlined.LibraryMusic, R.string.nav_audio),
+  Recents(Icons.Rounded.WatchLater, Icons.Outlined.Schedule, R.string.recents),
+  Playlists(Icons.AutoMirrored.Rounded.PlaylistPlay, Icons.AutoMirrored.Outlined.PlaylistPlay, R.string.playlists),
+  Network(Icons.Rounded.Language, Icons.Outlined.Language, R.string.nav_network),
+  Audio(Icons.Rounded.LibraryMusic, Icons.Outlined.LibraryMusic, R.string.nav_audio),
 }

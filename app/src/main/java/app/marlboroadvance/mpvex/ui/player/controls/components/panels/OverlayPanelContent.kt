@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -36,10 +36,10 @@ import app.marlboroadvance.mpvex.ui.theme.spacing
  * PlayerOverlayHost, so this holds only the panel's own layout.
  *
  * @param title Panel title shown in the header
- * @param onClose Dismisses the overlay (close icon, shown only when there is no [onBack])
+ * @param onClose Dismisses the overlay (close icon, always shown)
  * @param modifier Modifier for the panel
  * @param onBack When set, the header shows a back arrow that calls it (return to the
- * sheet the panel was opened from); otherwise a close icon is shown at the end
+ * sheet the panel was opened from)
  * @param pinned Optional content kept below the header while the body scrolls
  * (e.g. a live preview)
  * @param content The scrollable content of the panel
@@ -72,7 +72,7 @@ fun OverlayPanelContent(
           modifier = Modifier.size(SheetDimens.ActionButtonSize),
         ) {
           Icon(
-            Icons.AutoMirrored.Default.ArrowBack,
+            Icons.AutoMirrored.Rounded.ArrowBack,
             stringResource(R.string.back),
             modifier = Modifier.size(SheetDimens.PanelHeaderIconSize),
           )
@@ -83,19 +83,17 @@ fun OverlayPanelContent(
         text = title,
         modifier = Modifier.weight(1f),
       )
-      if (onBack == null) {
-        FilledTonalIconButton(
-          onClick = onClose,
-          shapes = IconButtonDefaults.shapes(),
-          colors = sheetTonalIconButtonColors(),
-          modifier = Modifier.size(SheetDimens.ActionButtonSize),
-        ) {
-          Icon(
-            Icons.Default.Close,
-            stringResource(R.string.close),
-            modifier = Modifier.size(SheetDimens.PanelHeaderIconSize),
-          )
-        }
+      FilledTonalIconButton(
+        onClick = onClose,
+        shapes = IconButtonDefaults.shapes(),
+        colors = sheetTonalIconButtonColors(),
+        modifier = Modifier.size(SheetDimens.ActionButtonSize),
+      ) {
+        Icon(
+          Icons.Rounded.Close,
+          stringResource(R.string.close),
+          modifier = Modifier.size(SheetDimens.PanelHeaderIconSize),
+        )
       }
     }
 

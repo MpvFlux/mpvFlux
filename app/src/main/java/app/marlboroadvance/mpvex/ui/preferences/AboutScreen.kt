@@ -1,5 +1,22 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.material.icons.rounded.Android
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.DeveloperBoard
+import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.NewReleases
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.SegmentedListItem
 import app.marlboroadvance.mpvex.ui.theme.settingsAccentColors
 import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
@@ -16,23 +33,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Android
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.BugReport
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.DeveloperBoard
-import androidx.compose.material.icons.outlined.Forum
-import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.NewReleases
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.StarOutline
-import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -135,7 +135,7 @@ object AboutScreen : Screen {
     }
 
     val links = listOf(
-      LinkItem(Icons.Outlined.BugReport, stringResource(R.string.about_report_bug)) {
+      LinkItem(Icons.Rounded.BugReport, stringResource(R.string.about_report_bug)) {
         // Copy debug info first so it can be pasted into the report.
         scope.launch {
           clipboard.setClipEntry(
@@ -145,48 +145,48 @@ object AboutScreen : Screen {
           open(bugReportUrl())
         }
       },
-      LinkItem(Icons.Outlined.Lightbulb, stringResource(R.string.about_request_feature)) {
+      LinkItem(Icons.Rounded.Lightbulb, stringResource(R.string.about_request_feature)) {
         open(FEATURE_REQUEST_URL)
       },
-      LinkItem(Icons.Outlined.Forum, stringResource(R.string.about_discussions)) {
+      LinkItem(Icons.Rounded.Forum, stringResource(R.string.about_discussions)) {
         open(DISCUSSIONS_URL)
       },
-      LinkItem(Icons.Outlined.NewReleases, stringResource(R.string.about_whats_new)) {
+      LinkItem(Icons.Rounded.NewReleases, stringResource(R.string.about_whats_new)) {
         open(LATEST_RELEASE_URL)
       },
-      LinkItem(Icons.Outlined.StarOutline, stringResource(R.string.about_star_github)) {
+      LinkItem(Icons.Rounded.StarOutline, stringResource(R.string.about_star_github)) {
         open(GITHUB_URL)
       },
-      LinkItem(Icons.Outlined.Code, stringResource(R.string.about_source_code)) {
+      LinkItem(Icons.Rounded.Code, stringResource(R.string.about_source_code)) {
         open(GITHUB_URL)
       },
     )
 
     val metrics = listOf(
       MetricItem(
-        Icons.Outlined.Android,
+        Icons.Rounded.Android,
         stringResource(R.string.about_metric_android),
         "${Build.VERSION.RELEASE} · API ${Build.VERSION.SDK_INT}",
       ),
       MetricItem(
-        Icons.Outlined.PhoneAndroid,
+        Icons.Rounded.PhoneAndroid,
         stringResource(R.string.about_metric_device),
         Build.MODEL,
       ),
       MetricItem(
-        Icons.Outlined.Memory,
+        Icons.Rounded.Memory,
         stringResource(R.string.about_metric_hardware),
         Build.HARDWARE,
       ),
       MetricItem(
-        Icons.Outlined.DeveloperBoard,
+        Icons.Rounded.DeveloperBoard,
         "ABI",
         Build.SUPPORTED_ABIS.firstOrNull() ?: "Unknown",
       ),
-      MetricItem(Icons.Outlined.Code, "MPV", Utils.VERSIONS.mpv),
-      MetricItem(Icons.Outlined.Movie, "FFmpeg", Utils.VERSIONS.ffmpeg),
+      MetricItem(Icons.Rounded.Code, "MPV", Utils.VERSIONS.mpv),
+      MetricItem(Icons.Rounded.Movie, "FFmpeg", Utils.VERSIONS.ffmpeg),
     )
-    val libPlacebo = MetricItem(Icons.Outlined.Settings, "libplacebo", Utils.VERSIONS.libPlacebo)
+    val libPlacebo = MetricItem(Icons.Rounded.Settings, "libplacebo", Utils.VERSIONS.libPlacebo)
 
     val onCopyMetric: (MetricItem) -> Unit = { metric ->
       copyText(
@@ -238,7 +238,7 @@ object AboutScreen : Screen {
             shape = CircleShape,
           ) {
             Icon(
-              imageVector = Icons.Outlined.ContentCopy,
+              imageVector = Icons.Rounded.ContentCopy,
               contentDescription = null,
               modifier = Modifier.size(IconSize.small),
             )
@@ -366,7 +366,7 @@ object AboutScreen : Screen {
       ) {
         HighlightCard(
           modifier = Modifier.weight(1f),
-          icon = Icons.Outlined.Bolt,
+          icon = Icons.Rounded.Bolt,
           title = stringResource(R.string.about_highlight_high_performance),
           subtitle = stringResource(R.string.about_highlight_libmpv),
           containerColor = colors.primaryContainer,
@@ -374,7 +374,7 @@ object AboutScreen : Screen {
         )
         HighlightCard(
           modifier = Modifier.weight(1f),
-          icon = Icons.Outlined.AutoAwesome,
+          icon = Icons.Rounded.AutoAwesome,
           title = "libplacebo",
           subtitle = stringResource(R.string.about_highlight_libplacebo),
           containerColor = colors.secondaryContainer,
@@ -389,7 +389,7 @@ object AboutScreen : Screen {
       ) {
         HighlightCard(
           modifier = Modifier.weight(1f),
-          icon = Icons.Outlined.Movie,
+          icon = Icons.Rounded.Movie,
           title = stringResource(R.string.about_highlight_formats),
           subtitle = "MKV · MP4 · AVI · HEVC · AV1",
           containerColor = colors.tertiaryContainer,
@@ -397,7 +397,7 @@ object AboutScreen : Screen {
         )
         HighlightCard(
           modifier = Modifier.weight(1f),
-          icon = Icons.Outlined.Palette,
+          icon = Icons.Rounded.Palette,
           title = "Material You",
           subtitle = stringResource(R.string.about_highlight_material_you),
           containerColor = preferenceCardColor(),
@@ -499,7 +499,7 @@ object AboutScreen : Screen {
       },
       trailingContent = {
         Icon(
-          imageVector = Icons.Outlined.ChevronRight,
+          imageVector = Icons.Rounded.ChevronRight,
           contentDescription = null,
           modifier = Modifier.size(IconSize.medium),
         )

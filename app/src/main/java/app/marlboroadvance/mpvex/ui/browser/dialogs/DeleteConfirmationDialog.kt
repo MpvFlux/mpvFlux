@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.dialogs
 
+import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.annotation.PluralsRes
@@ -24,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
 
@@ -47,6 +47,7 @@ fun DeleteConfirmationDialog(
   val close = rememberSheetCloser(sheetState)
 
   ModalBottomSheet(
+    containerColor = sheetContainerColor(),
     onDismissRequest = onDismiss,
     sheetState = sheetState,
     dragHandle = { BottomSheetDefaults.DragHandle() },
@@ -76,8 +77,7 @@ fun DeleteConfirmationDialog(
       ) {
         Text(
           text = pluralStringResource(R.plurals.delete_dialog_warning, itemCount),
-          style = MaterialTheme.typography.bodyLarge,
-          fontWeight = FontWeight.Medium,
+          style = MaterialTheme.typography.bodyLargeEmphasized,
           color = MaterialTheme.colorScheme.onErrorContainer,
           modifier = Modifier.padding(MaterialTheme.spacing.medium),
         )

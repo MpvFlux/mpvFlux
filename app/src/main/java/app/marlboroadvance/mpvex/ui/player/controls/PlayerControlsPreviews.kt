@@ -10,10 +10,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -66,14 +66,14 @@ private fun ChromeRow(hideBackground: Boolean) {
     verticalAlignment = Alignment.CenterVertically,
   ) {
     PlayerIconButton(
-      icon = Icons.Default.Settings,
+      icon = Icons.Rounded.Settings,
       onClick = {},
       hideBackground = hideBackground,
       buttonSize = 48.dp,
       contentDescription = null,
     )
     PlayerIconButton(
-      icon = Icons.Default.Refresh,
+      icon = Icons.Rounded.Refresh,
       onClick = {},
       hideBackground = hideBackground,
       buttonSize = 48.dp,
@@ -81,7 +81,7 @@ private fun ChromeRow(hideBackground: Boolean) {
       contentDescription = null,
     )
     PlayerValueChip(
-      icon = Icons.Default.FavoriteBorder,
+      icon = Icons.Rounded.FavoriteBorder,
       text = "1.50x",
       onClick = {},
       hideBackground = hideBackground,
@@ -145,7 +145,7 @@ private fun VerticalSliderPreview() {
     ) {
       // Tonal capsule slider at mid-level, plus the unlock pill beside it with
       // "hide button background" off and on.
-      VerticalSlider(value = 0.6f, range = 0f..1f, icon = Icons.Default.Lock, label = "60%")
+      VerticalSlider(value = 0.6f, range = 0f..1f, icon = Icons.Rounded.Lock, label = "60%")
       Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
         ThumbZoneUnlock(onUnlock = {}, hideBackground = false)
         ThumbZoneUnlock(onUnlock = {}, hideBackground = true)

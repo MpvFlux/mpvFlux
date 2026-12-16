@@ -1,7 +1,7 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
-import androidx.compose.material.icons.outlined.CropSquare
 import androidx.compose.material.icons.outlined.Circle
+import androidx.compose.material.icons.outlined.CropSquare
 import app.marlboroadvance.mpvex.ui.theme.BadgeShape
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize

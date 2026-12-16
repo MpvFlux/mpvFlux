@@ -1,10 +1,10 @@
 package app.marlboroadvance.mpvex.preferences
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.FormatAlignLeft
-import androidx.compose.material.icons.automirrored.filled.FormatAlignRight
-import androidx.compose.material.icons.filled.FormatAlignCenter
-import androidx.compose.material.icons.filled.FormatAlignJustify
+import androidx.compose.material.icons.automirrored.rounded.FormatAlignLeft
+import androidx.compose.material.icons.automirrored.rounded.FormatAlignRight
+import androidx.compose.material.icons.rounded.FormatAlignCenter
+import androidx.compose.material.icons.rounded.FormatAlignJustify
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -74,8 +74,8 @@ enum class SubtitleJustification(
   val value: String,
   val icon: ImageVector,
 ) {
-  Left("left", Icons.AutoMirrored.Default.FormatAlignLeft),
-  Center("center", Icons.Default.FormatAlignCenter),
-  Right("right", Icons.AutoMirrored.Default.FormatAlignRight),
-  Auto("auto", Icons.Default.FormatAlignJustify),
+  Left("left", Icons.AutoMirrored.Rounded.FormatAlignLeft),
+  Center("center", Icons.Rounded.FormatAlignCenter),
+  Right("right", Icons.AutoMirrored.Rounded.FormatAlignRight),
+  Auto("auto", Icons.Rounded.FormatAlignJustify),
 }

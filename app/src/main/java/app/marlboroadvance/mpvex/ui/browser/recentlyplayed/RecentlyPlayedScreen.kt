@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.browser.recentlyplayed
 
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.rounded.History
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import android.content.Intent
 import androidx.activity.compose.BackHandler
@@ -29,8 +31,6 @@ import app.marlboroadvance.mpvex.ui.browser.components.SelectionToolbarDefaults
 import app.marlboroadvance.mpvex.ui.browser.components.selectionToolbarScroll
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionHaptics
 import app.marlboroadvance.mpvex.ui.browser.selection.playVideosAsQueue
-import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -254,7 +254,7 @@ object RecentlyPlayedScreen : Screen {
       when {
         !enableRecentlyPlayed -> {
           EmptyState(
-            icon = Icons.Filled.History,
+            icon = Icons.Rounded.History,
             title = stringResource(R.string.history_disabled),
             message = stringResource(R.string.history_disabled_message),
             modifier = Modifier.fillMaxSize().padding(padding),
@@ -279,7 +279,7 @@ object RecentlyPlayedScreen : Screen {
 
         recentItems.isEmpty() -> {
           EmptyState(
-            icon = Icons.Filled.History,
+            icon = Icons.Rounded.History,
             title = stringResource(R.string.no_recent_items),
             message = stringResource(R.string.no_recent_items_message),
             modifier = Modifier.fillMaxSize().padding(padding),
@@ -522,7 +522,7 @@ private fun RecentItemsContent(
                     if (tapThumbnailToSelect || selectionManager.isInSelectionMode) selectionManager.toggle(item)
                     else onPlaylistClick(item)
                   },
-                  customIcon = Icons.AutoMirrored.Filled.PlaylistPlay,
+                  customIcon = Icons.AutoMirrored.Rounded.PlaylistPlay,
                 )
               }
             }

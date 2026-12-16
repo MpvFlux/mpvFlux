@@ -1,7 +1,13 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.SheetValue
+import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
@@ -33,11 +39,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Search
 import app.marlboroadvance.mpvex.repository.wyzie.WyzieEncodings
 import app.marlboroadvance.mpvex.repository.wyzie.WyzieFormats
 import app.marlboroadvance.mpvex.repository.wyzie.WyzieSources
@@ -76,7 +77,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.PreferredLanguage
@@ -387,7 +387,7 @@ object SubtitlesPreferencesScreen : Screen {
                       style = MaterialTheme.typography.titleMediumEmphasized,
                     )
                     Icon(
-                      imageVector = Icons.Default.KeyboardArrowDown,
+                      imageVector = Icons.Rounded.KeyboardArrowDown,
                       contentDescription = stringResource(
                         if (showAdvanced) R.string.cd_expanded else R.string.cd_collapsed,
                       ),
@@ -540,7 +540,7 @@ object SubtitlesPreferencesScreen : Screen {
                 if (showClearDialog) {
                   AlertDialog(
                     onDismissRequest = { showClearDialog = false },
-                    icon = { Icon(Icons.Default.Delete, contentDescription = null) },
+                    icon = { Icon(Icons.Rounded.Delete, contentDescription = null) },
                     title = { Text(stringResource(R.string.pref_subtitles_clear_downloads)) },
                     text = {
                       Text(
@@ -607,7 +607,7 @@ object SubtitlesPreferencesScreen : Screen {
             },
             sheetState = sheetState,
             shape = MaterialTheme.shapes.extraLarge,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = sheetContainerColor(),
           ) {
             Row(
               modifier = Modifier
@@ -626,7 +626,7 @@ object SubtitlesPreferencesScreen : Screen {
                 },
               ) {
                 Icon(
-                  Icons.Default.Add,
+                  Icons.Rounded.Add,
                   contentDescription = null,
                   modifier = Modifier.size(IconSize.small),
                 )
@@ -683,7 +683,7 @@ object SubtitlesPreferencesScreen : Screen {
                           contentAlignment = Alignment.CenterEnd,
                         ) {
                           Icon(
-                            Icons.Default.Delete,
+                            Icons.Rounded.Delete,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onErrorContainer,
                           )
@@ -702,7 +702,6 @@ object SubtitlesPreferencesScreen : Screen {
                             text = fontEntry.familyName,
                             style = MaterialTheme.typography.titleMedium,
                             fontFamily = fontFamily,
-                            fontWeight = FontWeight.Medium,
                           )
                           Text(
                             text = stringResource(R.string.font_preview_sample),
@@ -713,7 +712,7 @@ object SubtitlesPreferencesScreen : Screen {
                         }
                         IconButton(onClick = { removeFont(fontEntry) }) {
                           Icon(
-                            Icons.Default.Delete,
+                            Icons.Rounded.Delete,
                             contentDescription = stringResource(R.string.delete_font),
                             tint = MaterialTheme.colorScheme.error,
                           )
@@ -824,7 +823,7 @@ fun MultiChoicePreference(
       onDismissRequest = { showSheet = false },
       sheetState = sheetState,
       shape = MaterialTheme.shapes.extraLarge,
-      containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+      containerColor = sheetContainerColor(),
     ) {
       Row(
         modifier = Modifier
@@ -846,11 +845,11 @@ fun MultiChoicePreference(
           .fillMaxWidth()
           .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.smaller),
         placeholder = { Text(stringResource(R.string.search)) },
-        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
         trailingIcon = {
           if (query.isNotEmpty()) {
             IconButton(onClick = { query = "" }) {
-              Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cd_clear_search))
+              Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.cd_clear_search))
             }
           }
         },
@@ -878,7 +877,7 @@ fun MultiChoicePreference(
               label = { Text(label) },
               trailingIcon = {
                 Icon(
-                  Icons.Default.Close,
+                  Icons.Rounded.Close,
                   contentDescription = stringResource(R.string.remove),
                   modifier = Modifier.size(InputChipDefaults.IconSize),
                 )

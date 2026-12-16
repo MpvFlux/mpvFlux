@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.browser.playlist
 
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.rounded.Add
 import app.marlboroadvance.mpvex.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -15,8 +17,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Text
@@ -147,7 +147,7 @@ object PlaylistScreen : Screen {
           // create form directly (the old sheet only had this one option left).
           ExtendedFloatingActionButton(
             onClick = { showActionSheet = true },
-            icon = { Icon(Icons.Default.Add, contentDescription = null) },
+            icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
             text = { Text(stringResource(R.string.playlist_new)) },
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -161,7 +161,7 @@ object PlaylistScreen : Screen {
           // First read of the database is still running: show nothing instead of a brief "empty".
         } else if (playlistsWithCount.isEmpty()) {
           EmptyState(
-            icon = Icons.AutoMirrored.Filled.PlaylistPlay,
+            icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
             title = stringResource(R.string.playlists_empty_title),
             message = stringResource(R.string.playlists_empty_message),
             modifier = Modifier.fillMaxSize(),

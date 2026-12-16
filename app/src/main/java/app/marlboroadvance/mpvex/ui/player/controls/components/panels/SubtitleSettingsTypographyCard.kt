@@ -10,6 +10,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.rounded.BorderColor
+import androidx.compose.material.icons.rounded.BorderStyle
+import androidx.compose.material.icons.rounded.FormatBold
+import androidx.compose.material.icons.rounded.FormatColorText
+import androidx.compose.material.icons.rounded.FormatItalic
+import androidx.compose.material.icons.rounded.FormatSize
+import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,13 +24,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BorderColor
-import androidx.compose.material.icons.filled.BorderStyle
-import androidx.compose.material.icons.filled.FormatBold
-import androidx.compose.material.icons.filled.FormatColorText
-import androidx.compose.material.icons.filled.FormatItalic
-import androidx.compose.material.icons.filled.FormatSize
-import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenu
@@ -81,7 +81,7 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
   PanelSection(
     modifier = modifier,
     title = stringResource(R.string.player_sheets_sub_typography_card_title),
-    icon = Icons.Default.FormatColorText,
+    icon = Icons.Rounded.FormatColorText,
     action = { PanelResetButton(onClick = { resetTypography(preferences) }) },
   ) {
     Column {
@@ -109,7 +109,7 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
       ) {
         StyleToggle(
-          icon = Icons.Default.FormatBold,
+          icon = Icons.Rounded.FormatBold,
           label = stringResource(R.string.cd_sub_bold),
           checked = isBold == true,
           shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
@@ -119,7 +119,7 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
           },
         )
         StyleToggle(
-          icon = Icons.Default.FormatItalic,
+          icon = Icons.Rounded.FormatItalic,
           label = stringResource(R.string.cd_sub_italic),
           checked = isItalic == true,
           shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
@@ -187,7 +187,7 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
           verticalAlignment = Alignment.CenterVertically,
         ) {
           Icon(
-            Icons.Default.TextFields,
+            Icons.Rounded.TextFields,
             contentDescription = null,
             modifier = Modifier
               .padding(end = MaterialTheme.spacing.medium)
@@ -267,7 +267,7 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
           preferences.fontSize.set(it)
           MPVLib.setPropertyInt("sub-font-size", it)
         },
-        icon = { Icon(Icons.Default.FormatSize, null) },
+        icon = { Icon(Icons.Rounded.FormatSize, null) },
       )
       ProvidePreferenceLocals(
         theme = preferenceTheme(iconContainerMinWidth = SheetDimens.PanelPreferenceIconWidth),
@@ -284,7 +284,7 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
           values = SubtitlesBorderStyle.entries,
           type = ListPreferenceType.DROPDOWN_MENU,
           summary = { Text(stringResource(borderStyle.titleRes)) },
-          icon = { Icon(Icons.Default.BorderStyle, null) },
+          icon = { Icon(Icons.Rounded.BorderStyle, null) },
         )
       }
       PanelSlider(
@@ -296,7 +296,7 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
           MPVLib.setPropertyInt("sub-outline-size", it)
         },
         max = 20,
-        icon = { Icon(Icons.Default.BorderColor, null) },
+        icon = { Icon(Icons.Rounded.BorderColor, null) },
       )
       PanelSlider(
         label = stringResource(R.string.player_sheets_subtitles_shadow_offset),

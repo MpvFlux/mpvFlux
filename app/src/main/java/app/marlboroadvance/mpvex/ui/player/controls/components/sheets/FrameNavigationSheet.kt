@@ -4,6 +4,8 @@ import android.content.Context
 import android.widget.Toast
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,12 +17,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.FastForward
-import androidx.compose.material.icons.filled.FastRewind
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.FastRewind
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -50,6 +52,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
@@ -255,6 +259,8 @@ private fun FrameNavigationCard(
     }
   val animatedProgress by animateFloatAsState(
     targetValue = seekbarProgress,
+    // The thumb stays under the finger; only playback updates are smoothed.
+    animationSpec = if (isSeeking) snap() else spring(),
     label = "seekbar",
   )
   val sliderState = remember { SliderState(value = 0f, trackRange = 0f..1f) }
@@ -282,6 +288,7 @@ private fun FrameNavigationCard(
     ) {
       title()
 
+      val sliderLabel = stringResource(R.string.player_sheets_frame_navigation_title)
       // Video seeking slider
       Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -292,6 +299,7 @@ private fun FrameNavigationCard(
           onValueChange = { newValue ->
             if (!isSeeking) isSeeking = true
             userSliderPosition = newValue.coerceIn(0f, 1f)
+            sliderState.value = userSliderPosition
             // Optional live-seek for responsiveness
             val newPosition = (userSliderPosition * duration).toInt()
             onSeekTo(newPosition, false)
@@ -302,7 +310,7 @@ private fun FrameNavigationCard(
             onSeekTo(finalPosition, true)
             isSeeking = false
           },
-          modifier = Modifier.fillMaxWidth(),
+          modifier = Modifier.fillMaxWidth().semantics { contentDescription = sliderLabel },
         )
       }
 
@@ -437,7 +445,7 @@ private fun FrameInfoDisplay(
       Text(
         text = stringResource(R.string.player_frame_navigation_frame_label),
         style = MaterialTheme.typography.bodyMediumEmphasized,
-        color = MaterialTheme.colorScheme.tertiary,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
       Text(
         text =
@@ -457,7 +465,7 @@ private fun FrameInfoDisplay(
       Text(
         text = stringResource(R.string.player_frame_navigation_timestamp_label),
         style = MaterialTheme.typography.bodyMediumEmphasized,
-        color = MaterialTheme.colorScheme.tertiary,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
       Text(
         text = timestamp,
@@ -491,7 +499,7 @@ private fun ControlButtons(
       contentPadding = PaddingValues(0.dp),
     ) {
       Icon(
-        Icons.Default.FastRewind,
+        Icons.Rounded.FastRewind,
         contentDescription = null,
         modifier = Modifier.size(MaterialTheme.spacing.larger),
       )
@@ -505,7 +513,7 @@ private fun ControlButtons(
       contentPadding = PaddingValues(0.dp),
     ) {
       Icon(
-        if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+        if (isPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
         contentDescription = null,
         modifier = Modifier.size(MaterialTheme.spacing.larger),
       )
@@ -519,7 +527,7 @@ private fun ControlButtons(
       contentPadding = PaddingValues(0.dp),
     ) {
       Icon(
-        Icons.Default.FastForward,
+        Icons.Rounded.FastForward,
         contentDescription = null,
         modifier = Modifier.size(MaterialTheme.spacing.larger),
       )
@@ -539,7 +547,7 @@ private fun ControlButtons(
         )
       } else {
         Icon(
-          Icons.Default.CameraAlt,
+          Icons.Rounded.CameraAlt,
           contentDescription = null,
           modifier = Modifier.size(MaterialTheme.spacing.larger),
         )
@@ -564,7 +572,7 @@ private fun FrameNavigationCardTitle(
     )
     IconButton(onClose) {
       Icon(
-        Icons.Default.Close,
+        Icons.Rounded.Close,
         stringResource(R.string.close),
         modifier = Modifier.size(MaterialTheme.spacing.larger),
       )

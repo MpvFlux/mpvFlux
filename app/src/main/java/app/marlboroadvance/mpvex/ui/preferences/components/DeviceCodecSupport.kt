@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import app.marlboroadvance.mpvex.R
+import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.preferences.PreferenceCard
 import app.marlboroadvance.mpvex.ui.preferences.PreferenceIcon
 import app.marlboroadvance.mpvex.ui.preferences.PreferenceItem
@@ -135,7 +136,7 @@ fun CodecDetailSheet(codec: CodecCatalog.Codec, onDismiss: () -> Unit) {
       enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     ),
     shape = MaterialTheme.shapes.extraLarge,
-    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    containerColor = sheetContainerColor(),
   ) {
     Column(
       modifier = Modifier

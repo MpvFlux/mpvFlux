@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.browser.sheets
 
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
@@ -26,7 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -85,6 +86,7 @@ fun PlaylistActionSheet(
   val ime = WindowInsets.ime
 
   ModalBottomSheet(
+    containerColor = sheetContainerColor(),
     onDismissRequest = {
       val isKeyboardVisible = ime.getBottom(density) > 0
       if (isKeyboardVisible) {
@@ -173,7 +175,7 @@ private fun MainOptionsContent(
         .heightIn(min = ComponentSize.containerLarge),
       shape = MaterialTheme.shapes.extraLarge,
       colors = CardDefaults.cardColors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
       ),
     ) {
       Row(
@@ -184,7 +186,7 @@ private fun MainOptionsContent(
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Icon(
-          imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
+          imageVector = Icons.AutoMirrored.Rounded.PlaylistAdd,
           contentDescription = null,
           tint = MaterialTheme.colorScheme.primary,
           modifier = Modifier.size(IconSize.medium),

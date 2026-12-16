@@ -1,5 +1,10 @@
 package app.marlboroadvance.mpvex.ui.browser.playlist
 
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material.icons.rounded.SwapVert
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import app.marlboroadvance.mpvex.R
 import androidx.compose.ui.res.stringResource
@@ -16,12 +21,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -196,14 +195,14 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
             when {
               isReorderMode -> {
                 IconButton(onClick = { isReorderMode = false }) {
-                  Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.cd_reorder_done), tint = MaterialTheme.colorScheme.primary)
+                  Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.cd_reorder_done), tint = MaterialTheme.colorScheme.primary)
                 }
               }
               !selectionManager.isInSelectionMode && videos.isNotEmpty() -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                   if (playlist?.isM3uPlaylist != true) {
                     IconButton(onClick = { isReorderMode = true }) {
-                      Icon(Icons.Outlined.SwapVert, contentDescription = stringResource(R.string.cd_reorder), tint = MaterialTheme.colorScheme.onSurface)
+                      Icon(Icons.Rounded.SwapVert, contentDescription = stringResource(R.string.cd_reorder), tint = MaterialTheme.colorScheme.onSurface)
                     }
                     Spacer(Modifier.width(MaterialTheme.spacing.smaller))
                   }
@@ -236,7 +235,7 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
                     },
                     shape = MaterialTheme.shapes.medium
                   ) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null, Modifier.size(18.dp))
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, Modifier.size(18.dp))
                     Spacer(Modifier.width(MaterialTheme.spacing.smaller))
                     Text(stringResource(R.string.play_all), style = MaterialTheme.typography.labelLargeEmphasized)
                   }
@@ -427,7 +426,7 @@ private fun PlaylistVideoListContent(
   if (isLoading) {
     DelayedLoadingIndicator(modifier = modifier)
   } else if (videoItems.isEmpty()) {
-    EmptyState(icon = Icons.AutoMirrored.Outlined.PlaylistAdd, title = stringResource(R.string.empty_playlist), message = stringResource(R.string.empty_playlist_message), modifier = modifier.fillMaxSize())
+    EmptyState(icon = Icons.AutoMirrored.Rounded.PlaylistAdd, title = stringResource(R.string.empty_playlist), message = stringResource(R.string.empty_playlist_message), modifier = modifier.fillMaxSize())
   } else {
     val reorderableState = rememberReorderableLazyListState(listState) { from, to ->
         if (isReorderMode) onReorder(from.index, to.index)
@@ -482,7 +481,7 @@ private fun PlaylistVideoListContent(
 
                   if (isReorderMode) {
                     IconButton(onClick = { }, modifier = Modifier.size(MaterialTheme.spacing.extraLarge).draggableHandle()) {
-                      Icon(Icons.Filled.DragHandle, contentDescription = stringResource(R.string.cd_drag_to_reorder), tint = MaterialTheme.colorScheme.primary)
+                      Icon(Icons.Rounded.DragHandle, contentDescription = stringResource(R.string.cd_drag_to_reorder), tint = MaterialTheme.colorScheme.primary)
                     }
                   }
                 }
@@ -502,7 +501,7 @@ private fun StreamUrlDialog(url: String, onDismiss: () -> Unit, onCopy: () -> Un
     text = { Text(text = url, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth()) },
     confirmButton = {
       TextButton(onClick = { onCopy(); onDismiss() }) {
-        Icon(Icons.Filled.ContentCopy, contentDescription = null, Modifier.size(18.dp))
+        Icon(Icons.Rounded.ContentCopy, contentDescription = null, Modifier.size(18.dp))
         Spacer(Modifier.width(MaterialTheme.spacing.smaller))
         Text(stringResource(R.string.copy))
       }

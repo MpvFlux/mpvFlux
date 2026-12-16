@@ -1,5 +1,9 @@
 package app.marlboroadvance.mpvex.ui.preferences.components
 
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -16,10 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ContentPaste
-import androidx.compose.material.icons.outlined.Key
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,6 +50,7 @@ import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.SubtitlesPreferences
 import app.marlboroadvance.mpvex.preferences.WyzieKeyStatus
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
+import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.repository.wyzie.WyzieKeyException
 import app.marlboroadvance.mpvex.repository.wyzie.WyzieSearchRepository
 import app.marlboroadvance.mpvex.repository.wyzie.wyzieKeyErrorMessage
@@ -158,7 +159,7 @@ private fun WyzieApiKeySheet(onDismiss: () -> Unit) {
       enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     ),
     shape = MaterialTheme.shapes.extraLarge,
-    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    containerColor = sheetContainerColor(),
   ) {
     Column(
       modifier = Modifier
@@ -263,7 +264,7 @@ private fun KeyEntry(
         },
       ) {
         Icon(
-          imageVector = Icons.Outlined.ContentPaste,
+          imageVector = Icons.Rounded.ContentPaste,
           contentDescription = stringResource(R.string.pref_wyzie_key_paste),
         )
       }
@@ -305,9 +306,9 @@ private fun SavedKey(
     WyzieKeyStatus.Unchecked -> scheme.surfaceContainerHighest to scheme.onSurface
   }
   val (icon, titleRes) = when (status) {
-    WyzieKeyStatus.Working -> Icons.Outlined.CheckCircle to R.string.pref_wyzie_key_works
-    WyzieKeyStatus.LimitReached -> Icons.Outlined.Schedule to R.string.pref_wyzie_key_limit
-    WyzieKeyStatus.Unchecked -> Icons.Outlined.Key to R.string.pref_wyzie_key_saved
+    WyzieKeyStatus.Working -> Icons.Rounded.CheckCircle to R.string.pref_wyzie_key_works
+    WyzieKeyStatus.LimitReached -> Icons.Rounded.Schedule to R.string.pref_wyzie_key_limit
+    WyzieKeyStatus.Unchecked -> Icons.Rounded.Key to R.string.pref_wyzie_key_saved
   }
 
   Surface(

@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.dialogs
 
+import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -36,7 +37,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -131,6 +131,7 @@ fun RenameDialog(
   }
 
   ModalBottomSheet(
+    containerColor = sheetContainerColor(),
     onDismissRequest = {
       val isKeyboardVisible = ime.getBottom(density) > 0
       if (isKeyboardVisible) {
@@ -163,7 +164,7 @@ fun RenameDialog(
         modifier = Modifier
           .fillMaxWidth()
           .focusRequester(focusRequester),
-        label = { Text(stringResource(R.string.new_name), fontWeight = FontWeight.Medium) },
+        label = { Text(stringResource(R.string.new_name)) },
         singleLine = false,
         maxLines = 5,
         isError = showError,

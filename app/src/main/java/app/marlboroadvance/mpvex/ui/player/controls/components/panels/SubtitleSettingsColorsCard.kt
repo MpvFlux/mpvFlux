@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
@@ -57,7 +57,7 @@ fun SubtitleSettingsColorsCard(modifier: Modifier = Modifier) {
   PanelSection(
     modifier = modifier,
     title = stringResource(R.string.player_sheets_sub_colors_card_title),
-    icon = Icons.Default.Palette,
+    icon = Icons.Rounded.Palette,
     action = {
       // Resets only the colour type that is selected below.
       PanelResetButton(

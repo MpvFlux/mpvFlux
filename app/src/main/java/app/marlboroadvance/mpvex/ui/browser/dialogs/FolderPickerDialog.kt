@@ -1,6 +1,13 @@
 package app.marlboroadvance.mpvex.ui.browser.dialogs
 
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.CreateNewFolder
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.SdCard
+import androidx.compose.material.icons.rounded.Usb
+import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
@@ -21,12 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CreateNewFolder
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.SdCard
-import androidx.compose.material.icons.filled.Usb
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
@@ -134,6 +135,7 @@ fun FolderPickerDialog(
   }
 
   ModalBottomSheet(
+    containerColor = sheetContainerColor(),
     onDismissRequest = onDismiss,
     sheetState = sheetState,
     dragHandle = { BottomSheetDefaults.DragHandle() },
@@ -174,7 +176,7 @@ fun FolderPickerDialog(
               containerColor = MaterialTheme.colorScheme.secondaryContainer,
             )
           ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back))
           }
         }
 
@@ -185,7 +187,7 @@ fun FolderPickerDialog(
             containerColor = MaterialTheme.colorScheme.secondaryContainer,
           )
         ) {
-          Icon(Icons.Default.Home, stringResource(R.string.home))
+          Icon(Icons.Rounded.Home, stringResource(R.string.home))
         }
 
         FilledTonalIconButton(
@@ -196,7 +198,7 @@ fun FolderPickerDialog(
             containerColor = MaterialTheme.colorScheme.tertiaryContainer,
           )
         ) {
-          Icon(Icons.Default.CreateNewFolder, stringResource(R.string.new_folder))
+          Icon(Icons.Rounded.CreateNewFolder, stringResource(R.string.new_folder))
         }
       }
 
@@ -272,10 +274,10 @@ internal fun StorageVolumeItem(
   val isRemovable = volume.isRemovable
 
   val icon = when {
-    isPrimary -> Icons.Default.Home
-    isRemovable && volumePath.contains("usb", ignoreCase = true) -> Icons.Default.Usb
-    isRemovable -> Icons.Default.SdCard
-    else -> Icons.Default.Folder
+    isPrimary -> Icons.Rounded.Home
+    isRemovable && volumePath.contains("usb", ignoreCase = true) -> Icons.Rounded.Usb
+    isRemovable -> Icons.Rounded.SdCard
+    else -> Icons.Rounded.Folder
   }
 
   Row(
@@ -313,7 +315,7 @@ internal fun PickerEntryItem(
   name: String,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
-  icon: ImageVector = Icons.Default.Folder,
+  icon: ImageVector = Icons.Rounded.Folder,
   iconTint: Color = MaterialTheme.colorScheme.primary,
   fontWeight: FontWeight = FontWeight.Medium,
   maxLines: Int = Int.MAX_VALUE,

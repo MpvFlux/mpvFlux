@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.preferences.components
 
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import app.marlboroadvance.mpvex.ui.preferences.preferenceRowColors
 import app.marlboroadvance.mpvex.ui.preferences.preferenceRowShapes
 import androidx.compose.ui.semantics.semantics
@@ -9,8 +11,6 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -43,7 +43,7 @@ fun PreferenceSwitch(
                 label = "preference_switch_icon",
             ) { on ->
                 Icon(
-                    imageVector = if (on) Icons.Outlined.Check else Icons.Outlined.Close,
+                    imageVector = if (on) Icons.Rounded.Check else Icons.Rounded.Close,
                     contentDescription = null,
                     modifier = Modifier.size(SwitchDefaults.IconSize),
                 )

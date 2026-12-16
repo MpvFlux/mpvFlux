@@ -2,10 +2,10 @@ package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.MoreTime
-import androidx.compose.material.icons.outlined.MusicOff
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.MoreTime
+import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -143,7 +143,7 @@ private fun AudioTracksSheetContent(
               SheetStatusBadge(
                 text         = stringResource(audioChannels.title).uppercase(),
                 onClick      = { isChannelSelectionMode = true },
-                trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                trailingIcon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
               )
             },
           )
@@ -153,12 +153,12 @@ private fun AudioTracksSheetContent(
           val syncDelayLabel = stringResource(R.string.track_action_sync_delay)
           val leadingAudioActions = remember(addTrackLabel) {
             listOf(
-              TrackAction(label = addTrackLabel, icon = Icons.Default.Add, onClick = onAddAudioTrack),
+              TrackAction(label = addTrackLabel, icon = Icons.Rounded.Add, onClick = onAddAudioTrack),
             )
           }
           val trailingAudioActions = remember(syncDelayLabel) {
             listOf(
-              TrackAction(label = syncDelayLabel, icon = Icons.Default.MoreTime, onClick = onOpenDelayPanel),
+              TrackAction(label = syncDelayLabel, icon = Icons.Rounded.MoreTime, onClick = onOpenDelayPanel),
             )
           }
           TrackActionsRow(
@@ -202,7 +202,7 @@ private fun AudioTracksSheetContent(
             }
             AudioItem.Empty -> {
               SheetEmptyState(
-                icon = Icons.Outlined.MusicOff,
+                icon = Icons.Rounded.MusicOff,
                 title = stringResource(R.string.extract_audio_no_tracks),
               )
             }

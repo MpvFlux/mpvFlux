@@ -2,6 +2,7 @@
 
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MenuDefaults
@@ -15,7 +16,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -152,7 +152,7 @@ fun OnlineSubtitleSearchSheet(
             verticalAlignment = Alignment.CenterVertically
           ) {
             Icon(
-              Icons.Default.AutoFixHigh,
+              Icons.Rounded.AutoFixHigh,
               contentDescription = null,
               modifier = Modifier.size(OnlineSheetDimens.InlineIconSize),
               tint = MaterialTheme.colorScheme.primary
@@ -167,78 +167,85 @@ fun OnlineSubtitleSearchSheet(
             )
           }
         }
-        TextField(
-          value = searchQuery,
-          onValueChange = { 
-            searchQuery = it
-          },
+        Row(
           modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.smaller),
-          placeholder = { Text(stringResource(R.string.pref_subtitles_search_online)) },
-          leadingIcon = {
-            IconButton(onClick = { 
-              searchQuery = mediaInfo.title
-            }) {
-              Icon(Icons.Default.AutoFixHigh, stringResource(R.string.cd_use_video_title), tint = MaterialTheme.colorScheme.primary)
-            }
-          },
-          trailingIcon = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-              if (searchQuery.isNotEmpty()) {
-                IconButton(onClick = { 
-                  searchQuery = ""
-                  onClearMediaSelection()
-                }) {
-                  Icon(Icons.Default.Close, stringResource(R.string.cd_clear_search))
-                }
-              }
-              if (isSearching || isDownloading || isSearchingMedia) {
-                LoadingIndicator(modifier = Modifier.size(MaterialTheme.spacing.large))
-                Spacer(Modifier.width(MaterialTheme.spacing.smaller))
-              }
-
-              // Verified Only Toggle
-              val hasHashMatches = remember(searchResults) { searchResults.any { it.isHashMatch } }
-              if (hasHashMatches || showVerifiedOnly) {
-                  IconButton(onClick = { showVerifiedOnly = !showVerifiedOnly }) {
-                    Icon(
-                        if (showVerifiedOnly) Icons.Default.Verified else Icons.Default.FilterList,
-                        contentDescription = stringResource(R.string.show_verified_only),
-                        tint = if (showVerifiedOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                  }
-              }
-
-              IconButton(onClick = {
-                if (searchQuery.isNotBlank()) {
-                  hasSearched = true
-                  onSearchMedia(searchQuery)
-                }
-                keyboardController?.hide()
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+        ) {
+          TextField(
+            value = searchQuery,
+            onValueChange = { 
+              searchQuery = it
+            },
+            modifier = Modifier.weight(1f),
+            placeholder = { Text(stringResource(R.string.pref_subtitles_search_online)) },
+            leadingIcon = {
+              IconButton(onClick = { 
+                searchQuery = mediaInfo.title
               }) {
-                Icon(Icons.Default.Search, stringResource(R.string.settings_search_title), tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Rounded.AutoFixHigh, stringResource(R.string.cd_use_video_title), tint = MaterialTheme.colorScheme.primary)
               }
-            }
-          },
-          singleLine = true,
-          keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-          keyboardActions = KeyboardActions(onSearch = {
-            if (searchQuery.isNotBlank()) {
-              hasSearched = true
-              onSearchMedia(searchQuery)
-            }
-            keyboardController?.hide()
-          }),
-          shape = CircleShape,
-          colors = TextFieldDefaults.colors(
-            focusedContainerColor = sheetTonalContainerColor(),
-            unfocusedContainerColor = sheetTonalContainerColor(),
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            disabledIndicatorColor = Color.Transparent,
+            },
+            trailingIcon = {
+              Row(verticalAlignment = Alignment.CenterVertically) {
+                if (searchQuery.isNotEmpty()) {
+                  IconButton(onClick = { 
+                    searchQuery = ""
+                    onClearMediaSelection()
+                  }) {
+                    Icon(Icons.Rounded.Close, stringResource(R.string.cd_clear_search))
+                  }
+                }
+                if (isSearching || isDownloading || isSearchingMedia) {
+                  LoadingIndicator(modifier = Modifier.size(MaterialTheme.spacing.large))
+                  Spacer(Modifier.width(MaterialTheme.spacing.smaller))
+                }
+
+                // Verified Only Toggle
+                val hasHashMatches = remember(searchResults) { searchResults.any { it.isHashMatch } }
+                if (hasHashMatches || showVerifiedOnly) {
+                    IconButton(onClick = { showVerifiedOnly = !showVerifiedOnly }) {
+                      Icon(
+                          if (showVerifiedOnly) Icons.Rounded.Verified else Icons.Rounded.FilterList,
+                          contentDescription = stringResource(R.string.show_verified_only),
+                          tint = if (showVerifiedOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                      )
+                    }
+                }
+
+                IconButton(onClick = {
+                  if (searchQuery.isNotBlank()) {
+                    hasSearched = true
+                    onSearchMedia(searchQuery)
+                  }
+                  keyboardController?.hide()
+                }) {
+                  Icon(Icons.Rounded.Search, stringResource(R.string.settings_search_title), tint = MaterialTheme.colorScheme.primary)
+                }
+              }
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = {
+              if (searchQuery.isNotBlank()) {
+                hasSearched = true
+                onSearchMedia(searchQuery)
+              }
+              keyboardController?.hide()
+            }),
+            shape = CircleShape,
+            colors = TextFieldDefaults.colors(
+              focusedContainerColor = sheetTonalContainerColor(),
+              unfocusedContainerColor = sheetTonalContainerColor(),
+              focusedIndicatorColor = Color.Transparent,
+              unfocusedIndicatorColor = Color.Transparent,
+              disabledIndicatorColor = Color.Transparent,
+            )
           )
-        )
+          SheetCloseButton()
+        }
 
         // Autocomplete Results
         if (mediaSearchResults.isNotEmpty()) {
@@ -319,7 +326,7 @@ fun OnlineSubtitleSearchSheet(
                 )
                 if (isOnlineHeader) {
                     Icon(
-                        imageVector = if (isOnlineSectionExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        imageVector = if (isOnlineSectionExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(IconSize.small)
@@ -329,7 +336,7 @@ fun OnlineSubtitleSearchSheet(
         }
         OnlineSubtitleItem.NoResults -> {
             SheetEmptyState(
-              icon = Icons.Default.SearchOff,
+              icon = Icons.Rounded.SearchOff,
               title = stringResource(R.string.no_results_found),
               message = stringResource(R.string.no_results_found_message),
             )
@@ -379,7 +386,7 @@ fun WyzieSubtitleRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (subtitle.isHashMatch) {
                         Icon(
-                            imageVector = Icons.Default.Verified,
+                            imageVector = Icons.Rounded.Verified,
                             contentDescription = stringResource(R.string.verified_sync),
                             tint = accentColor,
                             modifier = Modifier.size(MaterialTheme.spacing.medium)
@@ -408,7 +415,7 @@ fun WyzieSubtitleRow(
                 }
             }
             IconButton(onClick = onDownload) {
-                Icon(imageVector = Icons.Default.Download, contentDescription = stringResource(R.string.download), tint = accentColor)
+                Icon(imageVector = Icons.Rounded.Download, contentDescription = stringResource(R.string.download), tint = accentColor)
             }
         }
     }
@@ -489,7 +496,7 @@ fun SeriesDetailsSection(
                           style = MaterialTheme.typography.labelLargeEmphasized,
                           maxLines = 1
                       )
-                      Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(IconSize.small))
+                      Icon(Icons.Rounded.ArrowDropDown, contentDescription = null, modifier = Modifier.size(IconSize.small))
                   }
                   DropdownMenu(
                       expanded = seasonDropdownExpanded.value,
@@ -502,7 +509,7 @@ fun SeriesDetailsSection(
                           SelectableDropdownMenuItem(
                               selected = selectedSeason?.season_number == season.season_number,
                               shapes = MenuDefaults.itemShape(index, tvShow.seasons.size),
-                              selectedLeadingIcon = { Icon(Icons.Default.Check, contentDescription = null) },
+                              selectedLeadingIcon = { Icon(Icons.Rounded.Check, contentDescription = null) },
                               text = {
                                 Text(
                                   "Season ${season.season_number}",
@@ -540,7 +547,7 @@ fun SeriesDetailsSection(
                           style = MaterialTheme.typography.labelLargeEmphasized,
                           maxLines = 1
                       )
-                      Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(IconSize.small))
+                      Icon(Icons.Rounded.ArrowDropDown, contentDescription = null, modifier = Modifier.size(IconSize.small))
                   }
                   DropdownMenu(
                       expanded = episodeDropdownExpanded.value,
@@ -553,7 +560,7 @@ fun SeriesDetailsSection(
                           SelectableDropdownMenuItem(
                               selected = selectedEpisode?.episode_number == episode.episode_number,
                               shapes = MenuDefaults.itemShape(index, episodes.size),
-                              selectedLeadingIcon = { Icon(Icons.Default.Check, contentDescription = null) },
+                              selectedLeadingIcon = { Icon(Icons.Rounded.Check, contentDescription = null) },
                               text = {
                                 Column(modifier = Modifier.padding(vertical = MaterialTheme.spacing.extraSmall)) {
                                   Text(
@@ -584,7 +591,7 @@ fun SeriesDetailsSection(
                     onClick = onClose,
                     modifier = Modifier.size(SheetDimens.MinTouchTarget)
                 ) {
-                    Icon(Icons.Default.Close, stringResource(R.string.close), modifier = Modifier.size(MaterialTheme.spacing.medium))
+                    Icon(Icons.Rounded.Close, stringResource(R.string.close), modifier = Modifier.size(MaterialTheme.spacing.medium))
                 }
             }
         }

@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.filesystem
 
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,7 +45,7 @@ fun BreadcrumbNavigation(
     breadcrumbs.forEachIndexed { index, component ->
       if (index > 0) {
         Icon(
-          imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+          imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
           contentDescription = null, // decorative chevron, mirrors in RTL
           tint = MaterialTheme.colorScheme.onSurfaceVariant,
           modifier = Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall),

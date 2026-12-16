@@ -1,5 +1,8 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.IconButton
 import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
@@ -17,9 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Clear
-import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material3.*
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -172,13 +172,13 @@ object AdvancedPreferencesScreen : Screen {
                 PreferenceItem(
                   title = stringResource(R.string.pref_export_settings_title),
                   summary = stringResource(R.string.pref_export_settings_summary),
-                  icon = { PreferenceIcon(Icons.Outlined.FileUpload, SettingsAccent.Advanced) },
+                  icon = { PreferenceIcon(Icons.Rounded.FileUpload, SettingsAccent.Advanced) },
                   onClick = { exportLauncher.launch(settingsManager.getDefaultExportFilename()) },
                 )
                 PreferenceItem(
                   title = stringResource(R.string.pref_import_settings_title),
                   summary = stringResource(R.string.pref_import_settings_summary),
-                  icon = { PreferenceIcon(Icons.Outlined.FileDownload, SettingsAccent.Advanced) },
+                  icon = { PreferenceIcon(Icons.Rounded.FileDownload, SettingsAccent.Advanced) },
                   onClick = { importLauncher.launch(arrayOf("text/xml", "application/xml", "*/*")) },
                 )
               }
@@ -207,7 +207,7 @@ object AdvancedPreferencesScreen : Screen {
                     val canClear = mpvConfStorageLocation.isNotBlank()
                     IconButton(onClick = { preferences.mpvConfStorageUri.delete() }, enabled = canClear) {
                       Icon(
-                        imageVector = Icons.Outlined.Clear,
+                        imageVector = Icons.Rounded.Clear,
                         contentDescription = stringResource(R.string.pref_advanced_clear_folder),
                         // The button's own content color dims it when there is nothing to clear.
                         tint = if (canClear) MaterialTheme.colorScheme.error else LocalContentColor.current,

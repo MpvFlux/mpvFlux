@@ -5,7 +5,8 @@ package app.marlboroadvance.mpvex.presentation.components
 import android.annotation.SuppressLint
 import android.content.res.Configuration.ORIENTATION_LANDSCAPE
 import android.content.res.Configuration.ORIENTATION_PORTRAIT
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.foundation.background
@@ -16,7 +17,6 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -47,6 +47,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -57,10 +59,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
-import app.marlboroadvance.mpvex.preferences.AppearancePreferences
-import app.marlboroadvance.mpvex.preferences.preference.collectAsState
-import app.marlboroadvance.mpvex.ui.theme.DarkMode
-import org.koin.compose.koinInject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
@@ -83,17 +82,7 @@ fun PlayerSheet(
   // Effects springs never overshoot, so the sheet can't lift off the bottom edge.
   val sheetAnimationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
   // Same container as the track sheets: black on AMOLED dark, otherwise surfaceContainerHigh.
-  val appearance = koinInject<AppearancePreferences>()
-  val amoledPref by appearance.amoledMode.collectAsState()
-  val darkMode by appearance.darkMode.collectAsState()
-  val systemDark = isSystemInDarkTheme()
-  val isDark = when (darkMode) {
-    DarkMode.Dark -> true
-    DarkMode.Light -> false
-    DarkMode.System -> systemDark
-  }
-  val containerColor = surfaceColor
-    ?: if (amoledPref && isDark) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh
+  val containerColor = surfaceColor ?: sheetContainerColor()
   val density = LocalDensity.current
   val latestOnDismissRequest by rememberUpdatedState(onDismissRequest)
   val maxWidth = customMaxWidth ?:
@@ -116,6 +105,9 @@ fun PlayerSheet(
     animationSpec = sheetAnimationSpec,
     label = "alpha",
   )
+
+  // 0 = no back gesture, 1 = gesture fully pulled.
+  val backProgress = remember { Animatable(0f) }
 
   val decayAnimationSpec = rememberSplineBasedDecay<Float>()
   val anchoredDraggableState =
@@ -179,7 +171,13 @@ fun PlayerSheet(
           }.anchoredDraggable(
             state = anchoredDraggableState,
             orientation = Orientation.Vertical,
-          ).windowInsetsPadding(
+          ).graphicsLayer {
+            val progress = backProgress.value
+            scaleX = 1f - progress * PredictiveBackShrinkX.toPx() / size.width
+            scaleY = 1f - progress * PredictiveBackShrinkY.toPx() / size.height
+            // Pinned to the bottom edge the sheet is anchored to.
+            transformOrigin = TransformOrigin(0.5f, 1f)
+          }.windowInsetsPadding(
             WindowInsets.systemBars
               .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
           ).imePadding(),
@@ -187,10 +185,15 @@ fun PlayerSheet(
       color = containerColor,
       tonalElevation = tonalElevation,
       content = {
-        BackHandler(
-          enabled = anchoredDraggableState.targetValue == 0,
-          onBack = internalOnDismissRequest,
-        )
+        PredictiveBackHandler(enabled = anchoredDraggableState.targetValue == 0) { events ->
+          try {
+            events.collect { backProgress.snapTo(it.progress) }
+            internalOnDismissRequest()
+          } catch (e: CancellationException) {
+            scope.launch { backProgress.animateTo(0f, sheetAnimationSpec) }
+            throw e
+          }
+        }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
           BottomSheetDefaults.DragHandle()
           content()

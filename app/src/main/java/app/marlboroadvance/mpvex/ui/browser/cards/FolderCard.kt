@@ -29,8 +29,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ListItemDefaults
@@ -235,7 +235,7 @@ private fun FolderIconContainer(
         Box(modifier = Modifier.size(tileSize), contentAlignment = Alignment.Center) { thumbnail() }
       } else {
         Icon(
-          imageVector = if (selected) Icons.Rounded.Check else customIcon ?: Icons.Filled.Folder,
+          imageVector = if (selected) Icons.Rounded.Check else customIcon ?: Icons.Rounded.Folder,
           // The row itself already reports "selected" to screen readers.
           contentDescription = null,
           modifier = Modifier.size(dimens.folderIconSize),

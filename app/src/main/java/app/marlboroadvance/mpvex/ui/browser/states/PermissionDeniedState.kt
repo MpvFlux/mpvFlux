@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.browser.states
 
+import androidx.compose.material.icons.rounded.FolderSpecial
+import androidx.compose.material.icons.rounded.Info
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -39,8 +41,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FolderSpecial
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -149,7 +149,7 @@ fun PermissionDeniedState(
             .background(colors.primaryContainer)
         )
         Icon(
-          imageVector = Icons.Filled.FolderSpecial,
+          imageVector = Icons.Rounded.FolderSpecial,
           contentDescription = null,
           modifier = Modifier.size(88.dp),
           tint = colors.onPrimaryContainer,
@@ -220,7 +220,7 @@ fun PermissionDeniedState(
         contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
       ) {
         Icon(
-          imageVector = Icons.Outlined.Info,
+          imageVector = Icons.Rounded.Info,
           contentDescription = null,
           modifier = Modifier.size(ButtonDefaults.iconSizeFor(ButtonDefaults.MediumContainerHeight)),
         )
@@ -250,7 +250,7 @@ fun PermissionDeniedState(
           contentAlignment = Alignment.Center,
         ) {
           Icon(
-            imageVector = Icons.Outlined.Info,
+            imageVector = Icons.Rounded.Info,
             contentDescription = null,
             modifier = Modifier.size(24.dp),
             tint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -322,9 +322,8 @@ fun PermissionDeniedState(
 
           Text(
             text = stringResource(R.string.perm_why_privacy),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyMediumEmphasized,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.Medium,
           )
         }
       },
@@ -595,7 +594,7 @@ private fun WelcomeChoices(
 
   TextButton(onClick = onWhyClick, shapes = ButtonDefaults.shapes()) {
     Icon(
-      imageVector = Icons.Outlined.Info,
+      imageVector = Icons.Rounded.Info,
       contentDescription = null,
       modifier = Modifier.size(ButtonDefaults.IconSize),
     )

@@ -2,6 +2,7 @@
 
 package app.marlboroadvance.mpvex.ui.browser.sheets
 
+import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
@@ -189,6 +190,7 @@ private fun ExtractAudioSheet(
   )
 
   ModalBottomSheet(
+    containerColor = sheetContainerColor(),
     onDismissRequest = {
       // Back / tap outside while extracting pauses it and asks before stopping; while
       // stopping it does nothing.
@@ -576,7 +578,7 @@ private fun DoneContent(state: State.Done, onDismiss: () -> Unit) {
       .fillMaxWidth()
       .padding(top = MaterialTheme.spacing.small)
       .clip(MaterialTheme.shapes.large)
-      .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+      .background(MaterialTheme.colorScheme.surfaceContainerHighest)
       .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
     verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
   ) {
@@ -637,7 +639,7 @@ private fun StatTile(item: StatItem, modifier: Modifier = Modifier) {
   Column(
     modifier = modifier
       .clip(MaterialTheme.shapes.large)
-      .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+      .background(MaterialTheme.colorScheme.surfaceContainerHighest)
       .padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.small),
   ) {
     Icon(

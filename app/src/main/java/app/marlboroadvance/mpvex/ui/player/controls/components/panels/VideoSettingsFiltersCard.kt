@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -50,7 +50,7 @@ fun VideoSettingsFiltersCard(modifier: Modifier = Modifier) {
       Row(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
       ) {
-        Icon(Icons.Default.Tune, null)
+        Icon(Icons.Rounded.Tune, null)
         Text(stringResource(R.string.player_sheets_filters_title))
       }
     },
@@ -84,6 +84,7 @@ fun VideoSettingsFiltersCard(modifier: Modifier = Modifier) {
             },
             max = filter.max,
             min = filter.min,
+            centered = filter.min == -filter.max,
           )
         }
 

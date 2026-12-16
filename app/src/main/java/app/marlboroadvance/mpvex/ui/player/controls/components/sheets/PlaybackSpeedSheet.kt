@@ -20,10 +20,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
@@ -50,6 +48,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -57,7 +57,6 @@ import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.AudioPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.components.PlayerSheet
-import app.marlboroadvance.mpvex.presentation.components.SliderItem
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import `is`.xyz.mpv.MPVLib
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
@@ -94,7 +93,7 @@ fun PlaybackSpeedSheet(
 
         
       // Stateful slider: created once, kept in sync when speed changes from the +/- buttons or presets
-      val sliderState = remember { SliderState(value = speed, trackRange = 0.1f..4.0f) }
+      val sliderState = remember { SliderState(value = speed, trackRange = 0.05f..4.0f) }
       LaunchedEffect(speed) {
         if (sliderState.value != speed) sliderState.value = speed
       }
@@ -111,6 +110,8 @@ fun PlaybackSpeedSheet(
           )
       }
 
+      val sliderLabel = stringResource(R.string.player_sheets_speed_slider_label)
+
       // Slider and +/- Buttons
       Row(
         modifier =
@@ -124,7 +125,7 @@ fun PlaybackSpeedSheet(
            onClick = { onSpeedChange((speed - 0.05f).coerceAtLeast(0.05f)) },
            modifier = Modifier.size(SheetDimens.MinTouchTarget)
         ) {
-           Icon(Icons.Default.Remove, stringResource(R.string.cd_decrease_speed), modifier = Modifier.size(MaterialTheme.spacing.large))
+           Icon(Icons.Rounded.Remove, stringResource(R.string.cd_decrease_speed), modifier = Modifier.size(MaterialTheme.spacing.large))
         }
 
           Slider(
@@ -135,14 +136,14 @@ fun PlaybackSpeedSheet(
               sliderState.value = snapped
               onSpeedChange(snapped)
             },
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).semantics { contentDescription = sliderLabel },
           )
           
         RepeatingIconButton(
            onClick = { onSpeedChange((speed + 0.05f).coerceAtMost(4.0f)) },
            modifier = Modifier.size(SheetDimens.MinTouchTarget)
         ) {
-           Icon(Icons.Default.Add, stringResource(R.string.cd_increase_speed), modifier = Modifier.size(MaterialTheme.spacing.large))
+           Icon(Icons.Rounded.Add, stringResource(R.string.cd_increase_speed), modifier = Modifier.size(MaterialTheme.spacing.large))
         }
       }
 
@@ -198,7 +199,7 @@ fun PlaybackSpeedSheet(
                         contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.smaller, vertical = 0.dp),
                         modifier = buttonModifier
                     ) {
-                       Icon(Icons.Default.Remove, null, modifier = Modifier.size(MaterialTheme.spacing.medium).padding(end = MaterialTheme.spacing.extraSmall))
+                       Icon(Icons.Rounded.Remove, null, modifier = Modifier.size(MaterialTheme.spacing.medium).padding(end = MaterialTheme.spacing.extraSmall))
                        Text(stringResource(R.string.remove))
                     }
                 }
@@ -208,7 +209,7 @@ fun PlaybackSpeedSheet(
                     contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.smaller, vertical = 0.dp),
                     modifier = buttonModifier
                 ) {
-                  Icon(Icons.Default.Add, null, modifier = Modifier.size(MaterialTheme.spacing.medium).padding(end = MaterialTheme.spacing.extraSmall))
+                  Icon(Icons.Rounded.Add, null, modifier = Modifier.size(MaterialTheme.spacing.medium).padding(end = MaterialTheme.spacing.extraSmall))
                   Text(stringResource(R.string.add))
                 }
             }

@@ -1,15 +1,20 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.FolderOff
+import androidx.compose.material.icons.rounded.RemoveCircle
+import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.SegmentedListItem
 import android.app.Application
 import android.os.storage.StorageManager
+import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackHost
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,10 +30,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.FolderOff
-import androidx.compose.material.icons.outlined.RemoveCircle
-import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -130,7 +131,7 @@ object FoldersPreferencesScreen : Screen {
             onBackClick = backstack::removeLastOrNull,
             onDeleteClick = {
               val removed = selectionState.selectedIds.toSet()
-              updateHidden(blacklistedFolders - removed, R.plurals.selection_folders_unhidden, removed.size, Icons.Outlined.Visibility)
+              updateHidden(blacklistedFolders - removed, R.plurals.selection_folders_unhidden, removed.size, Icons.Rounded.Visibility)
               selectionState = selectionState.clear()
             },
             onSelectAll = { selectionState = selectionState.selectAll(blacklistedFoldersList) },
@@ -143,7 +144,7 @@ object FoldersPreferencesScreen : Screen {
                 if (!selectionState.isInSelectionMode && blacklistedFolders.isNotEmpty()) {
                     IconButton(onClick = { showClearAllDialog = true }) {
                         Icon(
-                            Icons.Outlined.Restore,
+                            Icons.Rounded.Restore,
                             contentDescription = stringResource(R.string.pref_folders_clear_all),
                             tint = MaterialTheme.colorScheme.error,
                         )
@@ -173,7 +174,7 @@ object FoldersPreferencesScreen : Screen {
 
         if (blacklistedFolders.isEmpty()) {
           EmptyState(
-            icon = Icons.Outlined.FolderOff,
+            icon = Icons.Rounded.FolderOff,
             title = stringResource(R.string.pref_folders_empty_title),
             message = stringResource(R.string.pref_folders_empty_message),
             modifier = Modifier
@@ -192,7 +193,7 @@ object FoldersPreferencesScreen : Screen {
                     isSelected = selectionState.isSelected(folderPath),
                     isInSelectionMode = selectionState.isInSelectionMode,
                     onRemove = {
-                      updateHidden(blacklistedFolders - folderPath, R.plurals.selection_folders_unhidden, 1, Icons.Outlined.Visibility)
+                      updateHidden(blacklistedFolders - folderPath, R.plurals.selection_folders_unhidden, 1, Icons.Rounded.Visibility)
                     },
                     onLongClick = {
                       selectionState = selectionState.toggle(folderPath)
@@ -227,7 +228,7 @@ object FoldersPreferencesScreen : Screen {
               .padding(MaterialTheme.spacing.medium),
           ) {
             Icon(
-              imageVector = Icons.Outlined.Folder,
+              imageVector = Icons.Rounded.Folder,
               contentDescription = null,
               modifier = Modifier.size(ButtonDefaults.IconSize),
             )
@@ -249,7 +250,7 @@ object FoldersPreferencesScreen : Screen {
           }
         },
         onAddFolders = { folderPaths ->
-          updateHidden(blacklistedFolders + folderPaths, R.plurals.selection_folders_hidden, folderPaths.size, Icons.Outlined.VisibilityOff)
+          updateHidden(blacklistedFolders + folderPaths, R.plurals.selection_folders_hidden, folderPaths.size, Icons.Rounded.VisibilityOff)
         },
         sheetState = sheetState,
       )
@@ -263,7 +264,7 @@ object FoldersPreferencesScreen : Screen {
         confirmButton = {
           TextButton(
             onClick = {
-              updateHidden(emptySet(), R.plurals.selection_folders_unhidden, blacklistedFolders.size, Icons.Outlined.Visibility)
+              updateHidden(emptySet(), R.plurals.selection_folders_unhidden, blacklistedFolders.size, Icons.Rounded.Visibility)
               showClearAllDialog = false
             },
           ) {
@@ -325,7 +326,7 @@ private fun BlacklistedFolderItem(
       {
         IconButton(onClick = onRemove) {
           Icon(
-            imageVector = Icons.Outlined.RemoveCircle,
+            imageVector = Icons.Rounded.RemoveCircle,
             contentDescription = stringResource(R.string.delete),
             tint = MaterialTheme.colorScheme.error,
           )
@@ -379,7 +380,7 @@ private fun AddFolderBottomSheet(
     sheetState = sheetState,
     shape = MaterialTheme.shapes.extraLarge,
     dragHandle = { BottomSheetDefaults.DragHandle() },
-    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    containerColor = sheetContainerColor()
   ) {
     Column(
       modifier = Modifier
@@ -412,7 +413,7 @@ private fun AddFolderBottomSheet(
         }
       } else if (availableFolders.isEmpty()) {
         EmptyState(
-          icon = Icons.Outlined.Folder,
+          icon = Icons.Rounded.Folder,
           title = stringResource(R.string.pref_folders_no_folders),
           message = stringResource(R.string.pref_folders_no_folders_message),
           modifier = Modifier

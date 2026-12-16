@@ -72,10 +72,3 @@ fun appTypography(useSystemFont: Boolean): Typography =
             labelSmallEmphasized = AppTypography.labelSmallEmphasized.sans(),
         )
     }
-
-/**
- * Typography for code/technical displays.
- */
-val CodeTypography = AppTypography.copy(
-    bodyMedium = AppTypography.bodyMedium.copy(fontFamily = FontFamily.Monospace)
-)

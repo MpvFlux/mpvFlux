@@ -1,5 +1,11 @@
 package app.marlboroadvance.mpvex.ui.browser.filesystem
 
+import androidx.compose.material.icons.rounded.CalendarToday
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material.icons.rounded.VideoLibrary
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import android.content.Context
 import android.content.Intent
@@ -24,15 +30,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.FileOpen
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SwapVert
-import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LoadingIndicator
@@ -959,7 +956,7 @@ private fun FileSystemBrowserContent(
     error != null -> {
       val retryScope = rememberCoroutineScope()
       EmptyState(
-        icon = Icons.Filled.Folder,
+        icon = Icons.Rounded.Folder,
         title = stringResource(R.string.error_loading_directory),
         message = error,
         modifier = modifier.fillMaxSize(),
@@ -973,7 +970,7 @@ private fun FileSystemBrowserContent(
 
     items.isEmpty() && !isLoading && !isAtRoot -> {
       EmptyState(
-        icon = Icons.Filled.FolderOpen,
+        icon = Icons.Rounded.FolderOpen,
         title = stringResource(R.string.empty_folder),
         message = stringResource(R.string.empty_folder_message),
         modifier = modifier.fillMaxSize(),
@@ -1197,17 +1194,17 @@ fun FileSystemSortBottomSheet(
       SortOption(
         key = app.marlboroadvance.mpvex.preferences.FolderSortType.Date.name,
         label = stringResource(R.string.sort_type_date),
-        icon = Icons.Filled.CalendarToday,
+        icon = Icons.Rounded.CalendarToday,
       ),
       SortOption(
         key = app.marlboroadvance.mpvex.preferences.FolderSortType.Size.name,
         label = stringResource(R.string.sort_type_size),
-        icon = Icons.Filled.SwapVert,
+        icon = Icons.Rounded.SwapVert,
       ),
       SortOption(
         key = app.marlboroadvance.mpvex.preferences.FolderSortType.VideoCount.name,
         label = stringResource(R.string.sort_type_video_count),
-        icon = Icons.Filled.VideoLibrary,
+        icon = Icons.Rounded.VideoLibrary,
       ),
     ),
     getLabelForType = { key, _ ->
@@ -1317,7 +1314,7 @@ private fun BreadcrumbNavigation(
       
       if (component != breadcrumbs.last()) {
         Icon(
-          imageVector = Icons.Default.PlayArrow, // Using PlayArrow as a simple chevron
+          imageVector = Icons.Rounded.PlayArrow, // Using PlayArrow as a simple chevron
           contentDescription = null,
           modifier = Modifier.size(MaterialTheme.spacing.small),
           tint = MaterialTheme.colorScheme.onSurfaceVariant

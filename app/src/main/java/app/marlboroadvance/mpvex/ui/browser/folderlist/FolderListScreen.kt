@@ -13,13 +13,6 @@ import app.marlboroadvance.mpvex.ui.browser.states.NoSearchResultsState
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -100,6 +93,7 @@ import androidx.compose.material.icons.rounded.VisibilityOff
 import app.marlboroadvance.mpvex.ui.browser.components.selectionToolbarScroll
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.unit.Dp
+import app.marlboroadvance.mpvex.ui.utils.fadeThroughTransition
 import kotlinx.coroutines.launch
 import app.marlboroadvance.mpvex.ui.browser.dialogs.DeleteConfirmationDialog
 import app.marlboroadvance.mpvex.ui.browser.dialogs.DeleteProgressDialog
@@ -625,12 +619,7 @@ private fun FolderListContent(
     AnimatedContent(
       targetState = pane,
       modifier = Modifier.fillMaxSize(),
-      transitionSpec = {
-        (
-          fadeIn(tween(210, delayMillis = 90, easing = LinearOutSlowInEasing)) +
-            scaleIn(tween(210, delayMillis = 90, easing = LinearOutSlowInEasing), initialScale = 0.92f)
-        ).togetherWith(fadeOut(tween(90, easing = FastOutLinearInEasing)))
-      },
+      transitionSpec = fadeThroughTransition(),
       label = "folderListPane",
     ) { target ->
       when (target) {

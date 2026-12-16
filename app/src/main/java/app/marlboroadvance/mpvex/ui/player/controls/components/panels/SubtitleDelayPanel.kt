@@ -16,11 +16,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
@@ -43,10 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import app.marlboroadvance.mpvex.R
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.KeyboardOptions
@@ -58,6 +53,10 @@ import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.sheetTonal
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.draw.clip
@@ -136,8 +135,8 @@ private fun SubtitleDelayCardContent(
           max = 10f,
           step = 0.01f,
           min = 0.1f,
-          increaseIcon = Icons.Filled.Add,
-          decreaseIcon = Icons.Filled.Remove,
+          increaseIcon = Icons.Rounded.Add,
+          decreaseIcon = Icons.Rounded.Remove,
           valueFormatter = { "%.2f".format(it) }
         )
       }
@@ -206,30 +205,25 @@ fun DelayCardContent(
               .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.extraSmall),
         )
         var lastTick by remember { mutableIntStateOf((delay * 10).roundToInt()) }
-        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-          Slider(
-            value = delay.coerceIn(DELAY_SLIDER_RANGE),
-            onValueChange = { raw ->
-              val value = (raw * 100).roundToInt() / 100f
-              val tick = (value * 10).roundToInt()
-              if (tick != lastTick) {
-                lastTick = tick
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-              }
-              onDelayChange(value)
-            },
-            valueRange = DELAY_SLIDER_RANGE,
-            enabled = !isMeasuring,
-          )
-          // Zero mark at the slider's center.
-          Box(
-            modifier =
-              Modifier
-                .width(SheetDimens.ZeroMarkWidth)
-                .height(SheetDimens.ZeroMarkHeight)
-                .background(MaterialTheme.colorScheme.onSurface, MaterialTheme.shapes.extraSmall),
-          )
-        }
+        val sliderState = remember { SliderState(value = delay, trackRange = DELAY_SLIDER_RANGE) }
+        sliderState.value = delay.coerceIn(DELAY_SLIDER_RANGE)
+        val sliderLabel = stringResource(R.string.player_sheets_sub_delay_card_delay)
+        // Centered track: the fill grows out from zero, earlier or later.
+        Slider(
+          state = sliderState,
+          onValueChange = { raw ->
+            val value = (raw * 100).roundToInt() / 100f
+            val tick = (value * 10).roundToInt()
+            if (tick != lastTick) {
+              lastTick = tick
+              haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
+            onDelayChange(value)
+          },
+          enabled = !isMeasuring,
+          modifier = Modifier.semantics { contentDescription = sliderLabel },
+          track = { SliderDefaults.CenteredTrack(sliderState = it, enabled = !isMeasuring) },
+        )
         Row(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
@@ -327,7 +321,7 @@ fun DelayCardContent(
         colors = sheetTonalButtonColors(),
         enabled = !isMeasuring,
       ) {
-        Icon(Icons.Default.Refresh, null, modifier = Modifier.size(SheetDimens.ActionIconSize))
+        Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(SheetDimens.ActionIconSize))
         Spacer(Modifier.width(MaterialTheme.spacing.smaller))
         Text(stringResource(R.string.generic_reset))
       }

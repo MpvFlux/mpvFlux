@@ -2,9 +2,9 @@ package app.marlboroadvance.mpvex.ui.player.controls.components.panels
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AlignVerticalCenter
-import androidx.compose.material.icons.filled.FormatSize
-import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.rounded.AlignVerticalCenter
+import androidx.compose.material.icons.rounded.FormatSize
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,7 +38,7 @@ fun SubtitlesMiscellaneousCard(modifier: Modifier = Modifier) {
   PanelSection(
     modifier = modifier,
     title = stringResource(R.string.player_sheets_sub_misc_card_title),
-    icon = Icons.Default.Tune,
+    icon = Icons.Rounded.Tune,
     action = {
       PanelResetButton(
         onClick = {
@@ -74,7 +74,7 @@ fun SubtitlesMiscellaneousCard(modifier: Modifier = Modifier) {
             MPVLib.setPropertyFloat("sub-scale", it)
           },
           max = 5f,
-          icon = { Icon(Icons.Default.FormatSize, null) },
+          icon = { Icon(Icons.Rounded.FormatSize, null) },
         )
         PanelSlider(
           label = stringResource(R.string.player_sheets_sub_position),
@@ -85,7 +85,7 @@ fun SubtitlesMiscellaneousCard(modifier: Modifier = Modifier) {
             MPVLib.setPropertyInt("sub-pos", it)
           },
           max = 150,
-          icon = { Icon(Icons.Default.AlignVerticalCenter, null) },
+          icon = { Icon(Icons.Rounded.AlignVerticalCenter, null) },
         )
         SwitchPreference(
           overrideAssSubs,

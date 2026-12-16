@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.material.icons.automirrored.rounded.ViewQuilt
+import androidx.compose.material.icons.rounded.*
 import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.activity.compose.BackHandler
@@ -18,8 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ViewQuilt
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -179,7 +179,7 @@ object PreferencesScreen : Screen {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_appearance_title),
                                   summary = appearanceSummary,
-                                  icon = { PreferenceIcon(Icons.Outlined.Palette, SettingsAccent.Appearance) },
+                                  icon = { PreferenceIcon(Icons.Rounded.Palette, SettingsAccent.Appearance) },
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == AppearancePreferencesScreen,
@@ -188,7 +188,7 @@ object PreferencesScreen : Screen {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_layout_title),
                                   summary = stringResource(R.string.pref_layout_summary),
-                                  icon = { PreferenceIcon(Icons.AutoMirrored.Outlined.ViewQuilt, SettingsAccent.Layout) },
+                                  icon = { PreferenceIcon(Icons.AutoMirrored.Rounded.ViewQuilt, SettingsAccent.Layout) },
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == PlayerControlsPreferencesScreen,
@@ -207,7 +207,7 @@ object PreferencesScreen : Screen {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_player),
                                   summary = playerSummary,
-                                  icon = { PreferenceIcon(Icons.Outlined.PlayCircle, SettingsAccent.Player) },
+                                  icon = { PreferenceIcon(Icons.Rounded.PlayCircle, SettingsAccent.Player) },
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == PlayerPreferencesScreen,
@@ -216,7 +216,7 @@ object PreferencesScreen : Screen {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_gesture),
                                   summary = stringResource(R.string.pref_gesture_summary),
-                                  icon = { PreferenceIcon(Icons.Outlined.Gesture, SettingsAccent.Gestures) },
+                                  icon = { PreferenceIcon(Icons.Rounded.Gesture, SettingsAccent.Gestures) },
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == GesturePreferencesScreen,
@@ -225,7 +225,7 @@ object PreferencesScreen : Screen {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_decoder),
                                   summary = decoderSummary,
-                                  icon = { PreferenceIcon(Icons.Outlined.Memory, SettingsAccent.Decoder) },
+                                  icon = { PreferenceIcon(Icons.Rounded.Memory, SettingsAccent.Decoder) },
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == DecoderPreferencesScreen,
@@ -234,7 +234,7 @@ object PreferencesScreen : Screen {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_audio),
                                   summary = audioSummary,
-                                  icon = { PreferenceIcon(Icons.Outlined.Audiotrack, SettingsAccent.Audio) },
+                                  icon = { PreferenceIcon(Icons.Rounded.Audiotrack, SettingsAccent.Audio) },
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == AudioPreferencesScreen,
@@ -243,7 +243,7 @@ object PreferencesScreen : Screen {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_subtitles),
                                   summary = subtitlesSummary,
-                                  icon = { PreferenceIcon(Icons.Outlined.Subtitles, SettingsAccent.Subtitles) },
+                                  icon = { PreferenceIcon(Icons.Rounded.Subtitles, SettingsAccent.Subtitles) },
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == SubtitlesPreferencesScreen,
@@ -262,7 +262,7 @@ object PreferencesScreen : Screen {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_library_title),
                                   summary = stringResource(R.string.pref_library_summary),
-                                  icon = { PreferenceIcon(Icons.Outlined.VideoLibrary, SettingsAccent.Library) },
+                                  icon = { PreferenceIcon(Icons.Rounded.VideoLibrary, SettingsAccent.Library) },
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == LibraryPreferencesScreen,
@@ -272,7 +272,7 @@ object PreferencesScreen : Screen {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_folders_title),
                                   summary = stringResource(R.string.pref_folders_summary),
-                                  icon = { PreferenceIcon(Icons.Outlined.Folder, SettingsAccent.Folders) },
+                                  icon = { PreferenceIcon(Icons.Rounded.Folder, SettingsAccent.Folders) },
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == FoldersPreferencesScreen,
@@ -291,7 +291,7 @@ object PreferencesScreen : Screen {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_storage_title),
                                   summary = stringResource(R.string.pref_storage_summary),
-                                  icon = { PreferenceIcon(Icons.Outlined.Storage, SettingsAccent.Storage) },
+                                  icon = { PreferenceIcon(Icons.Rounded.Storage, SettingsAccent.Storage) },
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == StorageScreen,
@@ -300,7 +300,7 @@ object PreferencesScreen : Screen {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_advanced),
                                   summary = stringResource(R.string.pref_advanced_summary),
-                                  icon = { PreferenceIcon(Icons.Outlined.Code, SettingsAccent.Advanced) },
+                                  icon = { PreferenceIcon(Icons.Rounded.Code, SettingsAccent.Advanced) },
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == AdvancedPreferencesScreen,
@@ -311,7 +311,7 @@ object PreferencesScreen : Screen {
                                   summary = updateSummary,
                                   icon = {
                                       PreferenceIcon(
-                                          Icons.Outlined.SystemUpdate,
+                                          Icons.Rounded.SystemUpdate,
                                           SettingsAccent.Updates,
                                           emphasized = updateAvailable,
                                       )
@@ -324,7 +324,7 @@ object PreferencesScreen : Screen {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_about_title),
                                   summary = stringResource(R.string.pref_about_summary),
-                                  icon = { PreferenceIcon(Icons.Outlined.Info, SettingsAccent.About) },
+                                  icon = { PreferenceIcon(Icons.Rounded.Info, SettingsAccent.About) },
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == AboutScreen,
@@ -394,7 +394,7 @@ fun SearchField(
         onValueChange = onQueryChange,
         placeholder = { Text(text = placeholder) },
         leadingIcon = {
-            Icon(imageVector = Icons.Outlined.Search, contentDescription = null)
+            Icon(imageVector = Icons.Rounded.Search, contentDescription = null)
         },
         trailingIcon = {
             AnimatedVisibility(
@@ -404,7 +404,7 @@ fun SearchField(
             ) {
                 IconButton(onClick = { onQueryChange("") }) {
                     Icon(
-                        imageVector = Icons.Outlined.Clear,
+                        imageVector = Icons.Rounded.Clear,
                         contentDescription = stringResource(R.string.cd_clear_search),
                     )
                 }
@@ -528,17 +528,17 @@ private fun SearchResultItem(
 
 /** Same icon and color as the home row of [screen], so a result shows the section it lives in. */
 private fun searchResultBadge(screen: Screen): Pair<ImageVector, SettingsAccent> = when (screen) {
-    AppearancePreferencesScreen -> Icons.Outlined.Palette to SettingsAccent.Appearance
-    LibraryPreferencesScreen -> Icons.Outlined.VideoLibrary to SettingsAccent.Library
-    PlayerControlsPreferencesScreen -> Icons.AutoMirrored.Outlined.ViewQuilt to SettingsAccent.Layout
-    PlayerPreferencesScreen -> Icons.Outlined.PlayCircle to SettingsAccent.Player
-    GesturePreferencesScreen -> Icons.Outlined.Gesture to SettingsAccent.Gestures
-    DecoderPreferencesScreen, DeviceCodecSupportScreen -> Icons.Outlined.Memory to SettingsAccent.Decoder
-    AudioPreferencesScreen -> Icons.Outlined.Audiotrack to SettingsAccent.Audio
-    SubtitlesPreferencesScreen -> Icons.Outlined.Subtitles to SettingsAccent.Subtitles
-    FoldersPreferencesScreen -> Icons.Outlined.Folder to SettingsAccent.Folders
-    StorageScreen -> Icons.Outlined.Storage to SettingsAccent.Storage
-    AdvancedPreferencesScreen -> Icons.Outlined.Code to SettingsAccent.Advanced
-    UpdatesScreen -> Icons.Outlined.SystemUpdate to SettingsAccent.Updates
-    else -> Icons.Outlined.Info to SettingsAccent.About
+    AppearancePreferencesScreen -> Icons.Rounded.Palette to SettingsAccent.Appearance
+    LibraryPreferencesScreen -> Icons.Rounded.VideoLibrary to SettingsAccent.Library
+    PlayerControlsPreferencesScreen -> Icons.AutoMirrored.Rounded.ViewQuilt to SettingsAccent.Layout
+    PlayerPreferencesScreen -> Icons.Rounded.PlayCircle to SettingsAccent.Player
+    GesturePreferencesScreen -> Icons.Rounded.Gesture to SettingsAccent.Gestures
+    DecoderPreferencesScreen, DeviceCodecSupportScreen -> Icons.Rounded.Memory to SettingsAccent.Decoder
+    AudioPreferencesScreen -> Icons.Rounded.Audiotrack to SettingsAccent.Audio
+    SubtitlesPreferencesScreen -> Icons.Rounded.Subtitles to SettingsAccent.Subtitles
+    FoldersPreferencesScreen -> Icons.Rounded.Folder to SettingsAccent.Folders
+    StorageScreen -> Icons.Rounded.Storage to SettingsAccent.Storage
+    AdvancedPreferencesScreen -> Icons.Rounded.Code to SettingsAccent.Advanced
+    UpdatesScreen -> Icons.Rounded.SystemUpdate to SettingsAccent.Updates
+    else -> Icons.Rounded.Info to SettingsAccent.About
 }

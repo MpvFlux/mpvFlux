@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.preferences.components
 
+import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -69,7 +70,7 @@ fun LanguagePickerPreference(
     ModalBottomSheet(
       onDismissRequest = { showSheet = false },
       shape = MaterialTheme.shapes.extraLarge,
-      containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+      containerColor = sheetContainerColor(),
     ) {
       Text(
         text = title,

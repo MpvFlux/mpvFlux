@@ -5,6 +5,14 @@
 
 package app.marlboroadvance.mpvex.ui.mediainfo
 
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Share
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -39,14 +47,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -200,7 +200,7 @@ internal fun MediaInfoScreen(
         navigationIcon = {
           IconButton(onClick = onBack) {
             Icon(
-              Icons.AutoMirrored.Filled.ArrowBack,
+              Icons.AutoMirrored.Rounded.ArrowBack,
               contentDescription = stringResource(R.string.media_info_back),
             )
           }
@@ -212,14 +212,14 @@ internal fun MediaInfoScreen(
               groups =
                 listOf(
                   listOf(
-                    MenuEntry(stringResource(R.string.media_info_copy_summary), Icons.Filled.ContentCopy) {
+                    MenuEntry(stringResource(R.string.media_info_copy_summary), Icons.Rounded.ContentCopy) {
                       copyActions.copy(
                         details.title,
                         details.summaryText,
                         resources.getString(R.string.media_info_copied_summary),
                       )
                     },
-                    MenuEntry(stringResource(R.string.media_info_copy_report), Icons.Filled.ContentCopy) {
+                    MenuEntry(stringResource(R.string.media_info_copy_report), Icons.Rounded.ContentCopy) {
                       copyActions.copy(
                         details.title,
                         details.reportText,
@@ -228,10 +228,10 @@ internal fun MediaInfoScreen(
                     },
                   ),
                   listOf(
-                    MenuEntry(stringResource(R.string.media_info_share_summary), Icons.Filled.Share) {
+                    MenuEntry(stringResource(R.string.media_info_share_summary), Icons.Rounded.Share) {
                       shareText(context, details.title, details.summaryText).onFailure(onShareFailure)
                     },
-                    MenuEntry(stringResource(R.string.media_info_share_report), Icons.Filled.Share) {
+                    MenuEntry(stringResource(R.string.media_info_share_report), Icons.Rounded.Share) {
                       scope.launch {
                         shareReportFile(context, details.fileName, details.reportText).onFailure(onShareFailure)
                       }
@@ -288,8 +288,8 @@ private fun MediaInfoTabs(
   val scope = rememberCoroutineScope()
   val pages =
     listOf(
-      R.string.media_info_tab_overview to Icons.Filled.Dashboard,
-      R.string.media_info_tab_report to Icons.Filled.Description,
+      R.string.media_info_tab_overview to Icons.Rounded.Dashboard,
+      R.string.media_info_tab_report to Icons.Rounded.Description,
     )
 
   Column(Modifier.fillMaxSize()) {
@@ -360,7 +360,7 @@ private fun OverflowMenu(
   var expanded by remember { mutableStateOf(false) }
   Box {
     IconButton(onClick = { expanded = true }) {
-      Icon(Icons.Filled.MoreVert, contentDescription = contentDescription)
+      Icon(Icons.Rounded.MoreVert, contentDescription = contentDescription)
     }
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
       groups.forEachIndexed { index, group ->
@@ -480,7 +480,7 @@ private fun MediaInfoError(message: String?, onRetry: () -> Unit) {
       contentAlignment = Alignment.Center,
     ) {
       Icon(
-        Icons.Filled.ErrorOutline,
+        Icons.Rounded.ErrorOutline,
         contentDescription = null,
         modifier = Modifier.size(IconSize.hero),
         tint = MaterialTheme.colorScheme.onErrorContainer,
@@ -503,7 +503,7 @@ private fun MediaInfoError(message: String?, onRetry: () -> Unit) {
     }
     Spacer(Modifier.height(MaterialTheme.spacing.large))
     Button(onClick = onRetry) {
-      Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+      Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
       Spacer(Modifier.size(ButtonDefaults.IconSpacing))
       Text(stringResource(R.string.media_info_retry))
     }

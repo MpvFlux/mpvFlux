@@ -6,6 +6,8 @@
 
 package app.marlboroadvance.mpvex.ui.browser.sheets
 
+import androidx.compose.material.icons.rounded.RestartAlt
+import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +27,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -162,6 +163,7 @@ fun SortBottomSheet(
   }
 
   ModalBottomSheet(
+    containerColor = sheetContainerColor(),
     onDismissRequest = onDismiss,
     modifier = modifier,
     sheetState = sheetState,
@@ -194,7 +196,7 @@ fun SortBottomSheet(
         if (onReset != null) {
           TextButton(onClick = onReset) {
             Icon(
-              imageVector = Icons.Filled.RestartAlt,
+              imageVector = Icons.Rounded.RestartAlt,
               contentDescription = null,
               modifier = Modifier.size(ToggleButtonDefaults.IconSize),
             )

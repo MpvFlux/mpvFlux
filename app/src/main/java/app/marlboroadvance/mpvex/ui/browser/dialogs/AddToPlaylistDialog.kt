@@ -1,6 +1,10 @@
 package app.marlboroadvance.mpvex.ui.browser.dialogs
 
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.rounded.Add
+import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
@@ -28,9 +32,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
-import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -58,7 +59,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
@@ -135,6 +135,7 @@ fun AddToPlaylistDialog(
   }
 
   ModalBottomSheet(
+    containerColor = sheetContainerColor(),
     onDismissRequest = {
       when {
         ime.getBottom(density) > 0 -> {
@@ -203,14 +204,13 @@ fun AddToPlaylistDialog(
             shape = CircleShape,
           ) {
             Icon(
-              imageVector = Icons.Filled.Add,
+              imageVector = Icons.Rounded.Add,
               contentDescription = null,
               modifier = Modifier.size(IconSize.small),
             )
             Spacer(modifier = Modifier.width(MaterialTheme.spacing.smaller))
             Text(
               text = stringResource(R.string.create_new_playlist),
-              fontWeight = FontWeight.Medium,
             )
           }
 
@@ -267,7 +267,7 @@ private fun PlaylistItemCard(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Icon(
-        imageVector = Icons.AutoMirrored.Filled.PlaylistPlay,
+        imageVector = Icons.AutoMirrored.Rounded.PlaylistPlay,
         contentDescription = null,
         modifier = Modifier.size(ComponentSize.container),
         tint = MaterialTheme.colorScheme.primary,
@@ -314,7 +314,7 @@ private fun EmptyPlaylistsMessage() {
       verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
     ) {
       Icon(
-        imageVector = Icons.AutoMirrored.Outlined.PlaylistAdd,
+        imageVector = Icons.AutoMirrored.Rounded.PlaylistAdd,
         contentDescription = null,
         modifier = Modifier.size(ComponentSize.containerLarge),
         tint = MaterialTheme.colorScheme.onSurfaceVariant,

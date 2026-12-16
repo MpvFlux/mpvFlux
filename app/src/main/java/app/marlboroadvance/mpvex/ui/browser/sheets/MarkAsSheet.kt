@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.sheets
 
+import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
@@ -66,6 +67,7 @@ fun MarkAsSheet(
   )
 
   ModalBottomSheet(
+    containerColor = sheetContainerColor(),
     onDismissRequest = onDismiss,
     sheetState = sheetState,
     dragHandle = { BottomSheetDefaults.DragHandle() },
@@ -212,7 +214,7 @@ private fun MarkOptionRow(
     onClick = onClick,
     enabled = option.enabled,
     shape = shape,
-    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    color = MaterialTheme.colorScheme.surfaceContainerHighest,
     modifier = Modifier.fillMaxWidth(),
   ) {
     Row(

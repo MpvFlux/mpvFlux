@@ -20,7 +20,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -47,9 +46,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -91,25 +91,22 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.marlboroadvance.mpvex.R
-import app.marlboroadvance.mpvex.preferences.AppearancePreferences
-import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.components.PlayerSideSheet
 import app.marlboroadvance.mpvex.presentation.components.rememberSideSheetWidth
+import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.player.TrackNode
-import app.marlboroadvance.mpvex.ui.theme.DarkMode
 import app.marlboroadvance.mpvex.ui.theme.IconSize
+import app.marlboroadvance.mpvex.ui.theme.LocalAmoledMode
 import app.marlboroadvance.mpvex.ui.theme.Spacing
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
 
 /**
  * Single source of truth for every size, alpha and motion value used by the player sheets
@@ -200,8 +197,6 @@ internal object SheetDimens {
   val PanelToggleIconSize = 32.dp
   val PanelCardsEndInset = 32.dp
   val PanelPreferenceIconWidth = 64.dp
-  val ZeroMarkWidth = 2.dp
-  val ZeroMarkHeight = 10.dp
   val PreviewMinHeight = 88.dp
   val PreviewTextPaddingHorizontal = 8.dp
   val PreviewTextPaddingVertical = 2.dp
@@ -307,6 +302,28 @@ fun getTrackTitle(track: TrackNode): String {
  */
 internal val LocalOverlayDismiss = staticCompositionLocalOf<() -> Unit> { {} }
 
+/** True in a side sheet, where headers carry a close button (bottom sheets have a drag handle). */
+internal val LocalSheetShowsClose = staticCompositionLocalOf { false }
+
+/** Close button for side sheet headers; draws nothing elsewhere. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun SheetCloseButton() {
+  if (!LocalSheetShowsClose.current) return
+  FilledTonalIconButton(
+    onClick  = LocalOverlayDismiss.current,
+    shapes   = IconButtonDefaults.shapes(),
+    colors   = sheetTonalIconButtonColors(),
+    modifier = Modifier.size(SheetDimens.ActionButtonSize),
+  ) {
+    Icon(
+      imageVector        = Icons.Rounded.Close,
+      contentDescription = stringResource(R.string.close),
+      modifier           = Modifier.size(SheetDimens.PanelHeaderIconSize),
+    )
+  }
+}
+
 /** True when the hosting sheet is drawn on pure black (AMOLED mode). */
 internal val LocalSheetAmoled = staticCompositionLocalOf { false }
 
@@ -360,17 +377,8 @@ internal fun PlayerOverlayHost(
     LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
 
   // AMOLED = pure black sheet; otherwise the regular grey container. Same preference Theme.kt uses.
-  val appearance = koinInject<AppearancePreferences>()
-  val amoledPref by appearance.amoledMode.collectAsState()
-  val darkMode by appearance.darkMode.collectAsState()
-  val systemDark = isSystemInDarkTheme()
-  val isDark = when (darkMode) {
-    DarkMode.Dark -> true
-    DarkMode.Light -> false
-    DarkMode.System -> systemDark
-  }
-  val amoled = amoledPref && isDark
-  val sheetColor = if (amoled) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh
+  val amoled = LocalAmoledMode.current
+  val sheetColor = sheetContainerColor()
 
   // Remembered at host level, so it survives the portrait <-> landscape branch switch.
   // Once the orientation differs from the one the overlay opened in, the overlay was
@@ -388,6 +396,7 @@ internal fun PlayerOverlayHost(
       CompositionLocalProvider(
         LocalOverlayDismiss provides dismiss,
         LocalSheetAmoled provides amoled,
+        LocalSheetShowsClose provides true,
       ) { content(dismiss) }
     }
   } else {
@@ -554,7 +563,7 @@ fun SheetHeader(
         modifier = Modifier.size(SheetDimens.ActionButtonSize),
       ) {
         Icon(
-          imageVector        = Icons.AutoMirrored.Filled.ArrowBack,
+          imageVector        = Icons.AutoMirrored.Rounded.ArrowBack,
           contentDescription = stringResource(R.string.back),
           modifier           = Modifier.size(SheetDimens.PanelHeaderIconSize),
         )
@@ -572,6 +581,7 @@ fun SheetHeader(
       SheetTitleText(text = title)
     }
     trailing?.invoke()
+    SheetCloseButton()
   }
 }
 
@@ -593,7 +603,6 @@ fun TrackCountPill(count: Int) {
         vertical   = SheetDimens.CountPillPaddingVertical,
       ),
       style    = MaterialTheme.typography.labelSmall.copy(
-        fontWeight          = FontWeight.Medium,
         letterSpacing       = SheetDimens.CountPillLetterSpacing.sp,
         fontFeatureSettings = "tnum",
       ),
@@ -870,7 +879,7 @@ fun TrackSelectableBar(
               contentAlignment = Alignment.Center,
             ) {
               Icon(
-                imageVector        = Icons.Default.Check,
+                imageVector        = Icons.Rounded.Check,
                 contentDescription = null,
                 tint               = MaterialTheme.colorScheme.onPrimary,
                 modifier           = Modifier.size(SheetDimens.CheckIconSize),
@@ -1076,7 +1085,7 @@ fun AddTrackRow(
       )
     ) {
       Icon(
-        Icons.Default.Add,
+        Icons.Rounded.Add,
         contentDescription = null,
         modifier = Modifier.size(SheetDimens.AddButtonIconSize),
       )
