@@ -488,13 +488,13 @@ private fun StandardSeekbarImpl(
             Box(
                 modifier = Modifier.drawWithContent {
                     val gaps = chapterCache.get(chapters, duration, size.width, 12.dp.toPx())
-                    drawWithChapterGaps(gaps)
+                    drawWithChapterGaps(gaps, metrics.trackCorner.toPx())
                     drawLoopMarkers(duration, loopStart, loopEnd, loopColor)
                 },
             ) {
                 // Passing trackCornerSize selects the library track whose ends shrink as the
-                // thumb approaches, instead of vanishing. Half the height keeps them fully round.
-                val cornerSize = metrics.trackHeight / 2
+                // thumb approaches, instead of vanishing. The corner is the Material 3 track shape.
+                val cornerSize = metrics.trackCorner
                 // That track keeps drawing its stop dot under the thumb, so only draw the dot
                 // while it is clear of the thumb and its gap.
                 val stopIndicator: DrawScope.(Offset) -> Unit = { offset ->
@@ -549,12 +549,12 @@ private fun StandardSeekbarImpl(
  * clipped out rather than painted over. [fractions] map to the track width the same way the
  * slider places its thumb. A cut that would slice the track's stop dot is shortened.
  */
-private fun ContentDrawScope.drawWithChapterGaps(fractions: List<Float>) {
+private fun ContentDrawScope.drawWithChapterGaps(fractions: List<Float>, stopInset: Float) {
     if (fractions.isEmpty()) return drawContent()
     val halfGap = 2.dp.toPx()
     val corner = CornerRadius(2.dp.toPx())
-    // The library centres its stop dot half a track height in from the end.
-    val dotStart = size.width - size.height / 2f - 2.dp.toPx()
+    // The library centres its stop dot one corner radius in from the end.
+    val dotStart = size.width - stopInset - 2.dp.toPx()
     val dotEnd = dotStart + 4.dp.toPx()
     val kept = Path()
     var cursor = 0f
@@ -633,23 +633,24 @@ private class FineScrub {
  * Per-style seekbar sizes. All styles use the Material 3 slider's track and thumb, whose
  * thumb halves its width on press.
  *
- * Standard - the library height, thumb and gap: no sizes are passed to the player. The
+ * Standard - Material 3 XS, the library default: no sizes are passed to the player. The
  *            values here only mirror SliderTokens (material3 1.5.0) for the time bubble and
  *            the settings picker.
- * Slim     - 6dp track, 4x24dp thumb, 4dp gap. Provisional.
- * Thick    - 20dp track, 6x28dp thumb, 6dp gap. Provisional.
+ * Slim     - 6dp track, 4x24dp thumb, 4dp gap. Custom: below the smallest M3 size.
+ * Thick    - 22dp track with 8dp corners, 6x40dp thumb, 6dp gap. Custom: close to M3 S.
  */
 internal data class SeekbarMetrics(
     val trackHeight: Dp,
+    val trackCorner: Dp,
     val thumbWidth: Dp,
     val thumbHeight: Dp,
     val thumbGap: Dp,
 )
 
 internal fun seekbarMetrics(style: SeekbarStyle): SeekbarMetrics = when (style) {
-    SeekbarStyle.Slim -> SeekbarMetrics(trackHeight = 6.dp, thumbWidth = 4.dp, thumbHeight = 24.dp, thumbGap = 4.dp)
-    SeekbarStyle.Standard -> SeekbarMetrics(trackHeight = 16.dp, thumbWidth = 4.dp, thumbHeight = 44.dp, thumbGap = 6.dp)
-    SeekbarStyle.Thick -> SeekbarMetrics(trackHeight = 20.dp, thumbWidth = 6.dp, thumbHeight = 28.dp, thumbGap = 6.dp)
+    SeekbarStyle.Slim -> SeekbarMetrics(trackHeight = 6.dp, trackCorner = 3.dp, thumbWidth = 4.dp, thumbHeight = 24.dp, thumbGap = 4.dp)
+    SeekbarStyle.Standard -> SeekbarMetrics(trackHeight = 16.dp, trackCorner = 8.dp, thumbWidth = 4.dp, thumbHeight = 44.dp, thumbGap = 6.dp)
+    SeekbarStyle.Thick -> SeekbarMetrics(trackHeight = 22.dp, trackCorner = 8.dp, thumbWidth = 6.dp, thumbHeight = 40.dp, thumbGap = 6.dp)
 }
 
 /** Unplayed-track colour: the accent at 40%, a lower-emphasis tone that still reads over video. */
@@ -700,8 +701,8 @@ internal fun visibleChapterFractions(
 /**
  * Draws the settings picker's seek track: played pieces at [activeTrackHeightPx] in [activeColor], unplayed
  * pieces at [inactiveTrackHeightPx] in [inactiveColor], both centred on the same axis, a
- * gap around the thumb, small gaps where chapters start, and a stop dot. Outer ends are
- * fully rounded; edges next to a gap get smaller inside corners so the pieces read as one
+ * gap around the thumb, small gaps where chapters start, and a stop dot. Outer ends use
+ * [outerCornerPx]; edges next to a gap get smaller inside corners so the pieces read as one
  * track with cuts in it.
  */
 internal fun DrawScope.drawSeekTrack(
@@ -711,6 +712,7 @@ internal fun DrawScope.drawSeekTrack(
     inactiveColor: Color,
     activeTrackHeightPx: Float,
     inactiveTrackHeightPx: Float,
+    outerCornerPx: Float,
     innerCornerPx: Float,
     chapterGapHalfPx: Float,
     thumbGapHalfPx: Float,
@@ -737,7 +739,7 @@ internal fun DrawScope.drawSeekTrack(
 
     fun drawPiece(startX: Float, endX: Float, color: Color, heightPx: Float, roundLeft: Boolean, roundRight: Boolean) {
         if (endX - startX < 0.5f) return
-        val outerRadius = heightPx / 2f
+        val outerRadius = outerCornerPx.coerceAtMost(heightPx / 2f)
         val inner = innerCornerPx.coerceAtMost(outerRadius)
         fun corner(x: Float): CornerRadius =
             if (x <= 0.5f || x >= width - 0.5f) CornerRadius(outerRadius) else CornerRadius(inner)
@@ -770,7 +772,7 @@ internal fun DrawScope.drawSeekTrack(
 
     // Stop indicator: a small dot at the end of the track while there is track left.
     if (stopDotRadiusPx > 0f) {
-        val dotX = width - inactiveTrackHeightPx / 2f
+        val dotX = width - outerCornerPx.coerceAtMost(inactiveTrackHeightPx / 2f)
         val dotRadius = stopDotRadiusPx.coerceAtMost((inactiveTrackHeightPx / 2f - 0.5f).coerceAtLeast(0f))
         if (dotRadius > 0f && playedPx + thumbGapHalfPx < dotX - dotRadius) {
             drawCircle(color = activeColor, radius = dotRadius, center = Offset(dotX, canvasHeight / 2f))
@@ -804,6 +806,7 @@ fun SeekbarStylePreview(style: SeekbarStyle, modifier: Modifier = Modifier, show
             inactiveColor = inactiveColor,
             activeTrackHeightPx = trackH,
             inactiveTrackHeightPx = trackH,
+            outerCornerPx = metrics.trackCorner.toPx() * scale,
             innerCornerPx = 2.dp.toPx() * scale,
             chapterGapHalfPx = 2.dp.toPx() * scale,
             thumbGapHalfPx = thumbGapHalf,

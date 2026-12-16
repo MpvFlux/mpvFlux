@@ -1312,6 +1312,7 @@
   </plurals>
   <string name="selection_hide_folder">Hide from library</string>
   <string name="selection_toolbar_pane">Selection actions</string>
+  <string name="player_side_sheet_pane">Player options</string>
   <plurals name="selection_folders_hidden">
     <item quantity="one">%1$d folder hidden</item>
     <item quantity="other">%1$d folders hidden</item>
@@ -1433,6 +1434,9 @@
   <string name="seekbar_description">Seek</string>
   <string name="seekbar_position">%1$s of %2$s</string>
   <string name="seekbar_fine_scrub">Fine %1$sx</string>
+  <string name="cd_volume_level">Volume</string>
+  <string name="cd_brightness_level">Brightness</string>
+  <string name="speed_playing">%1$sx Speed Playing</string>
   <string name="pref_exact_value">Exact value</string>
   <string name="pref_hide_time_error">Enter at least 100 ms</string>
   <!-- Preference summaries -->

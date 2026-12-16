@@ -4,6 +4,8 @@ package app.marlboroadvance.mpvex.ui.player.controls.components
 
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import app.marlboroadvance.mpvex.R
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -105,6 +107,7 @@ fun VerticalSlider(
   overflowRange: ClosedFloatingPointRange<Float>? = null,
   isBoost: Boolean = false,
   isZero: Boolean = false,
+  contentDescription: String? = null,
 ) {
   val coercedValue = value.coerceIn(range)
   val currentPercentage = percentage(coercedValue, range)
@@ -166,6 +169,7 @@ fun VerticalSlider(
   Column(
     modifier = modifier.semantics(mergeDescendants = true) {
       progressBarRangeInfo = ProgressBarRangeInfo(coercedValue, range)
+      if (contentDescription != null) this.contentDescription = contentDescription
       if (label != null) stateDescription = label
     },
     horizontalAlignment = Alignment.CenterHorizontally,
@@ -327,6 +331,7 @@ fun BrightnessSlider(
     value = coercedBrightness,
     range = range,
     modifier = modifier,
+    contentDescription = stringResource(R.string.cd_brightness_level),
     label = "${(percentage * 100).toInt()}%",
     icon = when (percentage) {
       in 0f..0.3f -> ImageVector.vectorResource(R.drawable.ic_sym_brightness_low_fill)
@@ -359,6 +364,7 @@ fun VolumeSlider(
     value = if (displayAsPercentage) percentageValue.toFloat() else volume.toFloat(),
     range = if (displayAsPercentage) 0f..100f else range.start.toFloat()..range.endInclusive.toFloat(),
     modifier = modifier,
+    contentDescription = stringResource(R.string.cd_volume_level),
     label = label,
     icon = when {
       // Plain speaker (no built-in slash) so only the red cross line marks zero.

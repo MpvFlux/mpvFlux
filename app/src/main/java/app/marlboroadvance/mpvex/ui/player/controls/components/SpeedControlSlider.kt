@@ -4,6 +4,7 @@ package app.marlboroadvance.mpvex.ui.player.controls.components
 
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.res.stringResource
 import app.marlboroadvance.mpvex.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -81,7 +82,17 @@ fun SpeedControlSlider(
   val matchedIndex = remember(currentSpeed) {
     speedPresets.indexOfFirst { kotlin.math.abs(it - currentSpeed) < 0.05f }
   }
-  val currentIndex = matchedIndex.coerceAtLeast(0)
+  // Position of the current speed in preset steps; fractional between two presets.
+  val progress = remember(currentSpeed) {
+    val speed = currentSpeed.coerceIn(speedPresets.first(), speedPresets.last())
+    val upper = speedPresets.indexOfFirst { it >= speed }
+    if (upper <= 0) {
+      0f
+    } else {
+      val lower = speedPresets[upper - 1]
+      upper - 1 + (speed - lower) / (speedPresets[upper] - lower)
+    }
+  }
 
   val primaryColor = MaterialTheme.colorScheme.primary
   val dimColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -149,7 +160,7 @@ fun SpeedControlSlider(
               )
               
               // Progress track (filled portion up to current speed)
-              val progressX = currentIndex * segmentWidth
+              val progressX = progress * segmentWidth
               drawLine(
                 color = primaryColor,
                 start = Offset(0f, centerY),
@@ -162,7 +173,7 @@ fun SpeedControlSlider(
               speedPresets.forEachIndexed { index, _ ->
                 val tickX = index * segmentWidth
                 drawCircle(
-                  color = if (index <= currentIndex) primaryColor else dimColor,
+                  color = if (index <= progress + 0.01f) primaryColor else dimColor,
                   radius = 2.5.dp.toPx(),
                   center = Offset(tickX, centerY),
                 )
@@ -180,7 +191,7 @@ fun SpeedControlSlider(
             modifier = Modifier.size(16.dp),
           )
           Text(
-            text = "${currentSpeed.format()}x Speed Playing",
+            text = stringResource(R.string.speed_playing, currentSpeed.format()),
             style = MaterialTheme.typography.bodyLargeEmphasized,
             modifier = Modifier.padding(start = MaterialTheme.spacing.extraSmall),
           )

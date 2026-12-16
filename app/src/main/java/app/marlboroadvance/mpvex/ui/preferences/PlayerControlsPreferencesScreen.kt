@@ -3,6 +3,11 @@ package app.marlboroadvance.mpvex.ui.preferences
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.VerticalAlignBottom
+import androidx.compose.material.icons.rounded.VerticalAlignTop
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -36,11 +41,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Restore
-import androidx.compose.material.icons.outlined.VerticalAlignBottom
-import androidx.compose.material.icons.outlined.VerticalAlignTop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
@@ -133,7 +133,7 @@ object PlayerControlsPreferencesScreen : Screen {
       actions = {
         IconButton(onClick = { showResetDialog = true }) {
           Icon(
-            Icons.Outlined.Restore,
+            Icons.Rounded.Restore,
             contentDescription = stringResource(R.string.pref_layout_reset_default),
           )
         }
@@ -232,7 +232,7 @@ object PlayerControlsPreferencesScreen : Screen {
                   onSelect = { appearancePrefs.controlsPosition.set(it) },
                   label = { if (it == ControlsPosition.Below) belowText else aboveText },
                   icon = {
-                    if (it == ControlsPosition.Below) Icons.Outlined.VerticalAlignBottom else Icons.Outlined.VerticalAlignTop
+                    if (it == ControlsPosition.Below) Icons.Rounded.VerticalAlignBottom else Icons.Rounded.VerticalAlignTop
                   },
                   title = { PreferenceGroupTitle(stringResource(R.string.pref_controls_position_title)) },
                 )
@@ -340,7 +340,7 @@ object PlayerControlsPreferencesScreen : Screen {
                       },
                     ) {
                       Icon(
-                        imageVector = Icons.Outlined.Edit,
+                        imageVector = Icons.Rounded.Edit,
                         contentDescription = stringResource(R.string.pref_exact_value),
                       )
                     }
@@ -429,7 +429,7 @@ object PlayerControlsPreferencesScreen : Screen {
       },
       trailingContent = {
         Icon(
-          imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+          imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
           contentDescription = null,
         )
       },
