@@ -303,7 +303,7 @@ object SubtitlesPreferencesScreen : Screen {
                   title = {
                     Text(
                       stringResource(R.string.pref_subtitles_fonts_dir),
-                      style = MaterialTheme.typography.titleMediumEmphasized,
+                      style = MaterialTheme.typography.bodyLarge,
                     )
                   },
                   summary = {
@@ -333,7 +333,7 @@ object SubtitlesPreferencesScreen : Screen {
 
                 // Wyzie Sources
                 MultiChoicePreference(
-                  title = { Text(stringResource(R.string.pref_subtitles_sources), style = MaterialTheme.typography.titleMediumEmphasized) },
+                  title = { Text(stringResource(R.string.pref_subtitles_sources), style = MaterialTheme.typography.bodyLarge) },
                   summary = {
                     Text(
                       selectionSummary(wyzieSources, WyzieSources.ALL, allLabel),
@@ -350,7 +350,7 @@ object SubtitlesPreferencesScreen : Screen {
                 val subdlLanguages by preferences.subdlLanguages.collectAsState()
                 val allLanguagesLabel = stringResource(R.string.all_languages)
                 MultiChoicePreference(
-                  title = { Text(stringResource(R.string.pref_subtitles_subdl_languages), style = MaterialTheme.typography.titleMediumEmphasized) },
+                  title = { Text(stringResource(R.string.pref_subtitles_subdl_languages), style = MaterialTheme.typography.bodyLarge) },
                   summary = {
                     Text(
                       selectionSummary(subdlLanguages, WyzieLanguages.ALL, allLanguagesLabel),
@@ -380,7 +380,7 @@ object SubtitlesPreferencesScreen : Screen {
                   ) {
                     Text(
                       text = stringResource(R.string.pref_subtitles_advanced_filters),
-                      style = MaterialTheme.typography.titleMediumEmphasized,
+                      style = MaterialTheme.typography.bodyLarge,
                     )
                     Icon(
                       imageVector = Icons.Rounded.KeyboardArrowDown,
@@ -407,7 +407,7 @@ object SubtitlesPreferencesScreen : Screen {
 
 
                       MultiChoicePreference(
-                        title = { Text(stringResource(R.string.pref_subtitles_formats), style = MaterialTheme.typography.titleMediumEmphasized) },
+                        title = { Text(stringResource(R.string.pref_subtitles_formats), style = MaterialTheme.typography.bodyLarge) },
                         summary = {
                           Text(
                             selectionSummary(wyzieFormats, WyzieFormats.ALL, allLabel),
@@ -421,7 +421,7 @@ object SubtitlesPreferencesScreen : Screen {
 
 
                       MultiChoicePreference(
-                        title = { Text(stringResource(R.string.pref_subtitles_encodings), style = MaterialTheme.typography.titleMediumEmphasized) },
+                        title = { Text(stringResource(R.string.pref_subtitles_encodings), style = MaterialTheme.typography.bodyLarge) },
                         summary = {
                           Text(
                             selectionSummary(wyzieEncodings, WyzieEncodings.ALL, allLabel),
@@ -497,7 +497,7 @@ object SubtitlesPreferencesScreen : Screen {
                   title = {
                     Text(
                       stringResource(R.string.pref_subtitles_save_location),
-                      style = MaterialTheme.typography.titleMediumEmphasized,
+                      style = MaterialTheme.typography.bodyLarge,
                     )
                   },
                   summary = { Text(folderPath) },
@@ -512,7 +512,7 @@ object SubtitlesPreferencesScreen : Screen {
                 ) {
                   Text(
                     stringResource(R.string.pref_subtitles_clear_downloads),
-                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    style = MaterialTheme.typography.bodyLarge,
                   )
                   Text(
                     stringResource(R.string.pref_subtitles_clear_downloads_summary),

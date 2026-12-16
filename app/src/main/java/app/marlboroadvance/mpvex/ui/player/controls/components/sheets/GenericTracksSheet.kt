@@ -95,7 +95,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.presentation.components.PlayerSideSheet
 import app.marlboroadvance.mpvex.presentation.components.rememberSideSheetWidth
@@ -130,7 +129,6 @@ internal object SheetDimens {
   // --- Panels -------------------------------------------------------------
   val SwatchBorderWidth = 1.dp
   val HeaderBackGap = Grid.smaller
-  const val HeaderLabelLetterSpacing = 1f // sp
 
   // --- Sheet <-> sub-view slide -------------------------------------------
   const val SlideMillis = 280
@@ -171,7 +169,6 @@ internal object SheetDimens {
   // --- Count pill ---------------------------------------------------------
   val CountPillPaddingHorizontal = Grid.smaller
   val CountPillPaddingVertical = 2.dp
-  const val CountPillLetterSpacing = 0.5f // sp
 
   // --- Status badge (chapter count, audio channels) -----------------------
   val StatusBadgePaddingHorizontal = Grid.smaller
@@ -573,7 +570,7 @@ fun SheetHeader(
       if (label != null) {
         Text(
           text  = label,
-          style = MaterialTheme.typography.labelSmall.copy(letterSpacing = SheetDimens.HeaderLabelLetterSpacing.sp),
+          style = MaterialTheme.typography.labelSmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(modifier = Modifier.height(SheetDimens.HeaderLabelGap))
@@ -602,10 +599,7 @@ fun TrackCountPill(count: Int) {
         horizontal = SheetDimens.CountPillPaddingHorizontal,
         vertical   = SheetDimens.CountPillPaddingVertical,
       ),
-      style    = MaterialTheme.typography.labelSmall.copy(
-        letterSpacing       = SheetDimens.CountPillLetterSpacing.sp,
-        fontFeatureSettings = "tnum",
-      ),
+      style    = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
       color    = MaterialTheme.colorScheme.onSurfaceVariant,
     )
   }
@@ -924,7 +918,7 @@ fun TrackMetadataTag(
     shape = MaterialTheme.shapes.small,
   ) {
     Text(
-      text       = metadata.text.uppercase(),
+      text       = metadata.text,
       modifier   = Modifier.padding(
         horizontal = SheetDimens.TagPaddingHorizontal,
         vertical   = SheetDimens.TagPaddingVertical,

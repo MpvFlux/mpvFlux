@@ -52,7 +52,7 @@ fun ChaptersSheet(
         // Same look as the audio sheet's channel badge, but not tappable.
         trailing = {
           SheetStatusBadge(
-            text = pluralStringResource(R.plurals.player_chapter_count, chapters.size, chapters.size).uppercase(),
+            text = pluralStringResource(R.plurals.player_chapter_count, chapters.size, chapters.size),
           )
         },
       )

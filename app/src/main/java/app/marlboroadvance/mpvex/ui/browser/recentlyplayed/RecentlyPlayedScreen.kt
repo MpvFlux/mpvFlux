@@ -209,6 +209,7 @@ object RecentlyPlayedScreen : Screen {
             if (selectionManager.isInSelectionMode) {
               remember(selectionManager, selectionManager.state) {
                 SelectionSummary.format(
+                context,
                   selectionManager.getSelectedItems().map { item ->
                     when (item) {
                       is RecentlyPlayedItem.VideoItem -> SelectionSummary.entry(item.video)

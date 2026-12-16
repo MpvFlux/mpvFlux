@@ -260,7 +260,6 @@ fun PermissionDeniedState(
       title = {
         Text(
           text = stringResource(R.string.perm_why_title),
-          style = MaterialTheme.typography.titleLarge,
         )
       },
       text = {

@@ -499,7 +499,7 @@ private fun SearchResultItem(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = highlightedText(titleText, query),
-                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

@@ -515,7 +515,7 @@ private fun DoneContent(state: State.Done, onDismiss: () -> Unit) {
         ?.let { StatItem(Icons.Rounded.Storage, sizeLabel, VideoScanUtils.formatFileSize(it)) },
       state.durationUs.takeIf { it > 0 }
         ?.let { StatItem(Icons.Rounded.Schedule, durationLabel, formatDuration(it)) },
-      StatItem(Icons.Rounded.Timer, timeLabel, formatElapsed(state.elapsedMs)),
+      StatItem(Icons.Rounded.Timer, timeLabel, formatElapsed(context, state.elapsedMs)),
     )
   }
   // Format details as small chips: "M4A · AAC", "Stereo", "Japanese".
@@ -688,16 +688,16 @@ private fun formatDuration(us: Long): String {
   val h = totalSeconds / 3600
   val m = (totalSeconds % 3600) / 60
   val s = totalSeconds % 60
-  return if (h > 0) String.format(Locale.ROOT, "%d:%02d:%02d", h, m, s) else String.format(Locale.ROOT, "%d:%02d", m, s)
+  return if (h > 0) String.format(Locale.getDefault(), "%d:%02d:%02d", h, m, s) else String.format(Locale.getDefault(), "%d:%02d", m, s)
 }
 
 /** "<1 s", "42 s" or "2 min 5 s". */
-private fun formatElapsed(ms: Long): String {
+private fun formatElapsed(context: Context, ms: Long): String {
   val seconds = ms / 1000
   return when {
-    seconds < 1 -> "<1 s"
-    seconds < 60 -> "$seconds s"
-    else -> "${seconds / 60} min ${seconds % 60} s"
+    seconds < 1 -> context.getString(R.string.audio_extract_elapsed_under_second)
+    seconds < 60 -> context.getString(R.string.audio_extract_elapsed_seconds, seconds)
+    else -> context.getString(R.string.audio_extract_elapsed_minutes_seconds, seconds / 60, seconds % 60)
   }
 }
 

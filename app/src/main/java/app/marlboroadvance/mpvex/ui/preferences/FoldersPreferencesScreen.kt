@@ -458,7 +458,7 @@ private fun AddFolderBottomSheet(
                   Column(modifier = Modifier.padding(start = MaterialTheme.spacing.small)) {
                     Text(
                       text = folder.name,
-                      style = MaterialTheme.typography.titleMediumEmphasized
+                      style = MaterialTheme.typography.bodyLarge
                     )
                     Text(
                       text = rememberDisplayPath(folder.path),

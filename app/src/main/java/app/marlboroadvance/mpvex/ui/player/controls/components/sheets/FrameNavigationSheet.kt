@@ -121,7 +121,7 @@ fun FrameNavigationSheet(
       val hours = pos / 3600
       val minutes = (pos % 3600) / 60
       val seconds = pos % 60
-      String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
+      String.format(Locale.getDefault(), "%02d:%02d:%02d", hours, minutes, seconds)
     }
 
   // Pause playback and fetch initial frame info when the sheet opens

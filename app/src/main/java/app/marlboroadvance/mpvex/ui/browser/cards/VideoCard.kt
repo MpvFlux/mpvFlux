@@ -93,7 +93,6 @@ import app.marlboroadvance.mpvex.ui.utils.videoFileTitle
 import app.marlboroadvance.mpvex.utils.media.ExternalSubtitleIndex
 import app.marlboroadvance.mpvex.utils.media.HardwareDecoderSupport
 import org.koin.compose.koinInject
-import java.util.Locale
 import kotlin.math.roundToInt
 
 @Immutable
@@ -688,9 +687,8 @@ fun VideoThumbnail(
 
       // Top start: NEW pill.
       if (isNew && !isWatched) {
-        val newLabel = stringResource(R.string.video_status_new)
         ThumbnailPill(
-          text = remember(newLabel) { newLabel.uppercase(Locale.getDefault()) },
+          text = stringResource(R.string.video_status_new),
           container = MaterialTheme.colorScheme.primary,
           content = MaterialTheme.colorScheme.onPrimary,
           overlay = overlay,

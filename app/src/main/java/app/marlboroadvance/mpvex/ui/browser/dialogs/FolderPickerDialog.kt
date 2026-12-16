@@ -55,7 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.utils.storage.StorageVolumeUtils
@@ -320,7 +320,7 @@ internal fun PickerEntryItem(
   modifier: Modifier = Modifier,
   icon: ImageVector = Icons.Rounded.Folder,
   iconTint: Color = MaterialTheme.colorScheme.primary,
-  fontWeight: FontWeight = FontWeight.Medium,
+  style: TextStyle = MaterialTheme.typography.bodyLargeEmphasized,
   maxLines: Int = Int.MAX_VALUE,
   nameModifier: Modifier = Modifier,
 ) {
@@ -341,8 +341,7 @@ internal fun PickerEntryItem(
     )
     Text(
       text = name,
-      style = MaterialTheme.typography.bodyLarge,
-      fontWeight = fontWeight,
+      style = style,
       maxLines = maxLines,
       overflow = TextOverflow.Ellipsis,
       modifier = nameModifier,

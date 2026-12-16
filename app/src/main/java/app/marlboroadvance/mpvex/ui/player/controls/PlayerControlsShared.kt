@@ -87,7 +87,7 @@ import dev.vivvvek.seeker.Segment
 
 // ---------------------------------------------------------------------------
 // Shared text style for value-display chips (Playback Speed, Decoder, Video Zoom)
-// — centralizes the `labelLarge.copy(fontWeight = ExtraBold)` triplet
+// — one place for the emphasized label they share
 // ---------------------------------------------------------------------------
 @Composable
 private fun chipValueLabelStyle() =

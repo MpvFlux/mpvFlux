@@ -139,13 +139,13 @@ fun SubtitlesSheet(
           val metadata = remember(track) {
             mutableListOf<TrackMetadata>().apply {
               if (!track.codec.isNullOrBlank()) {
-                add(TrackMetadata(track.codec, MetadataType.PRIMARY))
+                add(TrackMetadata(track.codec.uppercase(), MetadataType.PRIMARY))
               }
               if (track.external == true) {
                 add(TrackMetadata(externalLabel))
               }
               if (!track.lang.isNullOrBlank() && track.title?.contains(track.lang, ignoreCase = true) != true) {
-                add(TrackMetadata(track.lang))
+                add(TrackMetadata(track.lang.uppercase()))
               }
             }
           }

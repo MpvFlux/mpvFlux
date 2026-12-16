@@ -52,7 +52,7 @@ fun LanguagePickerPreference(
 
   Preference(
     title = {
-      Text(text = title, style = MaterialTheme.typography.titleMediumEmphasized)
+      Text(text = title, style = MaterialTheme.typography.bodyLarge)
     },
     summary = {
       Text(

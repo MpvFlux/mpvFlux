@@ -450,6 +450,7 @@ fun FileSystemBrowserScreen(path: String? = null) {
               videoSelectionManager.state,
             ) {
               SelectionSummary.format(
+                context,
                 folderSelectionManager.getSelectedItems().map { SelectionSummary.entry(it) } +
                   videoSelectionManager.getSelectedItems().map { SelectionSummary.entry(it) },
               )

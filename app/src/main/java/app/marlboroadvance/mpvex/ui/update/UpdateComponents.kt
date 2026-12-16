@@ -65,7 +65,6 @@ fun UpdateAvailableDialog(
     title = {
       Text(
         text = stringResource(R.string.update_dialog_title),
-        style = MaterialTheme.typography.headlineSmallEmphasized,
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth(),
       )

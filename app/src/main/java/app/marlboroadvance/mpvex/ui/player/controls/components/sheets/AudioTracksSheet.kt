@@ -141,7 +141,7 @@ private fun AudioTracksSheetContent(
             title = stringResource(R.string.pref_audio),
             trailing = {
               SheetStatusBadge(
-                text         = stringResource(audioChannels.title).uppercase(),
+                text         = stringResource(audioChannels.title),
                 onClick      = { isChannelSelectionMode = true },
                 trailingIcon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
               )
@@ -174,16 +174,16 @@ private fun AudioTracksSheetContent(
               val metadata = remember(node) {
                 mutableListOf<TrackMetadata>().apply {
                   if (!node.codec.isNullOrBlank()) {
-                    add(TrackMetadata(node.codec, MetadataType.PRIMARY))
+                    add(TrackMetadata(node.codec.uppercase(), MetadataType.PRIMARY))
                   }
                   if (node.audioChannels != null) {
-                    add(TrackMetadata(node.demuxChannels ?: "${node.audioChannels}CH"))
+                    add(TrackMetadata((node.demuxChannels ?: "${node.audioChannels}CH").uppercase()))
                   }
                   if (node.external == true) {
                     add(TrackMetadata(externalTag))
                   }
                   if (!node.lang.isNullOrBlank() && node.title?.contains(node.lang, ignoreCase = true) != true) {
-                    add(TrackMetadata(node.lang))
+                    add(TrackMetadata(node.lang.uppercase()))
                   }
                 }
               }

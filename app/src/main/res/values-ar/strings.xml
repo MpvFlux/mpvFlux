@@ -1366,6 +1366,9 @@
   <string name="extract_audio_info_language">اللغة</string>
   <string name="extract_audio_info_source">الفيديو المصدر</string>
   <string name="extract_audio_info_folder">حُفظ في</string>
+  <string name="audio_extract_elapsed_under_second">&lt;1 ث</string>
+  <string name="audio_extract_elapsed_seconds">%1$d ث</string>
+  <string name="audio_extract_elapsed_minutes_seconds">%1$d د %2$d ث</string>
   <string name="extract_audio_info_time">الوقت المستغرق</string>
   <string name="filter_preset_none_name">بلا</string>
   <string name="filter_preset_none_desc">الإعدادات الافتراضية دون أي تعديلات</string>

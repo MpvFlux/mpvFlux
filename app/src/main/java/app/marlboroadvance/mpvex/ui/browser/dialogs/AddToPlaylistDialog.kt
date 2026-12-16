@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.dialogs
 
+import android.text.format.DateUtils
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -66,9 +67,6 @@ import app.marlboroadvance.mpvex.database.repository.PlaylistRepository
 import app.marlboroadvance.mpvex.domain.media.model.Video
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -275,7 +273,11 @@ private fun PlaylistRow(
         text = stringResource(
           R.string.playlist_row_subtitle,
           pluralStringResource(R.plurals.card_video_count, itemCount, itemCount),
-          formatDate(playlist.updatedAt),
+          DateUtils.formatDateTime(
+            LocalContext.current,
+            playlist.updatedAt,
+            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_ABBREV_MONTH,
+          ),
         ),
         style = MaterialTheme.typography.bodySmall,
       )
@@ -316,9 +318,4 @@ private fun EmptyPlaylistsMessage() {
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
   }
-}
-
-private fun formatDate(timestamp: Long): String {
-  val sdf = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
-  return sdf.format(Date(timestamp))
 }

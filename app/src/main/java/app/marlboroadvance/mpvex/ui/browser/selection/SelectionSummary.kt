@@ -1,8 +1,10 @@
 package app.marlboroadvance.mpvex.ui.browser.selection
 
+import android.content.Context
 import app.marlboroadvance.mpvex.domain.browser.FileSystemItem
 import app.marlboroadvance.mpvex.domain.media.model.Video
 import app.marlboroadvance.mpvex.domain.media.model.VideoFolder
+import app.marlboroadvance.mpvex.ui.browser.cards.formatTotalDuration
 import app.marlboroadvance.mpvex.utils.storage.VideoScanUtils
 
 /**
@@ -32,10 +34,10 @@ object SelectionSummary {
 
   fun entry(folder: FileSystemItem.Folder): Entry = folderEntry(folder.videoCount, folder.totalSize, folder.totalDuration)
 
-  fun ofVideos(videos: List<Video>): String? = format(videos.map(::entry))
+  fun ofVideos(context: Context, videos: List<Video>): String? = format(context, videos.map(::entry))
 
   /** Returns the summary text, or null when nothing useful is known. */
-  fun format(entries: List<Entry>): String? {
+  fun format(context: Context, entries: List<Entry>): String? {
     if (entries.isEmpty()) return null
 
     val sizes = entries.mapNotNull { it.sizeBytes }
@@ -47,7 +49,7 @@ object SelectionSummary {
       }
     val durationPart =
       durations.takeIf { list -> list.any { it > 0 } }?.let {
-        prefix(incomplete = durations.size < entries.size) + formatDuration(it.sum())
+        prefix(incomplete = durations.size < entries.size) + formatTotalDuration(context, it.sum())
       }
 
     return listOfNotNull(sizePart, durationPart).joinToString(" · ").ifBlank { null }
@@ -67,15 +69,4 @@ object SelectionSummary {
 
   private fun prefix(incomplete: Boolean) = if (incomplete) "≥ " else ""
 
-  private fun formatDuration(durationMs: Long): String {
-    val totalSeconds = durationMs / 1000
-    val hours = totalSeconds / 3600
-    val minutes = (totalSeconds % 3600) / 60
-    val seconds = totalSeconds % 60
-    return when {
-      hours > 0 -> "${hours}h ${minutes}m"
-      minutes > 0 -> "${minutes}m ${seconds}s"
-      else -> "${seconds}s"
-    }
-  }
 }

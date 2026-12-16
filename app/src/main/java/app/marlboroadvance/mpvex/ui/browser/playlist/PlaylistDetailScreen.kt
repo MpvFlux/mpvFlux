@@ -165,7 +165,7 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
         val selectionSummary =
           if (selectionManager.isInSelectionMode) {
             remember(selectionManager, selectionManager.state) {
-              SelectionSummary.ofVideos(selectionManager.getSelectedItems().map { it.video })
+              SelectionSummary.ofVideos(context, selectionManager.getSelectedItems().map { it.video })
             }
           } else {
             null
@@ -371,7 +371,7 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
     if (deleteDialogOpen.value) {
         AlertDialog(
             onDismissRequest = { deleteDialogOpen.value = false },
-            title = { Text(stringResource(R.string.dialog_remove_from_playlist_title), style = MaterialTheme.typography.headlineSmallEmphasized) },
+            title = { Text(stringResource(R.string.dialog_remove_from_playlist_title)) },
             text = { Text(stringResource(R.string.dialog_remove_from_playlist_message), style = MaterialTheme.typography.bodyMedium) },
             confirmButton = {
               TextButton(onClick = { selectionManager.deleteSelected(); deleteDialogOpen.value = false }, shapes = ButtonDefaults.shapes()) {
@@ -497,7 +497,7 @@ private fun PlaylistVideoListContent(
 private fun StreamUrlDialog(url: String, onDismiss: () -> Unit, onCopy: () -> Unit) {
   AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text(stringResource(R.string.dialog_stream_url_title), style = MaterialTheme.typography.headlineSmallEmphasized) },
+    title = { Text(stringResource(R.string.dialog_stream_url_title)) },
     text = { Text(text = url, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth()) },
     confirmButton = {
       TextButton(onClick = { onCopy(); onDismiss() }, shapes = ButtonDefaults.shapes()) {

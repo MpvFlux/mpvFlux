@@ -147,7 +147,7 @@ object StorageScreen : Screen {
               ) {
                 Text(
                   text = stringResource(R.string.pref_storage_total_title),
-                  style = MaterialTheme.typography.titleMediumEmphasized,
+                  style = MaterialTheme.typography.bodyLarge,
                   modifier = Modifier.weight(1f),
                 )
                 Text(
@@ -306,7 +306,7 @@ private fun ThumbnailStorageCard(
         Column(modifier = Modifier.weight(1f)) {
           Text(
             text = stringResource(R.string.pref_storage_thumbnails_title),
-            style = MaterialTheme.typography.titleMediumEmphasized,
+            style = MaterialTheme.typography.bodyLarge,
           )
           Text(
             text = if (usedBytes != null) {
@@ -364,7 +364,7 @@ private fun CacheSizeRow(
     title = {
       Text(
         text = title,
-        style = MaterialTheme.typography.titleMediumEmphasized,
+        style = MaterialTheme.typography.bodyLarge,
       )
     },
     summary = {

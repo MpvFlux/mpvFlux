@@ -281,7 +281,7 @@ class RecentlyPlayedViewModel(application: Application) : AndroidViewModel(appli
         path = filePath,
         uri = uri,
         duration = duration,
-        durationFormatted = formatDuration(duration),
+        durationFormatted = VideoScanUtils.formatDuration(duration),
         size = size,
         sizeFormatted = VideoScanUtils.formatFileSize(size),
         dateModified = dateModified,
@@ -348,7 +348,7 @@ class RecentlyPlayedViewModel(application: Application) : AndroidViewModel(appli
       path = url,
       uri = uri,
       duration = duration,
-      durationFormatted = formatDuration(duration),
+      durationFormatted = VideoScanUtils.formatDuration(duration),
       size = size,
       sizeFormatted = VideoScanUtils.formatFileSize(size),
       dateModified = dateModified,
@@ -445,20 +445,6 @@ class RecentlyPlayedViewModel(application: Application) : AndroidViewModel(appli
     } catch (e: Exception) {
       Log.e("RecentlyPlayedViewModel", "Error deleting playlists from history", e)
       Pair(0, playlistIds.size)
-    }
-  }
-
-  private fun formatDuration(durationMs: Long): String {
-    if (durationMs <= 0) return "--"
-    val seconds = durationMs / 1000
-    val hours = seconds / 3600
-    val minutes = (seconds % 3600) / 60
-    val secs = seconds % 60
-
-    return when {
-      hours > 0 -> "${hours}h ${minutes}m ${secs}s"
-      minutes > 0 -> "${minutes}m ${secs}s"
-      else -> "${secs}s"
     }
   }
 

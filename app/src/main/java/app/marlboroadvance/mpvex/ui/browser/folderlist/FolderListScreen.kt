@@ -318,7 +318,7 @@ object FolderListScreen : Screen {
           val selectionSummary =
             if (selectionManager.isInSelectionMode) {
               remember(selectionManager, selectionManager.state) {
-                SelectionSummary.format(selectionManager.getSelectedItems().map { SelectionSummary.entry(it) })
+                SelectionSummary.format(context, selectionManager.getSelectedItems().map { SelectionSummary.entry(it) })
               }
             } else {
               null

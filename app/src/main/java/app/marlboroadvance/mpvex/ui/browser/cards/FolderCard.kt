@@ -268,7 +268,7 @@ private fun FolderMetadataChips(
   }
   val durationText = remember(folder.totalDuration, settings.showTotalDurationChip) {
     if (settings.showTotalDurationChip && folder.totalDuration > 0) {
-      formatDuration(context, folder.totalDuration)
+      formatTotalDuration(context, folder.totalDuration)
     } else {
       null
     }
@@ -349,7 +349,7 @@ private fun shortenPath(
     .joinToString(" › ")
 }
 
-private fun formatDuration(context: Context, duration: Long): String {
+internal fun formatTotalDuration(context: Context, duration: Long): String {
   val hours = duration / 3_600_000
   val minutes = (duration % 3_600_000) / 60_000
   return when {

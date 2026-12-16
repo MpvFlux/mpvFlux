@@ -361,7 +361,7 @@ data class VideoListScreen(
         val selectionSummary =
           if (selectionManager.isInSelectionMode) {
             remember(selectionManager, selectionManager.state) {
-              SelectionSummary.ofVideos(selectionManager.getSelectedItems())
+              SelectionSummary.ofVideos(context, selectionManager.getSelectedItems())
             }
           } else {
             null

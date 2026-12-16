@@ -276,7 +276,7 @@ fun PreferenceCard(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PreferenceTitle(content: @Composable () -> Unit) {
-    ProvideTextStyle(MaterialTheme.typography.titleMediumEmphasized, content)
+    ProvideTextStyle(MaterialTheme.typography.bodyLarge, content)
 }
 
 /** Summary slot style of every preference row: one step below the M3 default. */

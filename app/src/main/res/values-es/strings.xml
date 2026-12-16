@@ -1247,12 +1247,12 @@
   <string name="player_unit_seconds_short">s</string>
   <string name="timer_preset_minutes">%1$dm</string>
   <plurals name="player_track_count">
-    <item quantity="one">%1$d PISTA</item>
-    <item quantity="other">%1$d PISTAS</item>
+    <item quantity="one">%1$d pista</item>
+    <item quantity="other">%1$d pistas</item>
   </plurals>
   <plurals name="player_chapter_count">
-    <item quantity="one">%1$d CAPÍTULO</item>
-    <item quantity="other">%1$d CAPÍTULOS</item>
+    <item quantity="one">%1$d capítulo</item>
+    <item quantity="other">%1$d capítulos</item>
   </plurals>
   <string name="player_sheets_chapters_title">Capítulos</string>
   <!-- Smart Skip -->
@@ -1419,4 +1419,7 @@
   <string name="subtitle_error_no_balance">Tu clave de Wyzie no tiene solicitudes disponibles.</string>
   <string name="subtitle_error_key_paused">Wyzie ha suspendido tu clave API.</string>
   <string name="pref_advanced_clear_folder">Quitar carpeta</string>
+  <string name="audio_extract_elapsed_under_second">&lt;1 s</string>
+  <string name="audio_extract_elapsed_seconds">%1$d s</string>
+  <string name="audio_extract_elapsed_minutes_seconds">%1$d min %2$d s</string>
 </resources>

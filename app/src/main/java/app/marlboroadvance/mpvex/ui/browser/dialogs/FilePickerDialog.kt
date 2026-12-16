@@ -44,7 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -307,7 +306,7 @@ fun FilePickerDialog(
                             onClick = { onFileSelected(file.absolutePath) },
                             icon = Icons.AutoMirrored.Rounded.InsertDriveFile,
                             iconTint = MaterialTheme.colorScheme.secondary,
-                            fontWeight = FontWeight.Normal,
+                            style = MaterialTheme.typography.bodyLarge,
                             maxLines = 1,
                             nameModifier = Modifier.pickerMarquee(),
                         )

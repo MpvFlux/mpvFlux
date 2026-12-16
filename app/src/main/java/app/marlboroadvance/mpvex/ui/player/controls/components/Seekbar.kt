@@ -77,7 +77,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
@@ -300,6 +299,11 @@ fun VideoTimer(
     val interactionSource = remember { MutableInteractionSource() }
     // A round dark pill in both themes, so white and the light accent stay readable over
     // video. Follows "hide button background" like every other control.
+    // The accent is darker than white, so it needs a denser scrim to reach 4.5:1 on bright video.
+    val scrimAlpha = when (timerColor) {
+        TimerColor.Primary -> PlayerChrome.StrongFillAlpha
+        TimerColor.White -> PlayerChrome.ScrimAlpha
+    }
     val shape = CircleShape
     // Outer box = 48dp touch target; inner pill keeps its compact look and shows the
     // ripple. With no onClick the timer is plain text (no ripple, nothing to press).
@@ -324,7 +328,7 @@ fun VideoTimer(
                     if (hideBackground) {
                         Modifier
                     } else {
-                        Modifier.background(Color.Black.copy(alpha = PlayerChrome.ScrimAlpha))
+                        Modifier.background(Color.Black.copy(alpha = scrimAlpha))
                     },
                 )
                 .then(if (onClick != null) Modifier.indication(interactionSource, ripple()) else Modifier)
@@ -336,10 +340,7 @@ fun VideoTimer(
                 text = Utils.prettyTime(value.toInt(), isInverted),
                 maxLines = 1,
                 softWrap = false,
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontWeight = FontWeight.Medium,
-                    fontFeatureSettings = "tnum",
-                ),
+                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                 color = when (timerColor) {
                     // The light tone of the theme's primary, the same in light and dark theme.
                     TimerColor.Primary -> MaterialTheme.colorScheme.primaryFixedDim
@@ -869,10 +870,10 @@ internal fun SeekBubble(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
             ) {
-                // Two weights only: Medium for the value, Normal for secondary text.
+                // Label for the value, body for the secondary text.
                 Text(
                     text = Utils.prettyTime(position.toInt()) + (chapterName?.let { " · $it" } ?: ""),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),
+                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     // Takes only what is left after the drag hints, so they are never pushed out.
@@ -881,14 +882,14 @@ internal fun SeekBubble(
                 // Secondary text is the same neutral at lower opacity, not a second hue.
                 Text(
                     text = deltaText,
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum"),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.7f),
                     maxLines = 1,
                 )
                 if (fineScrubRate < 1f) {
                     Text(
                         text = stringResource(R.string.seekbar_fine_scrub, fineScrubRate.toString()),
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum"),
+                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                         color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.7f),
                         maxLines = 1,
                     )

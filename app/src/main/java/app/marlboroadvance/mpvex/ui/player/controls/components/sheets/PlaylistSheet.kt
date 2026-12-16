@@ -514,7 +514,7 @@ private fun NowPlayingCard(
       )
       Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(PlaylistDimens.TextGap)) {
         Text(
-          text = stringResource(R.string.playlist_now_playing).uppercase(),
+          text = stringResource(R.string.playlist_now_playing),
           style = MaterialTheme.typography.labelSmall,
           color = MaterialTheme.colorScheme.onPrimaryContainer,
         )
@@ -586,7 +586,7 @@ private fun PlaylistRow(
       Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(PlaylistDimens.TextGap)) {
         if (isCurrent) {
           Text(
-            text = stringResource(R.string.playlist_now_playing).uppercase(),
+            text = stringResource(R.string.playlist_now_playing),
             style = MaterialTheme.typography.labelSmall,
             color = detailsColor,
           )
