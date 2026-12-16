@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.dialogs
 
+import androidx.compose.material3.Surface
 import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
@@ -72,7 +73,7 @@ fun DeleteConfirmationDialog(
           CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.errorContainer,
           ),
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = MaterialTheme.shapes.large,
         modifier = Modifier.fillMaxWidth(),
       ) {
         Text(
@@ -85,13 +86,11 @@ fun DeleteConfirmationDialog(
 
       // Item List (if any)
       if (itemNames.isNotEmpty()) {
-        Card(
-          colors =
-            CardDefaults.cardColors(
-              containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-              contentColor = MaterialTheme.colorScheme.onSurface,
-            ),
-          shape = MaterialTheme.shapes.extraLarge,
+        // A surface, not a card: the list scrolls inside it.
+        Surface(
+          color = MaterialTheme.colorScheme.surfaceContainerHighest,
+          contentColor = MaterialTheme.colorScheme.onSurface,
+          shape = MaterialTheme.shapes.large,
           modifier = Modifier.fillMaxWidth(),
         ) {
           Column(

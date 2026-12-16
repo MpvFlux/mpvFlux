@@ -787,7 +787,6 @@
   <string name="update_auto_check">Buscar actualizaciones automáticamente</string>
   <string name="update_auto_check_summary">Cada vez que se abre la aplicación</string>
   <string name="update_available_title">MpvFlux %1$s está disponible</string>
-  <string name="update_card_tap_to_view">Toca para ver las novedades</string>
   <string name="update_card_up_to_date">Actualizado · v%1$s</string>
   <string name="update_check_now">Buscar ahora</string>
   <string name="update_checking">Buscando actualizaciones…</string>
@@ -889,9 +888,6 @@
   <string name="url_copied">URL copiada</string>
   <string name="empty_playlist">Lista de reproducción vacía</string>
   <string name="empty_playlist_message">Agrega videos a esta lista de reproducción</string>
-  <string name="playlist_options">Opciones de la lista de reproducción</string>
-  <string name="create_empty_playlist">Crear lista de reproducción vacía</string>
-  <string name="create_empty_playlist_desc">Crear una nueva lista de reproducción vacía</string>
   <string name="sort_sheet_subtitle">Elige cómo se muestran los elementos</string>
   <string name="sort_by">Ordenar por</string>
   <string name="sort_order">Orden</string>

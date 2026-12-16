@@ -1,5 +1,8 @@
 package app.marlboroadvance.mpvex.ui.browser.dialogs
 
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
@@ -19,23 +22,18 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -225,12 +223,14 @@ fun AddToPlaylistDialog(
 
             LazyColumn(
               modifier = Modifier.heightIn(max = ComponentSize.sheetListHeightTall),
-              verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+              verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
               contentPadding = PaddingValues(vertical = MaterialTheme.spacing.extraSmall),
             ) {
-              items(playlists, key = { it.id }) { playlist ->
-                PlaylistItemCard(
+              itemsIndexed(playlists, key = { _, playlist -> playlist.id }) { index, playlist ->
+                PlaylistRow(
                   playlist = playlist,
+                  index = index,
+                  count = playlists.size,
                   repository = repository,
                   onClick = { addVideosTo { playlist.id to playlist.name } },
                 )
@@ -246,91 +246,75 @@ fun AddToPlaylistDialog(
 }
 
 @Composable
-private fun PlaylistItemCard(
+private fun PlaylistRow(
   playlist: PlaylistEntity,
+  index: Int,
+  count: Int,
   repository: PlaylistRepository,
   onClick: () -> Unit,
 ) {
   val itemCount by repository.observePlaylistItemCount(playlist.id).collectAsState(initial = 0)
 
-  Card(
+  SegmentedListItem(
     onClick = onClick,
-    modifier = Modifier.fillMaxWidth(),
-    shape = MaterialTheme.shapes.medium,
-    colors = CardDefaults.cardColors(
-      containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
+    colors = ListItemDefaults.segmentedColors(
+      containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+      leadingContentColor = MaterialTheme.colorScheme.primary,
     ),
-  ) {
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(MaterialTheme.spacing.medium),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
+    modifier = Modifier.fillMaxWidth(),
+    leadingContent = {
       Icon(
         imageVector = Icons.AutoMirrored.Rounded.PlaylistPlay,
         contentDescription = null,
         modifier = Modifier.size(ComponentSize.container),
-        tint = MaterialTheme.colorScheme.primary,
       )
-      Spacer(modifier = Modifier.width(MaterialTheme.spacing.small))
-      Column(
-        modifier = Modifier.weight(1f),
-      ) {
-        Text(
-          text = playlist.name,
-          style = MaterialTheme.typography.titleMedium,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(modifier = Modifier.height(MaterialTheme.spacing.extraSmall))
-        Text(
-          text = stringResource(
-            R.string.playlist_row_subtitle,
-            pluralStringResource(R.plurals.card_video_count, itemCount, itemCount),
-            formatDate(playlist.updatedAt),
-          ),
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
-    }
+    },
+    supportingContent = {
+      Text(
+        text = stringResource(
+          R.string.playlist_row_subtitle,
+          pluralStringResource(R.plurals.card_video_count, itemCount, itemCount),
+          formatDate(playlist.updatedAt),
+        ),
+        style = MaterialTheme.typography.bodySmall,
+      )
+    },
+  ) {
+    Text(
+      text = playlist.name,
+      style = MaterialTheme.typography.titleMedium,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+    )
   }
 }
 
 @Composable
 private fun EmptyPlaylistsMessage() {
-  Card(
-    modifier = Modifier.fillMaxWidth(),
-    shape = MaterialTheme.shapes.medium,
-    colors = CardDefaults.cardColors(
-      containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-    ),
+  Column(
+    modifier = Modifier
+      .fillMaxWidth()
+      .padding(MaterialTheme.spacing.large),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
   ) {
-    Column(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(MaterialTheme.spacing.large),
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-    ) {
-      Icon(
-        imageVector = Icons.AutoMirrored.Rounded.PlaylistAdd,
-        contentDescription = null,
-        modifier = Modifier.size(ComponentSize.containerLarge),
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-      Text(
-        text = stringResource(R.string.no_playlists_yet),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-      Text(
-        text = stringResource(R.string.create_first_playlist_hint),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-    }
+    Icon(
+      imageVector = Icons.AutoMirrored.Rounded.PlaylistAdd,
+      contentDescription = null,
+      modifier = Modifier.size(ComponentSize.containerLarge),
+      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Text(
+      text = stringResource(R.string.no_playlists_yet),
+      style = MaterialTheme.typography.titleMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Text(
+      text = stringResource(R.string.create_first_playlist_hint),
+      style = MaterialTheme.typography.bodyMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
   }
 }
 

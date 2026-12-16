@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.browser.playlist
 
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Add
 import app.marlboroadvance.mpvex.R
@@ -176,9 +178,9 @@ object PlaylistScreen : Screen {
               end = MaterialTheme.spacing.smaller,
               bottom = if (showFloatingBottomBar) SelectionToolbarDefaults.contentBottomPadding() else navBarHeight + MaterialTheme.spacing.larger
             ),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
           ) {
-            items(items = playlistsWithCount, key = { it.playlist.id }) { item ->
+            itemsIndexed(items = playlistsWithCount, key = { _, item -> item.playlist.id }) { index, item ->
               val isSelected by remember(selectionManager, item.playlist.id) {
                 derivedStateOf { selectionManager.isSelected(item) }
               }
@@ -187,6 +189,8 @@ object PlaylistScreen : Screen {
                 itemCount = item.itemCount,
                 settings = folderCardSettings,
                 isSelected = isSelected,
+                groupIndex = index,
+                groupCount = playlistsWithCount.size,
                 onClick = {
                   if (selectionManager.isInSelectionMode) selectionManager.toggle(item)
                   else backstack.add(PlaylistDetailScreen(item.playlist.id))
@@ -233,7 +237,6 @@ object PlaylistScreen : Screen {
         onDismiss = { showActionSheet = false },
         repository = repository,
         context = context,
-        startWithCreate = true,
       )
     }
   }

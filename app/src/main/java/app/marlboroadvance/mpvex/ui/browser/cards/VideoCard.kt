@@ -17,23 +17,15 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.material3.ripple
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,14 +33,12 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -78,8 +68,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -91,7 +79,6 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -106,12 +93,8 @@ import app.marlboroadvance.mpvex.ui.utils.videoFileTitle
 import app.marlboroadvance.mpvex.utils.media.ExternalSubtitleIndex
 import app.marlboroadvance.mpvex.utils.media.HardwareDecoderSupport
 import org.koin.compose.koinInject
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
-
-private val DATE_FORMATTER by lazy { SimpleDateFormat("MMM d", Locale.getDefault()) }
 
 @Immutable
 data class VideoCardSettings(
@@ -779,70 +762,6 @@ fun VideoThumbnail(
 }
 
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun VideoMetadataChips(
-  video: Video,
-  showSubtitleIndicator: Boolean,
-  showSizeChip: Boolean,
-  showResolutionChip: Boolean,
-  showFramerate: Boolean,
-  showDateChip: Boolean,
-  modifier: Modifier = Modifier
-) {
-  // 4K is the only quality tier we can derive — Video carries no HDR/dynamic-range
-  // field, so HDR is intentionally out of scope until MediaStore provides it.
-  val is4K = video.width >= 3840 || video.height >= 2160
-
-  // Resolution as a normal chip; 4K gets its own highlighted chip instead.
-  val resolutionLabel = if (showResolutionChip && video.height > 0 && !is4K) {
-    val baseRes = when {
-      video.width >= 2560 || video.height >= 1440 -> "1440p"
-      video.width >= 1920 || video.height >= 1080 -> "1080p"
-      video.width >= 1280 || video.height >= 720 -> "720p"
-      video.width >= 854 || video.height >= 480 -> "480p"
-      else -> "${video.height}p"
-    }
-    if (showFramerate && video.fps > 0) "$baseRes@${video.fps.roundToInt()}" else baseRes
-  } else null
-
-  // 4K becomes an emphasized "is this the version I want" badge, gated by the same
-  // resolution toggle. Framerate rides along when the user opts in.
-  val qualityLabel = if (showResolutionChip && is4K) {
-    if (showFramerate && video.fps > 0) "4K@${video.fps.roundToInt()}" else "4K"
-  } else null
-
-  val subtitleCodecs = if (
-    showSubtitleIndicator && video.hasEmbeddedSubtitles && video.subtitleCodec.isNotBlank()
-  ) {
-    video.subtitleCodec.split(" ").filter { it.isNotBlank() }
-  } else {
-    emptyList()
-  }
-  val externalSubtitleNames = rememberExternalSubtitleNames(video.path, showSubtitleIndicator)
-
-  if (resolutionLabel == null && qualityLabel == null && subtitleCodecs.isEmpty() &&
-    externalSubtitleNames == null &&
-    !(showSizeChip && video.size > 0) && !(showDateChip && video.dateModified > 0)
-  ) return
-
-  // One row of pills, the same chips as the folder card; wraps on narrow screens.
-  FlowRow(
-    modifier = modifier,
-    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-  ) {
-    qualityLabel?.let { UnifiedChip(text = it, isAccent = true, compact = true) }
-    resolutionLabel?.let { UnifiedChip(text = it, compact = true) }
-    if (showSizeChip && video.size > 0) UnifiedChip(text = video.sizeFormatted, compact = true)
-    if (showDateChip && video.dateModified > 0) {
-      UnifiedChip(text = remember(video.dateModified) { formatDate(video.dateModified) }, compact = true)
-    }
-    if (subtitleCodecs.isNotEmpty()) UnifiedChip(text = subtitleCodecs.joinToString(" · "), compact = true)
-    externalSubtitleNames?.let { UnifiedChip(text = it, isAccent = true, compact = true) }
-  }
-}
-
 /**
  * Formats of the external subtitle files next to [videoPath] ("SRT · VTT"), or null when there are
  * none or [enabled] is false. Reads from [ExternalSubtitleIndex]'s per-folder cache, so a card never
@@ -860,10 +779,6 @@ private fun rememberExternalSubtitleNames(videoPath: String, enabled: Boolean): 
     value = ExternalSubtitleIndex.formatsFor(videoPath)
   }
   return if (formats.isEmpty()) null else formats.joinToString(" · ")
-}
-
-private fun formatDate(timestampSeconds: Long): String {
-  return DATE_FORMATTER.format(Date(timestampSeconds * 1000))
 }
 
 /** Same date style as the folder rows, year included. */

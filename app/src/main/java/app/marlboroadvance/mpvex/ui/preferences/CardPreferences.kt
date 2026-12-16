@@ -173,11 +173,11 @@ fun preferenceCardColor(color: Color = MaterialTheme.colorScheme.surfaceContaine
 @Composable
 fun PreferenceCard(
     modifier: Modifier = Modifier,
+    horizontalMargin: Dp = MaterialTheme.spacing.medium,
     content: @Composable () -> Unit,
 ) {
     val fillColor = preferenceCardColor()
     val tileGap = ListItemDefaults.SegmentedGap
-    val cardMargin = MaterialTheme.spacing.medium
     val outerShape = MaterialTheme.shapes.largeIncreased
     val innerShape = MaterialTheme.shapes.extraSmall
     val density = LocalDensity.current
@@ -251,7 +251,7 @@ fun PreferenceCard(
         measurePolicy = measurePolicy,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = cardMargin)
+            .padding(horizontal = horizontalMargin)
             .graphicsLayer {
                 val tiles = boundsState.value
                 shape = if (tiles.isEmpty()) {

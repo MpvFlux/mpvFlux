@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.presentation.components
 
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
 import android.annotation.SuppressLint
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -44,10 +46,7 @@ fun ExpandableCard(
   modifier: Modifier = Modifier,
   colors: CardColors = CardDefaults.cardColors(),
   shape: Shape = MaterialTheme.shapes.large,
-  border: BorderStroke? = BorderStroke(
-    1.dp,
-    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-  ),
+  border: BorderStroke? = null,
   elevation: CardElevation = CardDefaults.cardElevation(
     defaultElevation = 0.dp,
     pressedElevation = 0.dp,
@@ -58,7 +57,9 @@ fun ExpandableCard(
   ),
   content: @Composable () -> Unit,
 ) {
-  val rotationState by animateFloatAsState(if (isExpanded) 0f else 180f, label = "card_rotation")
+  val rotationState by animateFloatAsState(if (isExpanded) 180f else 0f, label = "card_rotation")
+  val expandState =
+    stringResource(if (isExpanded) R.string.media_info_expanded else R.string.media_info_collapsed)
   Card(
     modifier = modifier.animateContentSize(),
     colors = colors,
@@ -69,6 +70,7 @@ fun ExpandableCard(
     Row(
       modifier =
         Modifier
+          .semantics { stateDescription = expandState }
           .clickable(onClick = { onExpand(!isExpanded) })
           .padding(
             start = MaterialTheme.spacing.medium,

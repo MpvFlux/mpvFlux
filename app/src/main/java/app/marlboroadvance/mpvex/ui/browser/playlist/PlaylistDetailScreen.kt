@@ -1,5 +1,8 @@
 package app.marlboroadvance.mpvex.ui.browser.playlist
 
+import app.marlboroadvance.mpvex.ui.theme.Elevation
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -14,7 +17,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -27,7 +29,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -444,12 +445,14 @@ private fun PlaylistVideoListContent(
         items(count = videoItems.size, key = { videoItems[it].playlistItem.id }) { index ->
           ReorderableItem(reorderableState, key = videoItems[index].playlistItem.id) { isDragging ->
             val item = videoItems[index]
-            val elevation by animateFloatAsState(if (isDragging) 8f else 0f, label = "elevation")
+            val elevation by animateDpAsState(if (isDragging) Elevation.dragged else 0.dp, label = "drag_elevation")
 
             Surface(
-                tonalElevation = elevation.dp,
-                shape = MaterialTheme.shapes.extraLarge,
-                color = Color.Transparent
+                // The row paints its own container, so only a shadow can show the lift.
+                shadowElevation = elevation,
+                // Rounded only while lifted, so the resting row keeps its own corners.
+                shape = if (elevation > 0.dp) MaterialTheme.shapes.large else RectangleShape,
+                color = MaterialTheme.colorScheme.surface
             ) {
                 Row(
                   modifier = Modifier.fillMaxWidth(),

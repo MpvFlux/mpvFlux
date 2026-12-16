@@ -253,13 +253,13 @@ fun OnlineSubtitleSearchSheet(
 
         // Autocomplete Results
         if (mediaSearchResults.isNotEmpty()) {
-          Card(
+          Surface(
             modifier = Modifier
               .fillMaxWidth()
               .padding(horizontal = MaterialTheme.spacing.medium)
               .heightIn(max = OnlineSheetDimens.ResultsMaxHeight),
             shape = MaterialTheme.shapes.large,
-            colors = CardDefaults.cardColors(containerColor = sheetTonalContainerColor())
+            color = sheetTonalContainerColor()
           ) {
             androidx.compose.foundation.lazy.LazyColumn {
               items(mediaSearchResults.size, key = { mediaSearchResults[it].id }) { index ->

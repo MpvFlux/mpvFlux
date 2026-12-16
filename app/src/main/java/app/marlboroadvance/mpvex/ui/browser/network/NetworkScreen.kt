@@ -1,5 +1,8 @@
 package app.marlboroadvance.mpvex.ui.browser.network
 
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.foundation.lazy.itemsIndexed
 import android.content.ClipData
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -17,7 +20,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -47,7 +49,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -252,14 +253,16 @@ object NetworkScreen : Screen {
                 end = MaterialTheme.spacing.medium,
                 bottom = navBarHeight + MaterialTheme.spacing.larger,
               ),
-              verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+              verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
               if (savedStreams.isNotEmpty()) {
                 item(key = "saved_header", contentType = "header") {
                   SectionHeader(stringResource(R.string.network_saved_streams))
                 }
-                items(savedStreams, key = { "saved_${it.id}" }, contentType = { "stream" }) { stream ->
+                itemsIndexed(savedStreams, key = { _, it -> "saved_${it.id}" }, contentType = { _, _ -> "stream" }) { index, stream ->
                   StreamRow(
+                    index = index,
+                    count = savedStreams.size,
                     title = stream.name,
                     url = stream.url,
                     icon = Icons.Rounded.Bookmark,
@@ -284,8 +287,10 @@ object NetworkScreen : Screen {
                 item(key = "recent_header", contentType = "header") {
                   SectionHeader(stringResource(R.string.network_recent_streams))
                 }
-                items(recentStreams, key = { "recent_${it.url}" }, contentType = { "stream" }) { item ->
+                itemsIndexed(recentStreams, key = { _, it -> "recent_${it.url}" }, contentType = { _, _ -> "stream" }) { index, item ->
                   StreamRow(
+                    index = index,
+                    count = recentStreams.size,
                     title = item.title,
                     url = item.url,
                     icon = Icons.Rounded.History,
@@ -409,7 +414,7 @@ private fun SectionHeader(text: String) {
     text = text,
     style = MaterialTheme.typography.labelLarge,
     color = MaterialTheme.colorScheme.primary,
-    modifier = Modifier.padding(top = MaterialTheme.spacing.smaller, bottom = MaterialTheme.spacing.extraSmall),
+    modifier = Modifier.padding(top = MaterialTheme.spacing.medium, bottom = MaterialTheme.spacing.small),
   )
 }
 
@@ -421,6 +426,8 @@ private class StreamAction(
 
 @Composable
 private fun StreamRow(
+  index: Int,
+  count: Int,
   title: String,
   url: String,
   icon: ImageVector,
@@ -429,36 +436,21 @@ private fun StreamRow(
   modifier: Modifier = Modifier,
 ) {
   var menuOpen by remember { mutableStateOf(false) }
-  Surface(
+  SegmentedListItem(
     onClick = onClick,
+    shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
+    colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     modifier = modifier.fillMaxWidth(),
-    shape = MaterialTheme.shapes.medium,
-    color = MaterialTheme.colorScheme.surfaceContainerLow,
-  ) {
-    Row(
-      modifier = Modifier.padding(start = MaterialTheme.spacing.medium, top = MaterialTheme.spacing.small, bottom = MaterialTheme.spacing.small),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-      Column(
-        modifier = Modifier
-          .weight(1f)
-          .padding(horizontal = MaterialTheme.spacing.small),
-      ) {
-        Text(
-          text = title,
-          style = MaterialTheme.typography.titleMedium,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-          text = url,
-          style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          maxLines = 1,
-          overflow = TextOverflow.MiddleEllipsis,
-        )
-      }
+    leadingContent = { Icon(icon, contentDescription = null) },
+    supportingContent = {
+      Text(
+        text = url,
+        style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
+        maxLines = 1,
+        overflow = TextOverflow.MiddleEllipsis,
+      )
+    },
+    trailingContent = {
       Box {
         IconButton(onClick = { menuOpen = true }, shapes = IconButtonDefaults.shapes()) {
           Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.network_more_options))
@@ -476,7 +468,14 @@ private fun StreamRow(
           }
         }
       }
-    }
+    },
+  ) {
+    Text(
+      text = title,
+      style = MaterialTheme.typography.titleMedium,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+    )
   }
 }
 

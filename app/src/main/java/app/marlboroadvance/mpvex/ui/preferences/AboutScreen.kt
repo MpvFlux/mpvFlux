@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.material.icons.rounded.ErrorOutline
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import androidx.compose.material.icons.rounded.Android
@@ -452,22 +454,9 @@ object AboutScreen : Screen {
 
   @Composable
   private fun LinksCard(links: List<LinkItem>) {
-    Surface(
-      modifier = Modifier.fillMaxWidth(),
-      shape = MaterialTheme.shapes.extraLarge,
-      color = preferenceCardColor(),
-    ) {
-      Column {
-        links.forEachIndexed { index, link ->
-          LinkRow(link = link)
-          if (index != links.lastIndex) {
-            HorizontalDivider(
-              modifier = Modifier.padding(start = MaterialTheme.spacing.medium + ComponentSize.badge + MaterialTheme.spacing.medium, end = MaterialTheme.spacing.medium),
-              color = MaterialTheme.colorScheme.outlineVariant,
-            )
-          }
-        }
-      }
+    // The list already has the screen margin.
+    PreferenceCard(horizontalMargin = 0.dp) {
+      links.forEach { link -> LinkRow(link = link) }
     }
   }
 
@@ -539,9 +528,11 @@ object AboutScreen : Screen {
     onCopy: (MetricItem) -> Unit,
     modifier: Modifier = Modifier,
   ) {
+    val copyLabel = stringResource(R.string.copy)
     Surface(
       onClick = { onCopy(metric) },
-      modifier = modifier,
+      // Names the tap for screen readers ("double tap to Copy").
+      modifier = modifier.semantics { onClick(label = copyLabel, action = null) },
       shape = MaterialTheme.shapes.extraLarge,
       color = preferenceCardColor(),
     ) {

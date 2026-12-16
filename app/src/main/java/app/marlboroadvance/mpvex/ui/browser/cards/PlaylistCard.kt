@@ -34,6 +34,8 @@ fun PlaylistCard(
   modifier: Modifier = Modifier,
   isSelected: Boolean = false,
   dimens: BrowserCardDimens = rememberBrowserCardDimens(),
+  groupIndex: Int = 0,
+  groupCount: Int = 1,
 ) {
   // Playlist shown as a folder for FolderCard. Rebuilt only when a shown field changes, so
   // FolderCard sees the same instance between unrelated recompositions.
@@ -51,12 +53,13 @@ fun PlaylistCard(
 
   // Network (M3U) or Local chip, using the same chip as every other row.
   val isM3u = playlist.isM3uPlaylist
-  val typeChip = remember(isM3u, dimens) {
+  val typeChip = remember(isM3u, isSelected, dimens) {
     @Composable {
       UnifiedChip(
         text = stringResource(if (isM3u) R.string.network else R.string.playlist_type_local),
         isTertiary = isM3u,
         isOutlined = !isM3u,
+        isSelected = isSelected,
         size = dimens.chipSize,
       )
     }
@@ -73,5 +76,7 @@ fun PlaylistCard(
     modifier = modifier,
     customChipContent = typeChip,
     dimens = dimens,
+    groupIndex = groupIndex,
+    groupCount = groupCount,
   )
 }

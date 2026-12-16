@@ -759,7 +759,6 @@
   <string name="update_auto_check">التحقق من التحديثات تلقائياً</string>
   <string name="update_auto_check_summary">عند كل فتح للتطبيق</string>
   <string name="update_available_title">الإصدار %1$s من MpvFlux متاح</string>
-  <string name="update_card_tap_to_view">اضغط لمعرفة الجديد</string>
   <string name="update_card_up_to_date">محدَّث · v%1$s</string>
   <string name="update_check_now">التحقق الآن</string>
   <string name="update_checking">جارٍ التحقق من التحديثات…</string>
@@ -859,9 +858,6 @@
   <string name="url_copied">تم نسخ عنوان URL</string>
   <string name="empty_playlist">قائمة تشغيل فارغة</string>
   <string name="empty_playlist_message">أضف بعض الفيديوهات إلى قائمة التشغيل هذه</string>
-  <string name="playlist_options">خيارات قائمة التشغيل</string>
-  <string name="create_empty_playlist">إنشاء قائمة تشغيل فارغة</string>
-  <string name="create_empty_playlist_desc">إنشاء قائمة تشغيل جديدة فارغة</string>
   <string name="sort_sheet_subtitle">اختر طريقة ظهور العناصر</string>
   <string name="sort_by">ترتيب حسب</string>
   <string name="sort_order">الترتيب</string>

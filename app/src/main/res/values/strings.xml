@@ -823,7 +823,6 @@
   <string name="update_auto_check">Check for updates automatically</string>
   <string name="update_auto_check_summary">Every time the app opens</string>
   <string name="update_available_title">MpvFlux %1$s is available</string>
-  <string name="update_card_tap_to_view">Tap to see what\'s new</string>
   <string name="update_card_up_to_date">Up to date · v%1$s</string>
   <string name="update_check_now">Check now</string>
   <string name="update_checking">Checking for updates…</string>
@@ -938,9 +937,6 @@
   <string name="url_copied">URL copied</string>
   <string name="empty_playlist">Empty playlist</string>
   <string name="empty_playlist_message">Long-press a video and choose Add to playlist.</string>
-  <string name="playlist_options">Playlist Options</string>
-  <string name="create_empty_playlist">Create Empty Playlist</string>
-  <string name="create_empty_playlist_desc">Create a new blank playlist</string>
   <string name="sort_sheet_subtitle">Choose how items appear</string>
   <string name="sort_by">Sort by</string>
   <string name="sort_order">Order</string>
