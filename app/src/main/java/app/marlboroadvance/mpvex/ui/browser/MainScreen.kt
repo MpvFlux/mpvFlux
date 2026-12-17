@@ -1,6 +1,7 @@
 package app.marlboroadvance.mpvex.ui.browser
 
 import android.app.Application
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.MotionScheme
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -186,6 +187,13 @@ object MainScreen : Screen {
     LaunchedEffect(navItems) {
       val target = navItems.indexOf(persistentSelectedTab).coerceAtLeast(0)
       if (pagerState.currentPage != target) pagerState.scrollToPage(target)
+    }
+
+    // Back on any other tab returns to the first one; Back there leaves the app. Declared before the
+    // pager, so a tab's own handler (search, selection) still runs first.
+    val awayFromFirstTab by remember(pagerState) { derivedStateOf { pagerState.targetPage != 0 } }
+    BackHandler(enabled = awayFromFirstTab && !showWelcome) {
+      scope.launch { pagerState.animateScrollToPage(0, animationSpec = pageSpec) }
     }
 
     // Material 3 adaptive navigation: a bottom bar on phones in portrait, a navigation

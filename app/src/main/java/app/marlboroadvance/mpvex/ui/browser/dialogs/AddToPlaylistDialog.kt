@@ -11,7 +11,6 @@ import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -65,6 +64,7 @@ import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.database.entities.PlaylistEntity
 import app.marlboroadvance.mpvex.database.repository.PlaylistRepository
 import app.marlboroadvance.mpvex.domain.media.model.Video
+import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
@@ -84,6 +84,8 @@ fun AddToPlaylistDialog(
   }
   val scope = rememberCoroutineScope()
   val context = LocalContext.current
+  val feedback = rememberActionFeedbackState()
+  val addedIcon = ImageVector.vectorResource(R.drawable.ic_sym_playlist_add_fill)
 
   if (!isOpen) return
 
@@ -121,12 +123,13 @@ fun AddToPlaylistDialog(
       val items = videos.map { video -> video.path to video.displayName }
       repository.addItemsToPlaylist(playlistId, items)
       val message = context.resources.getQuantityString(R.plurals.playlist_videos_added, videos.size, videos.size, name)
-      Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
       try {
         sheetState.hide()
       } finally {
         onSuccess()
         onDismiss()
+        // After the sheet is gone, or the snackbar would be drawn underneath it.
+        feedback.show(message, addedIcon)
       }
     }
   }

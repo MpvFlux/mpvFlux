@@ -3,7 +3,6 @@ package app.marlboroadvance.mpvex.ui.browser.sheets
 import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import androidx.compose.ui.res.stringResource
 import app.marlboroadvance.mpvex.R
-import android.widget.Toast
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.material3.BottomSheetDefaults
@@ -18,10 +17,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import app.marlboroadvance.mpvex.database.repository.PlaylistRepository
+import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackSheetHost
+import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
+import app.marlboroadvance.mpvex.ui.browser.components.rememberSheetActionFeedbackState
 import app.marlboroadvance.mpvex.ui.browser.dialogs.CreatePlaylistForm
 import app.marlboroadvance.mpvex.ui.browser.dialogs.rememberSheetCloser
 import kotlinx.coroutines.launch
@@ -50,6 +54,11 @@ fun PlaylistActionSheet(
   val keyboardController = LocalSoftwareKeyboardController.current
   val density = LocalDensity.current
   val ime = WindowInsets.ime
+  val feedback = rememberActionFeedbackState()
+  // The sheet draws above the app snackbar, so a failure is shown inside the sheet.
+  val sheetFeedback = rememberSheetActionFeedbackState()
+  val createdIcon = ImageVector.vectorResource(R.drawable.ic_sym_playlist_add_fill)
+  val errorIcon = ImageVector.vectorResource(R.drawable.ic_sym_error_fill)
 
   ModalBottomSheet(
     containerColor = sheetContainerColor(),
@@ -76,15 +85,22 @@ fun PlaylistActionSheet(
           scope.launch {
             try {
               repository.createPlaylist(name)
-              Toast.makeText(context, context.getString(R.string.playlist_created), Toast.LENGTH_SHORT).show()
-              close(onDismiss)
+              close {
+                onDismiss()
+                feedback.show(context.getString(R.string.playlist_created), createdIcon)
+              }
             } catch (e: Exception) {
               submitting = false
-              Toast.makeText(context, context.getString(R.string.playlist_create_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
+              sheetFeedback.show(
+                message = context.getString(R.string.playlist_create_failed, e.message ?: ""),
+                icon = errorIcon,
+                isError = true,
+              )
             }
           }
         }
       },
     )
+    ActionFeedbackSheetHost(sheetFeedback)
   }
 }

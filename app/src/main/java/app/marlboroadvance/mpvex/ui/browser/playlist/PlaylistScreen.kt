@@ -1,6 +1,17 @@
 package app.marlboroadvance.mpvex.ui.browser.playlist
 
 import androidx.compose.ui.res.vectorResource
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.runtime.rememberCoroutineScope
+import app.marlboroadvance.mpvex.ui.browser.dialogs.RenameDialog
+import app.marlboroadvance.mpvex.ui.player.PlayerActivity
+import app.marlboroadvance.mpvex.ui.preferences.PreferencesScreen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.material3.TopAppBarDefaults
@@ -89,8 +100,8 @@ object PlaylistScreen : Screen {
         playlistsToDelete.forEach { viewModel.deletePlaylist(it.playlist) }
         Pair(playlistsToDelete.size, 0)
       },
-      onRenameItem = { _, _ -> 
-        Result.success(Unit)
+      onRenameItem = { item, newName ->
+        runCatching { repository.updatePlaylist(item.playlist.copy(name = newName.trim())) }
       },
       onOperationComplete = { viewModel.refresh() },
       feedback = feedback,
@@ -112,6 +123,10 @@ object PlaylistScreen : Screen {
     var showFloatingBottomBar by remember { mutableStateOf(false) }
     var showActionSheet by remember { mutableStateOf(false) }
     val deleteDialogOpen = rememberSaveable { mutableStateOf(false) }
+    val renameDialogOpen = rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val playFailedMessage = stringResource(R.string.playlist_play_failed)
+    val errorIcon = ImageVector.vectorResource(R.drawable.ic_sym_error_fill)
     
     val navBarHeight = LocalNavigationBarHeight.current
 
@@ -142,7 +157,8 @@ object PlaylistScreen : Screen {
           selectedCount = selectionManager.selectedCount,
           totalCount = playlistsWithCount.size,
           onCancelSelection = { selectionManager.clear() },
-          // Delete lives in the floating SelectionToolbar.
+          onSettingsClick = { backstack.add(PreferencesScreen) },
+          // Selection actions live in the floating SelectionToolbar.
           onRenameClick = null,
           isSingleSelection = selectionManager.isSingleSelection,
           onSelectAll = { selectionManager.selectAll() },
@@ -212,17 +228,37 @@ object PlaylistScreen : Screen {
           }
         }
 
+        val playIcon = ImageVector.vectorResource(R.drawable.ic_sym_play_arrow_fill)
+        val playLabel = stringResource(R.string.cd_play)
+        val renameIcon = ImageVector.vectorResource(R.drawable.ic_sym_drive_file_rename_outline_fill)
+        val renameLabel = stringResource(R.string.rename)
         SelectionToolbar(
           visible = showFloatingBottomBar,
           modifier = Modifier.align(Alignment.BottomCenter),
-          actions = listOf(
-            SelectionAction(
-              icon = ImageVector.vectorResource(R.drawable.ic_sym_delete_fill),
-              label = stringResource(R.string.delete),
-              onClick = { deleteDialogOpen.value = true },
-              destructive = true,
-            ),
+          primaryAction = SelectionAction(
+            icon = ImageVector.vectorResource(R.drawable.ic_sym_delete_fill),
+            label = stringResource(R.string.delete),
+            onClick = { deleteDialogOpen.value = true },
+            destructive = true,
           ),
+          actions = buildList {
+            add(
+              SelectionAction(playIcon, playLabel, {
+                val selected = selectionManager.getSelectedItems()
+                scope.launch {
+                  if (playPlaylists(context, repository, selected)) {
+                    selectionManager.clear()
+                  } else {
+                    feedback.show(playFailedMessage, errorIcon, isError = true)
+                  }
+                }
+              }),
+            )
+            // Rename only appears for a single playlist; it is hidden, not disabled, otherwise.
+            if (selectionManager.isSingleSelection) {
+              add(SelectionAction(renameIcon, renameLabel, { renameDialogOpen.value = true }))
+            }
+          },
         )
       }
 
@@ -239,6 +275,17 @@ object PlaylistScreen : Screen {
         )
       }
 
+      if (renameDialogOpen.value && selectionManager.isSingleSelection) {
+        RenameDialog(
+          isOpen = true,
+          onDismiss = { renameDialogOpen.value = false },
+          currentName = selectionManager.getSelectedItems().firstOrNull()?.playlist?.name ?: "",
+          onConfirm = { selectionManager.renameSelected(it) },
+          titleRes = R.string.rename_playlist,
+          existingNames = remember(playlistsWithCount) { playlistsWithCount.mapTo(HashSet()) { it.playlist.name } },
+        )
+      }
+
       PlaylistActionSheet(
         isOpen = showActionSheet,
         onDismiss = { showActionSheet = false },
@@ -247,4 +294,43 @@ object PlaylistScreen : Screen {
       )
     }
   }
+}
+
+/**
+ * Plays [playlists] in list order. One playlist is loaded by the player from its id, like a tap
+ * inside it; several are handed over as one queue. Returns false if nothing could be started.
+ */
+private suspend fun playPlaylists(
+  context: Context,
+  repository: PlaylistRepository,
+  playlists: List<PlaylistWithCount>,
+): Boolean {
+  val queue = withContext(Dispatchers.IO) {
+    playlists
+      .flatMap { repository.getPlaylistItems(it.playlist.id) }
+      // Local files that no longer exist are skipped; streams are kept.
+      .filter { Uri.parse(it.filePath).scheme != null || File(it.filePath).exists() }
+  }
+  val first = queue.firstOrNull() ?: return false
+
+  // The player needs a scheme on the launch URI; local items are stored as plain paths.
+  val firstUri = Uri.parse(first.filePath).let { if (it.scheme == null) Uri.fromFile(File(first.filePath)) else it }
+  val intent = Intent(Intent.ACTION_VIEW, firstUri).apply {
+    setClass(context, PlayerActivity::class.java)
+    putExtra("internal_launch", true)
+    putExtra("launch_source", "playlist")
+    putExtra("title", first.fileName)
+    putExtra("absolute_path", first.filePath)
+    val single = playlists.singleOrNull()
+    if (single != null) {
+      val items = withContext(Dispatchers.IO) { repository.getPlaylistItems(single.playlist.id) }
+      putExtra("playlist_id", single.playlist.id)
+      putExtra("playlist_index", items.indexOfFirst { it.id == first.id }.coerceAtLeast(0))
+    } else {
+      putParcelableArrayListExtra("playlist", ArrayList(queue.map { Uri.parse(it.filePath) }))
+      putExtra("playlist_index", 0)
+    }
+  }
+  // A very large combined queue can exceed what an Intent can carry.
+  return runCatching { context.startActivity(intent) }.isSuccess
 }

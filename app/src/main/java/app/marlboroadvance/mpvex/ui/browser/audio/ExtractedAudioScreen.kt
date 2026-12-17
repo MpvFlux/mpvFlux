@@ -81,6 +81,7 @@ object ExtractedAudioScreen {
   @Composable
   fun Content() {
     val context = LocalContext.current
+    val backstack = app.marlboroadvance.mpvex.ui.utils.LocalBackStack.current
     val preferences = koinInject<BrowserPreferences>()
     val playerPreferences = koinInject<PlayerPreferences>()
     val viewModel: ExtractedAudioViewModel = viewModel(
@@ -140,6 +141,7 @@ object ExtractedAudioScreen {
           selectedCount = 0,
           totalCount = state.files.size,
           onCancelSelection = {},
+          onSettingsClick = { backstack.add(app.marlboroadvance.mpvex.ui.preferences.PreferencesScreen) },
           additionalActions = {
             IconButton(onClick = pickFolder, shapes = IconButtonDefaults.shapes()) {
               Icon(ImageVector.vectorResource(R.drawable.ic_sym_folder_open_fill), contentDescription = stringResource(R.string.pref_audio_folder_title))

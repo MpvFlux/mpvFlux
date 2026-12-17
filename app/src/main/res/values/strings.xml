@@ -612,6 +612,7 @@
   <string name="playlists_empty_message">Create a playlist to see it here</string>
   <string name="playlist_new">New playlist</string>
   <string name="playlist_created">Playlist created</string>
+  <string name="playlist_play_failed">Couldn\'t play the selected playlists</string>
   <string name="playlist_create_failed">Couldn\'t create playlist: %1$s</string>
   <!-- Dialogs -->
   <string name="dialog_deleting_folder">Deleting folder</string>
