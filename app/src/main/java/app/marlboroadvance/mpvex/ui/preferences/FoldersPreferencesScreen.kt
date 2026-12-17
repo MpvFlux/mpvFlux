@@ -136,7 +136,6 @@ object FoldersPreferencesScreen : Screen {
             onDeselectAll = { selectionState = selectionState.clear() },
             useRemoveIcon = true,
             largeTitle = true,
-            navigationIconColor = MaterialTheme.colorScheme.onSurface,
             scrollBehavior = scrollBehavior,
             additionalActions = {
                 if (!selectionState.isInSelectionMode && blacklistedFolders.isNotEmpty()) {

@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.browser.playlist
 
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
@@ -126,9 +128,15 @@ object PlaylistScreen : Screen {
 
     BackHandler(enabled = selectionManager.isInSelectionMode) { selectionManager.clear() }
 
+    val listState = rememberLazyListState()
+    // Fills the bar once the list is scrolled under it.
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(listState)
+
     Scaffold(
+      modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
       topBar = {
         BrowserTopBar(
+          scrollBehavior = scrollBehavior,
           title = stringResource(R.string.playlists_title),
           isInSelectionMode = selectionManager.isInSelectionMode,
           selectedCount = selectionManager.selectedCount,
@@ -168,7 +176,6 @@ object PlaylistScreen : Screen {
             bottomPadding = navBarHeight
           )
         } else {
-          val listState = rememberLazyListState()
           LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().readableContentWidth(),

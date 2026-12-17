@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.browser.audio
 
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.TopAppBarDefaults
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import android.content.ClipData
 import android.content.Context
@@ -123,9 +125,14 @@ object ExtractedAudioScreen {
     var renameTarget by remember { mutableStateOf<AudioFolderStore.AudioFile?>(null) }
     var deleteTarget by remember { mutableStateOf<AudioFolderStore.AudioFile?>(null) }
 
+    // Fills the bar once the list is scrolled under it.
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+
     Scaffold(
+      modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
       topBar = {
         BrowserTopBar(
+          scrollBehavior = scrollBehavior,
           title = stringResource(R.string.audio_tab_title),
           subtitle = state.folderName,
           isInSelectionMode = false,

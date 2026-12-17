@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.browser.filesystem
 
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FolderOpen
@@ -438,7 +440,19 @@ fun FileSystemBrowserScreen(path: String? = null) {
     val extractAudio = app.marlboroadvance.mpvex.ui.browser.sheets.rememberExtractAudioController()
     app.marlboroadvance.mpvex.ui.browser.sheets.ExtractAudioHost(extractAudio)
 
+    // Root and compact titles use the small pinned bar; otherwise a folder name wraps in a taller one.
+    val compactTitles by appearancePreferences.compactTitles.collectAsState()
+    val scrollBehavior =
+      if (isAtRoot || compactTitles) {
+        TopAppBarDefaults.pinnedScrollBehavior(listState)
+      } else {
+        TopAppBarDefaults.exitUntilCollapsedScrollBehavior(canScroll = { !isInSelectionMode })
+      }
+    // Pull to refresh waits until the bar is fully expanded, or it would take the drag that reopens it.
+    val isBarExpanded by remember(scrollBehavior) { derivedStateOf { scrollBehavior.state.collapsedFraction == 0f } }
+
     Scaffold(
+      modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
       topBar = {
         // Folder totals come from the scan; nothing is measured here.
         val selectionSummary =
@@ -459,6 +473,8 @@ fun FileSystemBrowserScreen(path: String? = null) {
             null
           }
         BrowserTopBar(
+          scrollBehavior = scrollBehavior,
+          wrapTitle = !isAtRoot && !compactTitles,
           title = if (isAtRoot) {
             stringResource(R.string.app_name)
           } else {
@@ -530,6 +546,7 @@ fun FileSystemBrowserScreen(path: String? = null) {
                 markedNewVideoIds = markedNewVideoIds,
                 isLoading = isLoading && items.isEmpty(),
                 isRefreshing = isRefreshing,
+                refreshEnabled = isBarExpanded || isInSelectionMode,
                 error = error,
                 isAtRoot = isAtRoot,
                 breadcrumbs = breadcrumbs,
@@ -877,6 +894,7 @@ private fun FileSystemBrowserContent(
   markedNewVideoIds: Set<Long>,
   isLoading: Boolean,
   isRefreshing: androidx.compose.runtime.MutableState<Boolean>,
+  refreshEnabled: Boolean,
   error: String?,
   isAtRoot: Boolean,
   breadcrumbs: List<app.marlboroadvance.mpvex.domain.browser.PathComponent>,
@@ -1002,6 +1020,7 @@ private fun FileSystemBrowserContent(
       PullRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
+        enabled = refreshEnabled,
         listState = listState,
         modifier = modifier.fillMaxSize(),
       ) {

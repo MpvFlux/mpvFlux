@@ -115,6 +115,14 @@ object AppearancePreferencesScreen : Screen {
                                   summary = { Text(text = stringResource(R.string.pref_appearance_system_font_summary)) },
                               )
 
+                              val compactTitles by preferences.compactTitles.collectAsState()
+                              SwitchPreference(
+                                  value = compactTitles,
+                                  onValueChange = { preferences.compactTitles.set(it) },
+                                  title = { Text(text = stringResource(R.string.pref_appearance_compact_titles_title)) },
+                                  summary = { Text(text = stringResource(R.string.pref_appearance_compact_titles_summary)) },
+                              )
+
                               val unlimitedNameLines by preferences.unlimitedNameLines.collectAsState()
                               SwitchPreference(
                                   value = unlimitedNameLines,

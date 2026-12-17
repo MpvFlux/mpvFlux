@@ -64,6 +64,9 @@ class AppearancePreferences(
   val useSystemFont = preferenceStore.getBoolean("use_system_font", true)
 
   val unlimitedNameLines = preferenceStore.getBoolean("unlimited_name_lines", false)
+
+  /** On: folder and playlist names sit beside the back arrow. Off: a taller bar that wraps them. */
+  val compactTitles = preferenceStore.getBoolean("compact_titles", true)
   val hidePlayerButtonsBackground = preferenceStore.getBoolean("hide_player_buttons_background", false)
 
   val playerControlShape = preferenceStore.getEnum("player_control_shape", PlayerControlShape.Standard)

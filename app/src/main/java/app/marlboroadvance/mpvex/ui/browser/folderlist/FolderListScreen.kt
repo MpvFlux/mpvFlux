@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.browser.folderlist
 
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.ime
@@ -310,7 +312,11 @@ object FolderListScreen : Screen {
 
     val currentTapThumbnailToSelect by androidx.compose.runtime.rememberUpdatedState(tapThumbnailToSelect)
 
+    // Fills the bar once the list is scrolled under it.
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(listState)
+
     Scaffold(
+      modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
       contentWindowInsets = WindowInsets(0, 0, 0, 0),
       topBar = {
         if (permissionState.status !is PermissionStatus.Denied) {
@@ -324,6 +330,7 @@ object FolderListScreen : Screen {
               null
             }
           BrowserTopBar(
+            scrollBehavior = scrollBehavior,
             title = stringResource(R.string.app_name),
             isInSelectionMode = selectionManager.isInSelectionMode,
             selectionSummary = selectionSummary,

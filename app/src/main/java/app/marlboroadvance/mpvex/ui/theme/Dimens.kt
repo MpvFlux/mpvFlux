@@ -35,9 +35,6 @@ object ComponentSize {
   val gridCellMin = 80.dp
   val themeCardWidth = 104.dp
 
-  /** Expanded height of the large settings bar; shorter than the M3 default. */
-  val largeTitleBarHeight = 96.dp
-
   /** Fixed width of the side section label on wide screens. */
   val sectionLabelWidth = 160.dp
 

@@ -1,5 +1,8 @@
 package app.marlboroadvance.mpvex.ui.browser.videolist
 
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -356,7 +359,23 @@ data class VideoListScreen(
 
     val extractAudio = app.marlboroadvance.mpvex.ui.browser.sheets.rememberExtractAudioController()
 
+    // Compact titles use the small pinned bar; otherwise the name wraps in a taller, collapsing one.
+    val compactTitles by appearancePreferences.compactTitles.collectAsState()
+    // Reported by the list, so the pinned bar knows when content is scrolled under it.
+    var videoListState by remember { mutableStateOf<LazyListState?>(null) }
+    val scrollBehavior =
+      if (compactTitles) {
+        TopAppBarDefaults.pinnedScrollBehavior(videoListState ?: rememberLazyListState())
+      } else {
+        TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
+          canScroll = { !selectionManager.isInSelectionMode && !searchActive },
+        )
+      }
+    // Pull to refresh waits until the bar is fully expanded, or it would take the drag that reopens it.
+    val isBarExpanded by remember(scrollBehavior) { derivedStateOf { scrollBehavior.state.collapsedFraction == 0f } }
+
     Scaffold(
+      modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
       topBar = {
         val selectionSummary =
           if (selectionManager.isInSelectionMode) {
@@ -367,6 +386,8 @@ data class VideoListScreen(
             null
           }
         BrowserTopBar(
+          scrollBehavior = scrollBehavior,
+          wrapTitle = !compactTitles,
           title = displayFolderName,
           subtitle = topBarSubtitle,
           isInSelectionMode = selectionManager.isInSelectionMode,
@@ -437,6 +458,7 @@ data class VideoListScreen(
 
         VideoListContent(
           startThumbnails = slideFinished,
+          onListState = { videoListState = it },
           folderId = bucketId,
           videosWithInfo = sortedVideosWithInfo,
           searchActive = searchActive,
@@ -449,6 +471,7 @@ data class VideoListScreen(
           isLeaving = isLeaving,
           onRetry = { viewModel.refresh() },
           isRefreshing = isRefreshing,
+          refreshEnabled = isBarExpanded || searchActive || selectionManager.isInSelectionMode,
           recentlyPlayedFilePath = lastPlayedInFolderPath ?: recentlyPlayedFilePath,
           autoScrollToLastPlayed = autoScrollToLastPlayed,
           onRefresh = { viewModel.refresh() },
@@ -746,6 +769,7 @@ private fun VideoListContent(
   isLeaving: Boolean,
   onRetry: () -> Unit,
   isRefreshing: androidx.compose.runtime.MutableState<Boolean>,
+  refreshEnabled: Boolean,
   recentlyPlayedFilePath: String?,
   autoScrollToLastPlayed: Boolean,
   onRefresh: suspend () -> Unit,
@@ -756,6 +780,7 @@ private fun VideoListContent(
   modifier: Modifier = Modifier,
   showFloatingBottomBar: Boolean = false,
   startThumbnails: Boolean = true,
+  onListState: (LazyListState) -> Unit = {},
 ) {
   val thumbnailRepository = koinInject<ThumbnailRepository>()
   val gesturePreferences = koinInject<GesturePreferences>()
@@ -803,7 +828,7 @@ private fun VideoListContent(
       )
     }
     videosWithInfo.isEmpty() && !isLoading && !noSearchResults -> {
-      PullRefreshBox(isRefreshing = isRefreshing, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
+      PullRefreshBox(isRefreshing = isRefreshing, onRefresh = onRefresh, enabled = refreshEnabled, modifier = modifier.fillMaxSize()) {
         EmptyState(
           icon = Icons.Rounded.VideoLibrary,
           title = stringResource(R.string.no_videos_in_folder),
@@ -820,6 +845,7 @@ private fun VideoListContent(
           videosWithInfo.indexOfFirst { it.video.path == recentlyPlayedFilePath }.coerceAtLeast(0)
       } else 0
       val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialListIndex, initialFirstVisibleItemScrollOffset = rememberedListOffset.intValue)
+      LaunchedEffect(listState) { onListState(listState) }
       LaunchedEffect(listState) {
         snapshotFlow { Pair(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset) }
           .collectLatest { (index, offset) ->
@@ -876,7 +902,7 @@ private fun VideoListContent(
             query = unmatchedQuery.value.orEmpty(),
             onClearSearch = onClearSearch,
           )
-        } else PullRefreshBox(isRefreshing = isRefreshing, onRefresh = onRefresh, listState = listState, modifier = Modifier.fillMaxSize()) {
+        } else PullRefreshBox(isRefreshing = isRefreshing, onRefresh = onRefresh, enabled = refreshEnabled, listState = listState, modifier = Modifier.fillMaxSize()) {
           Box(modifier = Modifier.fillMaxSize().padding(bottom = navigationBarHeight)) {
             ThumbnailPrefetchEffect(
               listState = listState,

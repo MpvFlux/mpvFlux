@@ -31,7 +31,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Scaffold
@@ -73,7 +72,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.ui.theme.LocalAmoledMode
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
@@ -597,26 +595,3 @@ fun preferenceListContentPadding(scaffoldPadding: PaddingValues): PaddingValues 
     top = scaffoldPadding.calculateTopPadding(),
     bottom = scaffoldPadding.calculateBottomPadding() + MaterialTheme.spacing.large,
 )
-
-/**
- * Scales the large-bar title between its expanded and collapsed size with the scroll, so every
- * large-title screen (settings and sub-screens) uses the same title size. The scroll fraction is
- * read here, inside the title, so only the title recomposes while scrolling.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun ProvideLargeTitleStyle(
-    scrollBehavior: TopAppBarScrollBehavior?,
-    content: @Composable () -> Unit,
-) {
-    val fraction = scrollBehavior?.state?.collapsedFraction ?: 0f
-    val expanded = MaterialTheme.typography.headlineLarge
-    val collapsed = MaterialTheme.typography.titleLarge
-    ProvideTextStyle(
-        value = LocalTextStyle.current.copy(
-            fontSize = lerp(expanded.fontSize, collapsed.fontSize, fraction),
-            lineHeight = lerp(expanded.lineHeight, collapsed.lineHeight, fraction),
-        ),
-        content = content,
-    )
-}

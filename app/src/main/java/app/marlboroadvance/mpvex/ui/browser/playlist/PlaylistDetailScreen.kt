@@ -1,5 +1,9 @@
 package app.marlboroadvance.mpvex.ui.browser.playlist
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.TopAppBarDefaults
 import app.marlboroadvance.mpvex.ui.theme.Elevation
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.animation.core.animateDpAsState
@@ -160,7 +164,19 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
     val extractAudio = app.marlboroadvance.mpvex.ui.browser.sheets.rememberExtractAudioController()
     app.marlboroadvance.mpvex.ui.browser.sheets.ExtractAudioHost(extractAudio)
 
+    // Compact titles use the small pinned bar; otherwise the name wraps in a taller, collapsing one.
+    val compactTitles by appearancePreferences.compactTitles.collectAsState()
+    val scrollBehavior =
+      if (compactTitles) {
+        TopAppBarDefaults.pinnedScrollBehavior(listState)
+      } else {
+        TopAppBarDefaults.exitUntilCollapsedScrollBehavior(canScroll = { !selectionManager.isInSelectionMode })
+      }
+    // Pull to refresh waits until the bar is fully expanded, or it would take the drag that reopens it.
+    val isBarExpanded by remember(scrollBehavior) { derivedStateOf { scrollBehavior.state.collapsedFraction == 0f } }
+
     Scaffold(
+      modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
       topBar = {
         val selectionSummary =
           if (selectionManager.isInSelectionMode) {
@@ -171,6 +187,8 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
             null
           }
         BrowserTopBar(
+          scrollBehavior = scrollBehavior,
+          wrapTitle = !compactTitles,
           title = playlist?.name ?: stringResource(R.string.playlist_default_title),
           subtitle = if (videos.isEmpty()) null else pluralStringResource(R.plurals.card_video_count, videos.size, videos.size),
           isInSelectionMode = selectionManager.isInSelectionMode,
@@ -255,7 +273,7 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
      ) {
       PullRefreshBox(
         isRefreshing = remember { mutableStateOf(false) },
-        enabled = !selectionManager.isInSelectionMode && !isReorderMode,
+        enabled = !selectionManager.isInSelectionMode && !isReorderMode && isBarExpanded,
         listState = listState,
         modifier = Modifier.fillMaxSize().padding(padding),
         onRefresh = { viewModel.refreshNow() },

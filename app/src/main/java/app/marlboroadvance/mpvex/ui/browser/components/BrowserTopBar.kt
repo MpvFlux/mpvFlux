@@ -61,19 +61,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.LargeTopAppBar
-import androidx.compose.material3.MediumTopAppBar
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TwoRowsTopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -88,8 +85,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import app.marlboroadvance.mpvex.R
-import app.marlboroadvance.mpvex.ui.theme.ComponentSize
-import app.marlboroadvance.mpvex.ui.preferences.ProvideLargeTitleStyle
+import app.marlboroadvance.mpvex.ui.preferences.PreferenceTopBar
 
 /**
  * M3 Expressive Browser Top Bar
@@ -136,11 +132,10 @@ fun BrowserTopBar(
   searchPlaceholder: String = "",
   /** Large collapsing title for the normal (non-search, non-selection) bar; used by settings screens. */
   largeTitle: Boolean = false,
+  /** Fills the bar when content scrolls under it; the screen connects its nestedScrollConnection. */
   scrollBehavior: TopAppBarScrollBehavior? = null,
-  /** Medium collapsing title for the normal bar; used by settings sub-screens. */
-  mediumTitle: Boolean = false,
-  /** Overrides the back arrow tint of the normal bar when specified. */
-  navigationIconColor: Color = Color.Unspecified,
+  /** Medium flexible bar for folder and playlist names: two lines, collapsing to one on scroll. */
+  wrapTitle: Boolean = false,
 ) {
   // The last selection is kept so the selection bar doesn't drop to "0 selected" while it fades out.
   val lastSelection = remember { Ref<SelectionBarState>() }
@@ -225,8 +220,7 @@ fun BrowserTopBar(
           onSearchClick = onSearchClick,
           largeTitle = largeTitle,
           scrollBehavior = scrollBehavior,
-          mediumTitle = mediumTitle,
-          navigationIconColor = navigationIconColor,
+          wrapTitle = wrapTitle,
         )
     }
   }
@@ -391,45 +385,40 @@ private fun NormalTopBar(
   onSearchClick: (() -> Unit)? = null,
   largeTitle: Boolean = false,
   scrollBehavior: TopAppBarScrollBehavior? = null,
-  mediumTitle: Boolean = false,
-  navigationIconColor: Color = Color.Unspecified,
+  wrapTitle: Boolean = false,
 ) {
-  val useLarge = largeTitle && subtitle.isNullOrBlank()
-  val useMedium = mediumTitle && !useLarge && subtitle.isNullOrBlank()
   val colors = TopAppBarDefaults.topAppBarColors(
-    containerColor = if (useLarge || useMedium) MaterialTheme.colorScheme.surface else Color.Transparent,
+    // Opaque when the bar reacts to scroll, so the list can't show through the colour fade.
+    containerColor = if (scrollBehavior != null) MaterialTheme.colorScheme.surface else Color.Transparent,
     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-    navigationIconContentColor =
-      if (navigationIconColor.isSpecified) navigationIconColor else MaterialTheme.colorScheme.secondary,
-    // The settings bars keep the default action color.
-    actionIconContentColor = if (useLarge || useMedium) Color.Unspecified else MaterialTheme.colorScheme.secondary,
+    navigationIconContentColor = MaterialTheme.colorScheme.secondary,
+    actionIconContentColor = MaterialTheme.colorScheme.secondary,
   )
-  val titleContent: @Composable () -> Unit = {
+  // [expanded] is only true in the lower row of the medium flexible bar.
+  val titleText: @Composable (expanded: Boolean, modifier: Modifier) -> Unit = { expanded, textModifier ->
     Text(
       text = title,
       // Expressive emphasized styles replace the manual ExtraBold on the base style.
-      style = if (useLarge || useMedium) {
-        // The large title scaling (see ProvideLargeTitleStyle) or the medium bar sets the size.
-        LocalTextStyle.current
-      } else if (onBackClick == null) {
-        MaterialTheme.typography.headlineMediumEmphasized
-      } else {
-        MaterialTheme.typography.titleLargeEmphasized
+      style = when {
+        expanded -> MaterialTheme.typography.headlineMediumEmphasized
+        onBackClick == null -> MaterialTheme.typography.headlineMediumEmphasized
+        else -> MaterialTheme.typography.titleLargeEmphasized
       },
-      // The medium and large bars are the settings bars: same onSurface title as PreferenceTopBar.
-      color = if (useMedium || useLarge) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
-      maxLines = 1,
-      overflow = TextOverflow.Ellipsis,
+      color = MaterialTheme.colorScheme.primary,
+      maxLines = if (expanded) 2 else 1,
+      // A folder name in the small bar keeps its end too, so "Season 1" and "Season 2" stay apart.
+      overflow = if (!wrapTitle && onBackClick != null) TextOverflow.MiddleEllipsis else TextOverflow.Ellipsis,
       // A plain tap on the title does nothing (it used to silently toggle dark mode).
       modifier = if (onTitleLongPress != null) {
-        Modifier.pointerInput(onTitleLongPress) {
+        textModifier.pointerInput(onTitleLongPress) {
           detectTapGestures(onLongPress = { onTitleLongPress() })
         }
       } else {
-        Modifier
+        textModifier
       },
     )
   }
+  val titleContent: @Composable () -> Unit = { titleText(false, Modifier) }
   val navigationIconContent: @Composable () -> Unit = {
       if (onBackClick != null) {
         IconButton(onClick = onBackClick, shapes = IconButtonDefaults.shapes()) {
@@ -471,19 +460,36 @@ private fun NormalTopBar(
       }
     }
 
-  if (useLarge) {
-    LargeTopAppBar(
-      title = { ProvideLargeTitleStyle(scrollBehavior) { titleContent() } },
-      expandedHeight = ComponentSize.largeTitleBarHeight,
+  if (largeTitle && scrollBehavior != null) {
+    // Settings screens: the same large flexible bar as the other preference screens.
+    PreferenceTopBar(
+      title = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
       navigationIcon = navigationIconContent,
       actions = actionsContent,
-      colors = colors,
       scrollBehavior = scrollBehavior,
       modifier = modifier,
+      large = true,
     )
-  } else if (useMedium) {
-    MediumTopAppBar(
-      title = titleContent,
+  } else if (wrapTitle) {
+    // TwoRowsTopAppBar is the medium flexible bar with a separate title per row, so the name can
+    // take two lines when expanded and one when collapsed. It adds no bottom padding of its own.
+    val bottomPadding = Modifier.padding(bottom = MaterialTheme.spacing.medium)
+    val hasSubtitle = !subtitle.isNullOrBlank()
+    TwoRowsTopAppBar(
+      title = { expanded -> titleText(expanded, if (expanded && !hasSubtitle) bottomPadding else Modifier) },
+      subtitle = if (hasSubtitle) {
+        { expanded ->
+          Text(
+            text = subtitle.orEmpty(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = if (expanded) bottomPadding else Modifier,
+          )
+        }
+      } else {
+        null
+      },
       navigationIcon = navigationIconContent,
       actions = actionsContent,
       colors = colors,
@@ -496,6 +502,7 @@ private fun NormalTopBar(
       navigationIcon = navigationIconContent,
       actions = actionsContent,
       colors = colors,
+      scrollBehavior = scrollBehavior,
       modifier = modifier,
     )
   } else {
@@ -514,6 +521,7 @@ private fun NormalTopBar(
       navigationIcon = navigationIconContent,
       actions = actionsContent,
       colors = colors,
+      scrollBehavior = scrollBehavior,
       modifier = modifier,
     )
   }

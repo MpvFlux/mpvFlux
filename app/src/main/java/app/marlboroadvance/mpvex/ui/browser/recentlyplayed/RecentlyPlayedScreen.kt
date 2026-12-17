@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.browser.recentlyplayed
 
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.History
 import app.marlboroadvance.mpvex.ui.theme.spacing
@@ -202,7 +204,11 @@ object RecentlyPlayedScreen : Screen {
   val extractAudio = app.marlboroadvance.mpvex.ui.browser.sheets.rememberExtractAudioController()
   app.marlboroadvance.mpvex.ui.browser.sheets.ExtractAudioHost(extractAudio)
 
+  // Fills the bar once the list is scrolled under it.
+  val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(listState)
+
   Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
           // Playlists have no size/duration, so they make the totals a lower bound ("≥").
           val selectionSummary =
@@ -222,6 +228,7 @@ object RecentlyPlayedScreen : Screen {
               null
             }
           BrowserTopBar(
+            scrollBehavior = scrollBehavior,
             title = stringResource(R.string.pref_advanced_enable_recently_played_title),
             isInSelectionMode = selectionManager.isInSelectionMode,
             selectionSummary = selectionSummary,
