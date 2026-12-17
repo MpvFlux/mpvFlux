@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FolderOff
 import androidx.compose.material.icons.rounded.RemoveCircle
@@ -377,7 +379,6 @@ private fun AddFolderBottomSheet(
   ModalBottomSheet(
     onDismissRequest = onDismiss,
     sheetState = sheetState,
-    shape = MaterialTheme.shapes.extraLarge,
     dragHandle = { BottomSheetDefaults.DragHandle() },
     containerColor = sheetContainerColor()
   ) {
@@ -430,21 +431,23 @@ private fun AddFolderBottomSheet(
         ) {
           items(availableFolders, key = { it.path }) { folder ->
             Surface(
-                onClick = { selectionState = selectionState.toggle(folder.path) },
                 shape = MaterialTheme.shapes.large,
                 color = if (selectionState.isSelected(folder.path)) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
             ) {
                 Row(
                   modifier = Modifier
                     .fillMaxWidth()
+                    .toggleable(
+                      value = selectionState.isSelected(folder.path),
+                      role = Role.Checkbox,
+                      onValueChange = { selectionState = selectionState.toggle(folder.path) },
+                    )
                     .padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.small),
                   verticalAlignment = Alignment.CenterVertically,
                 ) {
                   Checkbox(
                     checked = selectionState.isSelected(folder.path),
-                    onCheckedChange = {
-                      selectionState = selectionState.toggle(folder.path)
-                    },
+                    onCheckedChange = null,
                     colors = if (selectionState.isSelected(folder.path)) {
                       CheckboxDefaults.colors(
                         checkedColor = MaterialTheme.colorScheme.onSecondaryContainer,

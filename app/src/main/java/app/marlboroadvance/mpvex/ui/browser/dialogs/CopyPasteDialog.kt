@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
@@ -39,6 +41,7 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,10 +69,12 @@ fun FileOperationProgressDialog(
 
   val isOperationComplete = progress.isComplete || progress.isCancelled || progress.error != null
 
+  val latestComplete by rememberUpdatedState(isOperationComplete)
   val sheetState = rememberBottomSheetState(
     initialValue = SheetValue.Hidden,
     enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-    confirmValueChange = { isOperationComplete }
+    // While the operation runs the sheet can open, but can't be dismissed.
+    confirmValueChange = { it != SheetValue.Hidden || latestComplete },
   )
   val close = rememberSheetCloser(sheetState)
 
@@ -88,6 +93,7 @@ fun FileOperationProgressDialog(
     Column(
       modifier = Modifier
         .fillMaxWidth()
+        .verticalScroll(rememberScrollState())
         .padding(horizontal = MaterialTheme.spacing.large)
         .padding(bottom = MaterialTheme.spacing.larger),
       verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),

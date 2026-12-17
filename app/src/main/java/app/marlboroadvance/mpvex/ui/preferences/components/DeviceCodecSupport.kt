@@ -136,7 +136,6 @@ fun CodecDetailSheet(codec: CodecCatalog.Codec, onDismiss: () -> Unit) {
       initialValue = SheetValue.Hidden,
       enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     ),
-    shape = MaterialTheme.shapes.extraLarge,
     containerColor = sheetContainerColor(),
   ) {
     Column(

@@ -69,7 +69,6 @@ fun LanguagePickerPreference(
   if (showSheet) {
     ModalBottomSheet(
       onDismissRequest = { showSheet = false },
-      shape = MaterialTheme.shapes.extraLarge,
       containerColor = sheetContainerColor(),
     ) {
       Text(

@@ -56,6 +56,7 @@ fun DeleteConfirmationDialog(
     Column(
       modifier = Modifier
         .fillMaxWidth()
+        .verticalScroll(rememberScrollState())
         .padding(horizontal = MaterialTheme.spacing.large)
         .padding(bottom = MaterialTheme.spacing.larger),
       verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),

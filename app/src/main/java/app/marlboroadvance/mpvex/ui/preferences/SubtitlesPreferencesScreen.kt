@@ -608,7 +608,6 @@ object SubtitlesPreferencesScreen : Screen {
               isFontViewerLoading = false
             },
             sheetState = sheetState,
-            shape = MaterialTheme.shapes.extraLarge,
             containerColor = sheetContainerColor(),
           ) {
             Row(
@@ -690,7 +689,7 @@ object SubtitlesPreferencesScreen : Screen {
                       Row(
                         modifier = Modifier
                           .fillMaxWidth()
-                          .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                          .background(sheetContainerColor())
                           .padding(start = MaterialTheme.spacing.medium, end = MaterialTheme.spacing.extraSmall, top = MaterialTheme.spacing.small, bottom = MaterialTheme.spacing.small),
                         verticalAlignment = Alignment.CenterVertically,
                       ) {
@@ -819,7 +818,6 @@ fun MultiChoicePreference(
     ModalBottomSheet(
       onDismissRequest = { showSheet = false },
       sheetState = sheetState,
-      shape = MaterialTheme.shapes.extraLarge,
       containerColor = sheetContainerColor(),
     ) {
       Row(

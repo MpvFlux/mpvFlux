@@ -39,7 +39,11 @@ fun PlaylistActionSheet(
 
   if (!isOpen) return
 
-  val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+  // No half-open stop: the form must not open half off screen.
+  val sheetState = rememberBottomSheetState(
+    initialValue = SheetValue.Hidden,
+    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+  )
   val close = rememberSheetCloser(sheetState)
   var submitting by remember { mutableStateOf(false) }
   val focusManager = LocalFocusManager.current

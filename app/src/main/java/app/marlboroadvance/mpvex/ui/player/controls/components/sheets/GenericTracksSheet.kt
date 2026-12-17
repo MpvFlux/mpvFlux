@@ -31,7 +31,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -475,12 +478,16 @@ private fun <T> GenericTracksSheetContent(
   trackContentType: (T) -> Any? = { null },
 ) {
   val listState = lazyListState ?: rememberLazyListState()
-  val navBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
   Column(
     modifier = modifier
       .fillMaxWidth()
-      .padding(bottom = navBarPadding.coerceAtLeast(MaterialTheme.spacing.medium))
+      // Skips whatever the bottom sheet has already applied, so the bar is not padded twice.
+      .windowInsetsPadding(
+        WindowInsets.navigationBars
+          .union(WindowInsets(bottom = MaterialTheme.spacing.medium))
+          .only(WindowInsetsSides.Bottom),
+      )
   ) {
     header()
     LazyColumn(

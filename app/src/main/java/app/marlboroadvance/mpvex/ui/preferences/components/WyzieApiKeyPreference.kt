@@ -159,7 +159,6 @@ private fun WyzieApiKeySheet(onDismiss: () -> Unit) {
       initialValue = SheetValue.Hidden,
       enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     ),
-    shape = MaterialTheme.shapes.extraLarge,
     containerColor = sheetContainerColor(),
   ) {
     Column(

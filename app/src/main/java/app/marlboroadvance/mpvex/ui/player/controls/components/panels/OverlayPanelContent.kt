@@ -4,7 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -54,8 +57,6 @@ fun OverlayPanelContent(
   pinned: (@Composable () -> Unit)? = null,
   content: @Composable () -> Unit,
 ) {
-  val navBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-
   Column(modifier = modifier.fillMaxWidth()) {
     Row(
       verticalAlignment = Alignment.CenterVertically,
@@ -103,7 +104,12 @@ fun OverlayPanelContent(
       modifier = Modifier
         .weight(1f, fill = false)
         .verticalScroll(rememberScrollState())
-        .padding(bottom = navBarPadding.coerceAtLeast(MaterialTheme.spacing.medium)),
+        // Skips whatever the bottom sheet has already applied, so the bar is not padded twice.
+        .windowInsetsPadding(
+          WindowInsets.navigationBars
+            .union(WindowInsets(bottom = MaterialTheme.spacing.medium))
+            .only(WindowInsetsSides.Bottom),
+        ),
     ) {
       content()
     }
