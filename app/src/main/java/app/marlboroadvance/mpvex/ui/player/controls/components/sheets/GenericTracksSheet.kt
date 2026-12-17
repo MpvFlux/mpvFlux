@@ -88,6 +88,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -757,7 +759,10 @@ fun TrackSelectableBar(
   badge: (@Composable () -> Unit)? = null,
   enabled: Boolean = true,
   position: RowPosition = RowPosition(),
+  // Checkbox where several rows can be on at once.
+  role: Role = Role.RadioButton,
 ) {
+  val rowRole = role
   val haptic = LocalHapticFeedback.current
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
@@ -793,7 +798,10 @@ fun TrackSelectableBar(
     enabled           = enabled,
     modifier          = modifier
       .fillMaxWidth()
-      .semantics { selected = isSelected }
+      .semantics {
+        selected = isSelected
+        this.role = rowRole
+      }
       .graphicsLayer {
         scaleX = pressScale
         scaleY = pressScale

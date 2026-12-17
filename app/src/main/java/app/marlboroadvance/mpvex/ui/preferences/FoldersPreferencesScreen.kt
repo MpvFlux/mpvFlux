@@ -6,7 +6,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
-import androidx.compose.material3.SegmentedListItem
 import android.app.Application
 import android.os.storage.StorageManager
 import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
@@ -75,6 +74,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
+import app.marlboroadvance.mpvex.ui.browser.cards.SelectableListRow
 
 @Serializable
 object FoldersPreferencesScreen : Screen {
@@ -290,8 +290,9 @@ private fun BlacklistedFolderItem(
   onLongClick: () -> Unit,
   onClick: () -> Unit,
 ) {
-  SegmentedListItem(
-    selected = isSelected,
+  SelectableListRow(
+    isSelected = isSelected,
+    inSelectionMode = isInSelectionMode,
     onClick = onClick,
     onLongClick = onLongClick,
     shapes = ListItemDefaults.segmentedShapes(index = 1, count = 3),

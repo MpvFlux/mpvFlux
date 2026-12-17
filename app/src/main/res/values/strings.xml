@@ -539,6 +539,8 @@
   <string name="done">Done</string>
   <string name="create">Create</string>
   <string name="select">Select</string>
+  <string name="cd_move_up">Move up</string>
+  <string name="cd_move_down">Move down</string>
   <string name="browse">Browse</string>
   <string name="disconnect">Disconnect</string>
   <string name="connect">Connect</string>

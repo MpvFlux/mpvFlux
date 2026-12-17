@@ -16,6 +16,7 @@ import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.ui.player.TrackNode
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import androidx.compose.ui.semantics.Role
 
 sealed class SubtitleItem {
   data object Off : SubtitleItem()
@@ -155,6 +156,7 @@ fun SubtitlesSheet(
             title = getTrackTitle(track),
             isSelected = isSelected,
             onClick = { onToggleSubtitle(track.id) },
+            role = Role.Checkbox,
             metadata = metadata,
             position = item.position,
             trailingContent = if (track.external == true) {

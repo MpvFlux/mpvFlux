@@ -43,7 +43,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialShapes
@@ -126,7 +125,8 @@ fun VideoCard(
   isNew: Boolean? = null,
   isWatched: Boolean = false,
   isRecentlyPlayed: Boolean = false,
-  onThumbClick: () -> Unit = {},
+  // Set only when tapping the thumbnail selects; otherwise the row handles the tap.
+  onThumbClick: (() -> Unit)? = null,
   showSubtitleIndicator: Boolean = true,
   overrideShowSizeChip: Boolean? = null,
   overrideShowResolutionChip: Boolean? = null,
@@ -311,8 +311,9 @@ fun VideoCard(
     { thumbnail(Modifier.width(thumbnailWidth).aspectRatio(BrowserCardMotion.ThumbnailAspect)) }
   }
 
-  SegmentedListItem(
-    selected = isSelected,
+  SelectableListRow(
+    isSelected = isSelected,
+    inSelectionMode = inSelectionMode,
     onClick = onClick,
     onLongClick = onLongClick,
     shapes = shapes,
@@ -487,7 +488,7 @@ fun VideoThumbnail(
   showThumbnails: Boolean,
   showProgressBar: Boolean,
   allowThumbnailGeneration: Boolean,
-  onThumbClick: () -> Unit,
+  onThumbClick: (() -> Unit)?,
   onLongClick: (() -> Unit)?,
   modifier: Modifier = Modifier,
   aspect: Float = BrowserCardMotion.ThumbnailAspect,
@@ -507,10 +508,17 @@ fun VideoThumbnail(
         .fillMaxSize()
         .clip(shape)
         .background(if (isPortrait) Color.Black else MaterialTheme.colorScheme.surfaceContainerHighest)
-        .combinedClickable(
-          onClick = onThumbClick,
-          onLongClick = onLongClick,
-          role = Role.Button,
+        .then(
+          if (onThumbClick != null) {
+            Modifier.combinedClickable(
+              onClick = onThumbClick,
+              onClickLabel = stringResource(R.string.select),
+              onLongClick = onLongClick,
+              role = Role.Button,
+            )
+          } else {
+            Modifier
+          },
         ),
       contentAlignment = Alignment.Center,
     ) {

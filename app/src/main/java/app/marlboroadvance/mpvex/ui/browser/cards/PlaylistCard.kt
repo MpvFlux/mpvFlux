@@ -30,12 +30,13 @@ fun PlaylistCard(
   settings: FolderCardSettings,
   onClick: () -> Unit,
   onLongClick: () -> Unit,
-  onThumbClick: () -> Unit,
+  onThumbClick: (() -> Unit)? = null,
   modifier: Modifier = Modifier,
   isSelected: Boolean = false,
   dimens: BrowserCardDimens = rememberBrowserCardDimens(),
   groupIndex: Int = 0,
   groupCount: Int = 1,
+  inSelectionMode: Boolean = false,
 ) {
   // Playlist shown as a folder for FolderCard. Rebuilt only when a shown field changes, so
   // FolderCard sees the same instance between unrelated recompositions.
@@ -78,5 +79,6 @@ fun PlaylistCard(
     dimens = dimens,
     groupIndex = groupIndex,
     groupCount = groupCount,
+    inSelectionMode = inSelectionMode,
   )
 }

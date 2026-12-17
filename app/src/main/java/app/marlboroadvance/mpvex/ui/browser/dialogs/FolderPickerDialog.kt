@@ -11,17 +11,15 @@ import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.os.Environment
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
@@ -31,7 +29,10 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemColors
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -205,10 +206,10 @@ fun FolderPickerDialog(
           .fillMaxWidth()
           .weight(1f, fill = false)
           .height(ComponentSize.sheetListHeight),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
       ) {
         if (showStorageRoot) {
-          items(storageVolumes, key = { StorageVolumeUtils.getVolumePath(it) ?: it.hashCode() }) { volume ->
+          itemsIndexed(storageVolumes, key = { _, it -> StorageVolumeUtils.getVolumePath(it) ?: it.hashCode() }) { index, volume ->
             val volumePath = StorageVolumeUtils.getVolumePath(volume)
             if (volumePath != null) {
               StorageVolumeItem(
@@ -216,14 +217,18 @@ fun FolderPickerDialog(
                 volume = volume,
                 volumePath = volumePath,
                 onClick = { selectedPath = volumePath },
+                index = index,
+                count = storageVolumes.size,
               )
             }
           }
         } else {
-          items(folders, key = { it.absolutePath }) { folder ->
+          itemsIndexed(folders, key = { _, it -> it.absolutePath }) { index, folder ->
             PickerEntryItem(
               name = folder.name,
               onClick = { selectedPath = folder.absolutePath },
+              index = index,
+              count = folders.size,
             )
           }
           if (folders.isEmpty()) {
@@ -265,6 +270,8 @@ internal fun StorageVolumeItem(
   volume: android.os.storage.StorageVolume,
   volumePath: String,
   onClick: () -> Unit,
+  index: Int,
+  count: Int,
 ) {
   val description = volume.getDescription(context)
   val isPrimary = volume.isPrimary
@@ -277,40 +284,45 @@ internal fun StorageVolumeItem(
     else -> ImageVector.vectorResource(R.drawable.ic_sym_folder_fill)
   }
 
-  Row(
-    modifier = Modifier
-      .fillMaxWidth()
-      .clickable(onClick = onClick)
-      .heightIn(min = ComponentSize.containerLarge)
-      .padding(vertical = MaterialTheme.spacing.small),
-    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Icon(
-      imageVector = icon,
-      contentDescription = null,
-      tint = MaterialTheme.colorScheme.primary,
-      modifier = Modifier.size(IconSize.extraLarge),
-    )
-    Column {
-      Text(
-        text = description,
-        style = MaterialTheme.typography.bodyLargeEmphasized,
+  SegmentedListItem(
+    onClick = onClick,
+    shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
+    colors = pickerRowColors(),
+    modifier = Modifier.fillMaxWidth(),
+    leadingContent = {
+      Icon(
+        imageVector = icon,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.size(IconSize.extraLarge),
       )
+    },
+    supportingContent = {
       Text(
         text = volumePath,
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
-    }
+    },
+  ) {
+    Text(
+      text = description,
+      style = MaterialTheme.typography.bodyLargeEmphasized,
+    )
   }
 }
 
-/** Folder or file row shared by the folder and file pickers; at least 48dp tall. */
+/** Picker rows sit on a sheet or dialog, so they step one tone above it. */
+@Composable
+private fun pickerRowColors(): ListItemColors =
+  ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
+
+/** Folder or file row shared by the folder and file pickers. */
 @Composable
 internal fun PickerEntryItem(
   name: String,
   onClick: () -> Unit,
+  index: Int,
+  count: Int,
   modifier: Modifier = Modifier,
   icon: ImageVector = ImageVector.vectorResource(R.drawable.ic_sym_folder_fill),
   iconTint: Color = MaterialTheme.colorScheme.primary,
@@ -318,21 +330,20 @@ internal fun PickerEntryItem(
   maxLines: Int = Int.MAX_VALUE,
   nameModifier: Modifier = Modifier,
 ) {
-  Row(
-    modifier = modifier
-      .fillMaxWidth()
-      .clickable(onClick = onClick)
-      .heightIn(min = ComponentSize.containerLarge)
-      .padding(vertical = MaterialTheme.spacing.smaller),
-    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
-    verticalAlignment = Alignment.CenterVertically,
+  SegmentedListItem(
+    onClick = onClick,
+    shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
+    colors = pickerRowColors(),
+    modifier = modifier.fillMaxWidth(),
+    leadingContent = {
+      Icon(
+        imageVector = icon,
+        contentDescription = null,
+        tint = iconTint,
+        modifier = Modifier.size(IconSize.large),
+      )
+    },
   ) {
-    Icon(
-      imageVector = icon,
-      contentDescription = null,
-      tint = iconTint,
-      modifier = Modifier.size(IconSize.large),
-    )
     Text(
       text = name,
       style = style,

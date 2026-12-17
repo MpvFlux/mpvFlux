@@ -32,7 +32,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -77,7 +76,8 @@ fun FolderCard(
   modifier: Modifier = Modifier,
   isSelected: Boolean = false,
   onLongClick: (() -> Unit)? = null,
-  onThumbClick: () -> Unit = {},
+  // Set only when tapping the icon tile selects; otherwise the row handles the tap.
+  onThumbClick: (() -> Unit)? = null,
   customIcon: ImageVector? = null,
   customChipContent: (@Composable () -> Unit)? = null,
   // Shows placeholder chips while the folder's size and duration are still being scanned.
@@ -89,6 +89,8 @@ fun FolderCard(
   // Position of this row in the list, so SegmentedListItem rounds the outer corners of the group.
   groupIndex: Int = 0,
   groupCount: Int = 1,
+  // True while multi-select is active, so unselected rows are announced as unchecked.
+  inSelectionMode: Boolean = false,
 ) {
   val internalLabel = stringResource(R.string.card_storage_internal)
   val externalLabel = stringResource(R.string.generic_external)
@@ -106,12 +108,13 @@ fun FolderCard(
   }
 
   // Drives the tile colours only; the row container and its selection state come from
-  // SegmentedListItem.
+  // SelectableListRow.
   val selectionTransition = updateTransition(targetState = isSelected, label = "folder_selection")
   val shapes = ListItemDefaults.segmentedShapes(index = groupIndex, count = groupCount)
 
-  SegmentedListItem(
-    selected = isSelected,
+  SelectableListRow(
+    isSelected = isSelected,
+    inSelectionMode = inSelectionMode,
     onClick = onClick,
     onLongClick = onLongClick,
     shapes = shapes,
@@ -156,7 +159,7 @@ private fun FolderIconContainer(
   selectionTransition: Transition<Boolean>,
   customIcon: ImageVector?,
   thumbnail: (@Composable () -> Unit)?,
-  onThumbClick: () -> Unit,
+  onThumbClick: (() -> Unit)?,
   onLongClick: (() -> Unit)?,
   dimens: BrowserCardDimens,
 ) {
@@ -201,14 +204,20 @@ private fun FolderIconContainer(
         clip = true
       }
       .drawBehind { drawRect(tileColor) }
-      .combinedClickable(
-        onClick = onThumbClick,
-        onClickLabel = selectLabel,
-        role = Role.Button,
-        // Long press on the tile behaves like long press on the row.
-        onLongClick = onLongClick,
-        indication = ripple(bounded = true),
-        interactionSource = remember { MutableInteractionSource() },
+      .then(
+        if (onThumbClick != null) {
+          Modifier.combinedClickable(
+            onClick = onThumbClick,
+            onClickLabel = selectLabel,
+            role = Role.Button,
+            // Long press on the tile behaves like long press on the row.
+            onLongClick = onLongClick,
+            indication = ripple(bounded = true),
+            interactionSource = remember { MutableInteractionSource() },
+          )
+        } else {
+          Modifier
+        },
       ),
     contentAlignment = Alignment.Center,
   ) {

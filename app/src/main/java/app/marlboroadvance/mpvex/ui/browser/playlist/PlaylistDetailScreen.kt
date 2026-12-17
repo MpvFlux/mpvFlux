@@ -11,6 +11,9 @@ import androidx.compose.animation.core.animateDpAsState
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import app.marlboroadvance.mpvex.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.pluralStringResource
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -479,7 +482,11 @@ private fun PlaylistVideoListContent(
                     isSelected = isSelected,
                     onClick = { onVideoItemClick(item) },
                     onLongClick = { onVideoItemLongClick(item) },
-                    onThumbClick = { if (tapThumbnailToSelect || selectionManager.isInSelectionMode) onVideoItemLongClick(item) else onVideoItemClick(item) },
+                    onThumbClick = if (tapThumbnailToSelect) {
+                      { onVideoItemLongClick(item) }
+                    } else {
+                      null
+                    },
                     showSubtitleIndicator = showSubtitleIndicator,
                     modifier = Modifier.weight(1f),
                     groupPosition = videoCardGroupPosition(
@@ -490,7 +497,16 @@ private fun PlaylistVideoListContent(
                   )
 
                   if (isReorderMode) {
-                    IconButton(onClick = { }, modifier = Modifier.size(MaterialTheme.spacing.extraLarge).draggableHandle(), shapes = IconButtonDefaults.shapes()) {
+                    // Screen readers can't drag, so the handle also offers the moves as actions.
+                    val moveUpLabel = stringResource(R.string.cd_move_up)
+                    val moveDownLabel = stringResource(R.string.cd_move_down)
+                    val moveActions = Modifier.semantics {
+                      customActions = buildList {
+                        if (index > 0) add(CustomAccessibilityAction(moveUpLabel) { onReorder(index, index - 1); true })
+                        if (index < videoItems.lastIndex) add(CustomAccessibilityAction(moveDownLabel) { onReorder(index, index + 1); true })
+                      }
+                    }
+                    IconButton(onClick = { }, modifier = Modifier.size(MaterialTheme.spacing.extraLarge).draggableHandle().then(moveActions), shapes = IconButtonDefaults.shapes()) {
                       Icon(ImageVector.vectorResource(R.drawable.ic_sym_drag_handle_fill), contentDescription = stringResource(R.string.cd_drag_to_reorder), tint = MaterialTheme.colorScheme.primary)
                     }
                   }

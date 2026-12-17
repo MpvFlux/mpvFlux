@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -48,6 +47,8 @@ import androidx.compose.ui.window.DialogProperties
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.utils.storage.StorageVolumeUtils
 import java.io.File
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.foundation.lazy.itemsIndexed
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -266,11 +267,11 @@ fun FilePickerDialog(
                     Modifier
                       .fillMaxWidth()
                       .height(ComponentSize.sheetListHeightTall),
-                  verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+                  verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                 ) {
                   if (showStorageRoot) {
                     // Show storage volumes
-                    items(storageVolumes, key = { StorageVolumeUtils.getVolumePath(it) ?: it.hashCode() }) { volume ->
+                    itemsIndexed(storageVolumes, key = { _, it -> StorageVolumeUtils.getVolumePath(it) ?: it.hashCode() }) { index, volume ->
                       val volumePath = StorageVolumeUtils.getVolumePath(volume)
                       if (volumePath != null) {
                         StorageVolumeItem(
@@ -278,6 +279,8 @@ fun FilePickerDialog(
                           volume = volume,
                           volumePath = volumePath,
                           onClick = { selectedPath = volumePath },
+                          index = index,
+                          count = storageVolumes.size,
                         )
                       }
                     }
@@ -288,18 +291,24 @@ fun FilePickerDialog(
                     }
                   } else {
                     // Show folders
-                    items(folders, key = { it.absolutePath }) { folder ->
+                    // Folders and files form one connected group.
+                    val entryCount = folders.size + files.size
+                    itemsIndexed(folders, key = { _, it -> it.absolutePath }) { index, folder ->
                       PickerEntryItem(
                         name = folder.name,
+                        index = index,
+                        count = entryCount,
                         onClick = { selectedPath = folder.absolutePath },
                         maxLines = 1,
                         nameModifier = Modifier.pickerMarquee(),
                       )
                     }
                     // Show files
-                    items(files, key = { it.absolutePath }) { file ->
+                    itemsIndexed(files, key = { _, it -> it.absolutePath }) { index, file ->
                         PickerEntryItem(
                             name = file.name,
+                            index = folders.size + index,
+                            count = entryCount,
                             onClick = { onFileSelected(file.absolutePath) },
                             icon = ImageVector.vectorResource(R.drawable.ic_sym_draft_fill),
                             iconTint = MaterialTheme.colorScheme.secondary,

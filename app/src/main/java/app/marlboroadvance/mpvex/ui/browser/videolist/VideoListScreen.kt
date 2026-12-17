@@ -924,11 +924,11 @@ private fun VideoListContent(
                   val currentOnLongClick = remember(video.id, onVideoLongClick) {
                     { onVideoLongClick(video) }
                   }
-                  val currentOnThumbClick = remember(video.id, tapThumbnailToSelect, onVideoClick, onVideoLongClick) {
+                  val currentOnThumbClick: (() -> Unit)? = remember(video.id, tapThumbnailToSelect, onVideoLongClick) {
                     if (tapThumbnailToSelect) {
                       { onVideoLongClick(video) }
                     } else {
-                      { onVideoClick(video) }
+                      null
                     }
                   }
 

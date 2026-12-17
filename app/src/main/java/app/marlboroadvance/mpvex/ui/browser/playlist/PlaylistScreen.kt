@@ -219,10 +219,7 @@ object PlaylistScreen : Screen {
                   else backstack.add(PlaylistDetailScreen(item.playlist.id))
                 },
                 onLongClick = { selectionManager.toggle(item) },
-                onThumbClick = { 
-                  if (selectionManager.isInSelectionMode) selectionManager.toggle(item)
-                  else backstack.add(PlaylistDetailScreen(item.playlist.id))
-                }
+                inSelectionMode = selectionManager.isInSelectionMode,
               )
             }
           }

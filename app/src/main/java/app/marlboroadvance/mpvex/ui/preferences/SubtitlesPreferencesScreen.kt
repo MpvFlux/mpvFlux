@@ -100,6 +100,7 @@ import android.net.Uri
 import androidx.compose.ui.text.font.FontFamily
 import app.marlboroadvance.mpvex.repository.wyzie.WyzieLanguages
 import org.koin.compose.koinInject
+import androidx.compose.foundation.layout.heightIn
 
 @Serializable
 object SubtitlesPreferencesScreen : Screen {
@@ -927,6 +928,7 @@ private fun SelectionRow(
   Row(
     modifier = Modifier
       .fillMaxWidth()
+      .heightIn(min = ComponentSize.containerLarge)
       .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
       .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
     verticalAlignment = Alignment.CenterVertically,

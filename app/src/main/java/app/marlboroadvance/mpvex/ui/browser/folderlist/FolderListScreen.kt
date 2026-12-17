@@ -688,11 +688,13 @@ private fun FolderListContent(
                 isSelected = isSelected,
                 groupIndex = index,
                 groupCount = folders.size,
+                inSelectionMode = selectionManager.isInSelectionMode,
                 onClick = { onFolderClick(folder) },
                 onLongClick = { onFolderLongClick(folder) },
-                onThumbClick = {
-                  if (tapThumbnailToSelect()) onFolderLongClick(folder)
-                  else onFolderClick(folder)
+                onThumbClick = if (tapThumbnailToSelect()) {
+                  { onFolderLongClick(folder) }
+                } else {
+                  null
                 },
               )
             }

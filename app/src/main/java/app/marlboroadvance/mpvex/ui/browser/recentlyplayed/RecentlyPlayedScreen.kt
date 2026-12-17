@@ -481,9 +481,10 @@ private fun RecentItemsContent(
                     else onVideoClick(item.video)
                   },
                   onLongClick = { selectionManager.toggle(item) },
-                  onThumbClick = {
-                    if (tapThumbnailToSelect || selectionManager.isInSelectionMode) selectionManager.toggle(item)
-                    else onVideoClick(item.video)
+                  onThumbClick = if (tapThumbnailToSelect) {
+                    { selectionManager.toggle(item) }
+                  } else {
+                    null
                   },
                   showSubtitleIndicator = showSubtitleIndicator,
                   groupPosition = videoCardGroupPosition(
@@ -517,10 +518,12 @@ private fun RecentItemsContent(
                     else onPlaylistClick(item)
                   },
                   onLongClick = { selectionManager.toggle(item) },
-                  onThumbClick = {
-                    if (tapThumbnailToSelect || selectionManager.isInSelectionMode) selectionManager.toggle(item)
-                    else onPlaylistClick(item)
+                  onThumbClick = if (tapThumbnailToSelect) {
+                    { selectionManager.toggle(item) }
+                  } else {
+                    null
                   },
+                  inSelectionMode = selectionManager.isInSelectionMode,
                   customIcon = ImageVector.vectorResource(R.drawable.ic_sym_playlist_play),
                 )
               }

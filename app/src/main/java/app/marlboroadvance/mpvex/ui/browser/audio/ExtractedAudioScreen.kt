@@ -74,6 +74,7 @@ import app.marlboroadvance.mpvex.utils.storage.VideoScanUtils
 import org.koin.compose.koinInject
 import java.text.DateFormat
 import java.util.Date
+import app.marlboroadvance.mpvex.ui.browser.cards.browserRowColors
 
 /** Audio tab: the files in the folder chosen for Extract audio. */
 object ExtractedAudioScreen {
@@ -297,6 +298,7 @@ private fun AudioFileRow(
     onClick = onPlay,
     onLongClick = { showMenu = true },
     shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
+    colors = browserRowColors(),
     leadingContent = {
       Box(
         modifier = Modifier

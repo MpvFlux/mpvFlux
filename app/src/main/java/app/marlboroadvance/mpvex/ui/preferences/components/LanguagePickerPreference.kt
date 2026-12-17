@@ -31,6 +31,8 @@ import androidx.compose.ui.semantics.Role
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.PreferredLanguage
 import app.marlboroadvance.mpvex.ui.preferences.Preference
+import androidx.compose.foundation.layout.heightIn
+import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 
 /**
  * "Preferred language" setting: shows the current choice and opens a bottom sheet with one
@@ -137,6 +139,7 @@ private fun LanguageOption(
   Row(
     modifier = Modifier
       .fillMaxWidth()
+      .heightIn(min = ComponentSize.containerLarge)
       .clip(CircleShape)
       .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
       .padding(horizontal = MaterialTheme.spacing.extraSmall, vertical = MaterialTheme.spacing.smaller),
