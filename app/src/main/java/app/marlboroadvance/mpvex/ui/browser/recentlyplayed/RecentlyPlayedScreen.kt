@@ -1,9 +1,8 @@
 package app.marlboroadvance.mpvex.ui.browser.recentlyplayed
 
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
-import androidx.compose.material.icons.rounded.History
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import android.content.Intent
 import androidx.activity.compose.BackHandler
@@ -19,12 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.ui.unit.Dp
 import app.marlboroadvance.mpvex.ui.browser.NavigationBarState
 import app.marlboroadvance.mpvex.ui.browser.components.SelectionAction
@@ -210,7 +203,6 @@ object RecentlyPlayedScreen : Screen {
   val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(listState)
 
   Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
           // Playlists have no size/duration, so they make the totals a lower bound ("≥").
           val selectionSummary =
@@ -261,7 +253,7 @@ object RecentlyPlayedScreen : Screen {
       when {
         !enableRecentlyPlayed -> {
           EmptyState(
-            icon = Icons.Rounded.History,
+            icon = ImageVector.vectorResource(R.drawable.ic_sym_history),
             title = stringResource(R.string.history_disabled),
             message = stringResource(R.string.history_disabled_message),
             modifier = Modifier.fillMaxSize().padding(padding),
@@ -286,7 +278,7 @@ object RecentlyPlayedScreen : Screen {
 
         recentItems.isEmpty() -> {
           EmptyState(
-            icon = Icons.Rounded.History,
+            icon = ImageVector.vectorResource(R.drawable.ic_sym_history),
             title = stringResource(R.string.no_recent_items),
             message = stringResource(R.string.no_recent_items_message),
             modifier = Modifier.fillMaxSize().padding(padding),
@@ -327,7 +319,7 @@ object RecentlyPlayedScreen : Screen {
         modifier = Modifier.align(Alignment.BottomCenter),
         primaryAction =
           if (selectedVideos.isNotEmpty()) {
-            SelectionAction(Icons.Rounded.PlayArrow, playLabel, {
+            SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_play_arrow_fill), playLabel, {
               playVideosAsQueue(context, selectedVideos)
               selectionManager.clear()
             })
@@ -336,11 +328,11 @@ object RecentlyPlayedScreen : Screen {
           },
         actions = buildList {
           if (selectedVideos.isNotEmpty()) {
-            add(SelectionAction(Icons.Rounded.Share, shareLabel, { MediaUtils.shareVideos(context, selectedVideos) }))
+            add(SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_share_fill), shareLabel, { MediaUtils.shareVideos(context, selectedVideos) }))
           }
           if (singleVideo != null) {
             add(
-              SelectionAction(Icons.Rounded.Info, infoLabel, {
+              SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_info_fill), infoLabel, {
                 context.startActivity(
                   app.marlboroadvance.mpvex.ui.mediainfo.MediaInfoActivity.createIntent(context, singleVideo.uri, singleVideo.path),
                 )
@@ -348,14 +340,14 @@ object RecentlyPlayedScreen : Screen {
               }),
             )
           }
-          add(SelectionAction(Icons.Rounded.Delete, deleteLabel, { showDeleteSheet.value = true }, destructive = true))
+          add(SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_delete_fill), deleteLabel, { showDeleteSheet.value = true }, destructive = true))
         },
         overflowActions = buildList {
           // Only for one selected local video (not playlists or network streams).
           if (singleVideo != null && singleVideo.canExtractAudio()) {
             add(
               SelectionAction(
-                Icons.Rounded.MusicNote,
+                ImageVector.vectorResource(R.drawable.ic_sym_music_note),
                 extractLabel,
                 { if (extractAudio.open(singleVideo)) selectionManager.clear() },
                 enabled = !extractAudio.isRunning,
@@ -529,7 +521,7 @@ private fun RecentItemsContent(
                     if (tapThumbnailToSelect || selectionManager.isInSelectionMode) selectionManager.toggle(item)
                     else onPlaylistClick(item)
                   },
-                  customIcon = Icons.AutoMirrored.Rounded.PlaylistPlay,
+                  customIcon = ImageVector.vectorResource(R.drawable.ic_sym_playlist_play),
                 )
               }
             }

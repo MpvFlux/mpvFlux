@@ -1,14 +1,9 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.MoreTime
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SubtitlesOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -87,16 +82,21 @@ fun SubtitlesSheet(
         val searchLabel = stringResource(R.string.settings_search_title)
         val styleLabel = stringResource(R.string.track_action_style)
         val syncLabel = stringResource(R.string.track_action_sync)
+        // Read in composition: drawables cannot be loaded inside remember.
+        val addIcon = ImageVector.vectorResource(R.drawable.ic_sym_add_fill)
+        val searchIcon = ImageVector.vectorResource(R.drawable.ic_sym_search_fill)
+        val styleIcon = ImageVector.vectorResource(R.drawable.ic_sym_palette_fill)
+        val delayIcon = ImageVector.vectorResource(R.drawable.ic_sym_more_time_fill)
         val leadingSubtitleActions = remember(addLabel, searchLabel) {
           listOf(
-            TrackAction(label = addLabel,    icon = Icons.Rounded.Add,    onClick = onAddSubtitle),
-            TrackAction(label = searchLabel, icon = Icons.Rounded.Search, onClick = onOpenOnlineSearch),
+            TrackAction(label = addLabel,    icon = addIcon,    onClick = onAddSubtitle),
+            TrackAction(label = searchLabel, icon = searchIcon, onClick = onOpenOnlineSearch),
           )
         }
         val trailingSubtitleActions = remember(styleLabel, syncLabel) {
           listOf(
-            TrackAction(label = styleLabel, icon = Icons.Rounded.Palette,  onClick = onOpenSubtitleSettings),
-            TrackAction(label = syncLabel,  icon = Icons.Rounded.MoreTime, onClick = onOpenSubtitleDelay),
+            TrackAction(label = styleLabel, icon = styleIcon,  onClick = onOpenSubtitleSettings),
+            TrackAction(label = syncLabel,  icon = delayIcon, onClick = onOpenSubtitleDelay),
           )
         }
         TrackActionsRow(
@@ -122,7 +122,7 @@ fun SubtitlesSheet(
             badge      = {
               TrackBadge(isSelected = isOffSelected) {
                 Icon(
-                  imageVector        = Icons.Rounded.SubtitlesOff,
+                  imageVector        = ImageVector.vectorResource(R.drawable.ic_sym_subtitles_off_fill),
                   contentDescription = null,
                   tint               = trackBadgeContentColor(isOffSelected),
                   modifier           = Modifier.size(SheetDimens.BadgeIconSize),
@@ -169,7 +169,7 @@ fun SubtitlesSheet(
                   shapes = IconButtonDefaults.shapes(),
                 ) {
                   Icon(
-                    Icons.Rounded.Delete,
+                    ImageVector.vectorResource(R.drawable.ic_sym_delete_fill),
                     contentDescription = stringResource(R.string.cd_remove_subtitle),
                     modifier = Modifier.size(SheetDimens.TrailingIconSize),
                   )

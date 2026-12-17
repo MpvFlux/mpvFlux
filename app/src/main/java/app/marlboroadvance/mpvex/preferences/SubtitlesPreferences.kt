@@ -1,13 +1,9 @@
 package app.marlboroadvance.mpvex.preferences
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.FormatAlignLeft
-import androidx.compose.material.icons.automirrored.rounded.FormatAlignRight
-import androidx.compose.material.icons.rounded.FormatAlignCenter
-import androidx.compose.material.icons.rounded.FormatAlignJustify
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.annotation.DrawableRes
+import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.preference.PreferenceStore
 import app.marlboroadvance.mpvex.preferences.preference.getEnum
 import app.marlboroadvance.mpvex.ui.player.controls.components.panels.SubtitlesBorderStyle
@@ -72,10 +68,10 @@ class SubtitlesPreferences(
 
 enum class SubtitleJustification(
   val value: String,
-  val icon: ImageVector,
+  @DrawableRes val icon: Int,
 ) {
-  Left("left", Icons.AutoMirrored.Rounded.FormatAlignLeft),
-  Center("center", Icons.Rounded.FormatAlignCenter),
-  Right("right", Icons.AutoMirrored.Rounded.FormatAlignRight),
-  Auto("auto", Icons.Rounded.FormatAlignJustify),
+  Left("left", R.drawable.ic_sym_format_align_left_fill),
+  Center("center", R.drawable.ic_sym_format_align_center_fill),
+  Right("right", R.drawable.ic_sym_format_align_right_fill),
+  Auto("auto", R.drawable.ic_sym_format_align_justify_fill),
 }

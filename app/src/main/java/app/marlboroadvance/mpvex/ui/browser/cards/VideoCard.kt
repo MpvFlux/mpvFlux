@@ -40,9 +40,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
@@ -391,7 +388,7 @@ private fun SelectionCircle(
     contentAlignment = Alignment.Center,
   ) {
     Icon(
-      imageVector = Icons.Rounded.Check,
+      imageVector = ImageVector.vectorResource(R.drawable.ic_sym_check_fill),
       contentDescription = if (checked) stringResource(R.string.card_cd_selected) else null,
       tint = colors.onPrimary,
       modifier = Modifier
@@ -710,7 +707,7 @@ fun VideoThumbnail(
           contentAlignment = Alignment.Center,
         ) {
           Icon(
-            imageVector = Icons.Rounded.Check,
+            imageVector = ImageVector.vectorResource(R.drawable.ic_sym_check_fill),
             contentDescription = stringResource(R.string.video_status_watched),
             tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.size(overlay.badgeIconSize),

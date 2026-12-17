@@ -134,13 +134,13 @@ class MPVPipHelper(
     val isPlaying = MPVLib.getPropertyBoolean("pause") == false
 
     return listOf(
-      createRemoteAction("rewind", android.R.drawable.ic_media_rew, PIP_REWIND),
+      createRemoteAction("rewind", R.drawable.ic_sym_fast_rewind_fill, PIP_REWIND),
       if (isPlaying) {
-        createRemoteAction("pause", R.drawable.baseline_pause_24, PIP_PAUSE)
+        createRemoteAction("pause", R.drawable.ic_sym_pause_fill, PIP_PAUSE)
       } else {
-        createRemoteAction("play", R.drawable.baseline_play_arrow_24, PIP_PLAY)
+        createRemoteAction("play", R.drawable.ic_sym_play_arrow_fill, PIP_PLAY)
       },
-      createRemoteAction("forward", android.R.drawable.ic_media_ff, PIP_FORWARD),
+      createRemoteAction("forward", R.drawable.ic_sym_fast_forward_fill, PIP_FORWARD),
     )
   }
 

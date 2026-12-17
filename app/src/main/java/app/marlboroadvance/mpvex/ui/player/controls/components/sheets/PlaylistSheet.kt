@@ -8,8 +8,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
-import androidx.compose.material.icons.rounded.CheckCircle
 import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.theme.LocalAmoledMode
 import app.marlboroadvance.mpvex.ui.theme.Spacing
@@ -34,7 +32,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -706,7 +703,7 @@ private fun Thumbnail(
 private fun EmptyState(filter: PlaylistFilter) {
   val watched = filter == PlaylistFilter.Watched
   SheetEmptyState(
-    icon = if (watched) Icons.Rounded.CheckCircle else Icons.AutoMirrored.Rounded.PlaylistPlay,
+    icon = if (watched) ImageVector.vectorResource(R.drawable.ic_sym_check_circle_fill) else ImageVector.vectorResource(R.drawable.ic_sym_playlist_play),
     title = stringResource(if (watched) R.string.playlist_empty_watched else R.string.playlist_empty_up_next),
   )
 }

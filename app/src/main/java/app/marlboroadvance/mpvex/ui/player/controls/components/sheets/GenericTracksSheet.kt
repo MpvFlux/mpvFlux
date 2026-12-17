@@ -2,6 +2,7 @@
 
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -48,11 +49,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -317,7 +313,7 @@ internal fun SheetCloseButton() {
     modifier = Modifier.size(SheetDimens.ActionButtonSize),
   ) {
     Icon(
-      imageVector        = Icons.Rounded.Close,
+      imageVector        = ImageVector.vectorResource(R.drawable.ic_sym_close),
       contentDescription = stringResource(R.string.close),
       modifier           = Modifier.size(SheetDimens.PanelHeaderIconSize),
     )
@@ -567,7 +563,7 @@ fun SheetHeader(
         modifier = Modifier.size(SheetDimens.ActionButtonSize),
       ) {
         Icon(
-          imageVector        = Icons.AutoMirrored.Rounded.ArrowBack,
+          imageVector        = ImageVector.vectorResource(R.drawable.ic_sym_arrow_back),
           contentDescription = stringResource(R.string.back),
           modifier           = Modifier.size(SheetDimens.PanelHeaderIconSize),
         )
@@ -880,7 +876,7 @@ fun TrackSelectableBar(
               contentAlignment = Alignment.Center,
             ) {
               Icon(
-                imageVector        = Icons.Rounded.Check,
+                imageVector        = ImageVector.vectorResource(R.drawable.ic_sym_check_fill),
                 contentDescription = null,
                 tint               = MaterialTheme.colorScheme.onPrimary,
                 modifier           = Modifier.size(SheetDimens.CheckIconSize),
@@ -1086,7 +1082,7 @@ fun AddTrackRow(
       )
     ) {
       Icon(
-        Icons.Rounded.Add,
+        ImageVector.vectorResource(R.drawable.ic_sym_add_fill),
         contentDescription = null,
         modifier = Modifier.size(SheetDimens.AddButtonIconSize),
       )

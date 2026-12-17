@@ -1,7 +1,6 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
-import androidx.compose.material.icons.automirrored.rounded.ViewQuilt
-import androidx.compose.material.icons.rounded.*
+import androidx.compose.ui.res.vectorResource
 import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.activity.compose.BackHandler
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -179,7 +177,7 @@ object PreferencesScreen : Screen {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_appearance_title),
                                   summary = appearanceSummary,
-                                  icon = { PreferenceIcon(Icons.Rounded.Palette, SettingsAccent.Appearance) },
+                                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_palette_fill), SettingsAccent.Appearance) },
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == AppearancePreferencesScreen,
@@ -188,7 +186,7 @@ object PreferencesScreen : Screen {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_layout_title),
                                   summary = stringResource(R.string.pref_layout_summary),
-                                  icon = { PreferenceIcon(Icons.AutoMirrored.Rounded.ViewQuilt, SettingsAccent.Layout) },
+                                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_view_quilt_fill), SettingsAccent.Layout) },
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == PlayerControlsPreferencesScreen,
@@ -207,7 +205,7 @@ object PreferencesScreen : Screen {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_player),
                                   summary = playerSummary,
-                                  icon = { PreferenceIcon(Icons.Rounded.PlayCircle, SettingsAccent.Player) },
+                                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_play_circle_fill), SettingsAccent.Player) },
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == PlayerPreferencesScreen,
@@ -216,7 +214,7 @@ object PreferencesScreen : Screen {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_gesture),
                                   summary = stringResource(R.string.pref_gesture_summary),
-                                  icon = { PreferenceIcon(Icons.Rounded.Gesture, SettingsAccent.Gestures) },
+                                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_gesture_fill), SettingsAccent.Gestures) },
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == GesturePreferencesScreen,
@@ -225,7 +223,7 @@ object PreferencesScreen : Screen {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_decoder),
                                   summary = decoderSummary,
-                                  icon = { PreferenceIcon(Icons.Rounded.Memory, SettingsAccent.Decoder) },
+                                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_memory_fill), SettingsAccent.Decoder) },
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == DecoderPreferencesScreen,
@@ -234,7 +232,7 @@ object PreferencesScreen : Screen {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_audio),
                                   summary = audioSummary,
-                                  icon = { PreferenceIcon(Icons.Rounded.Audiotrack, SettingsAccent.Audio) },
+                                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_music_note), SettingsAccent.Audio) },
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == AudioPreferencesScreen,
@@ -243,7 +241,7 @@ object PreferencesScreen : Screen {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_subtitles),
                                   summary = subtitlesSummary,
-                                  icon = { PreferenceIcon(Icons.Rounded.Subtitles, SettingsAccent.Subtitles) },
+                                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_subtitles_fill), SettingsAccent.Subtitles) },
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == SubtitlesPreferencesScreen,
@@ -262,7 +260,7 @@ object PreferencesScreen : Screen {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_library_title),
                                   summary = stringResource(R.string.pref_library_summary),
-                                  icon = { PreferenceIcon(Icons.Rounded.VideoLibrary, SettingsAccent.Library) },
+                                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_video_library_fill), SettingsAccent.Library) },
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == LibraryPreferencesScreen,
@@ -272,7 +270,7 @@ object PreferencesScreen : Screen {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_folders_title),
                                   summary = stringResource(R.string.pref_folders_summary),
-                                  icon = { PreferenceIcon(Icons.Rounded.Folder, SettingsAccent.Folders) },
+                                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_folder_fill), SettingsAccent.Folders) },
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == FoldersPreferencesScreen,
@@ -291,7 +289,7 @@ object PreferencesScreen : Screen {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_storage_title),
                                   summary = stringResource(R.string.pref_storage_summary),
-                                  icon = { PreferenceIcon(Icons.Rounded.Storage, SettingsAccent.Storage) },
+                                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_storage_fill), SettingsAccent.Storage) },
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == StorageScreen,
@@ -300,7 +298,7 @@ object PreferencesScreen : Screen {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_advanced),
                                   summary = stringResource(R.string.pref_advanced_summary),
-                                  icon = { PreferenceIcon(Icons.Rounded.Code, SettingsAccent.Advanced) },
+                                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_code_fill), SettingsAccent.Advanced) },
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == AdvancedPreferencesScreen,
@@ -311,7 +309,7 @@ object PreferencesScreen : Screen {
                                   summary = updateSummary,
                                   icon = {
                                       PreferenceIcon(
-                                          Icons.Rounded.SystemUpdate,
+                                          ImageVector.vectorResource(R.drawable.ic_sym_system_update_fill),
                                           SettingsAccent.Updates,
                                           emphasized = updateAvailable,
                                       )
@@ -324,7 +322,7 @@ object PreferencesScreen : Screen {
                               PreferenceItem(
                                   title = stringResource(R.string.pref_about_title),
                                   summary = stringResource(R.string.pref_about_summary),
-                                  icon = { PreferenceIcon(Icons.Rounded.Info, SettingsAccent.About) },
+                                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_info_fill), SettingsAccent.About) },
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == AboutScreen,
@@ -394,7 +392,7 @@ fun SearchField(
         onValueChange = onQueryChange,
         placeholder = { Text(text = placeholder) },
         leadingIcon = {
-            Icon(imageVector = Icons.Rounded.Search, contentDescription = null)
+            Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_sym_search_fill), contentDescription = null)
         },
         trailingIcon = {
             AnimatedVisibility(
@@ -404,7 +402,7 @@ fun SearchField(
             ) {
                 IconButton(onClick = { onQueryChange("") }, shapes = IconButtonDefaults.shapes()) {
                     Icon(
-                        imageVector = Icons.Rounded.Clear,
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_sym_close),
                         contentDescription = stringResource(R.string.cd_clear_search),
                     )
                 }
@@ -527,18 +525,19 @@ private fun SearchResultItem(
 }
 
 /** Same icon and color as the home row of [screen], so a result shows the section it lives in. */
+@Composable
 private fun searchResultBadge(screen: Screen): Pair<ImageVector, SettingsAccent> = when (screen) {
-    AppearancePreferencesScreen -> Icons.Rounded.Palette to SettingsAccent.Appearance
-    LibraryPreferencesScreen -> Icons.Rounded.VideoLibrary to SettingsAccent.Library
-    PlayerControlsPreferencesScreen -> Icons.AutoMirrored.Rounded.ViewQuilt to SettingsAccent.Layout
-    PlayerPreferencesScreen -> Icons.Rounded.PlayCircle to SettingsAccent.Player
-    GesturePreferencesScreen -> Icons.Rounded.Gesture to SettingsAccent.Gestures
-    DecoderPreferencesScreen, DeviceCodecSupportScreen -> Icons.Rounded.Memory to SettingsAccent.Decoder
-    AudioPreferencesScreen -> Icons.Rounded.Audiotrack to SettingsAccent.Audio
-    SubtitlesPreferencesScreen -> Icons.Rounded.Subtitles to SettingsAccent.Subtitles
-    FoldersPreferencesScreen -> Icons.Rounded.Folder to SettingsAccent.Folders
-    StorageScreen -> Icons.Rounded.Storage to SettingsAccent.Storage
-    AdvancedPreferencesScreen -> Icons.Rounded.Code to SettingsAccent.Advanced
-    UpdatesScreen -> Icons.Rounded.SystemUpdate to SettingsAccent.Updates
-    else -> Icons.Rounded.Info to SettingsAccent.About
+    AppearancePreferencesScreen -> ImageVector.vectorResource(R.drawable.ic_sym_palette_fill) to SettingsAccent.Appearance
+    LibraryPreferencesScreen -> ImageVector.vectorResource(R.drawable.ic_sym_video_library_fill) to SettingsAccent.Library
+    PlayerControlsPreferencesScreen -> ImageVector.vectorResource(R.drawable.ic_sym_view_quilt_fill) to SettingsAccent.Layout
+    PlayerPreferencesScreen -> ImageVector.vectorResource(R.drawable.ic_sym_play_circle_fill) to SettingsAccent.Player
+    GesturePreferencesScreen -> ImageVector.vectorResource(R.drawable.ic_sym_gesture_fill) to SettingsAccent.Gestures
+    DecoderPreferencesScreen, DeviceCodecSupportScreen -> ImageVector.vectorResource(R.drawable.ic_sym_memory_fill) to SettingsAccent.Decoder
+    AudioPreferencesScreen -> ImageVector.vectorResource(R.drawable.ic_sym_music_note) to SettingsAccent.Audio
+    SubtitlesPreferencesScreen -> ImageVector.vectorResource(R.drawable.ic_sym_subtitles_fill) to SettingsAccent.Subtitles
+    FoldersPreferencesScreen -> ImageVector.vectorResource(R.drawable.ic_sym_folder_fill) to SettingsAccent.Folders
+    StorageScreen -> ImageVector.vectorResource(R.drawable.ic_sym_storage_fill) to SettingsAccent.Storage
+    AdvancedPreferencesScreen -> ImageVector.vectorResource(R.drawable.ic_sym_code_fill) to SettingsAccent.Advanced
+    UpdatesScreen -> ImageVector.vectorResource(R.drawable.ic_sym_system_update_fill) to SettingsAccent.Updates
+    else -> ImageVector.vectorResource(R.drawable.ic_sym_info_fill) to SettingsAccent.About
 }

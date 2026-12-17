@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.panels
 
+import androidx.compose.ui.res.vectorResource
 import android.graphics.Typeface
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -10,21 +11,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.rounded.BorderColor
-import androidx.compose.material.icons.rounded.BorderStyle
-import androidx.compose.material.icons.rounded.FormatBold
-import androidx.compose.material.icons.rounded.FormatColorText
-import androidx.compose.material.icons.rounded.FormatItalic
-import androidx.compose.material.icons.rounded.FormatSize
-import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ToggleButton
@@ -81,7 +73,7 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
   PanelSection(
     modifier = modifier,
     title = stringResource(R.string.player_sheets_sub_typography_card_title),
-    icon = Icons.Rounded.FormatColorText,
+    icon = ImageVector.vectorResource(R.drawable.ic_sym_format_color_text_fill),
     action = { PanelResetButton(onClick = { resetTypography(preferences) }) },
   ) {
     Column {
@@ -109,7 +101,7 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
       ) {
         StyleToggle(
-          icon = Icons.Rounded.FormatBold,
+          icon = ImageVector.vectorResource(R.drawable.ic_sym_format_bold_fill),
           label = stringResource(R.string.cd_sub_bold),
           checked = isBold == true,
           shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
@@ -119,7 +111,7 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
           },
         )
         StyleToggle(
-          icon = Icons.Rounded.FormatItalic,
+          icon = ImageVector.vectorResource(R.drawable.ic_sym_format_italic_fill),
           label = stringResource(R.string.cd_sub_italic),
           checked = isItalic == true,
           shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
@@ -133,7 +125,7 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
         val alignments = SubtitleJustification.entries.minus(SubtitleJustification.Auto)
         alignments.forEachIndexed { index, justification ->
           StyleToggle(
-            icon = justification.icon,
+            icon = ImageVector.vectorResource(justification.icon),
             label = stringResource(
               when (justification) {
                 SubtitleJustification.Left -> R.string.cd_sub_align_left
@@ -187,7 +179,7 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
           verticalAlignment = Alignment.CenterVertically,
         ) {
           Icon(
-            Icons.Rounded.TextFields,
+            ImageVector.vectorResource(R.drawable.ic_sym_text_fields_fill),
             contentDescription = null,
             modifier = Modifier
               .padding(end = MaterialTheme.spacing.medium)
@@ -239,7 +231,7 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
               },
               shapes = MenuDefaults.itemShape(index, availableFonts.size),
               selectedLeadingIcon = {
-                Icon(Icons.Rounded.Check, contentDescription = null)
+                Icon(ImageVector.vectorResource(R.drawable.ic_sym_check_fill), contentDescription = null)
               },
             )
           }
@@ -267,7 +259,7 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
           preferences.fontSize.set(it)
           MPVLib.setPropertyInt("sub-font-size", it)
         },
-        icon = { Icon(Icons.Rounded.FormatSize, null) },
+        icon = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_format_size_fill), null) },
       )
       ProvidePreferenceLocals(
         theme = preferenceTheme(iconContainerMinWidth = SheetDimens.PanelPreferenceIconWidth),
@@ -284,7 +276,7 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
           values = SubtitlesBorderStyle.entries,
           type = ListPreferenceType.DROPDOWN_MENU,
           summary = { Text(stringResource(borderStyle.titleRes)) },
-          icon = { Icon(Icons.Rounded.BorderStyle, null) },
+          icon = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_border_style_fill), null) },
         )
       }
       PanelSlider(
@@ -296,7 +288,7 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
           MPVLib.setPropertyInt("sub-outline-size", it)
         },
         max = 20,
-        icon = { Icon(Icons.Rounded.BorderColor, null) },
+        icon = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_border_color_fill), null) },
       )
       PanelSlider(
         label = stringResource(R.string.player_sheets_subtitles_shadow_offset),
@@ -307,7 +299,7 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
           MPVLib.setPropertyInt("sub-shadow-offset", it)
         },
         max = 100,
-        icon = { Icon(painterResource(R.drawable.sharp_shadow_24), null) },
+        icon = { Icon(painterResource(R.drawable.ic_sym_shadow_fill), null) },
       )
     }
   }

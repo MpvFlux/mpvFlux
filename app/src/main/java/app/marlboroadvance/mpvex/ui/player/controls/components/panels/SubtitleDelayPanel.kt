@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.panels
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
@@ -15,10 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
@@ -135,8 +133,8 @@ private fun SubtitleDelayCardContent(
           max = 10f,
           step = 0.01f,
           min = 0.1f,
-          increaseIcon = Icons.Rounded.Add,
-          decreaseIcon = Icons.Rounded.Remove,
+          increaseIcon = ImageVector.vectorResource(R.drawable.ic_sym_add_fill),
+          decreaseIcon = ImageVector.vectorResource(R.drawable.ic_sym_remove_fill),
           valueFormatter = { "%.2f".format(it) }
         )
       }
@@ -321,7 +319,7 @@ fun DelayCardContent(
         colors = sheetTonalButtonColors(),
         enabled = !isMeasuring,
       ) {
-        Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(SheetDimens.ActionIconSize))
+        Icon(ImageVector.vectorResource(R.drawable.ic_sym_refresh_fill), null, modifier = Modifier.size(SheetDimens.ActionIconSize))
         Spacer(Modifier.width(MaterialTheme.spacing.smaller))
         Text(stringResource(R.string.generic_reset))
       }

@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -21,9 +23,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
@@ -127,7 +126,7 @@ fun PlaybackSpeedSheet(
            onClick = { onSpeedChange((speed - 0.05f).coerceAtLeast(0.05f)) },
            modifier = Modifier.size(SheetDimens.MinTouchTarget)
         ) {
-           Icon(Icons.Rounded.Remove, stringResource(R.string.cd_decrease_speed), modifier = Modifier.size(MaterialTheme.spacing.large))
+           Icon(ImageVector.vectorResource(R.drawable.ic_sym_remove_fill), stringResource(R.string.cd_decrease_speed), modifier = Modifier.size(MaterialTheme.spacing.large))
         }
 
           Slider(
@@ -145,7 +144,7 @@ fun PlaybackSpeedSheet(
            onClick = { onSpeedChange((speed + 0.05f).coerceAtMost(4.0f)) },
            modifier = Modifier.size(SheetDimens.MinTouchTarget)
         ) {
-           Icon(Icons.Rounded.Add, stringResource(R.string.cd_increase_speed), modifier = Modifier.size(MaterialTheme.spacing.large))
+           Icon(ImageVector.vectorResource(R.drawable.ic_sym_add_fill), stringResource(R.string.cd_increase_speed), modifier = Modifier.size(MaterialTheme.spacing.large))
         }
       }
 
@@ -201,7 +200,7 @@ fun PlaybackSpeedSheet(
                         modifier = buttonModifier,
                         shapes = ButtonDefaults.shapes(),
                     ) {
-                       Icon(Icons.Rounded.Remove, null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                       Icon(ImageVector.vectorResource(R.drawable.ic_sym_remove_fill), null, modifier = Modifier.size(ButtonDefaults.IconSize))
                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                        Text(stringResource(R.string.remove))
                     }
@@ -212,7 +211,7 @@ fun PlaybackSpeedSheet(
                     modifier = buttonModifier,
                     shapes = ButtonDefaults.shapes(),
                 ) {
-                  Icon(Icons.Rounded.Add, null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                  Icon(ImageVector.vectorResource(R.drawable.ic_sym_add_fill), null, modifier = Modifier.size(ButtonDefaults.IconSize))
                   Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                   Text(stringResource(R.string.add))
                 }

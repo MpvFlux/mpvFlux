@@ -998,6 +998,7 @@
   <string name="pref_section_landscape_controls">Landscape Controls</string>
   <string name="pref_section_portrait_controls">Portrait Controls</string>
   <string name="pref_section_seekbar_style">Seekbar Style</string>
+  <string name="pref_section_timer_and_controls">Timer and Controls</string>
   <string name="pref_section_button_shape">Button Shape</string>
   <string name="pref_button_shape_standard">Standard</string>
   <string name="pref_button_shape_squircle">Squircle</string>

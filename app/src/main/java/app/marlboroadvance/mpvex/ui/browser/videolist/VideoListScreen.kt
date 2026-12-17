@@ -1,16 +1,11 @@
 package app.marlboroadvance.mpvex.ui.browser.videolist
 
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.material.icons.rounded.AccessTime
-import androidx.compose.material.icons.rounded.CalendarToday
-import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.MotionScheme
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.LocalFocusManager
@@ -40,7 +35,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -91,10 +85,6 @@ import app.marlboroadvance.mpvex.ui.browser.components.SelectionToolbar
 import app.marlboroadvance.mpvex.ui.browser.components.SelectionToolbarDefaults
 import app.marlboroadvance.mpvex.ui.browser.dialogs.CopyOrMoveSheet
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionHaptics
-import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.DriveFileRenameOutline
 import app.marlboroadvance.mpvex.ui.browser.components.selectionToolbarScroll
 import app.marlboroadvance.mpvex.ui.browser.components.BrowserTopBar
 import app.marlboroadvance.mpvex.ui.browser.dialogs.AddToPlaylistDialog
@@ -375,7 +365,6 @@ data class VideoListScreen(
     val isBarExpanded by remember(scrollBehavior) { derivedStateOf { scrollBehavior.state.collapsedFraction == 0f } }
 
     Scaffold(
-      modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
       topBar = {
         val selectionSummary =
           if (selectionManager.isInSelectionMode) {
@@ -517,12 +506,12 @@ data class VideoListScreen(
           visible = showFloatingBottomBar,
           expanded = toolbarExpanded,
           modifier = Modifier.align(Alignment.BottomCenter),
-          primaryAction = SelectionAction(Icons.Rounded.Delete, deleteLabel, { deleteDialogOpen.value = true }, destructive = true),
+          primaryAction = SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_delete_fill), deleteLabel, { deleteDialogOpen.value = true }, destructive = true),
           actions = buildList {
-            add(SelectionAction(Icons.AutoMirrored.Rounded.DriveFileMove, sendLabel, { copyOrMoveOpen.value = true }))
-            add(SelectionAction(Icons.AutoMirrored.Rounded.PlaylistAdd, playlistLabel, { addToPlaylistDialogOpen.value = true }))
+            add(SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_drive_file_move_fill), sendLabel, { copyOrMoveOpen.value = true }))
+            add(SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_playlist_add_fill), playlistLabel, { addToPlaylistDialogOpen.value = true }))
             if (isSingle) {
-              add(SelectionAction(Icons.Rounded.DriveFileRenameOutline, renameLabel, { renameDialogOpen.value = true }))
+              add(SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_drive_file_rename_outline_fill), renameLabel, { renameDialogOpen.value = true }))
             }
             add(markAs)
           },
@@ -830,7 +819,7 @@ private fun VideoListContent(
     videosWithInfo.isEmpty() && !isLoading && !noSearchResults -> {
       PullRefreshBox(isRefreshing = isRefreshing, onRefresh = onRefresh, enabled = refreshEnabled, modifier = modifier.fillMaxSize()) {
         EmptyState(
-          icon = Icons.Rounded.VideoLibrary,
+          icon = ImageVector.vectorResource(R.drawable.ic_sym_video_library_fill),
           title = stringResource(R.string.no_videos_in_folder),
           message = stringResource(R.string.no_videos_in_folder_message),
         )
@@ -1039,11 +1028,11 @@ private fun VideoSortBottomSheet(
       SortOption(
         key = VideoSortType.Title.name,
         label = stringResource(R.string.sort_type_title),
-        icon = ImageVector.vectorResource(id = R.drawable.sort_by_alpha_24px),
+        icon = ImageVector.vectorResource(id = R.drawable.ic_sym_sort_by_alpha_fill),
       ),
-      SortOption(VideoSortType.Duration.name, stringResource(R.string.sort_type_duration), Icons.Rounded.AccessTime),
-      SortOption(VideoSortType.Date.name, stringResource(R.string.sort_type_date), Icons.Rounded.CalendarToday),
-      SortOption(VideoSortType.Size.name, stringResource(R.string.sort_type_size), Icons.Rounded.SwapVert),
+      SortOption(VideoSortType.Duration.name, stringResource(R.string.sort_type_duration), ImageVector.vectorResource(R.drawable.ic_sym_schedule_fill)),
+      SortOption(VideoSortType.Date.name, stringResource(R.string.sort_type_date), ImageVector.vectorResource(R.drawable.ic_sym_calendar_today_fill)),
+      SortOption(VideoSortType.Size.name, stringResource(R.string.sort_type_size), ImageVector.vectorResource(R.drawable.ic_sym_swap_vert_fill)),
     ),
     getLabelForType = { key, _ ->
       when (key) {

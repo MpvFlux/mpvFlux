@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.network
 
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -23,19 +24,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bookmark
-import androidx.compose.material.icons.rounded.BookmarkAdd
-import androidx.compose.material.icons.rounded.Clear
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.ContentPaste
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.DeleteSweep
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -130,6 +118,11 @@ object NetworkScreen : Screen {
     val historyCleared = stringResource(R.string.network_history_cleared)
     val streamSaved = stringResource(R.string.network_stream_saved)
     val streamDeleted = stringResource(R.string.network_stream_deleted)
+    // Read in composition: feedback.show runs from callbacks, where drawables cannot be loaded.
+    val bookmarkIcon = ImageVector.vectorResource(R.drawable.ic_sym_bookmark_fill)
+    val contentCopyIcon = ImageVector.vectorResource(R.drawable.ic_sym_content_copy_fill)
+    val deleteIcon = ImageVector.vectorResource(R.drawable.ic_sym_delete_fill)
+    val deleteSweepIcon = ImageVector.vectorResource(R.drawable.ic_sym_delete_sweep_fill)
 
     fun play(url: String) {
       val uri = NetworkViewModel.parseStreamUrl(url)
@@ -144,7 +137,7 @@ object NetworkScreen : Screen {
     fun copy(url: String) {
       scope.launch {
         clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(url, url)))
-        feedback.show(linkCopied, Icons.Rounded.ContentCopy)
+        feedback.show(linkCopied, contentCopyIcon)
       }
     }
 
@@ -184,9 +177,9 @@ object NetworkScreen : Screen {
               IconButton(onClick = {
                 val cleared = recentStreams
                 viewModel.clearHistory(cleared)
-                feedback.show(historyCleared, Icons.Rounded.DeleteSweep, onUndo = { viewModel.restore(cleared) })
+                feedback.show(historyCleared, deleteSweepIcon, onUndo = { viewModel.restore(cleared) })
               }, shapes = IconButtonDefaults.shapes()) {
-                Icon(Icons.Rounded.DeleteSweep, contentDescription = stringResource(R.string.network_clear_history))
+                Icon(ImageVector.vectorResource(R.drawable.ic_sym_delete_sweep_fill), contentDescription = stringResource(R.string.network_clear_history))
               }
             }
           },
@@ -235,13 +228,13 @@ object NetworkScreen : Screen {
 
           if (recentStreams.isEmpty() && savedStreams.isEmpty()) {
             EmptyState(
-              icon = Icons.Rounded.Link,
+              icon = ImageVector.vectorResource(R.drawable.ic_sym_link_fill),
               title = stringResource(R.string.network_empty_title),
               message = stringResource(R.string.network_empty_message),
               bottomPadding = navBarHeight,
               action = {
                 FilledTonalButton(onClick = ::paste, shapes = ButtonDefaults.shapes()) {
-                  Icon(Icons.Rounded.ContentPaste, contentDescription = null)
+                  Icon(ImageVector.vectorResource(R.drawable.ic_sym_content_paste_fill), contentDescription = null)
                   Text(
                     stringResource(R.string.network_paste_link),
                     modifier = Modifier.padding(start = MaterialTheme.spacing.smaller),
@@ -270,18 +263,18 @@ object NetworkScreen : Screen {
                     count = savedStreams.size,
                     title = stream.name,
                     url = stream.url,
-                    icon = Icons.Rounded.Bookmark,
+                    icon = ImageVector.vectorResource(R.drawable.ic_sym_bookmark_fill),
                     onClick = { play(stream.url) },
                     actions = listOf(
-                      StreamAction(stringResource(R.string.network_edit), Icons.Rounded.Edit) {
+                      StreamAction(stringResource(R.string.network_edit), ImageVector.vectorResource(R.drawable.ic_sym_edit_fill)) {
                         openEditor(stream, stream.url)
                       },
-                      StreamAction(stringResource(R.string.network_copy_link), Icons.Rounded.ContentCopy) {
+                      StreamAction(stringResource(R.string.network_copy_link), ImageVector.vectorResource(R.drawable.ic_sym_content_copy_fill)) {
                         copy(stream.url)
                       },
-                      StreamAction(stringResource(R.string.delete), Icons.Rounded.Delete) {
+                      StreamAction(stringResource(R.string.delete), ImageVector.vectorResource(R.drawable.ic_sym_delete_fill)) {
                         viewModel.deleteSaved(stream)
-                        feedback.show(streamDeleted, Icons.Rounded.Delete, onUndo = { viewModel.restoreSaved(stream) })
+                        feedback.show(streamDeleted, deleteIcon, onUndo = { viewModel.restoreSaved(stream) })
                       },
                     ),
                     modifier = Modifier.animateItem(),
@@ -298,18 +291,18 @@ object NetworkScreen : Screen {
                     count = recentStreams.size,
                     title = item.title,
                     url = item.url,
-                    icon = Icons.Rounded.History,
+                    icon = ImageVector.vectorResource(R.drawable.ic_sym_history),
                     onClick = { play(item.url) },
                     actions = listOf(
-                      StreamAction(stringResource(R.string.save), Icons.Rounded.BookmarkAdd) {
+                      StreamAction(stringResource(R.string.save), ImageVector.vectorResource(R.drawable.ic_sym_bookmark_add_fill)) {
                         openEditor(null, item.url)
                       },
-                      StreamAction(stringResource(R.string.network_copy_link), Icons.Rounded.ContentCopy) {
+                      StreamAction(stringResource(R.string.network_copy_link), ImageVector.vectorResource(R.drawable.ic_sym_content_copy_fill)) {
                         copy(item.url)
                       },
-                      StreamAction(stringResource(R.string.network_remove), Icons.Rounded.Delete) {
+                      StreamAction(stringResource(R.string.network_remove), ImageVector.vectorResource(R.drawable.ic_sym_delete_fill)) {
                         viewModel.remove(item)
-                        feedback.show(removedMsg, Icons.Rounded.Delete, onUndo = { viewModel.restore(listOf(item)) })
+                        feedback.show(removedMsg, deleteIcon, onUndo = { viewModel.restore(listOf(item)) })
                       },
                     ),
                     modifier = Modifier.animateItem(),
@@ -333,7 +326,7 @@ object NetworkScreen : Screen {
         onConfirm = { name, url ->
           if (target != null) viewModel.update(target, name, url) else viewModel.save(name, url)
           editorOpen = false
-          feedback.show(streamSaved, Icons.Rounded.Bookmark)
+          feedback.show(streamSaved, bookmarkIcon)
         },
       )
     }
@@ -359,15 +352,15 @@ private fun StreamInput(
       modifier = Modifier.fillMaxWidth(),
       label = { Text(stringResource(R.string.network_url_label)) },
       placeholder = { Text(stringResource(R.string.network_url_hint)) },
-      leadingIcon = { Icon(Icons.Rounded.Link, contentDescription = null) },
+      leadingIcon = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_link_fill), contentDescription = null) },
       trailingIcon = {
         if (value.isEmpty()) {
           IconButton(onClick = onPaste, shapes = IconButtonDefaults.shapes()) {
-            Icon(Icons.Rounded.ContentPaste, contentDescription = stringResource(R.string.network_paste_link))
+            Icon(ImageVector.vectorResource(R.drawable.ic_sym_content_paste_fill), contentDescription = stringResource(R.string.network_paste_link))
           }
         } else {
           IconButton(onClick = onClear, shapes = IconButtonDefaults.shapes()) {
-            Icon(Icons.Rounded.Clear, contentDescription = stringResource(R.string.network_clear_input))
+            Icon(ImageVector.vectorResource(R.drawable.ic_sym_close), contentDescription = stringResource(R.string.network_clear_input))
           }
         }
       },
@@ -395,7 +388,7 @@ private fun StreamInput(
           .heightIn(min = ButtonDefaults.MediumContainerHeight),
         shapes = ButtonDefaults.shapes(),
       ) {
-        Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+        Icon(ImageVector.vectorResource(R.drawable.ic_sym_play_arrow_fill), contentDescription = null)
         Text(
           stringResource(R.string.network_play),
           modifier = Modifier.padding(start = MaterialTheme.spacing.smaller),
@@ -407,7 +400,7 @@ private fun StreamInput(
         modifier = Modifier.size(ButtonDefaults.MediumContainerHeight),
         shapes = IconButtonDefaults.shapes(),
       ) {
-        Icon(Icons.Rounded.BookmarkAdd, contentDescription = stringResource(R.string.network_save_stream_title))
+        Icon(ImageVector.vectorResource(R.drawable.ic_sym_bookmark_add_fill), contentDescription = stringResource(R.string.network_save_stream_title))
       }
     }
   }
@@ -458,7 +451,7 @@ private fun StreamRow(
     trailingContent = {
       Box {
         IconButton(onClick = { menuOpen = true }, shapes = IconButtonDefaults.shapes()) {
-          Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.network_more_options))
+          Icon(ImageVector.vectorResource(R.drawable.ic_sym_more_vert), contentDescription = stringResource(R.string.network_more_options))
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
           actions.forEach { action ->

@@ -1,6 +1,5 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
-import androidx.compose.material.icons.rounded.AutoAwesome
 import app.marlboroadvance.mpvex.ui.theme.settingsAccentColors
 import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
 import app.marlboroadvance.mpvex.ui.theme.LocalBadgeShape
@@ -27,7 +26,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -365,7 +363,7 @@ private fun ReleaseNotesCard(release: ReleaseInfo) {
       ) {
         val badge = settingsAccentColors(SettingsAccent.Updates)
         TonalBadge(
-          icon = Icons.Rounded.AutoAwesome,
+          icon = ImageVector.vectorResource(R.drawable.ic_sym_auto_awesome_fill),
           containerColor = badge.container,
           contentColor = badge.onContainer,
           shape = LocalBadgeShape.current,

@@ -2,6 +2,9 @@
 
 package app.marlboroadvance.mpvex.ui.player.controls
 
+import app.marlboroadvance.mpvex.R
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -19,9 +22,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
@@ -836,7 +836,7 @@ fun DoubleTapToSeekOvals(
             ) {
                 if (amount < 0) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_sym_keyboard_arrow_left_fill),
                         contentDescription = null,
                         modifier = Modifier.size(IconSize.hero),
                         tint = Color.White,
@@ -859,7 +859,7 @@ fun DoubleTapToSeekOvals(
                     )
                     Spacer(modifier = Modifier.width(MaterialTheme.spacing.smaller))
                     Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_sym_keyboard_arrow_right_fill),
                         contentDescription = null,
                         modifier = Modifier.size(IconSize.hero),
                         tint = Color.White,

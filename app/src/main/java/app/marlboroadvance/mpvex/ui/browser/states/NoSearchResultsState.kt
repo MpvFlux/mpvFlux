@@ -1,8 +1,8 @@
 package app.marlboroadvance.mpvex.ui.browser.states
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
@@ -22,7 +22,7 @@ fun NoSearchResultsState(
   bottomPadding: Dp = 0.dp,
 ) {
   EmptyState(
-    icon = Icons.Rounded.SearchOff,
+    icon = ImageVector.vectorResource(R.drawable.ic_sym_search_off_fill),
     title = stringResource(R.string.no_results_for_query, query),
     message = stringResource(R.string.no_results_found_message),
     modifier = modifier.fillMaxSize(),

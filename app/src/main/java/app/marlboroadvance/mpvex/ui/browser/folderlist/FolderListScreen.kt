@@ -1,6 +1,5 @@
 package app.marlboroadvance.mpvex.ui.browser.folderlist
 
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.exclude
@@ -30,10 +29,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CalendarToday
-import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -89,10 +84,6 @@ import app.marlboroadvance.mpvex.ui.browser.dialogs.AddToPlaylistDialog
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionHaptics
 import app.marlboroadvance.mpvex.ui.browser.sheets.MarkAsHost
 import app.marlboroadvance.mpvex.domain.media.model.Video
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.DriveFileRenameOutline
-import androidx.compose.material.icons.rounded.VisibilityOff
 import app.marlboroadvance.mpvex.ui.browser.components.selectionToolbarScroll
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.unit.Dp
@@ -318,7 +309,6 @@ object FolderListScreen : Screen {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(listState)
 
     Scaffold(
-      modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
       contentWindowInsets = WindowInsets(0, 0, 0, 0),
       topBar = {
         if (permissionState.status !is PermissionStatus.Denied) {
@@ -431,6 +421,7 @@ object FolderListScreen : Screen {
         val deleteLabel = stringResource(R.string.delete)
         val hideLabel = stringResource(R.string.selection_hide_folder)
         val markAsIcon = ImageVector.vectorResource(R.drawable.ic_sym_done_all)
+        val hideIcon = ImageVector.vectorResource(R.drawable.ic_sym_visibility_off_fill)
 
         // One folder:  Hide · Add to playlist · Rename · Mark as   [Delete]
         // Several:     Hide · Add to playlist · Mark as            [Delete]
@@ -439,24 +430,24 @@ object FolderListScreen : Screen {
           visible = selectionManager.isInSelectionMode,
           expanded = toolbarExpanded,
           modifier = Modifier.align(Alignment.BottomCenter),
-          primaryAction = SelectionAction(Icons.Rounded.Delete, deleteLabel, { deleteDialogOpen.value = true }, destructive = true),
+          primaryAction = SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_delete_fill), deleteLabel, { deleteDialogOpen.value = true }, destructive = true),
           actions = buildList {
             add(
-              SelectionAction(Icons.Rounded.VisibilityOff, hideLabel, {
+              SelectionAction(hideIcon, hideLabel, {
                 val folders = selectionManager.getSelectedItems()
                 if (folders.isNotEmpty()) {
                   val previous = viewModel.hideFolders(folders)
                   selectionManager.clear()
                   feedback.show(
                     message = resources.getQuantityString(R.plurals.selection_folders_hidden, folders.size, folders.size),
-                    icon = Icons.Rounded.VisibilityOff,
+                    icon = hideIcon,
                     onUndo = { viewModel.restoreBlacklist(previous) },
                   )
                 }
               }),
             )
             add(
-              SelectionAction(Icons.AutoMirrored.Rounded.PlaylistAdd, playlistLabel, {
+              SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_playlist_add_fill), playlistLabel, {
                 withSelectedFolderVideos { videos ->
                   folderVideos = videos
                   addToPlaylistOpen.value = true
@@ -465,7 +456,7 @@ object FolderListScreen : Screen {
             )
             // Rename only appears for a single folder; it is hidden, not disabled, otherwise.
             if (selectionManager.isSingleSelection) {
-              add(SelectionAction(Icons.Rounded.DriveFileRenameOutline, renameLabel, { renameDialogOpen.value = true }))
+              add(SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_drive_file_rename_outline_fill), renameLabel, { renameDialogOpen.value = true }))
             }
             add(
               SelectionAction(markAsIcon, markAsLabel, {
@@ -649,7 +640,7 @@ private fun FolderListContent(
         )
 
         FolderListPane.Empty -> EmptyState(
-          icon = Icons.Rounded.VideoLibrary,
+          icon = ImageVector.vectorResource(R.drawable.ic_sym_video_library_fill),
           title = stringResource(R.string.no_video_folders),
           message = stringResource(R.string.no_video_folders_message),
           bottomPadding = navigationBarHeight,
@@ -760,11 +751,11 @@ private fun FolderSortDialog(
       SortOption(
         key = FolderSortType.Title.name,
         label = stringResource(R.string.sort_type_title),
-        icon = ImageVector.vectorResource(id = R.drawable.sort_by_alpha_24px),
+        icon = ImageVector.vectorResource(id = R.drawable.ic_sym_sort_by_alpha_fill),
       ),
-      SortOption(FolderSortType.Date.name, stringResource(R.string.sort_type_date), Icons.Rounded.CalendarToday),
-      SortOption(FolderSortType.Size.name, stringResource(R.string.sort_type_size), Icons.Rounded.SwapVert),
-      SortOption(FolderSortType.VideoCount.name, stringResource(R.string.sort_type_video_count), Icons.Rounded.VideoLibrary),
+      SortOption(FolderSortType.Date.name, stringResource(R.string.sort_type_date), ImageVector.vectorResource(R.drawable.ic_sym_calendar_today_fill)),
+      SortOption(FolderSortType.Size.name, stringResource(R.string.sort_type_size), ImageVector.vectorResource(R.drawable.ic_sym_swap_vert_fill)),
+      SortOption(FolderSortType.VideoCount.name, stringResource(R.string.sort_type_video_count), ImageVector.vectorResource(R.drawable.ic_sym_video_library_fill)),
     ),
     getLabelForType = { key, _ ->
       when (key) {

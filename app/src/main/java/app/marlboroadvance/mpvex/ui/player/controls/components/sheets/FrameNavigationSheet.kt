@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.animation.animateContentSize
@@ -16,13 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CameraAlt
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.FastForward
-import androidx.compose.material.icons.rounded.FastRewind
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -499,7 +494,7 @@ private fun ControlButtons(
       shapes = ButtonDefaults.shapes(),
     ) {
       Icon(
-        Icons.Rounded.FastRewind,
+        ImageVector.vectorResource(R.drawable.ic_sym_fast_rewind_fill),
         contentDescription = stringResource(R.string.cd_frame_back),
         modifier = Modifier.size(MaterialTheme.spacing.larger),
       )
@@ -514,7 +509,7 @@ private fun ControlButtons(
       shapes = ButtonDefaults.shapes(),
     ) {
       Icon(
-        if (isPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+        if (isPaused) ImageVector.vectorResource(R.drawable.ic_sym_play_arrow_fill) else ImageVector.vectorResource(R.drawable.ic_sym_pause_fill),
         contentDescription = stringResource(if (isPaused) R.string.cd_play else R.string.cd_pause),
         modifier = Modifier.size(MaterialTheme.spacing.larger),
       )
@@ -529,7 +524,7 @@ private fun ControlButtons(
       shapes = ButtonDefaults.shapes(),
     ) {
       Icon(
-        Icons.Rounded.FastForward,
+        ImageVector.vectorResource(R.drawable.ic_sym_fast_forward_fill),
         contentDescription = stringResource(R.string.cd_frame_forward),
         modifier = Modifier.size(MaterialTheme.spacing.larger),
       )
@@ -550,7 +545,7 @@ private fun ControlButtons(
         )
       } else {
         Icon(
-          Icons.Rounded.CameraAlt,
+          ImageVector.vectorResource(R.drawable.ic_sym_photo_camera_fill),
           contentDescription = stringResource(R.string.cd_take_snapshot),
           modifier = Modifier.size(MaterialTheme.spacing.larger),
         )
@@ -575,7 +570,7 @@ private fun FrameNavigationCardTitle(
     )
     IconButton(onClose, shapes = IconButtonDefaults.shapes()) {
       Icon(
-        Icons.Rounded.Close,
+        ImageVector.vectorResource(R.drawable.ic_sym_close),
         stringResource(R.string.close),
         modifier = Modifier.size(MaterialTheme.spacing.larger),
       )

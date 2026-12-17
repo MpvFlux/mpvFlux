@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.components
 
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.material3.SnackbarData
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,8 +9,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -245,7 +244,7 @@ private fun ActionSnackbar(data: SnackbarData) {
       dismissAction = if (data.visuals.withDismissAction) {
         {
           IconButton(onClick = { data.dismiss() }, shapes = IconButtonDefaults.shapes()) {
-            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.dismiss))
+            Icon(ImageVector.vectorResource(R.drawable.ic_sym_close), contentDescription = stringResource(R.string.dismiss))
           }
         }
       } else {

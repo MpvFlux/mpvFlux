@@ -6,7 +6,7 @@
 
 package app.marlboroadvance.mpvex.ui.browser.sheets
 
-import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.ui.res.vectorResource
 import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -24,7 +24,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -194,7 +193,7 @@ fun SortBottomSheet(
         if (onReset != null) {
           TextButton(onClick = onReset, shapes = ButtonDefaults.shapes()) {
             Icon(
-              imageVector = Icons.Rounded.RestartAlt,
+              imageVector = ImageVector.vectorResource(R.drawable.ic_sym_restart_alt_fill),
               contentDescription = null,
               modifier = Modifier.size(ToggleButtonDefaults.IconSize),
             )

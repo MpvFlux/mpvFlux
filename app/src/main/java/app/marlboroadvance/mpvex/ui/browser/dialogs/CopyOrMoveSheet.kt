@@ -1,14 +1,13 @@
 package app.marlboroadvance.mpvex.ui.browser.dialogs
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
-import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -65,7 +64,7 @@ fun CopyOrMoveSheet(
           },
           shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
           colors = colors,
-          leadingContent = { Icon(Icons.Rounded.ContentCopy, contentDescription = null) },
+          leadingContent = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_content_copy_fill), contentDescription = null) },
           supportingContent = { Text(stringResource(R.string.selection_copy_summary)) },
         ) {
           Text(stringResource(R.string.copy_to))
@@ -79,7 +78,7 @@ fun CopyOrMoveSheet(
           },
           shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
           colors = colors,
-          leadingContent = { Icon(Icons.AutoMirrored.Rounded.DriveFileMove, contentDescription = null) },
+          leadingContent = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_drive_file_move_fill), contentDescription = null) },
           supportingContent = { Text(stringResource(R.string.selection_move_summary)) },
         ) {
           Text(stringResource(R.string.move_to))

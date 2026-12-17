@@ -1,21 +1,14 @@
 package app.marlboroadvance.mpvex.ui.browser.components
 
+import app.marlboroadvance.mpvex.R
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import android.content.res.Configuration
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.DoneAll
-import androidx.compose.material.icons.rounded.DriveFileRenameOutline
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
@@ -44,15 +37,15 @@ private fun ToolbarFrame(content: @Composable () -> Unit) {
   Box(Modifier.fillMaxWidth().height(140.dp), contentAlignment = Alignment.BottomCenter) { content() }
 }
 
-private val play = SelectionAction(Icons.Rounded.PlayArrow, "Play", {})
-private val share = SelectionAction(Icons.Rounded.Share, "Share", {})
-private val playlist = SelectionAction(Icons.AutoMirrored.Rounded.PlaylistAdd, "Add to Playlist", {})
-private val rename = SelectionAction(Icons.Rounded.DriveFileRenameOutline, "Rename", {})
-private val send = SelectionAction(Icons.AutoMirrored.Rounded.DriveFileMove, "Copy or move", {})
-private val delete = SelectionAction(Icons.Rounded.Delete, "Delete", {}, destructive = true)
-private val info = SelectionAction(Icons.Rounded.Info, "Info", {})
-private val markAs = SelectionAction(Icons.Rounded.DoneAll, "Mark as", {})
-private val hide = SelectionAction(Icons.Rounded.VisibilityOff, "Hide from library", {})
+private val play: SelectionAction @Composable get() = SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_play_arrow_fill), "Play", {})
+private val share: SelectionAction @Composable get() = SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_share_fill), "Share", {})
+private val playlist: SelectionAction @Composable get() = SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_playlist_add_fill), "Add to Playlist", {})
+private val rename: SelectionAction @Composable get() = SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_drive_file_rename_outline_fill), "Rename", {})
+private val send: SelectionAction @Composable get() = SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_drive_file_move_fill), "Copy or move", {})
+private val delete: SelectionAction @Composable get() = SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_delete_fill), "Delete", {}, destructive = true)
+private val info: SelectionAction @Composable get() = SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_info_fill), "Info", {})
+private val markAs: SelectionAction @Composable get() = SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_done_all), "Mark as", {})
+private val hide: SelectionAction @Composable get() = SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_visibility_off_fill), "Hide from library", {})
 
 @Composable
 private fun VideoToolbar(single: Boolean, expanded: Boolean = true) {

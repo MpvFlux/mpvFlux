@@ -3,11 +3,6 @@ package app.marlboroadvance.mpvex.ui.preferences
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Restore
-import androidx.compose.material.icons.rounded.VerticalAlignBottom
-import androidx.compose.material.icons.rounded.VerticalAlignTop
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -40,7 +35,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
@@ -136,7 +130,7 @@ object PlayerControlsPreferencesScreen : Screen {
       actions = {
         IconButton(onClick = { showResetDialog = true }, shapes = IconButtonDefaults.shapes()) {
           Icon(
-            Icons.Rounded.Restore,
+            ImageVector.vectorResource(R.drawable.ic_sym_history),
             contentDescription = stringResource(R.string.pref_layout_reset_default),
           )
         }
@@ -192,12 +186,6 @@ object PlayerControlsPreferencesScreen : Screen {
 
               val seekbarStyle by appearancePrefs.seekbarStyle.collectAsState()
               val showSeekbarChapters by appearancePrefs.showSeekbarChapters.collectAsState()
-              val controlsPosition by appearancePrefs.controlsPosition.collectAsState()
-              val timerColor by appearancePrefs.seekbarTimerColor.collectAsState()
-              val primaryText = stringResource(R.string.pref_seekbar_timer_color_primary)
-              val whiteText = stringResource(R.string.pref_seekbar_timer_color_white)
-              val aboveText = stringResource(R.string.pref_controls_position_above)
-              val belowText = stringResource(R.string.pref_controls_position_below)
 
               // The three styles side by side, then the remaining seekbar options in a card.
               Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)) {
@@ -222,6 +210,24 @@ object PlayerControlsPreferencesScreen : Screen {
                     )
                   },
                 )
+              }
+              }
+            }
+          }
+
+          item {
+            PreferenceSection(
+              title = stringResource(R.string.pref_section_timer_and_controls),
+              startInset = PreferenceHeaderStartInsetNoIcon,
+            ) {
+              val controlsPosition by appearancePrefs.controlsPosition.collectAsState()
+              val timerColor by appearancePrefs.seekbarTimerColor.collectAsState()
+              val primaryText = stringResource(R.string.pref_seekbar_timer_color_primary)
+              val whiteText = stringResource(R.string.pref_seekbar_timer_color_white)
+              val aboveText = stringResource(R.string.pref_controls_position_above)
+              val belowText = stringResource(R.string.pref_controls_position_below)
+
+              PreferenceCard {
                 PreferenceChoice(
                   options = TimerColor.entries.toList(),
                   selected = timerColor,
@@ -229,17 +235,18 @@ object PlayerControlsPreferencesScreen : Screen {
                   label = { if (it == TimerColor.Primary) primaryText else whiteText },
                   title = { PreferenceGroupTitle(stringResource(R.string.pref_seekbar_timer_color_title)) },
                 )
+                val belowIcon = ImageVector.vectorResource(R.drawable.ic_sym_vertical_align_bottom_fill)
+                val aboveIcon = ImageVector.vectorResource(R.drawable.ic_sym_vertical_align_top_fill)
                 PreferenceChoice(
                   options = ControlsPosition.entries.toList(),
                   selected = controlsPosition,
                   onSelect = { appearancePrefs.controlsPosition.set(it) },
                   label = { if (it == ControlsPosition.Below) belowText else aboveText },
                   icon = {
-                    if (it == ControlsPosition.Below) Icons.Rounded.VerticalAlignBottom else Icons.Rounded.VerticalAlignTop
+                    if (it == ControlsPosition.Below) belowIcon else aboveIcon
                   },
                   title = { PreferenceGroupTitle(stringResource(R.string.pref_controls_position_title)) },
                 )
-              }
               }
             }
           }
@@ -344,7 +351,7 @@ object PlayerControlsPreferencesScreen : Screen {
                       shapes = IconButtonDefaults.shapes(),
                     ) {
                       Icon(
-                        imageVector = Icons.Rounded.Edit,
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_sym_edit_fill),
                         contentDescription = stringResource(R.string.pref_exact_value),
                       )
                     }
@@ -434,7 +441,7 @@ object PlayerControlsPreferencesScreen : Screen {
       },
       trailingContent = {
         Icon(
-          imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+          imageVector = ImageVector.vectorResource(R.drawable.ic_sym_keyboard_arrow_right_fill),
           contentDescription = null,
         )
       },

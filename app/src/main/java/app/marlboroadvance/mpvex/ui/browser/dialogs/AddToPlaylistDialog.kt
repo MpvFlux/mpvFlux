@@ -1,13 +1,12 @@
 package app.marlboroadvance.mpvex.ui.browser.dialogs
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import android.text.format.DateUtils
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
-import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
-import androidx.compose.material.icons.rounded.Add
 import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
@@ -34,7 +33,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -204,7 +202,7 @@ fun AddToPlaylistDialog(
             shapes = ButtonDefaults.shapes(),
           ) {
             Icon(
-              imageVector = Icons.Rounded.Add,
+              imageVector = ImageVector.vectorResource(R.drawable.ic_sym_add_fill),
               contentDescription = null,
               modifier = Modifier.size(IconSize.small),
             )
@@ -266,7 +264,7 @@ private fun PlaylistRow(
     modifier = Modifier.fillMaxWidth(),
     leadingContent = {
       Icon(
-        imageVector = Icons.AutoMirrored.Rounded.PlaylistPlay,
+        imageVector = ImageVector.vectorResource(R.drawable.ic_sym_playlist_play),
         contentDescription = null,
         modifier = Modifier.size(ComponentSize.container),
       )
@@ -305,7 +303,7 @@ private fun EmptyPlaylistsMessage() {
     verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
   ) {
     Icon(
-      imageVector = Icons.AutoMirrored.Rounded.PlaylistAdd,
+      imageVector = ImageVector.vectorResource(R.drawable.ic_sym_playlist_add_fill),
       contentDescription = null,
       modifier = Modifier.size(ComponentSize.containerLarge),
       tint = MaterialTheme.colorScheme.onSurfaceVariant,

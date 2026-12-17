@@ -5,6 +5,7 @@
 
 package app.marlboroadvance.mpvex.ui.browser.cards
 
+import androidx.compose.ui.res.vectorResource
 import android.content.Context
 import android.text.format.DateUtils
 import androidx.compose.animation.AnimatedContent
@@ -28,9 +29,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ListItemDefaults
@@ -235,7 +233,7 @@ private fun FolderIconContainer(
         Box(modifier = Modifier.size(tileSize), contentAlignment = Alignment.Center) { thumbnail() }
       } else {
         Icon(
-          imageVector = if (selected) Icons.Rounded.Check else customIcon ?: Icons.Rounded.Folder,
+          imageVector = if (selected) ImageVector.vectorResource(R.drawable.ic_sym_check_fill) else customIcon ?: ImageVector.vectorResource(R.drawable.ic_sym_folder_fill),
           // The row itself already reports "selected" to screen readers.
           contentDescription = null,
           modifier = Modifier.size(dimens.folderIconSize),

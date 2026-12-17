@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,9 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -136,7 +135,7 @@ fun AspectRatioSheet(
                 // IconButton keeps a 48dp touch target, so custom chips are taller than presets.
                 IconButton(onClick = { onDeleteCustomRatio(ratio) }, shapes = IconButtonDefaults.shapes()) {
                   Icon(
-                    Icons.Rounded.Close,
+                    ImageVector.vectorResource(R.drawable.ic_sym_close),
                     contentDescription = "${stringResource(R.string.delete)} ${ratio.label}",
                     modifier = Modifier.size(FilterChipDefaults.IconSize),
                   )
@@ -258,7 +257,7 @@ private fun AddCustomRatioRow(
         },
         shapes = IconButtonDefaults.shapes(),
       ) {
-        Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.add))
+        Icon(ImageVector.vectorResource(R.drawable.ic_sym_add_fill), contentDescription = stringResource(R.string.add))
       }
     }
 

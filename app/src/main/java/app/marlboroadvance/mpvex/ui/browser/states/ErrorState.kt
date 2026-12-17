@@ -1,8 +1,8 @@
 package app.marlboroadvance.mpvex.ui.browser.states
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -24,7 +24,7 @@ fun ErrorState(
   bottomPadding: Dp = 0.dp,
 ) {
   EmptyState(
-    icon = Icons.Rounded.ErrorOutline,
+    icon = ImageVector.vectorResource(R.drawable.ic_sym_error_fill),
     title = title,
     message = message,
     modifier = modifier,

@@ -905,6 +905,7 @@
   <string name="pref_section_landscape_controls">عناصر التحكم الأفقية</string>
   <string name="pref_section_portrait_controls">عناصر التحكم الرأسية</string>
   <string name="pref_section_seekbar_style">نمط شريط التقدم</string>
+  <string name="pref_section_timer_and_controls">المؤقت وأزرار التحكم</string>
   <string name="custom_ms_value">مخصّص (%1$d ms)</string>
   <string name="value_ms">%1$d ms</string>
   <string name="edit_item">تحرير %1$s</string>

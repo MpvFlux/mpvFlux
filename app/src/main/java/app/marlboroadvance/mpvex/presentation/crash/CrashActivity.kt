@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.presentation.crash
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -27,9 +29,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BugReport
-import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
@@ -299,7 +298,7 @@ class CrashActivity : ComponentActivity() {
               },
               shapes = IconButtonDefaults.shapes(),
             ) {
-              Icon(Icons.Rounded.ContentCopy, stringResource(R.string.copy))
+              Icon(ImageVector.vectorResource(R.drawable.ic_sym_content_copy_fill), stringResource(R.string.copy))
             }
           }
           OutlinedButton(
@@ -325,7 +324,7 @@ class CrashActivity : ComponentActivity() {
       ) {
         Spacer(Modifier.height(paddingValues.calculateTopPadding()))
         Icon(
-          Icons.Rounded.BugReport,
+          ImageVector.vectorResource(R.drawable.ic_sym_bug_report_fill),
           null,
           modifier = Modifier.size(48.dp),
           tint = MaterialTheme.colorScheme.primary,

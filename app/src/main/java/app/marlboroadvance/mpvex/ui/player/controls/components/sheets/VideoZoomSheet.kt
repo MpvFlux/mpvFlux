@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,9 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
@@ -141,7 +140,7 @@ private fun ZoomVideoSheet(
         modifier = Modifier.size(ComponentSize.containerLarge),
         shapes = IconButtonDefaults.shapes(),
       ) {
-        Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.decrease_zoom), modifier = Modifier.size(IconSize.small))
+        Icon(ImageVector.vectorResource(R.drawable.ic_sym_remove_fill), contentDescription = stringResource(R.string.decrease_zoom), modifier = Modifier.size(IconSize.small))
       }
 
       SliderItem(
@@ -162,7 +161,7 @@ private fun ZoomVideoSheet(
         modifier = Modifier.size(ComponentSize.containerLarge),
         shapes = IconButtonDefaults.shapes(),
       ) {
-        Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.increase_zoom), modifier = Modifier.size(IconSize.small))
+        Icon(ImageVector.vectorResource(R.drawable.ic_sym_add_fill), contentDescription = stringResource(R.string.increase_zoom), modifier = Modifier.size(IconSize.small))
       }
     }
 

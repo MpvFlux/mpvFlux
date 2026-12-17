@@ -1,5 +1,8 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components
 
+import app.marlboroadvance.mpvex.R
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import app.marlboroadvance.mpvex.ui.theme.Alpha
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.foundation.background
@@ -13,8 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -85,7 +86,7 @@ fun AudioOnlyBackdrop(
         shadowElevation = 12.dp,
       ) {
         Icon(
-          imageVector = Icons.Rounded.MusicNote,
+          imageVector = ImageVector.vectorResource(R.drawable.ic_sym_music_note),
           contentDescription = null,
           tint = colors.onPrimaryContainer,
           modifier = Modifier.padding(artSize * 0.25f),

@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.browser.audio
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.material3.TopAppBarDefaults
 import app.marlboroadvance.mpvex.ui.theme.spacing
@@ -17,15 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.DriveFileRenameOutline
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -111,17 +104,21 @@ object ExtractedAudioScreen {
     }
 
     val feedback = rememberActionFeedbackState()
+    // Read in composition: feedback.show runs from callbacks, where drawables cannot be loaded.
+    val deleteIcon = ImageVector.vectorResource(R.drawable.ic_sym_delete_fill)
+    val driveFileRenameOutlineIcon = ImageVector.vectorResource(R.drawable.ic_sym_drive_file_rename_outline_fill)
+    val errorIcon = ImageVector.vectorResource(R.drawable.ic_sym_error_fill)
     LaunchedEffect(viewModel) {
       viewModel.events.collect { event ->
         when (event) {
           ExtractedAudioViewModel.Event.Renamed ->
-            feedback.show(context.getString(R.string.rename_success), Icons.Rounded.DriveFileRenameOutline)
+            feedback.show(context.getString(R.string.rename_success), driveFileRenameOutlineIcon)
           ExtractedAudioViewModel.Event.RenameFailed ->
-            feedback.show(context.getString(R.string.rename_failed), Icons.Rounded.ErrorOutline, isError = true)
+            feedback.show(context.getString(R.string.rename_failed), errorIcon, isError = true)
           ExtractedAudioViewModel.Event.Deleted ->
-            feedback.show(context.resources.getQuantityString(R.plurals.delete_result_items, 1, 1), Icons.Rounded.Delete)
+            feedback.show(context.resources.getQuantityString(R.plurals.delete_result_items, 1, 1), deleteIcon)
           ExtractedAudioViewModel.Event.DeleteFailed ->
-            feedback.show(context.getString(R.string.delete_result_failed), Icons.Rounded.ErrorOutline, isError = true)
+            feedback.show(context.getString(R.string.delete_result_failed), errorIcon, isError = true)
         }
       }
     }
@@ -145,7 +142,7 @@ object ExtractedAudioScreen {
           onCancelSelection = {},
           additionalActions = {
             IconButton(onClick = pickFolder, shapes = IconButtonDefaults.shapes()) {
-              Icon(Icons.Rounded.FolderOpen, contentDescription = stringResource(R.string.pref_audio_folder_title))
+              Icon(ImageVector.vectorResource(R.drawable.ic_sym_folder_open_fill), contentDescription = stringResource(R.string.pref_audio_folder_title))
             }
           },
         )
@@ -156,7 +153,7 @@ object ExtractedAudioScreen {
           !state.hasLoaded && state.files.isEmpty() -> DelayedLoadingIndicator()
 
           state.folderUri == null || !state.hasAccess -> EmptyState(
-            icon = Icons.Rounded.FolderOpen,
+            icon = ImageVector.vectorResource(R.drawable.ic_sym_folder_open_fill),
             title = stringResource(
               if (state.folderUri == null) R.string.audio_no_folder_title else R.string.audio_access_lost_title,
             ),
@@ -177,7 +174,7 @@ object ExtractedAudioScreen {
           )
 
           state.files.isEmpty() -> EmptyState(
-            icon = Icons.Rounded.LibraryMusic,
+            icon = ImageVector.vectorResource(R.drawable.ic_sym_library_music_fill),
             title = stringResource(R.string.audio_empty_title),
             message = stringResource(R.string.audio_empty_message),
             modifier = Modifier.fillMaxSize(),
@@ -307,7 +304,7 @@ private fun AudioFileRow(
         contentAlignment = Alignment.Center,
       ) {
         Icon(
-          Icons.Rounded.MusicNote,
+          ImageVector.vectorResource(R.drawable.ic_sym_music_note),
           contentDescription = null,
           modifier = Modifier.size(dimens.folderIconSize),
           tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -323,22 +320,22 @@ private fun AudioFileRow(
     trailingContent = {
       Box {
         IconButton(onClick = { showMenu = true }, shapes = IconButtonDefaults.shapes()) {
-          Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.cd_more_options))
+          Icon(ImageVector.vectorResource(R.drawable.ic_sym_more_vert), contentDescription = stringResource(R.string.cd_more_options))
         }
         DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
           DropdownMenuItem(
             text = { Text(stringResource(R.string.generic_share)) },
-            leadingIcon = { Icon(Icons.Rounded.Share, contentDescription = null) },
+            leadingIcon = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_share_fill), contentDescription = null) },
             onClick = { showMenu = false; onShare() },
           )
           DropdownMenuItem(
             text = { Text(stringResource(R.string.rename)) },
-            leadingIcon = { Icon(Icons.Rounded.DriveFileRenameOutline, contentDescription = null) },
+            leadingIcon = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_drive_file_rename_outline_fill), contentDescription = null) },
             onClick = { showMenu = false; onRename() },
           )
           DropdownMenuItem(
             text = { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) },
-            leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            leadingIcon = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_delete_fill), contentDescription = null, tint = MaterialTheme.colorScheme.error) },
             onClick = { showMenu = false; onDelete() },
           )
         }

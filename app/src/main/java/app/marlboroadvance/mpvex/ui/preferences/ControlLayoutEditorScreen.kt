@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
@@ -21,10 +23,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddCircle
-import androidx.compose.material.icons.rounded.RemoveCircle
-import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -167,7 +165,7 @@ data class ControlLayoutEditorScreen(
       actions = {
         IconButton(onClick = { showResetDialog = true }, shapes = IconButtonDefaults.shapes()) {
           Icon(
-            Icons.Rounded.Restore,
+            ImageVector.vectorResource(R.drawable.ic_sym_history),
             contentDescription = stringResource(R.string.pref_layout_reset_default),
             tint = MaterialTheme.colorScheme.primary,
           )
@@ -222,7 +220,7 @@ data class ControlLayoutEditorScreen(
                                verticalArrangement = Arrangement.Center
                            ) {
                                Icon(
-                                   imageVector = Icons.Rounded.AddCircle,
+                                   imageVector = ImageVector.vectorResource(R.drawable.ic_sym_add_circle_fill),
                                    contentDescription = null,
                                    modifier = Modifier.padding(bottom = MaterialTheme.spacing.small).size(IconSize.hero),
                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -269,7 +267,7 @@ data class ControlLayoutEditorScreen(
                                   button = button,
                                   enabled = true,
                                   onClick = { selectedButtons = selectedButtons - button },
-                                  badgeIcon = Icons.Rounded.RemoveCircle,
+                                  badgeIcon = ImageVector.vectorResource(R.drawable.ic_sym_do_not_disturb_on_fill),
                                   badgeColor = MaterialTheme.colorScheme.error,
                                   elevation = elevation,
                               )
@@ -300,7 +298,7 @@ data class ControlLayoutEditorScreen(
                                   button = button,
                                   enabled = isEnabled,
                                   onClick = { selectedButtons = selectedButtons + button },
-                                  badgeIcon = Icons.Rounded.AddCircle,
+                                  badgeIcon = ImageVector.vectorResource(R.drawable.ic_sym_add_circle_fill),
                                   badgeColor = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = Alpha.disabled),
                               )
                           }

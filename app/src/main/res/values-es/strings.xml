@@ -947,6 +947,7 @@
   <string name="pref_section_landscape_controls">Controles en horizontal</string>
   <string name="pref_section_portrait_controls">Controles en vertical</string>
   <string name="pref_section_seekbar_style">Estilo de la barra de progreso</string>
+  <string name="pref_section_timer_and_controls">Temporizador y controles</string>
   <string name="custom_ms_value">Personalizado (%1$d ms)</string>
   <string name="value_ms">%1$d ms</string>
   <string name="edit_item">Editar %1$s</string>

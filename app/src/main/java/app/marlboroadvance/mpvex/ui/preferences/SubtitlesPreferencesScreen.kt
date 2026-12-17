@@ -1,14 +1,10 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
-import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import app.marlboroadvance.mpvex.ui.browser.components.rememberSheetActionFeedbackState
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackSheetHost
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.SheetValue
@@ -43,7 +39,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.Icons
 import app.marlboroadvance.mpvex.repository.wyzie.WyzieEncodings
 import app.marlboroadvance.mpvex.repository.wyzie.WyzieFormats
 import app.marlboroadvance.mpvex.repository.wyzie.WyzieSources
@@ -116,6 +111,9 @@ object SubtitlesPreferencesScreen : Screen {
     val preferences = koinInject<SubtitlesPreferences>()
     val screenScope = rememberCoroutineScope()
     val feedback = rememberActionFeedbackState()
+    // Read in composition: drawables cannot be loaded from callbacks.
+    val errorIcon = ImageVector.vectorResource(R.drawable.ic_sym_error_fill)
+    val deleteIcon = ImageVector.vectorResource(R.drawable.ic_sym_delete_fill)
 
     PreferenceScreenScaffold(
       title = { Text(text = stringResource(R.string.pref_subtitles)) },
@@ -184,7 +182,7 @@ object SubtitlesPreferencesScreen : Screen {
           fontViewerEntries = fontViewerEntries.filterNot { it.first == entry }
           fontFeedback.show(
             message = context.getString(R.string.font_removed),
-            icon = Icons.Rounded.Delete,
+            icon = deleteIcon,
             onUndo = {
               if (pendingFontDelete == entry) {
                 pendingFontDelete = null
@@ -383,7 +381,7 @@ object SubtitlesPreferencesScreen : Screen {
                       style = MaterialTheme.typography.bodyLarge,
                     )
                     Icon(
-                      imageVector = Icons.Rounded.KeyboardArrowDown,
+                      imageVector = ImageVector.vectorResource(R.drawable.ic_sym_keyboard_arrow_down_fill),
                       contentDescription = stringResource(
                         if (showAdvanced) R.string.cd_expanded else R.string.cd_collapsed,
                       ),
@@ -454,7 +452,7 @@ object SubtitlesPreferencesScreen : Screen {
                   onClick = {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(context.getString(R.string.wyzie_url)))
                     runCatching { context.startActivity(intent) }.onFailure {
-                      feedback.show(context.getString(R.string.about_no_browser), Icons.Rounded.ErrorOutline, isError = true)
+                      feedback.show(context.getString(R.string.about_no_browser), errorIcon, isError = true)
                     }
                   },
                   shapes = ButtonDefaults.shapes(),
@@ -536,7 +534,7 @@ object SubtitlesPreferencesScreen : Screen {
                 if (showClearDialog) {
                   AlertDialog(
                     onDismissRequest = { showClearDialog = false },
-                    icon = { Icon(Icons.Rounded.Delete, contentDescription = null) },
+                    icon = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_delete_fill), contentDescription = null) },
                     title = { Text(stringResource(R.string.pref_subtitles_clear_downloads)) },
                     text = {
                       Text(
@@ -571,7 +569,7 @@ object SubtitlesPreferencesScreen : Screen {
                             )
                             feedback.show(
                               message = message,
-                              icon = if (result.isSuccess) Icons.Rounded.Delete else Icons.Rounded.ErrorOutline,
+                              icon = if (result.isSuccess) deleteIcon else errorIcon,
                               isError = result.isFailure,
                             )
                           }
@@ -628,7 +626,7 @@ object SubtitlesPreferencesScreen : Screen {
                 shapes = ButtonDefaults.shapes(),
               ) {
                 Icon(
-                  Icons.Rounded.Add,
+                  ImageVector.vectorResource(R.drawable.ic_sym_add_fill),
                   contentDescription = null,
                   modifier = Modifier.size(IconSize.small),
                 )
@@ -679,7 +677,7 @@ object SubtitlesPreferencesScreen : Screen {
                           contentAlignment = Alignment.CenterEnd,
                         ) {
                           Icon(
-                            Icons.Rounded.Delete,
+                            ImageVector.vectorResource(R.drawable.ic_sym_delete_fill),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onErrorContainer,
                           )
@@ -708,7 +706,7 @@ object SubtitlesPreferencesScreen : Screen {
                         }
                         IconButton(onClick = { removeFont(fontEntry) }, shapes = IconButtonDefaults.shapes()) {
                           Icon(
-                            Icons.Rounded.Delete,
+                            ImageVector.vectorResource(R.drawable.ic_sym_delete_fill),
                             contentDescription = stringResource(R.string.delete_font),
                             tint = MaterialTheme.colorScheme.error,
                           )
@@ -840,11 +838,11 @@ fun MultiChoicePreference(
           .fillMaxWidth()
           .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.smaller),
         placeholder = { Text(stringResource(R.string.search)) },
-        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+        leadingIcon = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_search_fill), contentDescription = null) },
         trailingIcon = {
           if (query.isNotEmpty()) {
             IconButton(onClick = { query = "" }, shapes = IconButtonDefaults.shapes()) {
-              Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.cd_clear_search))
+              Icon(ImageVector.vectorResource(R.drawable.ic_sym_close), contentDescription = stringResource(R.string.cd_clear_search))
             }
           }
         },
@@ -872,7 +870,7 @@ fun MultiChoicePreference(
               label = { Text(label) },
               trailingIcon = {
                 Icon(
-                  Icons.Rounded.Close,
+                  ImageVector.vectorResource(R.drawable.ic_sym_close),
                   contentDescription = stringResource(R.string.remove),
                   modifier = Modifier.size(InputChipDefaults.IconSize),
                 )

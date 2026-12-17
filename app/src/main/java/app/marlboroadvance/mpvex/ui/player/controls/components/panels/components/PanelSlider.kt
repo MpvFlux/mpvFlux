@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.panels.components
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,8 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -175,7 +175,7 @@ fun PanelResetButton(
     shapes = ButtonDefaults.shapes(),
   ) {
     Icon(
-      imageVector = Icons.Rounded.RestartAlt,
+      imageVector = ImageVector.vectorResource(R.drawable.ic_sym_restart_alt_fill),
       contentDescription = null,
       modifier = Modifier.size(SheetDimens.ActionIconSize),
     )

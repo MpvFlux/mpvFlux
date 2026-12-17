@@ -15,8 +15,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -140,7 +138,7 @@ fun MarkAsHost(
   val resources = LocalContext.current.resources
   // Vector icons can only be loaded in composition, so resolve them up front.
   val icons = VideoMark.values().associateWith { ImageVector.vectorResource(markIcon(it)) }
-  val errorIcon = Icons.Rounded.ErrorOutline
+  val errorIcon = ImageVector.vectorResource(R.drawable.ic_sym_error_fill)
 
   if (!open.value) return
   val videos = selectedVideos()

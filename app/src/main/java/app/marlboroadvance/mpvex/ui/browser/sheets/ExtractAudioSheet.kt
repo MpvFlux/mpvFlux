@@ -2,6 +2,7 @@
 
 package app.marlboroadvance.mpvex.ui.browser.sheets
 
+import androidx.compose.ui.res.vectorResource
 import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.IconSize
@@ -30,16 +31,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material.icons.rounded.VideoFile
-import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -239,7 +230,7 @@ private fun StopConfirmContent(state: State.Running, onKeepGoing: () -> Unit, on
         .background(MaterialTheme.colorScheme.errorContainer),
       contentAlignment = Alignment.Center,
     ) {
-      Icon(Icons.Rounded.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
+      Icon(ImageVector.vectorResource(R.drawable.ic_sym_warning_fill), contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
     }
     Spacer(Modifier.width(MaterialTheme.spacing.medium))
     Column(Modifier.weight(1f)) {
@@ -342,7 +333,7 @@ private fun PickContent(
   SectionLabel(stringResource(R.string.extract_audio_save_to))
   Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
     Icon(
-      Icons.Rounded.Folder,
+      ImageVector.vectorResource(R.drawable.ic_sym_folder_fill),
       contentDescription = null,
       tint = MaterialTheme.colorScheme.primary,
     )
@@ -511,14 +502,18 @@ private fun DoneContent(state: State.Done, onDismiss: () -> Unit) {
   val sourceLabel = stringResource(R.string.extract_audio_info_source)
   val folderLabel = stringResource(R.string.extract_audio_info_folder)
 
+  // Icons can only be loaded in composition, not inside remember.
+  val sizeIcon = ImageVector.vectorResource(R.drawable.ic_sym_storage_fill)
+  val durationIcon = ImageVector.vectorResource(R.drawable.ic_sym_schedule_fill)
+  val timeIcon = ImageVector.vectorResource(R.drawable.ic_sym_timer_fill)
   // Three headline numbers, shown side by side.
   val stats = remember(state) {
     listOfNotNull(
       state.sizeBytes.takeIf { it > 0 }
-        ?.let { StatItem(Icons.Rounded.Storage, sizeLabel, VideoScanUtils.formatFileSize(it)) },
+        ?.let { StatItem(sizeIcon, sizeLabel, VideoScanUtils.formatFileSize(it)) },
       state.durationUs.takeIf { it > 0 }
-        ?.let { StatItem(Icons.Rounded.Schedule, durationLabel, formatDuration(it)) },
-      StatItem(Icons.Rounded.Timer, timeLabel, formatElapsed(context, state.elapsedMs)),
+        ?.let { StatItem(durationIcon, durationLabel, formatDuration(it)) },
+      StatItem(timeIcon, timeLabel, formatElapsed(context, state.elapsedMs)),
     )
   }
   // Format details as small chips: "M4A · AAC", "Stereo", "Japanese".
@@ -538,7 +533,7 @@ private fun DoneContent(state: State.Done, onDismiss: () -> Unit) {
         .background(MaterialTheme.colorScheme.primaryContainer),
       contentAlignment = Alignment.Center,
     ) {
-      Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+      Icon(ImageVector.vectorResource(R.drawable.ic_sym_check_fill), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
     }
     Spacer(Modifier.width(MaterialTheme.spacing.medium))
     Column(Modifier.weight(1f)) {
@@ -587,8 +582,8 @@ private fun DoneContent(state: State.Done, onDismiss: () -> Unit) {
       .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
     verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
   ) {
-    DetailLine(Icons.Rounded.VideoFile, sourceLabel, state.videoName)
-    DetailLine(Icons.Rounded.Folder, folderLabel, state.folderName)
+    DetailLine(ImageVector.vectorResource(R.drawable.ic_sym_video_file_fill), sourceLabel, state.videoName)
+    DetailLine(ImageVector.vectorResource(R.drawable.ic_sym_folder_fill), folderLabel, state.folderName)
   }
 
   Spacer(Modifier.height(MaterialTheme.spacing.large))
@@ -615,7 +610,7 @@ private fun CancelledContent(state: State.Cancelled) {
         .background(MaterialTheme.colorScheme.secondaryContainer),
       contentAlignment = Alignment.Center,
     ) {
-      Icon(Icons.Rounded.Close, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+      Icon(ImageVector.vectorResource(R.drawable.ic_sym_close), contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
     }
     Spacer(Modifier.width(MaterialTheme.spacing.medium))
     Column(Modifier.weight(1f)) {
@@ -707,7 +702,7 @@ private fun formatElapsed(context: Context, ms: Long): String {
 @Composable
 private fun ErrorContent(state: State.Error, onDismiss: () -> Unit) {
   Row(verticalAlignment = Alignment.CenterVertically) {
-    Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+    Icon(ImageVector.vectorResource(R.drawable.ic_sym_error_fill), contentDescription = null, tint = MaterialTheme.colorScheme.error)
     Spacer(Modifier.width(MaterialTheme.spacing.small))
     Text(stringResource(R.string.extract_audio), style = MaterialTheme.typography.titleLarge)
   }

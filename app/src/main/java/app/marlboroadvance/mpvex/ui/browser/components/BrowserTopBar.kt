@@ -36,20 +36,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Deselect
-import androidx.compose.material.icons.rounded.DriveFileRenameOutline
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.RemoveCircle
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SelectAll
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -270,7 +256,7 @@ private fun SearchTopBar(
     navigationIcon = {
       IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) {
         Icon(
-          Icons.AutoMirrored.Rounded.ArrowBack,
+          ImageVector.vectorResource(R.drawable.ic_sym_arrow_back),
           contentDescription = stringResource(R.string.search_close),
           tint = MaterialTheme.colorScheme.secondary,
         )
@@ -294,7 +280,7 @@ private fun SearchTopBar(
           )
         },
         leadingIcon = {
-          Icon(Icons.Rounded.Search, contentDescription = null)
+          Icon(ImageVector.vectorResource(R.drawable.ic_sym_search_fill), contentDescription = null)
         },
         trailingIcon = {
           AnimatedVisibility(
@@ -311,7 +297,7 @@ private fun SearchTopBar(
               shapes = IconButtonDefaults.shapes(),
             ) {
               Icon(
-                Icons.Rounded.Close,
+                ImageVector.vectorResource(R.drawable.ic_sym_close),
                 contentDescription = stringResource(R.string.search_clear),
               )
             }
@@ -423,7 +409,7 @@ private fun NormalTopBar(
       if (onBackClick != null) {
         IconButton(onClick = onBackClick, shapes = IconButtonDefaults.shapes()) {
           Icon(
-            Icons.AutoMirrored.Rounded.ArrowBack,
+            ImageVector.vectorResource(R.drawable.ic_sym_arrow_back),
             contentDescription = stringResource(R.string.back),
           )
         }
@@ -434,7 +420,7 @@ private fun NormalTopBar(
       if (onSearchClick != null) {
         IconButton(onClick = onSearchClick, shapes = IconButtonDefaults.shapes()) {
           Icon(
-            Icons.Rounded.Search,
+            ImageVector.vectorResource(R.drawable.ic_sym_search_fill),
             contentDescription = stringResource(R.string.search),
           )
         }
@@ -442,7 +428,7 @@ private fun NormalTopBar(
       if (onSortClick != null) {
         IconButton(onClick = onSortClick, shapes = IconButtonDefaults.shapes()) {
           Icon(
-            painter = painterResource(R.drawable.sort_by_alpha_24px),
+            painter = painterResource(R.drawable.ic_sym_sort_by_alpha_fill),
             contentDescription = stringResource(R.string.sort),
           )
         }
@@ -452,7 +438,7 @@ private fun NormalTopBar(
           // Small dot when an app update is waiting.
           app.marlboroadvance.mpvex.ui.update.SettingsIconWithUpdateDot {
             Icon(
-              Icons.Rounded.Settings,
+              ImageVector.vectorResource(R.drawable.ic_sym_settings_fill),
               contentDescription = stringResource(R.string.settings),
             )
           }
@@ -613,7 +599,7 @@ private fun SelectionTopBar(
         modifier = Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall),
       ) {
         Icon(
-          Icons.Rounded.Close,
+          ImageVector.vectorResource(R.drawable.ic_sym_close),
           contentDescription = stringResource(R.string.generic_cancel),
           modifier = Modifier.size(MaterialTheme.spacing.large)
         )
@@ -621,12 +607,12 @@ private fun SelectionTopBar(
     },
     actions = {
       val actions = buildList {
-        onPlay?.let { add(SelectionAction(Icons.Rounded.PlayArrow, stringResource(R.string.cd_play), it)) }
+        onPlay?.let { add(SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_play_arrow_fill), stringResource(R.string.cd_play), it)) }
         // Extract audio sits before Info; both act on a single video only.
         if (onExtractAudio != null && isSingleSelection) {
           add(
             SelectionAction(
-              Icons.Rounded.MusicNote,
+              ImageVector.vectorResource(R.drawable.ic_sym_music_note),
               stringResource(R.string.extract_audio),
               onExtractAudio,
               enabled = extractAudioEnabled,
@@ -634,19 +620,19 @@ private fun SelectionTopBar(
           )
         }
         if (onInfo != null && isSingleSelection) {
-          add(SelectionAction(Icons.Rounded.Info, stringResource(R.string.info), onInfo))
+          add(SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_info_fill), stringResource(R.string.info), onInfo))
         }
         onMarkAs?.let {
           add(SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_done_all), stringResource(R.string.mark_as_title), it))
         }
         onRename?.let {
-          add(SelectionAction(Icons.Rounded.DriveFileRenameOutline, stringResource(R.string.rename), it, enabled = isSingleSelection))
+          add(SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_drive_file_rename_outline_fill), stringResource(R.string.rename), it, enabled = isSingleSelection))
         }
-        onShare?.let { add(SelectionAction(Icons.Rounded.Share, stringResource(R.string.generic_share), it)) }
+        onShare?.let { add(SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_share_fill), stringResource(R.string.generic_share), it)) }
         onDelete?.let {
           add(
             SelectionAction(
-              icon = if (useRemoveIcon) Icons.Rounded.RemoveCircle else Icons.Rounded.Delete,
+              icon = if (useRemoveIcon) ImageVector.vectorResource(R.drawable.ic_sym_do_not_disturb_on_fill) else ImageVector.vectorResource(R.drawable.ic_sym_delete_fill),
               label = stringResource(if (useRemoveIcon) R.string.remove else R.string.delete),
               onClick = it,
               destructive = true,
@@ -682,7 +668,7 @@ private fun SelectionTopBar(
         ToolbarTooltip(toggleLabel, TooltipAnchorPosition.Below) {
           IconButton(onClick = toggle, shapes = IconButtonDefaults.shapes()) {
             Icon(
-              if (allSelected) Icons.Rounded.Deselect else Icons.Rounded.SelectAll,
+              if (allSelected) ImageVector.vectorResource(R.drawable.ic_sym_deselect_fill) else ImageVector.vectorResource(R.drawable.ic_sym_select_all_fill),
               contentDescription = toggleLabel,
             )
           }

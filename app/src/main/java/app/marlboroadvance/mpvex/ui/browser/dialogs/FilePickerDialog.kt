@@ -1,10 +1,8 @@
 package app.marlboroadvance.mpvex.ui.browser.dialogs
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.InsertDriveFile
-import androidx.compose.material.icons.rounded.DriveFolderUpload
-import androidx.compose.material.icons.rounded.Home
 import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
@@ -21,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -304,7 +301,7 @@ fun FilePickerDialog(
                         PickerEntryItem(
                             name = file.name,
                             onClick = { onFileSelected(file.absolutePath) },
-                            icon = Icons.AutoMirrored.Rounded.InsertDriveFile,
+                            icon = ImageVector.vectorResource(R.drawable.ic_sym_draft_fill),
                             iconTint = MaterialTheme.colorScheme.secondary,
                             style = MaterialTheme.typography.bodyLarge,
                             maxLines = 1,
@@ -362,7 +359,7 @@ private fun NavigationButtons(
       ),
       shapes = IconButtonDefaults.shapes(),
     ) {
-      Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), modifier = Modifier.size(iconSize))
+      Icon(ImageVector.vectorResource(R.drawable.ic_sym_arrow_back), stringResource(R.string.back), modifier = Modifier.size(iconSize))
     }
   }
 
@@ -375,7 +372,7 @@ private fun NavigationButtons(
     ),
     shapes = IconButtonDefaults.shapes(),
   ) {
-    Icon(Icons.Rounded.Home, stringResource(R.string.home), modifier = Modifier.size(iconSize))
+    Icon(ImageVector.vectorResource(R.drawable.ic_sym_home_fill), stringResource(R.string.home), modifier = Modifier.size(iconSize))
   }
 
   FilledTonalIconButton(
@@ -387,7 +384,7 @@ private fun NavigationButtons(
     ),
     shapes = IconButtonDefaults.shapes(),
   ) {
-    Icon(Icons.Rounded.DriveFolderUpload, stringResource(R.string.system_picker), modifier = Modifier.size(iconSize))
+    Icon(ImageVector.vectorResource(R.drawable.ic_sym_drive_folder_upload_fill), stringResource(R.string.system_picker), modifier = Modifier.size(iconSize))
   }
 }
 

@@ -5,11 +5,8 @@
 
 package app.marlboroadvance.mpvex.ui.mediainfo
 
-import androidx.compose.material.icons.rounded.Clear
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.UnfoldLess
-import androidx.compose.material.icons.rounded.UnfoldMore
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -35,7 +32,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -112,11 +108,11 @@ internal fun MediaInfoReport(sections: List<ReportSection>, copyActions: CopyAct
         onValueChange = { query = it },
         modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.medium),
         placeholder = { Text(stringResource(R.string.media_info_search_hint)) },
-        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+        leadingIcon = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_search_fill), contentDescription = null) },
         trailingIcon = {
           if (query.isNotEmpty()) {
             IconButton(onClick = { query = "" }, shapes = IconButtonDefaults.shapes()) {
-              Icon(Icons.Rounded.Clear, contentDescription = stringResource(R.string.media_info_clear_search))
+              Icon(ImageVector.vectorResource(R.drawable.ic_sym_close), contentDescription = stringResource(R.string.media_info_clear_search))
             }
           }
         },
@@ -142,7 +138,7 @@ internal fun MediaInfoReport(sections: List<ReportSection>, copyActions: CopyAct
             shapes = ButtonDefaults.shapes(),
           ) {
             Icon(
-              imageVector = if (allExpanded) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore,
+              imageVector = if (allExpanded) ImageVector.vectorResource(R.drawable.ic_sym_unfold_less_fill) else ImageVector.vectorResource(R.drawable.ic_sym_unfold_more_fill),
               contentDescription = null,
             )
             Spacer(Modifier.width(MaterialTheme.spacing.smaller))
@@ -230,7 +226,7 @@ private fun ReportSectionCard(
       )
       Spacer(Modifier.width(MaterialTheme.spacing.smaller))
       Icon(
-        Icons.Rounded.ExpandMore,
+        ImageVector.vectorResource(R.drawable.ic_sym_expand_more),
         contentDescription = null,
         modifier = Modifier.graphicsLayer { rotationZ = chevronRotation },
         tint = MaterialTheme.colorScheme.onSurfaceVariant,

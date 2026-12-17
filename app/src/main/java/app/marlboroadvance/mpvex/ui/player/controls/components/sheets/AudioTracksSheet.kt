@@ -1,11 +1,8 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.MoreTime
-import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -143,7 +140,7 @@ private fun AudioTracksSheetContent(
               SheetStatusBadge(
                 text         = stringResource(audioChannels.title),
                 onClick      = { isChannelSelectionMode = true },
-                trailingIcon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                trailingIcon = ImageVector.vectorResource(R.drawable.ic_sym_keyboard_arrow_right_fill),
               )
             },
           )
@@ -151,14 +148,17 @@ private fun AudioTracksSheetContent(
           // Leading: add (intent = "get more audio"). Trailing: configure (timing).
           val addTrackLabel = stringResource(R.string.track_action_add_track)
           val syncDelayLabel = stringResource(R.string.track_action_sync_delay)
+          // Read in composition: drawables cannot be loaded inside remember.
+          val addIcon = ImageVector.vectorResource(R.drawable.ic_sym_add_fill)
+          val delayIcon = ImageVector.vectorResource(R.drawable.ic_sym_more_time_fill)
           val leadingAudioActions = remember(addTrackLabel) {
             listOf(
-              TrackAction(label = addTrackLabel, icon = Icons.Rounded.Add, onClick = onAddAudioTrack),
+              TrackAction(label = addTrackLabel, icon = addIcon, onClick = onAddAudioTrack),
             )
           }
           val trailingAudioActions = remember(syncDelayLabel) {
             listOf(
-              TrackAction(label = syncDelayLabel, icon = Icons.Rounded.MoreTime, onClick = onOpenDelayPanel),
+              TrackAction(label = syncDelayLabel, icon = delayIcon, onClick = onOpenDelayPanel),
             )
           }
           TrackActionsRow(
@@ -202,7 +202,7 @@ private fun AudioTracksSheetContent(
             }
             AudioItem.Empty -> {
               SheetEmptyState(
-                icon = Icons.Rounded.MusicOff,
+                icon = ImageVector.vectorResource(R.drawable.ic_sym_music_off_fill),
                 title = stringResource(R.string.extract_audio_no_tracks),
               )
             }

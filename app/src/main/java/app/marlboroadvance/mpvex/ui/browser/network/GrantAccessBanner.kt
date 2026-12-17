@@ -1,12 +1,12 @@
 package app.marlboroadvance.mpvex.ui.browser.network
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -40,7 +40,7 @@ fun GrantAccessBanner(
         modifier = Modifier.semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
       ) {
-        Icon(Icons.Rounded.FolderOpen, contentDescription = null)
+        Icon(ImageVector.vectorResource(R.drawable.ic_sym_folder_open_fill), contentDescription = null)
         Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
           Text(
             text = stringResource(R.string.grant_banner_title),

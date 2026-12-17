@@ -1,17 +1,13 @@
 package app.marlboroadvance.mpvex.ui.browser.playlist
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.material3.TopAppBarDefaults
 import app.marlboroadvance.mpvex.ui.theme.Elevation
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.DragHandle
-import androidx.compose.material.icons.rounded.SwapVert
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import app.marlboroadvance.mpvex.R
 import androidx.compose.ui.res.stringResource
@@ -25,8 +21,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -50,11 +44,6 @@ import app.marlboroadvance.mpvex.ui.browser.components.SelectionToolbarDefaults
 import app.marlboroadvance.mpvex.ui.browser.components.selectionToolbarScroll
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionHaptics
 import app.marlboroadvance.mpvex.ui.browser.selection.playVideosAsQueue
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.RemoveCircle
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.ui.unit.Dp
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionManager
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionSummary
@@ -160,6 +149,8 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
     }
 
     val urlCopiedText = stringResource(R.string.url_copied)
+    // Read in composition: feedback.show runs from callbacks, where drawables cannot be loaded.
+    val linkIcon = ImageVector.vectorResource(R.drawable.ic_sym_link_fill)
 
     val extractAudio = app.marlboroadvance.mpvex.ui.browser.sheets.rememberExtractAudioController()
     app.marlboroadvance.mpvex.ui.browser.sheets.ExtractAudioHost(extractAudio)
@@ -176,7 +167,6 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
     val isBarExpanded by remember(scrollBehavior) { derivedStateOf { scrollBehavior.state.collapsedFraction == 0f } }
 
     Scaffold(
-      modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
       topBar = {
         val selectionSummary =
           if (selectionManager.isInSelectionMode) {
@@ -211,14 +201,14 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
             when {
               isReorderMode -> {
                 IconButton(onClick = { isReorderMode = false }, shapes = IconButtonDefaults.shapes()) {
-                  Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.cd_reorder_done), tint = MaterialTheme.colorScheme.primary)
+                  Icon(ImageVector.vectorResource(R.drawable.ic_sym_check_fill), contentDescription = stringResource(R.string.cd_reorder_done), tint = MaterialTheme.colorScheme.primary)
                 }
               }
               !selectionManager.isInSelectionMode && videos.isNotEmpty() -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                   if (playlist?.isM3uPlaylist != true) {
                     IconButton(onClick = { isReorderMode = true }, shapes = IconButtonDefaults.shapes()) {
-                      Icon(Icons.Rounded.SwapVert, contentDescription = stringResource(R.string.cd_reorder), tint = MaterialTheme.colorScheme.onSurface)
+                      Icon(ImageVector.vectorResource(R.drawable.ic_sym_swap_vert_fill), contentDescription = stringResource(R.string.cd_reorder), tint = MaterialTheme.colorScheme.onSurface)
                     }
                     Spacer(Modifier.width(MaterialTheme.spacing.smaller))
                   }
@@ -251,7 +241,7 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
                     },
                     shapes = ButtonDefaults.shapes(shape = MaterialTheme.shapes.medium)
                   ) {
-                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, Modifier.size(18.dp))
+                    Icon(ImageVector.vectorResource(R.drawable.ic_sym_play_arrow_fill), contentDescription = null, Modifier.size(18.dp))
                     Spacer(Modifier.width(MaterialTheme.spacing.smaller))
                     Text(stringResource(R.string.play_all), style = MaterialTheme.typography.labelLargeEmphasized)
                   }
@@ -333,7 +323,7 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
         expanded = toolbarExpanded,
         modifier = Modifier.align(Alignment.BottomCenter),
         primaryAction =
-          SelectionAction(Icons.Rounded.PlayArrow, playLabel, {
+          SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_play_arrow_fill), playLabel, {
             val selected = selectionManager.getSelectedItems().map { it.video }
             playVideosAsQueue(context, selected)
             selectionManager.clear()
@@ -341,14 +331,14 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
         actions = buildList {
           if (!isM3u) {
             add(
-              SelectionAction(Icons.Rounded.Share, shareLabel, {
+              SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_share_fill), shareLabel, {
                 MediaUtils.shareVideos(context, selectionManager.getSelectedItems().map { it.video })
               }),
             )
           }
           if (isSingle) {
             add(
-              SelectionAction(Icons.Rounded.Info, infoLabel, {
+              SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_info_fill), infoLabel, {
                 val item = selectionManager.getSelectedItems().firstOrNull()
                 if (item != null) {
                   if (isM3u) {
@@ -364,13 +354,13 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
               }),
             )
           }
-          add(SelectionAction(Icons.Rounded.RemoveCircle, removeLabel, { deleteDialogOpen.value = true }, destructive = true))
+          add(SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_do_not_disturb_on_fill), removeLabel, { deleteDialogOpen.value = true }, destructive = true))
         },
         overflowActions = buildList {
           if (isSingle && !isM3u) {
             add(
               SelectionAction(
-                Icons.Rounded.MusicNote,
+                ImageVector.vectorResource(R.drawable.ic_sym_music_note),
                 extractLabel,
                 {
                   if (extractAudio.open(selectionManager.getSelectedItems().singleOrNull()?.video)) {
@@ -408,7 +398,7 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
         onCopy = {
           val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
           cm.setPrimaryClip(ClipData.newPlainText("URL", urlDialogContent))
-          feedback.show(urlCopiedText, Icons.Rounded.Link)
+          feedback.show(urlCopiedText, linkIcon)
         }
       )
     }
@@ -442,7 +432,7 @@ private fun PlaylistVideoListContent(
   if (isLoading) {
     DelayedLoadingIndicator(modifier = modifier)
   } else if (videoItems.isEmpty()) {
-    EmptyState(icon = Icons.AutoMirrored.Rounded.PlaylistAdd, title = stringResource(R.string.empty_playlist), message = stringResource(R.string.empty_playlist_message), modifier = modifier.fillMaxSize())
+    EmptyState(icon = ImageVector.vectorResource(R.drawable.ic_sym_playlist_add_fill), title = stringResource(R.string.empty_playlist), message = stringResource(R.string.empty_playlist_message), modifier = modifier.fillMaxSize())
   } else {
     val reorderableState = rememberReorderableLazyListState(listState) { from, to ->
         if (isReorderMode) onReorder(from.index, to.index)
@@ -499,7 +489,7 @@ private fun PlaylistVideoListContent(
 
                   if (isReorderMode) {
                     IconButton(onClick = { }, modifier = Modifier.size(MaterialTheme.spacing.extraLarge).draggableHandle(), shapes = IconButtonDefaults.shapes()) {
-                      Icon(Icons.Rounded.DragHandle, contentDescription = stringResource(R.string.cd_drag_to_reorder), tint = MaterialTheme.colorScheme.primary)
+                      Icon(ImageVector.vectorResource(R.drawable.ic_sym_drag_handle_fill), contentDescription = stringResource(R.string.cd_drag_to_reorder), tint = MaterialTheme.colorScheme.primary)
                     }
                   }
                 }
@@ -519,7 +509,7 @@ private fun StreamUrlDialog(url: String, onDismiss: () -> Unit, onCopy: () -> Un
     text = { Text(text = url, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth()) },
     confirmButton = {
       TextButton(onClick = { onCopy(); onDismiss() }, shapes = ButtonDefaults.shapes()) {
-        Icon(Icons.Rounded.ContentCopy, contentDescription = null, Modifier.size(18.dp))
+        Icon(ImageVector.vectorResource(R.drawable.ic_sym_content_copy_fill), contentDescription = null, Modifier.size(18.dp))
         Spacer(Modifier.width(MaterialTheme.spacing.smaller))
         Text(stringResource(R.string.copy))
       }

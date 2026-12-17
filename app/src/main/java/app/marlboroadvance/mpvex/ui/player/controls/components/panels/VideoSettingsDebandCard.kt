@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.panels
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -7,10 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Gradient
-import androidx.compose.material.icons.rounded.Memory
-import androidx.compose.material.icons.rounded.NotInterested
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
@@ -57,7 +55,7 @@ fun VideoSettingsDebandCard(modifier: Modifier = Modifier) {
     isExpanded,
     title = {
       Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
-        Icon(Icons.Rounded.Gradient, null)
+        Icon(ImageVector.vectorResource(R.drawable.ic_sym_gradient_fill), null)
         Text(stringResource(R.string.player_sheets_deband_title))
       }
     },
@@ -102,9 +100,9 @@ fun VideoSettingsDebandCard(modifier: Modifier = Modifier) {
               ) {
                 val optionLabel = stringResource(it.titleRes)
                 when (it) {
-                  Debanding.None -> Icon(Icons.Rounded.NotInterested, optionLabel)
-                  Debanding.CPU -> Icon(Icons.Rounded.Memory, optionLabel)
-                  Debanding.GPU -> Icon(painterResource(R.drawable.expansion_card), optionLabel)
+                  Debanding.None -> Icon(ImageVector.vectorResource(R.drawable.ic_sym_block), optionLabel)
+                  Debanding.CPU -> Icon(ImageVector.vectorResource(R.drawable.ic_sym_memory_fill), optionLabel)
+                  Debanding.GPU -> Icon(painterResource(R.drawable.ic_sym_developer_board_fill), optionLabel)
                 }
               }
             }
@@ -130,7 +128,7 @@ fun VideoSettingsDebandCard(modifier: Modifier = Modifier) {
               horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
               verticalAlignment = Alignment.CenterVertically,
             ) {
-              Icon(painterResource(R.drawable.reset_iso_24px), null)
+              Icon(painterResource(R.drawable.ic_sym_reset_iso_fill), null)
               Text(stringResource(R.string.generic_reset))
             }
           }

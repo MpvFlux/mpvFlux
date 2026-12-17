@@ -1,7 +1,6 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.ListItemColors
@@ -24,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -382,7 +380,7 @@ fun PreferenceItem(
         trailingContent = if (showChevron) {
             {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    imageVector = ImageVector.vectorResource(R.drawable.ic_sym_keyboard_arrow_right_fill),
                     contentDescription = null,
                     tint = LocalContentColor.current,
                 )
@@ -552,7 +550,7 @@ fun PreferenceScreenScaffold(
                 navigationIcon = {
                     IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_sym_arrow_back),
                             contentDescription = stringResource(R.string.back),
                         )
                     }

@@ -1,6 +1,7 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
-import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -13,8 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.remember
@@ -105,6 +104,9 @@ data class ConfigEditorScreen(
       }
     }
 
+    // Read in composition: drawables cannot be loaded from a coroutine.
+    val errorIcon = ImageVector.vectorResource(R.drawable.ic_sym_error_fill)
+
     fun saveConfig() {
       val configText = textState.text.toString()
       scope.launch(Dispatchers.IO) {
@@ -136,7 +138,7 @@ data class ConfigEditorScreen(
           }
         } catch (e: Exception) {
           withContext(Dispatchers.Main) {
-            feedback.show(context.getString(R.string.failed_to_save, e.message.orEmpty()), Icons.Rounded.ErrorOutline, isError = true)
+            feedback.show(context.getString(R.string.failed_to_save, e.message.orEmpty()), errorIcon, isError = true)
           }
         }
       }
@@ -197,7 +199,7 @@ PreferenceScreenScaffold(
             shapes = IconButtonDefaults.shapes(),
           ) {
             Icon(
-              Icons.Rounded.Check,
+              ImageVector.vectorResource(R.drawable.ic_sym_check_fill),
               contentDescription = stringResource(R.string.save),
               tint = MaterialTheme.colorScheme.primary,
               modifier = Modifier.size(IconSize.large),

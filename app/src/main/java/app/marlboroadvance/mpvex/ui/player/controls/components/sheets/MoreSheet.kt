@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import android.text.format.DateUtils
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
@@ -14,9 +16,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material.icons.rounded.Tune
 import app.marlboroadvance.mpvex.preferences.PlayerButton
 import app.marlboroadvance.mpvex.preferences.icon
 import androidx.compose.material3.ButtonDefaults
@@ -106,7 +105,7 @@ val scope = rememberCoroutineScope()
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
             ) {
-              Icon(imageVector = Icons.Rounded.Timer, contentDescription = null)
+              Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_sym_timer_fill), contentDescription = null)
               Text(
                 text =
                   if (remainingTime == 0) {
@@ -132,7 +131,7 @@ val scope = rememberCoroutineScope()
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
             ) {
-              Icon(imageVector = Icons.Rounded.Tune, contentDescription = null)
+              Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_sym_tune_fill), contentDescription = null)
               Text(text = stringResource(id = R.string.player_sheets_filters_title))
             }
           }

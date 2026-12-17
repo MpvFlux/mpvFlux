@@ -1,7 +1,7 @@
 package app.marlboroadvance.mpvex.ui.browser.cards
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -72,7 +72,7 @@ fun PlaylistCard(
     onClick = onClick,
     onLongClick = onLongClick,
     onThumbClick = onThumbClick,
-    customIcon = Icons.AutoMirrored.Rounded.PlaylistPlay,
+    customIcon = ImageVector.vectorResource(R.drawable.ic_sym_playlist_play),
     modifier = modifier,
     customChipContent = typeChip,
     dimens = dimens,

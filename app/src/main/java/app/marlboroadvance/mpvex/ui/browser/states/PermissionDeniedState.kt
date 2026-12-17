@@ -1,7 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.states
 
-import androidx.compose.material.icons.rounded.FolderSpecial
-import androidx.compose.material.icons.rounded.Info
+import androidx.compose.ui.res.vectorResource
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -14,7 +13,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.toPath
 import androidx.compose.ui.geometry.Size
@@ -40,7 +38,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -53,10 +50,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -149,7 +142,7 @@ fun PermissionDeniedState(
             .background(colors.primaryContainer)
         )
         Icon(
-          imageVector = Icons.Rounded.FolderSpecial,
+          imageVector = ImageVector.vectorResource(R.drawable.ic_sym_folder_special_fill),
           contentDescription = null,
           modifier = Modifier.size(88.dp),
           tint = colors.onPrimaryContainer,
@@ -220,7 +213,7 @@ fun PermissionDeniedState(
         contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
       ) {
         Icon(
-          imageVector = Icons.Rounded.Info,
+          imageVector = ImageVector.vectorResource(R.drawable.ic_sym_info_fill),
           contentDescription = null,
           modifier = Modifier.size(ButtonDefaults.iconSizeFor(ButtonDefaults.MediumContainerHeight)),
         )
@@ -250,7 +243,7 @@ fun PermissionDeniedState(
           contentAlignment = Alignment.Center,
         ) {
           Icon(
-            imageVector = Icons.Rounded.Info,
+            imageVector = ImageVector.vectorResource(R.drawable.ic_sym_info_fill),
             contentDescription = null,
             modifier = Modifier.size(24.dp),
             tint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -458,7 +451,7 @@ private fun WelcomeHero(granted: Boolean) {
       label = "welcome_hero_icon",
     ) { isGranted ->
       Icon(
-        imageVector = if (isGranted) Icons.Rounded.Check else Icons.Rounded.VideoLibrary,
+        imageVector = if (isGranted) ImageVector.vectorResource(R.drawable.ic_sym_check_fill) else ImageVector.vectorResource(R.drawable.ic_sym_video_library_fill),
         contentDescription = null,
         modifier = Modifier.size(MaterialTheme.spacing.largest),
         tint = colors.onPrimaryContainer,
@@ -555,7 +548,7 @@ private fun WelcomeChoices(
   Spacer(modifier = Modifier.height(MaterialTheme.spacing.larger))
 
   WelcomeOption(
-    icon = Icons.Rounded.FolderOpen,
+    icon = ImageVector.vectorResource(R.drawable.ic_sym_folder_open_fill),
     title = stringResource(R.string.welcome_local_title),
     description = stringResource(R.string.welcome_local_description),
     badge = stringResource(R.string.welcome_recommended),
@@ -581,7 +574,7 @@ private fun WelcomeChoices(
   Spacer(modifier = Modifier.height(MaterialTheme.spacing.small))
 
   WelcomeOption(
-    icon = Icons.Rounded.Language,
+    icon = ImageVector.vectorResource(R.drawable.ic_sym_language),
     title = stringResource(R.string.welcome_stream_title),
     description = stringResource(R.string.welcome_stream_description),
     badge = null,
@@ -593,7 +586,7 @@ private fun WelcomeChoices(
 
   TextButton(onClick = onWhyClick, shapes = ButtonDefaults.shapes()) {
     Icon(
-      imageVector = Icons.Rounded.Info,
+      imageVector = ImageVector.vectorResource(R.drawable.ic_sym_info_fill),
       contentDescription = null,
       modifier = Modifier.size(ButtonDefaults.IconSize),
     )
@@ -662,7 +655,7 @@ private fun WelcomeOption(
       }
 
       Icon(
-        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+        imageVector = ImageVector.vectorResource(R.drawable.ic_sym_keyboard_arrow_right_fill),
         contentDescription = null,
         tint = secondaryColor,
       )

@@ -447,21 +447,21 @@ class MediaPlaybackService :
     // path), so they keep working when hardware media buttons are turned off.
     val previousAction =
       NotificationCompat.Action(
-        android.R.drawable.ic_media_previous,
+        R.drawable.ic_sym_skip_previous_fill,
         "Previous",
         serviceActionIntent(ACTION_PREVIOUS, requestCode = 1),
       )
 
     val playPauseAction =
       NotificationCompat.Action(
-        if (paused) android.R.drawable.ic_media_play else android.R.drawable.ic_media_pause,
+        if (paused) R.drawable.ic_sym_play_arrow_fill else R.drawable.ic_sym_pause_fill,
         if (paused) "Play" else "Pause",
         serviceActionIntent(ACTION_TOGGLE_PAUSE, requestCode = 2),
       )
 
     val nextAction =
       NotificationCompat.Action(
-        android.R.drawable.ic_media_next,
+        R.drawable.ic_sym_skip_next_fill,
         "Next",
         serviceActionIntent(ACTION_NEXT, requestCode = 3),
       )

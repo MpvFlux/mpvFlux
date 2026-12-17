@@ -1,13 +1,12 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
-import androidx.compose.material.icons.outlined.Circle
-import androidx.compose.material.icons.outlined.CropSquare
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import app.marlboroadvance.mpvex.ui.theme.BadgeShape
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -64,6 +63,8 @@ object AppearancePreferencesScreen : Screen {
                             startInset = PreferenceHeaderStartInsetNoIcon,
                         ) {
                           PreferenceCard {
+                              val circleIcon = ImageVector.vectorResource(R.drawable.ic_sym_circle_fill)
+                              val squareIcon = ImageVector.vectorResource(R.drawable.ic_sym_crop_square_fill)
                               PreferenceChoice(
                                   options = DarkMode.entries,
                                   selected = darkMode,
@@ -84,7 +85,7 @@ object AppearancePreferencesScreen : Screen {
                                   selected = badgeShape,
                                   onSelect = { preferences.settingsBadgeShape.set(it) },
                                   label = { stringResource(it.titleRes) },
-                                  icon = { if (it == BadgeShape.Circle) Icons.Outlined.Circle else Icons.Outlined.CropSquare },
+                                  icon = { if (it == BadgeShape.Circle) circleIcon else squareIcon },
                                   title = { PreferenceGroupTitle(stringResource(R.string.pref_appearance_badge_shape_title)) },
                               )
 

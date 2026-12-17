@@ -199,9 +199,10 @@ object MainScreen : Screen {
     // rail on wider windows (landscape phones, tablets, foldables, split screen) so the
     // bar doesn't eat vertical space and content isn't stretched under it.
     val useRail = currentWindowWidthClass() != WindowWidthClass.Compact
-    // False until the storage permission has been checked, so the bar never flashes up and
-    // then disappears on the permission-denied screen.
-    val showNavigation = NavigationBarState.isNavigationBarVisible
+    // Before that check has run, showWelcome already tells whether the bar belongs on screen, so it
+    // is there from the first frame instead of sliding up at every launch.
+    val showNavigation =
+      if (NavigationBarState.isPermissionKnown) NavigationBarState.isNavigationBarVisible else !showWelcome
 
     // Standard motion for navigation chrome (no bounce); colours are the M3 defaults.
     val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
@@ -257,7 +258,7 @@ object MainScreen : Screen {
                     onClick = { onTabClick(index) },
                     icon = {
                       Icon(
-                        painter = painterResource(item.icon),
+                        painter = painterResource(if (selected) item.selectedIcon else item.unselectedIcon),
                         contentDescription = null
                       )
                     },
@@ -311,7 +312,7 @@ object MainScreen : Screen {
                   onClick = { onTabClick(index) },
                   icon = {
                     Icon(
-                      painter = painterResource(item.icon),
+                      painter = painterResource(if (selected) item.selectedIcon else item.unselectedIcon),
                       contentDescription = null
                     )
                   },
@@ -479,12 +480,13 @@ private fun NavigationLabel(@StringRes labelRes: Int, selected: Boolean) {
 }
 
 internal enum class MainTab(
-  @DrawableRes val icon: Int,
+  @DrawableRes val selectedIcon: Int,
+  @DrawableRes val unselectedIcon: Int,
   @StringRes val labelRes: Int,
 ) {
-  Home(R.drawable.ic_sym_home_fill, R.string.home),
-  Recents(R.drawable.ic_sym_history, R.string.recents),
-  Playlists(R.drawable.ic_sym_playlist_play, R.string.nav_playlists),
-  Network(R.drawable.ic_sym_language, R.string.nav_network),
-  Audio(R.drawable.ic_sym_library_music_fill, R.string.nav_audio),
+  Home(R.drawable.ic_sym_home_fill, R.drawable.ic_sym_home, R.string.home),
+  Recents(R.drawable.ic_sym_history, R.drawable.ic_sym_history, R.string.recents),
+  Playlists(R.drawable.ic_sym_playlist_play, R.drawable.ic_sym_playlist_play, R.string.nav_playlists),
+  Network(R.drawable.ic_sym_language, R.drawable.ic_sym_language, R.string.nav_network),
+  Audio(R.drawable.ic_sym_library_music_fill, R.drawable.ic_sym_library_music, R.string.nav_audio),
 }

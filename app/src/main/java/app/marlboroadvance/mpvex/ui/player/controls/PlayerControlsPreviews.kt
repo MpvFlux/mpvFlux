@@ -1,5 +1,8 @@
 package app.marlboroadvance.mpvex.ui.player.controls
 
+import app.marlboroadvance.mpvex.R
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import android.content.res.Configuration.UI_MODE_NIGHT_NO
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.background
@@ -9,11 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -66,14 +64,14 @@ private fun ChromeRow(hideBackground: Boolean) {
     verticalAlignment = Alignment.CenterVertically,
   ) {
     PlayerIconButton(
-      icon = Icons.Rounded.Settings,
+      icon = ImageVector.vectorResource(R.drawable.ic_sym_settings_fill),
       onClick = {},
       hideBackground = hideBackground,
       buttonSize = 48.dp,
       contentDescription = null,
     )
     PlayerIconButton(
-      icon = Icons.Rounded.Refresh,
+      icon = ImageVector.vectorResource(R.drawable.ic_sym_refresh_fill),
       onClick = {},
       hideBackground = hideBackground,
       buttonSize = 48.dp,
@@ -81,7 +79,7 @@ private fun ChromeRow(hideBackground: Boolean) {
       contentDescription = null,
     )
     PlayerValueChip(
-      icon = Icons.Rounded.FavoriteBorder,
+      icon = ImageVector.vectorResource(R.drawable.ic_sym_favorite),
       text = "1.50x",
       onClick = {},
       hideBackground = hideBackground,
@@ -145,7 +143,7 @@ private fun VerticalSliderPreview() {
     ) {
       // Tonal capsule slider at mid-level, plus the unlock pill beside it with
       // "hide button background" off and on.
-      VerticalSlider(value = 0.6f, range = 0f..1f, icon = Icons.Rounded.Lock, label = "60%")
+      VerticalSlider(value = 0.6f, range = 0f..1f, icon = ImageVector.vectorResource(R.drawable.ic_sym_lock_fill), label = "60%")
       Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
         ThumbZoneUnlock(onUnlock = {}, hideBackground = false)
         ThumbZoneUnlock(onUnlock = {}, hideBackground = true)

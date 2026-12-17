@@ -1,26 +1,9 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.material.icons.rounded.ErrorOutline
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
-import androidx.compose.material.icons.rounded.Android
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.BugReport
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.DeveloperBoard
-import androidx.compose.material.icons.rounded.Forum
-import androidx.compose.material.icons.rounded.Lightbulb
-import androidx.compose.material.icons.rounded.Memory
-import androidx.compose.material.icons.rounded.Movie
-import androidx.compose.material.icons.rounded.NewReleases
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.SegmentedListItem
 import app.marlboroadvance.mpvex.ui.theme.settingsAccentColors
 import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
@@ -36,7 +19,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -122,9 +104,11 @@ object AboutScreen : Screen {
     val noBrowserMessage = stringResource(R.string.about_no_browser)
     val debugCopiedMessage = stringResource(R.string.about_debug_info_copied)
 
-    val showMessage: (String) -> Unit = { message -> feedback.show(message, Icons.Rounded.ContentCopy) }
+    val copiedIcon = ImageVector.vectorResource(R.drawable.ic_sym_content_copy_fill)
+    val errorIcon = ImageVector.vectorResource(R.drawable.ic_sym_error_fill)
+    val showMessage: (String) -> Unit = { message -> feedback.show(message, copiedIcon) }
     val open: (String) -> Unit = { url ->
-      if (!openLink(context, url)) feedback.show(noBrowserMessage, Icons.Rounded.ErrorOutline, isError = true)
+      if (!openLink(context, url)) feedback.show(noBrowserMessage, errorIcon, isError = true)
     }
     val copyText: (String, suspend () -> String, String) -> Unit = { label, text, message ->
       scope.launch {
@@ -134,7 +118,7 @@ object AboutScreen : Screen {
     }
 
     val links = listOf(
-      LinkItem(Icons.Rounded.BugReport, stringResource(R.string.about_report_bug)) {
+      LinkItem(ImageVector.vectorResource(R.drawable.ic_sym_bug_report_fill), stringResource(R.string.about_report_bug)) {
         // Copy debug info first so it can be pasted into the report.
         scope.launch {
           clipboard.setClipEntry(
@@ -144,48 +128,48 @@ object AboutScreen : Screen {
           open(bugReportUrl())
         }
       },
-      LinkItem(Icons.Rounded.Lightbulb, stringResource(R.string.about_request_feature)) {
+      LinkItem(ImageVector.vectorResource(R.drawable.ic_sym_lightbulb_fill), stringResource(R.string.about_request_feature)) {
         open(FEATURE_REQUEST_URL)
       },
-      LinkItem(Icons.Rounded.Forum, stringResource(R.string.about_discussions)) {
+      LinkItem(ImageVector.vectorResource(R.drawable.ic_sym_forum_fill), stringResource(R.string.about_discussions)) {
         open(DISCUSSIONS_URL)
       },
-      LinkItem(Icons.Rounded.NewReleases, stringResource(R.string.about_whats_new)) {
+      LinkItem(ImageVector.vectorResource(R.drawable.ic_sym_new_releases_fill), stringResource(R.string.about_whats_new)) {
         open(LATEST_RELEASE_URL)
       },
-      LinkItem(Icons.Rounded.StarOutline, stringResource(R.string.about_star_github)) {
+      LinkItem(ImageVector.vectorResource(R.drawable.ic_sym_star), stringResource(R.string.about_star_github)) {
         open(GITHUB_URL)
       },
-      LinkItem(Icons.Rounded.Code, stringResource(R.string.about_source_code)) {
+      LinkItem(ImageVector.vectorResource(R.drawable.ic_sym_code_fill), stringResource(R.string.about_source_code)) {
         open(GITHUB_URL)
       },
     )
 
     val metrics = listOf(
       MetricItem(
-        Icons.Rounded.Android,
+        ImageVector.vectorResource(R.drawable.ic_sym_android_fill),
         stringResource(R.string.about_metric_android),
         "${Build.VERSION.RELEASE} · API ${Build.VERSION.SDK_INT}",
       ),
       MetricItem(
-        Icons.Rounded.PhoneAndroid,
+        ImageVector.vectorResource(R.drawable.ic_sym_phone_android_fill),
         stringResource(R.string.about_metric_device),
         Build.MODEL,
       ),
       MetricItem(
-        Icons.Rounded.Memory,
+        ImageVector.vectorResource(R.drawable.ic_sym_memory_fill),
         stringResource(R.string.about_metric_hardware),
         Build.HARDWARE,
       ),
       MetricItem(
-        Icons.Rounded.DeveloperBoard,
+        ImageVector.vectorResource(R.drawable.ic_sym_developer_board_fill),
         "ABI",
         Build.SUPPORTED_ABIS.firstOrNull() ?: "Unknown",
       ),
-      MetricItem(Icons.Rounded.Code, "MPV", Utils.VERSIONS.mpv),
-      MetricItem(Icons.Rounded.Movie, "FFmpeg", Utils.VERSIONS.ffmpeg),
+      MetricItem(ImageVector.vectorResource(R.drawable.ic_sym_code_fill), "MPV", Utils.VERSIONS.mpv),
+      MetricItem(ImageVector.vectorResource(R.drawable.ic_sym_movie_fill), "FFmpeg", Utils.VERSIONS.ffmpeg),
     )
-    val libPlacebo = MetricItem(Icons.Rounded.Settings, "libplacebo", Utils.VERSIONS.libPlacebo)
+    val libPlacebo = MetricItem(ImageVector.vectorResource(R.drawable.ic_sym_settings_fill), "libplacebo", Utils.VERSIONS.libPlacebo)
 
     val onCopyMetric: (MetricItem) -> Unit = { metric ->
       copyText(
@@ -236,7 +220,7 @@ object AboutScreen : Screen {
             shapes = ButtonDefaults.shapes(),
           ) {
             Icon(
-              imageVector = Icons.Rounded.ContentCopy,
+              imageVector = ImageVector.vectorResource(R.drawable.ic_sym_content_copy_fill),
               contentDescription = null,
               modifier = Modifier.size(IconSize.small),
             )
@@ -364,7 +348,7 @@ object AboutScreen : Screen {
       ) {
         HighlightCard(
           modifier = Modifier.weight(1f),
-          icon = Icons.Rounded.Bolt,
+          icon = ImageVector.vectorResource(R.drawable.ic_sym_bolt_fill),
           title = stringResource(R.string.about_highlight_high_performance),
           subtitle = stringResource(R.string.about_highlight_libmpv),
           containerColor = colors.primaryContainer,
@@ -372,7 +356,7 @@ object AboutScreen : Screen {
         )
         HighlightCard(
           modifier = Modifier.weight(1f),
-          icon = Icons.Rounded.AutoAwesome,
+          icon = ImageVector.vectorResource(R.drawable.ic_sym_auto_awesome_fill),
           title = "libplacebo",
           subtitle = stringResource(R.string.about_highlight_libplacebo),
           containerColor = colors.secondaryContainer,
@@ -387,7 +371,7 @@ object AboutScreen : Screen {
       ) {
         HighlightCard(
           modifier = Modifier.weight(1f),
-          icon = Icons.Rounded.Movie,
+          icon = ImageVector.vectorResource(R.drawable.ic_sym_movie_fill),
           title = stringResource(R.string.about_highlight_formats),
           subtitle = "MKV · MP4 · AVI · HEVC · AV1",
           containerColor = colors.tertiaryContainer,
@@ -395,7 +379,7 @@ object AboutScreen : Screen {
         )
         HighlightCard(
           modifier = Modifier.weight(1f),
-          icon = Icons.Rounded.Palette,
+          icon = ImageVector.vectorResource(R.drawable.ic_sym_palette_fill),
           title = "Material You",
           subtitle = stringResource(R.string.about_highlight_material_you),
           containerColor = preferenceCardColor(),
@@ -484,7 +468,7 @@ object AboutScreen : Screen {
       },
       trailingContent = {
         Icon(
-          imageVector = Icons.Rounded.ChevronRight,
+          imageVector = ImageVector.vectorResource(R.drawable.ic_sym_chevron_right),
           contentDescription = null,
           modifier = Modifier.size(IconSize.medium),
         )

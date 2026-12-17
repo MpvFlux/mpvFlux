@@ -5,16 +5,9 @@
 
 package app.marlboroadvance.mpvex.ui.mediainfo
 
+import androidx.compose.ui.res.vectorResource
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackState
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Dashboard
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Share
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -48,7 +41,6 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -127,7 +119,7 @@ internal class CopyActions(
   }
 
   fun showMessage(message: String, isError: Boolean = false) {
-    val icon = if (isError) Icons.Rounded.ErrorOutline else Icons.Rounded.ContentCopy
+    val icon = if (isError) ImageVector.vectorResource(context.theme, context.resources, R.drawable.ic_sym_error_fill) else ImageVector.vectorResource(context.theme, context.resources, R.drawable.ic_sym_content_copy_fill)
     feedback.show(message, icon, isError = isError)
   }
 }
@@ -196,7 +188,7 @@ internal fun MediaInfoScreen(
         navigationIcon = {
           IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
             Icon(
-              Icons.AutoMirrored.Rounded.ArrowBack,
+              ImageVector.vectorResource(R.drawable.ic_sym_arrow_back),
               contentDescription = stringResource(R.string.media_info_back),
             )
           }
@@ -208,14 +200,14 @@ internal fun MediaInfoScreen(
               groups =
                 listOf(
                   listOf(
-                    MenuEntry(stringResource(R.string.media_info_copy_summary), Icons.Rounded.ContentCopy) {
+                    MenuEntry(stringResource(R.string.media_info_copy_summary), ImageVector.vectorResource(R.drawable.ic_sym_content_copy_fill)) {
                       copyActions.copy(
                         details.title,
                         details.summaryText,
                         resources.getString(R.string.media_info_copied_summary),
                       )
                     },
-                    MenuEntry(stringResource(R.string.media_info_copy_report), Icons.Rounded.ContentCopy) {
+                    MenuEntry(stringResource(R.string.media_info_copy_report), ImageVector.vectorResource(R.drawable.ic_sym_content_copy_fill)) {
                       copyActions.copy(
                         details.title,
                         details.reportText,
@@ -224,10 +216,10 @@ internal fun MediaInfoScreen(
                     },
                   ),
                   listOf(
-                    MenuEntry(stringResource(R.string.media_info_share_summary), Icons.Rounded.Share) {
+                    MenuEntry(stringResource(R.string.media_info_share_summary), ImageVector.vectorResource(R.drawable.ic_sym_share_fill)) {
                       shareText(context, details.title, details.summaryText).onFailure(onShareFailure)
                     },
-                    MenuEntry(stringResource(R.string.media_info_share_report), Icons.Rounded.Share) {
+                    MenuEntry(stringResource(R.string.media_info_share_report), ImageVector.vectorResource(R.drawable.ic_sym_share_fill)) {
                       scope.launch {
                         shareReportFile(context, details.fileName, details.reportText).onFailure(onShareFailure)
                       }
@@ -284,8 +276,8 @@ private fun MediaInfoTabs(
   val scope = rememberCoroutineScope()
   val pages =
     listOf(
-      R.string.media_info_tab_overview to Icons.Rounded.Dashboard,
-      R.string.media_info_tab_report to Icons.Rounded.Description,
+      R.string.media_info_tab_overview to ImageVector.vectorResource(R.drawable.ic_sym_dashboard_fill),
+      R.string.media_info_tab_report to ImageVector.vectorResource(R.drawable.ic_sym_description_fill),
     )
 
   Column(Modifier.fillMaxSize()) {
@@ -356,7 +348,7 @@ private fun OverflowMenu(
   var expanded by remember { mutableStateOf(false) }
   Box {
     IconButton(onClick = { expanded = true }, shapes = IconButtonDefaults.shapes()) {
-      Icon(Icons.Rounded.MoreVert, contentDescription = contentDescription)
+      Icon(ImageVector.vectorResource(R.drawable.ic_sym_more_vert), contentDescription = contentDescription)
     }
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
       groups.forEachIndexed { index, group ->
@@ -476,7 +468,7 @@ private fun MediaInfoError(message: String?, onRetry: () -> Unit) {
       contentAlignment = Alignment.Center,
     ) {
       Icon(
-        Icons.Rounded.ErrorOutline,
+        ImageVector.vectorResource(R.drawable.ic_sym_error_fill),
         contentDescription = null,
         modifier = Modifier.size(IconSize.hero),
         tint = MaterialTheme.colorScheme.onErrorContainer,
@@ -499,7 +491,7 @@ private fun MediaInfoError(message: String?, onRetry: () -> Unit) {
     }
     Spacer(Modifier.height(MaterialTheme.spacing.large))
     Button(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
-      Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+      Icon(ImageVector.vectorResource(R.drawable.ic_sym_refresh_fill), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
       Spacer(Modifier.size(ButtonDefaults.IconSpacing))
       Text(stringResource(R.string.media_info_retry))
     }

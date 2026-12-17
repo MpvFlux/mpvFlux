@@ -1,11 +1,11 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
-import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -101,7 +101,7 @@ private fun SettingsDetailPlaceholder() {
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small, Alignment.CenterVertically),
     ) {
         Icon(
-            imageVector = Icons.Rounded.Settings,
+            imageVector = ImageVector.vectorResource(R.drawable.ic_sym_settings_fill),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )

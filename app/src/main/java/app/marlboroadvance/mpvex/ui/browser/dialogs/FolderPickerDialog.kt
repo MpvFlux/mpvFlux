@@ -1,12 +1,7 @@
 package app.marlboroadvance.mpvex.ui.browser.dialogs
 
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.CreateNewFolder
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.SdCard
-import androidx.compose.material.icons.rounded.Usb
 import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
@@ -27,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
@@ -177,7 +171,7 @@ fun FolderPickerDialog(
             ),
             shapes = IconButtonDefaults.shapes(),
           ) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back))
+            Icon(ImageVector.vectorResource(R.drawable.ic_sym_arrow_back), stringResource(R.string.back))
           }
         }
 
@@ -189,7 +183,7 @@ fun FolderPickerDialog(
           ),
           shapes = IconButtonDefaults.shapes(),
         ) {
-          Icon(Icons.Rounded.Home, stringResource(R.string.home))
+          Icon(ImageVector.vectorResource(R.drawable.ic_sym_home_fill), stringResource(R.string.home))
         }
 
         FilledTonalIconButton(
@@ -201,7 +195,7 @@ fun FolderPickerDialog(
           ),
           shapes = IconButtonDefaults.shapes(),
         ) {
-          Icon(Icons.Rounded.CreateNewFolder, stringResource(R.string.new_folder))
+          Icon(ImageVector.vectorResource(R.drawable.ic_sym_create_new_folder_fill), stringResource(R.string.new_folder))
         }
       }
 
@@ -277,10 +271,10 @@ internal fun StorageVolumeItem(
   val isRemovable = volume.isRemovable
 
   val icon = when {
-    isPrimary -> Icons.Rounded.Home
-    isRemovable && volumePath.contains("usb", ignoreCase = true) -> Icons.Rounded.Usb
-    isRemovable -> Icons.Rounded.SdCard
-    else -> Icons.Rounded.Folder
+    isPrimary -> ImageVector.vectorResource(R.drawable.ic_sym_home_fill)
+    isRemovable && volumePath.contains("usb", ignoreCase = true) -> ImageVector.vectorResource(R.drawable.ic_sym_usb_fill)
+    isRemovable -> ImageVector.vectorResource(R.drawable.ic_sym_sd_card_fill)
+    else -> ImageVector.vectorResource(R.drawable.ic_sym_folder_fill)
   }
 
   Row(
@@ -318,7 +312,7 @@ internal fun PickerEntryItem(
   name: String,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
-  icon: ImageVector = Icons.Rounded.Folder,
+  icon: ImageVector = ImageVector.vectorResource(R.drawable.ic_sym_folder_fill),
   iconTint: Color = MaterialTheme.colorScheme.primary,
   style: TextStyle = MaterialTheme.typography.bodyLargeEmphasized,
   maxLines: Int = Int.MAX_VALUE,

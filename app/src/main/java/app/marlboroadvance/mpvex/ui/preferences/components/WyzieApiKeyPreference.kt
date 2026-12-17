@@ -1,9 +1,7 @@
 package app.marlboroadvance.mpvex.ui.preferences.components
 
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ContentPaste
-import androidx.compose.material.icons.rounded.Key
-import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.SheetValue
@@ -20,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -266,7 +263,7 @@ private fun KeyEntry(
         shapes = IconButtonDefaults.shapes(),
       ) {
         Icon(
-          imageVector = Icons.Rounded.ContentPaste,
+          imageVector = ImageVector.vectorResource(R.drawable.ic_sym_content_paste_fill),
           contentDescription = stringResource(R.string.pref_wyzie_key_paste),
         )
       }
@@ -309,9 +306,9 @@ private fun SavedKey(
     WyzieKeyStatus.Unchecked -> scheme.surfaceContainerHighest to scheme.onSurface
   }
   val (icon, titleRes) = when (status) {
-    WyzieKeyStatus.Working -> Icons.Rounded.CheckCircle to R.string.pref_wyzie_key_works
-    WyzieKeyStatus.LimitReached -> Icons.Rounded.Schedule to R.string.pref_wyzie_key_limit
-    WyzieKeyStatus.Unchecked -> Icons.Rounded.Key to R.string.pref_wyzie_key_saved
+    WyzieKeyStatus.Working -> ImageVector.vectorResource(R.drawable.ic_sym_check_circle_fill) to R.string.pref_wyzie_key_works
+    WyzieKeyStatus.LimitReached -> ImageVector.vectorResource(R.drawable.ic_sym_schedule_fill) to R.string.pref_wyzie_key_limit
+    WyzieKeyStatus.Unchecked -> ImageVector.vectorResource(R.drawable.ic_sym_key_fill) to R.string.pref_wyzie_key_saved
   }
 
   Surface(

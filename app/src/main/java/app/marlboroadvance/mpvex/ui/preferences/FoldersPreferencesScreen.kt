@@ -1,13 +1,8 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.FolderOff
-import androidx.compose.material.icons.rounded.RemoveCircle
-import androidx.compose.material.icons.rounded.Restore
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
@@ -31,7 +26,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -108,6 +102,9 @@ object FoldersPreferencesScreen : Screen {
     val blacklistedFoldersList = remember(blacklistedFolders) { blacklistedFolders.toList() }
 
     val feedback = rememberActionFeedbackState()
+    // Read in composition: drawables cannot be loaded from callbacks.
+    val unhideIcon = ImageVector.vectorResource(R.drawable.ic_sym_visibility_fill)
+    val hideIcon = ImageVector.vectorResource(R.drawable.ic_sym_visibility_off_fill)
     // Hidden folders are a plain preference set, so every change here can be undone by
     // putting the previous set back. One message per change, whether it covers 1 or many.
     fun updateHidden(newSet: Set<String>, plural: Int, count: Int, icon: ImageVector) {
@@ -131,7 +128,7 @@ object FoldersPreferencesScreen : Screen {
             onBackClick = backstack::removeLastOrNull,
             onDeleteClick = {
               val removed = selectionState.selectedIds.toSet()
-              updateHidden(blacklistedFolders - removed, R.plurals.selection_folders_unhidden, removed.size, Icons.Rounded.Visibility)
+              updateHidden(blacklistedFolders - removed, R.plurals.selection_folders_unhidden, removed.size, unhideIcon)
               selectionState = selectionState.clear()
             },
             onSelectAll = { selectionState = selectionState.selectAll(blacklistedFoldersList) },
@@ -143,7 +140,7 @@ object FoldersPreferencesScreen : Screen {
                 if (!selectionState.isInSelectionMode && blacklistedFolders.isNotEmpty()) {
                     IconButton(onClick = { showClearAllDialog = true }, shapes = IconButtonDefaults.shapes()) {
                         Icon(
-                            Icons.Rounded.Restore,
+                            ImageVector.vectorResource(R.drawable.ic_sym_history),
                             contentDescription = stringResource(R.string.pref_folders_clear_all),
                             tint = MaterialTheme.colorScheme.error,
                         )
@@ -173,7 +170,7 @@ object FoldersPreferencesScreen : Screen {
 
         if (blacklistedFolders.isEmpty()) {
           EmptyState(
-            icon = Icons.Rounded.FolderOff,
+            icon = ImageVector.vectorResource(R.drawable.ic_sym_folder_off_fill),
             title = stringResource(R.string.pref_folders_empty_title),
             message = stringResource(R.string.pref_folders_empty_message),
             modifier = Modifier
@@ -192,7 +189,7 @@ object FoldersPreferencesScreen : Screen {
                     isSelected = selectionState.isSelected(folderPath),
                     isInSelectionMode = selectionState.isInSelectionMode,
                     onRemove = {
-                      updateHidden(blacklistedFolders - folderPath, R.plurals.selection_folders_unhidden, 1, Icons.Rounded.Visibility)
+                      updateHidden(blacklistedFolders - folderPath, R.plurals.selection_folders_unhidden, 1, unhideIcon)
                     },
                     onLongClick = {
                       selectionState = selectionState.toggle(folderPath)
@@ -228,7 +225,7 @@ object FoldersPreferencesScreen : Screen {
             shapes = ButtonDefaults.shapes(),
           ) {
             Icon(
-              imageVector = Icons.Rounded.Folder,
+              imageVector = ImageVector.vectorResource(R.drawable.ic_sym_folder_fill),
               contentDescription = null,
               modifier = Modifier.size(ButtonDefaults.IconSize),
             )
@@ -250,7 +247,7 @@ object FoldersPreferencesScreen : Screen {
           }
         },
         onAddFolders = { folderPaths ->
-          updateHidden(blacklistedFolders + folderPaths, R.plurals.selection_folders_hidden, folderPaths.size, Icons.Rounded.VisibilityOff)
+          updateHidden(blacklistedFolders + folderPaths, R.plurals.selection_folders_hidden, folderPaths.size, hideIcon)
         },
         sheetState = sheetState,
       )
@@ -264,7 +261,7 @@ object FoldersPreferencesScreen : Screen {
         confirmButton = {
           TextButton(
             onClick = {
-              updateHidden(emptySet(), R.plurals.selection_folders_unhidden, blacklistedFolders.size, Icons.Rounded.Visibility)
+              updateHidden(emptySet(), R.plurals.selection_folders_unhidden, blacklistedFolders.size, unhideIcon)
               showClearAllDialog = false
             },
             shapes = ButtonDefaults.shapes(),
@@ -327,7 +324,7 @@ private fun BlacklistedFolderItem(
       {
         IconButton(onClick = onRemove, shapes = IconButtonDefaults.shapes()) {
           Icon(
-            imageVector = Icons.Rounded.RemoveCircle,
+            imageVector = ImageVector.vectorResource(R.drawable.ic_sym_do_not_disturb_on_fill),
             contentDescription = stringResource(R.string.delete),
             tint = MaterialTheme.colorScheme.error,
           )
@@ -413,7 +410,7 @@ private fun AddFolderBottomSheet(
         }
       } else if (availableFolders.isEmpty()) {
         EmptyState(
-          icon = Icons.Rounded.Folder,
+          icon = ImageVector.vectorResource(R.drawable.ic_sym_folder_fill),
           title = stringResource(R.string.pref_folders_no_folders),
           message = stringResource(R.string.pref_folders_no_folders_message),
           modifier = Modifier

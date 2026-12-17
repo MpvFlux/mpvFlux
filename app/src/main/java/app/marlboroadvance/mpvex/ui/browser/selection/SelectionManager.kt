@@ -1,11 +1,10 @@
 package app.marlboroadvance.mpvex.ui.browser.selection
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import android.content.Context
+import androidx.annotation.DrawableRes
 import androidx.annotation.PluralsRes
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.DriveFileRenameOutline
-import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -49,6 +48,9 @@ class SelectionManager<T, ID>(
 
   val isSingleSelection: Boolean
     get() = state.isSingleSelection
+
+  /** Snackbar icons are loaded through the context: this class is not composable. */
+  private fun icon(@DrawableRes id: Int) = ImageVector.vectorResource(context.theme, context.resources, id)
 
   /**
    * Toggle selection of an item
@@ -120,9 +122,9 @@ class SelectionManager<T, ID>(
             failed > 0 -> context.getString(R.string.delete_result_failed)
             else -> null
           }
-        message?.let { feedback.show(it, if (deleted > 0) Icons.Rounded.Delete else Icons.Rounded.ErrorOutline, isError = deleted == 0) }
+        message?.let { feedback.show(it, if (deleted > 0) icon(R.drawable.ic_sym_delete_fill) else icon(R.drawable.ic_sym_error_fill), isError = deleted == 0) }
       }.onFailure {
-        feedback.show(context.getString(R.string.delete_result_failed), Icons.Rounded.ErrorOutline, isError = true)
+        feedback.show(context.getString(R.string.delete_result_failed), icon(R.drawable.ic_sym_error_fill), isError = true)
       }
       clear()
       busy = false
@@ -144,12 +146,12 @@ class SelectionManager<T, ID>(
       runCatching {
         val result = onRenameItem(item, newName)
         result.onSuccess {
-          feedback.show(context.getString(R.string.rename_success), Icons.Rounded.DriveFileRenameOutline)
+          feedback.show(context.getString(R.string.rename_success), icon(R.drawable.ic_sym_drive_file_rename_outline_fill))
         }.onFailure {
-          feedback.show(context.getString(R.string.rename_failed), Icons.Rounded.ErrorOutline, isError = true)
+          feedback.show(context.getString(R.string.rename_failed), icon(R.drawable.ic_sym_error_fill), isError = true)
         }
       }.onFailure {
-        feedback.show(context.getString(R.string.rename_failed), Icons.Rounded.ErrorOutline, isError = true)
+        feedback.show(context.getString(R.string.rename_failed), icon(R.drawable.ic_sym_error_fill), isError = true)
       }
       clear()
       busy = false

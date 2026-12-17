@@ -1,7 +1,8 @@
 package app.marlboroadvance.mpvex.ui.preferences.components
 
-import androidx.compose.material.icons.rounded.ArrowDropDown
-import androidx.compose.material.icons.rounded.Check
+import app.marlboroadvance.mpvex.R
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import app.marlboroadvance.mpvex.ui.preferences.preferenceRowColors
 import app.marlboroadvance.mpvex.ui.preferences.preferenceRowShapes
 import androidx.compose.ui.semantics.semantics
@@ -10,7 +11,6 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -65,7 +65,7 @@ fun <T> ListPreference(
             leadingContent = icon,
             trailingContent = {
                 Icon(
-                    imageVector = Icons.Rounded.ArrowDropDown,
+                    imageVector = ImageVector.vectorResource(R.drawable.ic_sym_arrow_drop_down_fill),
                     contentDescription = null,
                     modifier = Modifier.rotate(arrowRotation),
                 )
@@ -101,7 +101,7 @@ fun <T> ListPreference(
                     shapes = MenuDefaults.itemShape(index, values.size),
                     selectedLeadingIcon = {
                         Icon(
-                            imageVector = Icons.Rounded.Check,
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_sym_check_fill),
                             contentDescription = null,
                         )
                     },

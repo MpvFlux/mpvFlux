@@ -1,9 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.dialogs
 
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Error
-import androidx.compose.material.icons.rounded.Info
+import androidx.compose.ui.res.vectorResource
 import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
@@ -16,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialogDefaults
@@ -126,7 +122,7 @@ fun FileOperationProgressDialog(
             shapes = IconButtonDefaults.shapes(),
           ) {
             Icon(
-              imageVector = Icons.Rounded.Close,
+              imageVector = ImageVector.vectorResource(R.drawable.ic_sym_close),
               contentDescription = stringResource(R.string.generic_cancel),
               tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -145,7 +141,7 @@ fun FileOperationProgressDialog(
               message = progress.error,
               containerColor = MaterialTheme.colorScheme.errorContainer,
               contentColor = MaterialTheme.colorScheme.onErrorContainer,
-              icon = Icons.Rounded.Error
+              icon = ImageVector.vectorResource(R.drawable.ic_sym_error_fill)
             )
           }
           progress.isCancelled -> {
@@ -153,7 +149,7 @@ fun FileOperationProgressDialog(
               message = stringResource(R.string.copy_op_cancelled),
               containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
               contentColor = MaterialTheme.colorScheme.onSurface,
-              icon = Icons.Rounded.Info
+              icon = ImageVector.vectorResource(R.drawable.ic_sym_info_fill)
             )
           }
           progress.isComplete -> {
@@ -161,7 +157,7 @@ fun FileOperationProgressDialog(
               message = stringResource(R.string.copy_op_completed),
               containerColor = MaterialTheme.colorScheme.primaryContainer,
               contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-              icon = Icons.Rounded.CheckCircle
+              icon = ImageVector.vectorResource(R.drawable.ic_sym_check_circle_fill)
             )
           }
           else -> {

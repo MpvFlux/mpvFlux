@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.panels
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,9 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -73,7 +72,7 @@ fun OverlayPanelContent(
           modifier = Modifier.size(SheetDimens.ActionButtonSize),
         ) {
           Icon(
-            Icons.AutoMirrored.Rounded.ArrowBack,
+            ImageVector.vectorResource(R.drawable.ic_sym_arrow_back),
             stringResource(R.string.back),
             modifier = Modifier.size(SheetDimens.PanelHeaderIconSize),
           )
@@ -91,7 +90,7 @@ fun OverlayPanelContent(
         modifier = Modifier.size(SheetDimens.ActionButtonSize),
       ) {
         Icon(
-          Icons.Rounded.Close,
+          ImageVector.vectorResource(R.drawable.ic_sym_close),
           stringResource(R.string.close),
           modifier = Modifier.size(SheetDimens.PanelHeaderIconSize),
         )

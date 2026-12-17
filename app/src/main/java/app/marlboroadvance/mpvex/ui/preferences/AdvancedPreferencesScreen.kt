@@ -1,10 +1,8 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
-import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
-import androidx.compose.material.icons.rounded.Clear
-import androidx.compose.material.icons.rounded.FileDownload
-import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.IconButton
 import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
@@ -21,7 +19,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.remember
@@ -76,13 +73,15 @@ object AdvancedPreferencesScreen : Screen {
     var exportStats by remember { mutableStateOf<SettingsManager.ExportStats?>(null) }
     
     val clearedHistoryMsg = stringResource(R.string.pref_advanced_cleared_playback_history)
+    // Read in composition: drawables cannot be loaded from callbacks.
+    val errorIcon = ImageVector.vectorResource(R.drawable.ic_sym_error_fill)
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/xml")) { uri ->
         uri?.let {
           scope.launch {
             settingsManager.exportSettings(it).fold(
               onSuccess = { stats -> exportStats = stats; showExportDialog = true },
-              onFailure = { error -> feedback.show(context.getString(R.string.export_failed, error.message.orEmpty()), Icons.Rounded.ErrorOutline, isError = true) },
+              onFailure = { error -> feedback.show(context.getString(R.string.export_failed, error.message.orEmpty()), errorIcon, isError = true) },
             )
           }
         }
@@ -93,7 +92,7 @@ object AdvancedPreferencesScreen : Screen {
           scope.launch {
             settingsManager.importSettings(it).fold(
               onSuccess = { stats -> importStats = stats; showImportDialog = true },
-              onFailure = { error -> feedback.show(context.getString(R.string.import_failed, error.message.orEmpty()), Icons.Rounded.ErrorOutline, isError = true) },
+              onFailure = { error -> feedback.show(context.getString(R.string.import_failed, error.message.orEmpty()), errorIcon, isError = true) },
             )
           }
         }
@@ -171,13 +170,13 @@ object AdvancedPreferencesScreen : Screen {
                 PreferenceItem(
                   title = stringResource(R.string.pref_export_settings_title),
                   summary = stringResource(R.string.pref_export_settings_summary),
-                  icon = { PreferenceIcon(Icons.Rounded.FileUpload, SettingsAccent.Advanced) },
+                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_file_upload_fill), SettingsAccent.Advanced) },
                   onClick = { exportLauncher.launch(settingsManager.getDefaultExportFilename()) },
                 )
                 PreferenceItem(
                   title = stringResource(R.string.pref_import_settings_title),
                   summary = stringResource(R.string.pref_import_settings_summary),
-                  icon = { PreferenceIcon(Icons.Rounded.FileDownload, SettingsAccent.Advanced) },
+                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_file_download_fill), SettingsAccent.Advanced) },
                   onClick = { importLauncher.launch(arrayOf("text/xml", "application/xml", "*/*")) },
                 )
               }
@@ -206,7 +205,7 @@ object AdvancedPreferencesScreen : Screen {
                     val canClear = mpvConfStorageLocation.isNotBlank()
                     IconButton(onClick = { preferences.mpvConfStorageUri.delete() }, enabled = canClear, shapes = IconButtonDefaults.shapes()) {
                       Icon(
-                        imageVector = Icons.Rounded.Clear,
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_sym_close),
                         contentDescription = stringResource(R.string.pref_advanced_clear_folder),
                         // The button's own content color dims it when there is nothing to clear.
                         tint = if (canClear) MaterialTheme.colorScheme.error else LocalContentColor.current,

@@ -2,7 +2,8 @@
 
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
-import androidx.compose.material.icons.rounded.*
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MenuDefaults
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -152,7 +152,7 @@ fun OnlineSubtitleSearchSheet(
             verticalAlignment = Alignment.CenterVertically
           ) {
             Icon(
-              Icons.Rounded.AutoFixHigh,
+              ImageVector.vectorResource(R.drawable.ic_sym_auto_fix_high_fill),
               contentDescription = null,
               modifier = Modifier.size(OnlineSheetDimens.InlineIconSize),
               tint = MaterialTheme.colorScheme.primary
@@ -185,7 +185,7 @@ fun OnlineSubtitleSearchSheet(
               IconButton(onClick = { 
                 searchQuery = mediaInfo.title
               }, shapes = IconButtonDefaults.shapes()) {
-                Icon(Icons.Rounded.AutoFixHigh, stringResource(R.string.cd_use_video_title), tint = MaterialTheme.colorScheme.primary)
+                Icon(ImageVector.vectorResource(R.drawable.ic_sym_auto_fix_high_fill), stringResource(R.string.cd_use_video_title), tint = MaterialTheme.colorScheme.primary)
               }
             },
             trailingIcon = {
@@ -195,7 +195,7 @@ fun OnlineSubtitleSearchSheet(
                     searchQuery = ""
                     onClearMediaSelection()
                   }, shapes = IconButtonDefaults.shapes()) {
-                    Icon(Icons.Rounded.Close, stringResource(R.string.cd_clear_search))
+                    Icon(ImageVector.vectorResource(R.drawable.ic_sym_close), stringResource(R.string.cd_clear_search))
                   }
                 }
                 if (isSearching || isDownloading || isSearchingMedia) {
@@ -212,7 +212,7 @@ fun OnlineSubtitleSearchSheet(
                       shapes = IconButtonDefaults.toggleableShapes(),
                     ) {
                       Icon(
-                          if (showVerifiedOnly) Icons.Rounded.Verified else Icons.Rounded.FilterList,
+                          if (showVerifiedOnly) ImageVector.vectorResource(R.drawable.ic_sym_verified_fill) else ImageVector.vectorResource(R.drawable.ic_sym_filter_list_fill),
                           contentDescription = stringResource(R.string.show_verified_only),
                           tint = if (showVerifiedOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                       )
@@ -226,7 +226,7 @@ fun OnlineSubtitleSearchSheet(
                   }
                   keyboardController?.hide()
                 }, shapes = IconButtonDefaults.shapes()) {
-                  Icon(Icons.Rounded.Search, stringResource(R.string.settings_search_title), tint = MaterialTheme.colorScheme.primary)
+                  Icon(ImageVector.vectorResource(R.drawable.ic_sym_search_fill), stringResource(R.string.settings_search_title), tint = MaterialTheme.colorScheme.primary)
                 }
               }
             },
@@ -330,7 +330,7 @@ fun OnlineSubtitleSearchSheet(
                 )
                 if (isOnlineHeader) {
                     Icon(
-                        imageVector = if (isOnlineSectionExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        imageVector = if (isOnlineSectionExpanded) ImageVector.vectorResource(R.drawable.ic_sym_expand_less_fill) else ImageVector.vectorResource(R.drawable.ic_sym_expand_more),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(IconSize.small)
@@ -340,7 +340,7 @@ fun OnlineSubtitleSearchSheet(
         }
         OnlineSubtitleItem.NoResults -> {
             SheetEmptyState(
-              icon = Icons.Rounded.SearchOff,
+              icon = ImageVector.vectorResource(R.drawable.ic_sym_search_off_fill),
               title = stringResource(R.string.no_results_found),
               message = stringResource(R.string.no_results_found_message),
             )
@@ -390,7 +390,7 @@ fun WyzieSubtitleRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (subtitle.isHashMatch) {
                         Icon(
-                            imageVector = Icons.Rounded.Verified,
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_sym_verified_fill),
                             contentDescription = stringResource(R.string.verified_sync),
                             tint = accentColor,
                             modifier = Modifier.size(MaterialTheme.spacing.medium)
@@ -419,7 +419,7 @@ fun WyzieSubtitleRow(
                 }
             }
             IconButton(onClick = onDownload, shapes = IconButtonDefaults.shapes()) {
-                Icon(imageVector = Icons.Rounded.Download, contentDescription = stringResource(R.string.download), tint = accentColor)
+                Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_sym_download), contentDescription = stringResource(R.string.download), tint = accentColor)
             }
         }
     }
@@ -500,7 +500,7 @@ fun SeriesDetailsSection(
                           style = MaterialTheme.typography.labelLargeEmphasized,
                           maxLines = 1
                       )
-                      Icon(Icons.Rounded.ArrowDropDown, contentDescription = null, modifier = Modifier.size(IconSize.small))
+                      Icon(ImageVector.vectorResource(R.drawable.ic_sym_arrow_drop_down_fill), contentDescription = null, modifier = Modifier.size(IconSize.small))
                   }
                   DropdownMenu(
                       expanded = seasonDropdownExpanded.value,
@@ -513,7 +513,7 @@ fun SeriesDetailsSection(
                           SelectableDropdownMenuItem(
                               selected = selectedSeason?.season_number == season.season_number,
                               shapes = MenuDefaults.itemShape(index, tvShow.seasons.size),
-                              selectedLeadingIcon = { Icon(Icons.Rounded.Check, contentDescription = null) },
+                              selectedLeadingIcon = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_check_fill), contentDescription = null) },
                               text = {
                                 Text(
                                   "Season ${season.season_number}",
@@ -551,7 +551,7 @@ fun SeriesDetailsSection(
                           style = MaterialTheme.typography.labelLargeEmphasized,
                           maxLines = 1
                       )
-                      Icon(Icons.Rounded.ArrowDropDown, contentDescription = null, modifier = Modifier.size(IconSize.small))
+                      Icon(ImageVector.vectorResource(R.drawable.ic_sym_arrow_drop_down_fill), contentDescription = null, modifier = Modifier.size(IconSize.small))
                   }
                   DropdownMenu(
                       expanded = episodeDropdownExpanded.value,
@@ -564,7 +564,7 @@ fun SeriesDetailsSection(
                           SelectableDropdownMenuItem(
                               selected = selectedEpisode?.episode_number == episode.episode_number,
                               shapes = MenuDefaults.itemShape(index, episodes.size),
-                              selectedLeadingIcon = { Icon(Icons.Rounded.Check, contentDescription = null) },
+                              selectedLeadingIcon = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_check_fill), contentDescription = null) },
                               text = {
                                 Column(modifier = Modifier.padding(vertical = MaterialTheme.spacing.extraSmall)) {
                                   Text(
@@ -596,7 +596,7 @@ fun SeriesDetailsSection(
                     modifier = Modifier.size(SheetDimens.MinTouchTarget),
                     shapes = IconButtonDefaults.shapes(),
                 ) {
-                    Icon(Icons.Rounded.Close, stringResource(R.string.close), modifier = Modifier.size(MaterialTheme.spacing.medium))
+                    Icon(ImageVector.vectorResource(R.drawable.ic_sym_close), stringResource(R.string.close), modifier = Modifier.size(MaterialTheme.spacing.medium))
                 }
             }
         }

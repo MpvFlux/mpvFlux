@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.components
 
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -15,8 +16,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -302,7 +301,7 @@ private fun OverflowButton(actions: List<SelectionAction>) {
   Box {
     ToolbarTooltip(moreLabel) {
       IconButton(onClick = { showMenu = true }, shapes = IconButtonDefaults.shapes()) {
-        Icon(Icons.Rounded.MoreVert, contentDescription = moreLabel)
+        Icon(ImageVector.vectorResource(R.drawable.ic_sym_more_vert), contentDescription = moreLabel)
       }
     }
     DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {

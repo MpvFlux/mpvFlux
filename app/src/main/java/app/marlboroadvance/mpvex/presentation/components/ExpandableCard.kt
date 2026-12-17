@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.presentation.components
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import android.annotation.SuppressLint
@@ -11,8 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardColors
@@ -87,7 +87,7 @@ fun ExpandableCard(
         shapes = IconButtonDefaults.shapes(),
       ) {
         Icon(
-          Icons.Rounded.ArrowDropDown,
+          ImageVector.vectorResource(R.drawable.ic_sym_arrow_drop_down_fill),
           contentDescription = stringResource(if (isExpanded) R.string.cd_collapse else R.string.cd_expand),
         )
       }

@@ -1,15 +1,12 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
-import androidx.compose.material.icons.rounded.DeleteSweep
-import androidx.compose.material.icons.rounded.FontDownload
-import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
 import android.widget.Toast
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -118,21 +115,21 @@ object StorageScreen : Screen {
               CacheSizeRow(
                 title = stringResource(R.string.pref_storage_fonts_title),
                 summary = stringResource(R.string.pref_storage_fonts_summary),
-                icon = Icons.Rounded.FontDownload,
+                icon = ImageVector.vectorResource(R.drawable.ic_sym_font_download_fill),
                 bytes = fontsBytes,
                 onClick = { confirmClearFonts = true },
               )
               CacheSizeRow(
                 title = stringResource(R.string.pref_storage_config_title),
                 summary = stringResource(R.string.pref_storage_config_summary),
-                icon = Icons.Rounded.Settings,
+                icon = ImageVector.vectorResource(R.drawable.ic_sym_settings_fill),
                 bytes = configBytes,
                 onClick = { confirmClearConfig = true },
               )
               CacheSizeRow(
                 title = stringResource(R.string.pref_storage_temp_title),
                 summary = stringResource(R.string.pref_storage_temp_summary),
-                icon = Icons.Rounded.DeleteSweep,
+                icon = ImageVector.vectorResource(R.drawable.ic_sym_delete_sweep_fill),
                 bytes = tempBytes,
                 onClick = { confirmClearTemp = true },
               )
@@ -301,7 +298,7 @@ private fun ThumbnailStorageCard(
       verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
       Row(verticalAlignment = Alignment.CenterVertically) {
-        PreferenceIcon(imageVector = Icons.Rounded.Image, accent = SettingsAccent.Storage)
+        PreferenceIcon(imageVector = ImageVector.vectorResource(R.drawable.ic_sym_image_fill), accent = SettingsAccent.Storage)
         Spacer(Modifier.width(MaterialTheme.spacing.medium))
         Column(modifier = Modifier.weight(1f)) {
           Text(

@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.player.controls
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -20,9 +22,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -98,7 +97,7 @@ fun PlayerLoadingOverlay(
     ) {
       IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopStart), shapes = IconButtonDefaults.shapes()) {
         Icon(
-          Icons.AutoMirrored.Rounded.ArrowBack,
+          ImageVector.vectorResource(R.drawable.ic_sym_arrow_back),
           contentDescription = stringResource(R.string.player_open_close),
           tint = Color.White,
         )
@@ -159,7 +158,7 @@ private fun OpenFailedCard(
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
-      Icon(Icons.Rounded.ErrorOutline, contentDescription = null)
+      Icon(ImageVector.vectorResource(R.drawable.ic_sym_error_fill), contentDescription = null)
       Text(
         text = stringResource(R.string.player_open_failed_title),
         style = MaterialTheme.typography.titleLarge,
