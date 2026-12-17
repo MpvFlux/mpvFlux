@@ -57,6 +57,7 @@ import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.presentation.components.pullrefresh.PullRefreshBox
 import app.marlboroadvance.mpvex.ui.browser.LocalNavigationBarHeight
+import app.marlboroadvance.mpvex.ui.browser.ScrollToTopOnReselect
 import app.marlboroadvance.mpvex.ui.browser.cards.FolderCard
 import app.marlboroadvance.mpvex.ui.browser.cards.VideoCard
 import app.marlboroadvance.mpvex.ui.browser.cards.videoCardGroupPosition
@@ -99,6 +100,7 @@ object RecentlyPlayedScreen : Screen {
     val enableRecentlyPlayed by advancedPreferences.enableRecentlyPlayed.collectAsState()
 
     val listState = rememberLazyListState()
+    ScrollToTopOnReselect(listState)
     val browserPreferences = koinInject<BrowserPreferences>()
     val showSubtitleIndicator by browserPreferences.showSubtitleIndicator.collectAsState()
 

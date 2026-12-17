@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -78,6 +79,7 @@ import app.marlboroadvance.mpvex.preferences.BrowserPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.ui.browser.LocalNavigationBarHeight
+import app.marlboroadvance.mpvex.ui.browser.ScrollToTopOnReselect
 import app.marlboroadvance.mpvex.ui.browser.components.BrowserTopBar
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
@@ -106,6 +108,8 @@ object NetworkScreen : Screen {
     val viewModel: NetworkViewModel = viewModel()
     val browserPreferences = koinInject<BrowserPreferences>()
     val navBarHeight = LocalNavigationBarHeight.current
+    val listState = rememberLazyListState()
+    ScrollToTopOnReselect(listState)
     val feedback = rememberActionFeedbackState()
 
     val recentStreams by viewModel.recentStreams.collectAsState()
@@ -247,6 +251,7 @@ object NetworkScreen : Screen {
             )
           } else {
             LazyColumn(
+              state = listState,
               modifier = Modifier.fillMaxSize(),
               contentPadding = PaddingValues(
                 start = MaterialTheme.spacing.medium,

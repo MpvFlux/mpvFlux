@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
@@ -60,6 +61,7 @@ import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.BrowserPreferences
 import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.ui.browser.LocalNavigationBarHeight
+import app.marlboroadvance.mpvex.ui.browser.ScrollToTopOnReselect
 import app.marlboroadvance.mpvex.ui.browser.cards.BrowserCardDimens
 import app.marlboroadvance.mpvex.ui.browser.cards.UnifiedChip
 import app.marlboroadvance.mpvex.ui.browser.cards.rememberBrowserCardDimens
@@ -94,6 +96,8 @@ object ExtractedAudioScreen {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pickFolder = rememberAudioFolderPicker()
     val navBarHeight = LocalNavigationBarHeight.current
+    val listState = rememberLazyListState()
+    ScrollToTopOnReselect(listState)
     val dimens = rememberBrowserCardDimens()
 
     // Files can change outside the app (file manager, other apps).
@@ -126,7 +130,7 @@ object ExtractedAudioScreen {
     var deleteTarget by remember { mutableStateOf<AudioFolderStore.AudioFile?>(null) }
 
     // Fills the bar once the list is scrolled under it.
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(listState)
 
     Scaffold(
       modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -180,6 +184,7 @@ object ExtractedAudioScreen {
           )
 
           else -> LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize().readableContentWidth(),
             contentPadding = PaddingValues(start = MaterialTheme.spacing.smaller, top = MaterialTheme.spacing.smaller, end = MaterialTheme.spacing.smaller, bottom = navBarHeight + MaterialTheme.spacing.larger),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),

@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex
 
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
@@ -184,9 +185,13 @@ class MainActivity : ComponentActivity() {
       }
     }
 
-    // At root NavDisplay's own handler is disabled, so system back/gesture would finish the
-    // activity. Screen-level selection BackHandlers are composed deeper and keep priority.
-    BackHandler(enabled = typedBackstack.size <= 1) { safeBack() }
+    // At root NavDisplay's own handler is disabled. Before Android 12 system back would then
+    // finish the activity; from 12 the system moves a launcher task to the back itself, and leaving
+    // it alone keeps the predictive back-to-home animation. Selection BackHandlers on screens are
+    // composed deeper and keep priority.
+    BackHandler(enabled = typedBackstack.size <= 1 && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+      safeBack()
+    }
 
     // Stacked-card motion (see NavMotion.kt): push slides the new screen in from the right while
     // the old one shrinks back; pop and predictive back reverse it.

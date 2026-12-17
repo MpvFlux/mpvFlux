@@ -47,6 +47,7 @@ import app.marlboroadvance.mpvex.preferences.AppearancePreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.ui.browser.LocalNavigationBarHeight
+import app.marlboroadvance.mpvex.ui.browser.ScrollToTopOnReselect
 import app.marlboroadvance.mpvex.ui.browser.NavigationBarState
 import app.marlboroadvance.mpvex.ui.browser.cards.FolderCardSettings
 import app.marlboroadvance.mpvex.ui.browser.cards.PlaylistCard
@@ -129,6 +130,7 @@ object PlaylistScreen : Screen {
     BackHandler(enabled = selectionManager.isInSelectionMode) { selectionManager.clear() }
 
     val listState = rememberLazyListState()
+    ScrollToTopOnReselect(listState)
     // Fills the bar once the list is scrolled under it.
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(listState)
 

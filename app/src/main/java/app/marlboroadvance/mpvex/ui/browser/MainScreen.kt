@@ -1,16 +1,17 @@
 package app.marlboroadvance.mpvex.ui.browser
 
-import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.WatchLater
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import android.app.Application
 import androidx.compose.material3.MotionScheme
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -20,6 +21,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.marlboroadvance.mpvex.ui.browser.components.actionFeedbackClearance
 import app.marlboroadvance.mpvex.ui.browser.folderlist.FolderListViewModel
 import app.marlboroadvance.mpvex.ui.browser.states.AccessGranted
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -32,6 +34,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,24 +47,17 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.LibraryMusic
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
-import androidx.compose.material3.ShortNavigationBarItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.WideNavigationRailItem
-import androidx.compose.material3.WideNavigationRailItemDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -70,9 +69,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
@@ -81,7 +81,6 @@ import androidx.compose.ui.zIndex
 import app.marlboroadvance.mpvex.R
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleOut
-import androidx.compose.material.icons.outlined.Language
 import androidx.compose.runtime.rememberUpdatedState
 import app.marlboroadvance.mpvex.preferences.AppearancePreferences
 import app.marlboroadvance.mpvex.preferences.BrowserPreferences
@@ -174,6 +173,17 @@ object MainScreen : Screen {
       pageCount = { currentNavItems.size }
     )
     val scope = rememberCoroutineScope()
+    // Tab changes move the whole screen, so they use the slow spring.
+    val pageSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
+    // Tells a tab page to scroll to the top when its navigation item is tapped again.
+    val reselected = remember { MutableSharedFlow<MainTab>(extraBufferCapacity = 1) }
+    val onTabClick: (Int) -> Unit = { index ->
+      if (pagerState.currentPage == index && !pagerState.isScrollInProgress) {
+        currentNavItems.getOrNull(index)?.let { reselected.tryEmit(it) }
+      } else {
+        scope.launch { pagerState.animateScrollToPage(index, animationSpec = pageSpec) }
+      }
+    }
 
     LaunchedEffect(pagerState.currentPage) {
       navItems.getOrNull(pagerState.currentPage)?.let { persistentSelectedTab = it }
@@ -193,29 +203,14 @@ object MainScreen : Screen {
     // then disappears on the permission-denied screen.
     val showNavigation = NavigationBarState.isNavigationBarVisible
 
-    // Standard motion for navigation chrome (no bounce); unselected colours are M3 defaults.
+    // Standard motion for navigation chrome (no bounce); colours are the M3 defaults.
     val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     // Leaving the welcome screen never bounces, whatever the app's motion setting is.
     val revealFadeSpec = remember { MotionScheme.standard().slowEffectsSpec<Float>() }
     val revealScaleSpec = remember { MotionScheme.standard().slowSpatialSpec<Float>() }
-    // Tab changes move the whole screen, so they use the slow spring.
-    val pageSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
     // graphicsLayer translation isn't mirrored automatically, unlike the pager itself.
     val pageDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
-    val primary = MaterialTheme.colorScheme.primary
-    val onPrimaryContainer = MaterialTheme.colorScheme.onPrimaryContainer
-    val primaryContainer = MaterialTheme.colorScheme.primaryContainer
-    val barItemColors = ShortNavigationBarItemDefaults.colors(
-      selectedIconColor = onPrimaryContainer,
-      selectedTextColorTopIconPosition = primary,
-      selectedIndicatorColor = primaryContainer,
-    )
-    val railItemColors = WideNavigationRailItemDefaults.colors(
-      selectedIconColor = onPrimaryContainer,
-      selectedTextColorTopIconPosition = primary,
-      selectedIndicatorColor = primaryContainer,
-    )
 
     Scaffold(
       modifier = Modifier.fillMaxSize(),
@@ -259,19 +254,14 @@ object MainScreen : Screen {
                   val selected = pagerState.targetPage == index
                   ShortNavigationBarItem(
                     selected = selected,
-                    onClick = {
-                      scope.launch {
-                        pagerState.animateScrollToPage(index, animationSpec = pageSpec)
-                      }
-                    },
+                    onClick = { onTabClick(index) },
                     icon = {
                       Icon(
-                        imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                        painter = painterResource(item.icon),
                         contentDescription = null
                       )
                     },
-                    label = { NavigationLabel(item.labelRes, selected) },
-                    colors = barItemColors
+                    label = { NavigationLabel(item.labelRes, selected) }
                   )
                 }
               }
@@ -287,6 +277,8 @@ object MainScreen : Screen {
       } else {
         paddingValues.calculateBottomPadding()
       }
+      // The rail already clears the start-side system inset, so screens next to it must not.
+      val railInsets = WideNavigationRailDefaults.windowInsets.only(WindowInsetsSides.Start)
       CompositionLocalProvider(
         LocalNavigationBarHeight provides bottomInset
       ) {
@@ -316,19 +308,14 @@ object MainScreen : Screen {
                 WideNavigationRailItem(
                   selected = selected,
                   railExpanded = false,
-                  onClick = {
-                    scope.launch {
-                      pagerState.animateScrollToPage(index, animationSpec = pageSpec)
-                    }
-                  },
+                  onClick = { onTabClick(index) },
                   icon = {
                     Icon(
-                      imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                      painter = painterResource(item.icon),
                       contentDescription = null
                     )
                   },
-                  label = { NavigationLabel(item.labelRes, selected) },
-                  colors = railItemColors
+                  label = { NavigationLabel(item.labelRes, selected) }
                 )
               }
             }
@@ -338,7 +325,10 @@ object MainScreen : Screen {
           Box(
             modifier = Modifier
               .weight(1f)
-              .fillMaxHeight(),
+              .fillMaxHeight()
+              .then(
+                if (useRail && showNavigation) Modifier.consumeWindowInsets(railInsets) else Modifier
+              ),
           ) {
             if (storageMode != StorageMode.NeedsChoice) {
               HorizontalPager(
@@ -371,7 +361,13 @@ object MainScreen : Screen {
                       alpha = 1f - progress * PARALLAX_DIM
                     }
                 ) {
-                  CompositionLocalProvider(LocalIsCurrentTab provides isCurrentTab) {
+                  val tabReselects = remember(page) {
+                    reselected.filter { it == currentNavItems.getOrNull(page) }.map { }
+                  }
+                  CompositionLocalProvider(
+                    LocalIsCurrentTab provides isCurrentTab,
+                    LocalTabReselects provides tabReselects,
+                  ) {
                     when (currentNavItems.getOrNull(page)) {
                       null -> Unit
                       MainTab.Home -> FolderListScreen.Content()
@@ -443,6 +439,17 @@ val LocalNavigationBarHeight = compositionLocalOf { 0.dp }
 /** False for a tab page that is composed but off screen, e.g. so it leaves Back alone. */
 val LocalIsCurrentTab = compositionLocalOf { true }
 
+/** Emits when the navigation item of the visible tab is tapped again. */
+val LocalTabReselects = compositionLocalOf<Flow<Unit>> { emptyFlow() }
+
+/** Scrolls a tab's list back to the top when its navigation item is tapped again. */
+@Composable
+fun ScrollToTopOnReselect(listState: LazyListState) {
+  val reselects = LocalTabReselects.current
+  // collectLatest: a finger on the list cancels the scroll without ending the collection.
+  LaunchedEffect(reselects, listState) { reselects.collectLatest { listState.animateScrollToItem(0) } }
+}
+
 /** How long the welcome screen gets to leave before the navigation bar fades in. */
 private const val NAVIGATION_REVEAL_DELAY_MS = 200L
 
@@ -464,20 +471,20 @@ private fun NavigationLabel(@StringRes labelRes: Int, selected: Boolean) {
     } else {
       MaterialTheme.typography.labelMedium
     },
-    maxLines = 1,
+    // Two lines, so longer translations and large text still show the whole label.
+    maxLines = 2,
+    textAlign = TextAlign.Center,
     overflow = TextOverflow.Ellipsis,
   )
 }
 
 internal enum class MainTab(
-  val selectedIcon: ImageVector,
-  val unselectedIcon: ImageVector,
+  @DrawableRes val icon: Int,
   @StringRes val labelRes: Int,
 ) {
-  Home(Icons.Rounded.Home, Icons.Outlined.Home, R.string.home),
-  // A clock, because History's filled and outlined glyphs are identical.
-  Recents(Icons.Rounded.WatchLater, Icons.Outlined.Schedule, R.string.recents),
-  Playlists(Icons.AutoMirrored.Rounded.PlaylistPlay, Icons.AutoMirrored.Outlined.PlaylistPlay, R.string.playlists),
-  Network(Icons.Rounded.Language, Icons.Outlined.Language, R.string.nav_network),
-  Audio(Icons.Rounded.LibraryMusic, Icons.Outlined.LibraryMusic, R.string.nav_audio),
+  Home(R.drawable.ic_sym_home_fill, R.string.home),
+  Recents(R.drawable.ic_sym_history, R.string.recents),
+  Playlists(R.drawable.ic_sym_playlist_play, R.string.nav_playlists),
+  Network(R.drawable.ic_sym_language, R.string.nav_network),
+  Audio(R.drawable.ic_sym_library_music_fill, R.string.nav_audio),
 }

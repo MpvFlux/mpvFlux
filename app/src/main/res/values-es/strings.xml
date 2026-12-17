@@ -533,6 +533,7 @@
   <string name="home">Inicio</string>
   <string name="recents">Recientes</string>
   <string name="playlists">Listas de reproducción</string>
+  <string name="nav_playlists">Listas</string>
   <string name="network">Red</string>
   <string name="seconds">Segundos</string>
   <string name="milliseconds">Milisegundos</string>
