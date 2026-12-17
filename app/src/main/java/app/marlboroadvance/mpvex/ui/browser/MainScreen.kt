@@ -1,6 +1,5 @@
 package app.marlboroadvance.mpvex.ui.browser
 
-import app.marlboroadvance.mpvex.ui.theme.spacing
 import android.app.Application
 import androidx.compose.material3.MotionScheme
 import androidx.compose.ui.input.pointer.pointerInput
@@ -40,20 +39,15 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailDefaults
@@ -67,7 +61,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -195,7 +188,7 @@ object MainScreen : Screen {
       if (pagerState.currentPage != target) pagerState.scrollToPage(target)
     }
 
-    // Material 3 adaptive navigation: the floating bar on phones in portrait, a navigation
+    // Material 3 adaptive navigation: a bottom bar on phones in portrait, a navigation
     // rail on wider windows (landscape phones, tablets, foldables, split screen) so the
     // bar doesn't eat vertical space and content isn't stretched under it.
     val useRail = currentWindowWidthClass() != WindowWidthClass.Compact
@@ -232,40 +225,21 @@ object MainScreen : Screen {
             targetOffsetY = { fullHeight -> fullHeight }
           )
         ) {
-          Box(
-            modifier = Modifier
-              .fillMaxWidth()
-              .actionFeedbackClearance()
-              .windowInsetsPadding(WindowInsets.navigationBars)
-              .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small)
-          ) {
-            // No fillMaxWidth here: Surface would pass that minimum width on to
-            // ShortNavigationBar, which then makes every item full width and pushes all but the
-            // first off screen. The bar fills the width on its own.
-            Surface(
-              shape = CircleShape,
-              color = MaterialTheme.colorScheme.surfaceContainer,
-            ) {
-              ShortNavigationBar(
-                containerColor = Color.Transparent,
-                windowInsets = WindowInsets(0, 0, 0, 0)
-              ) {
-                navItems.forEachIndexed { index, item ->
-                  // targetPage, so a jump across several tabs doesn't light up each one on the way.
-                  val selected = pagerState.targetPage == index
-                  ShortNavigationBarItem(
-                    selected = selected,
-                    onClick = { onTabClick(index) },
-                    icon = {
-                      Icon(
-                        painter = painterResource(if (selected) item.selectedIcon else item.unselectedIcon),
-                        contentDescription = null
-                      )
-                    },
-                    label = { NavigationLabel(item.labelRes, selected) }
+          ShortNavigationBar(modifier = Modifier.actionFeedbackClearance()) {
+            navItems.forEachIndexed { index, item ->
+              // targetPage, so a jump across several tabs doesn't light up each one on the way.
+              val selected = pagerState.targetPage == index
+              ShortNavigationBarItem(
+                selected = selected,
+                onClick = { onTabClick(index) },
+                icon = {
+                  Icon(
+                    painter = painterResource(if (selected) item.selectedIcon else item.unselectedIcon),
+                    contentDescription = null
                   )
-                }
-              }
+                },
+                label = { NavigationLabel(item.labelRes, selected) }
+              )
             }
           }
         }
