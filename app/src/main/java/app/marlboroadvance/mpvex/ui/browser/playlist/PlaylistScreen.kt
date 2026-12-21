@@ -121,12 +121,11 @@ object PlaylistScreen : Screen {
     }
 
     var showFloatingBottomBar by remember { mutableStateOf(false) }
-    var showActionSheet by remember { mutableStateOf(false) }
+    var showActionSheet by rememberSaveable { mutableStateOf(false) }
     val deleteDialogOpen = rememberSaveable { mutableStateOf(false) }
     val renameDialogOpen = rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val playFailedMessage = stringResource(R.string.playlist_play_failed)
-    val errorIcon = ImageVector.vectorResource(R.drawable.ic_sym_error_fill)
     
     val navBarHeight = LocalNavigationBarHeight.current
 
@@ -246,7 +245,7 @@ object PlaylistScreen : Screen {
                   if (playPlaylists(context, repository, selected)) {
                     selectionManager.clear()
                   } else {
-                    feedback.show(playFailedMessage, errorIcon, isError = true)
+                    feedback.show(playFailedMessage, isError = true)
                   }
                 }
               }),

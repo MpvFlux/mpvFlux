@@ -3,7 +3,7 @@ package app.marlboroadvance.mpvex.ui.preferences.components
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Build
-import android.widget.Toast
+import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -205,6 +205,7 @@ fun CodecDetailSheet(codec: CodecCatalog.Codec, onDismiss: () -> Unit) {
 @Composable
 fun CopyCodecReportAction(codecs: List<CodecCatalog.Codec>) {
   val context = LocalContext.current
+  val feedback = rememberActionFeedbackState()
   val copied = stringResource(R.string.codec_support_copied)
   val label = stringResource(R.string.codec_support_copy_report)
   val report = remember(codecs) { CodecCatalog.asText(codecs) }
@@ -214,7 +215,7 @@ fun CopyCodecReportAction(codecs: List<CodecCatalog.Codec>) {
         ?.setPrimaryClip(ClipData.newPlainText("MpvFlux codec support", report))
       // Android 13+ shows its own "Copied" confirmation.
       if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-        Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
+        feedback.show(copied)
       }
     },
     shapes = IconButtonDefaults.shapes(),

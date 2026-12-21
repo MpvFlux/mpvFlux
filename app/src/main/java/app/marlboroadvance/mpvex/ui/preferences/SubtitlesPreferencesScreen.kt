@@ -64,6 +64,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -112,9 +113,6 @@ object SubtitlesPreferencesScreen : Screen {
     val preferences = koinInject<SubtitlesPreferences>()
     val screenScope = rememberCoroutineScope()
     val feedback = rememberActionFeedbackState()
-    // Read in composition: drawables cannot be loaded from callbacks.
-    val errorIcon = ImageVector.vectorResource(R.drawable.ic_sym_error_fill)
-    val deleteIcon = ImageVector.vectorResource(R.drawable.ic_sym_delete_fill)
 
     PreferenceScreenScaffold(
       title = { Text(text = stringResource(R.string.pref_subtitles)) },
@@ -123,7 +121,7 @@ object SubtitlesPreferencesScreen : Screen {
       ProvidePreferenceLocals {
         var customFontEntries by remember { mutableStateOf<List<CustomFontEntry>>(emptyList()) }
         var fontLoadTrigger by remember { mutableIntStateOf(0) }
-        var showFontViewerSheet by remember { mutableStateOf(false) }
+        var showFontViewerSheet by rememberSaveable { mutableStateOf(false) }
         var fontViewerEntries by remember { mutableStateOf<List<Pair<CustomFontEntry, FontFamily?>>>(emptyList()) }
         var isFontViewerLoading by remember { mutableStateOf(false) }
         // A font removed from the list but not yet deleted from disk, so the user can still undo.
@@ -183,7 +181,6 @@ object SubtitlesPreferencesScreen : Screen {
           fontViewerEntries = fontViewerEntries.filterNot { it.first == entry }
           fontFeedback.show(
             message = context.getString(R.string.font_removed),
-            icon = deleteIcon,
             onUndo = {
               if (pendingFontDelete == entry) {
                 pendingFontDelete = null
@@ -363,7 +360,7 @@ object SubtitlesPreferencesScreen : Screen {
 
 
                 // Advanced Filters (Toggleable)
-                var showAdvanced by remember { mutableStateOf(false) }
+                var showAdvanced by rememberSaveable { mutableStateOf(false) }
                 val chevronRotation by animateFloatAsState(
                   targetValue = if (showAdvanced) 180f else 0f,
                   label = "advancedChevron",
@@ -453,7 +450,7 @@ object SubtitlesPreferencesScreen : Screen {
                   onClick = {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(context.getString(R.string.wyzie_url)))
                     runCatching { context.startActivity(intent) }.onFailure {
-                      feedback.show(context.getString(R.string.about_no_browser), errorIcon, isError = true)
+                      feedback.show(context.getString(R.string.about_no_browser), isError = true)
                     }
                   },
                   shapes = ButtonDefaults.shapes(),
@@ -472,7 +469,7 @@ object SubtitlesPreferencesScreen : Screen {
             PreferenceSection(title = stringResource(R.string.pref_subtitles_section_downloads)) {
 
               PreferenceCard {
-                var showClearDialog by remember { mutableStateOf(false) }
+                var showClearDialog by rememberSaveable { mutableStateOf(false) }
                 // Number of subtitle files in the save folder; -1 while counting.
                 var clearCount by remember { mutableIntStateOf(-1) }
 
@@ -570,7 +567,6 @@ object SubtitlesPreferencesScreen : Screen {
                             )
                             feedback.show(
                               message = message,
-                              icon = if (result.isSuccess) deleteIcon else errorIcon,
                               isError = result.isFailure,
                             )
                           }
@@ -775,7 +771,7 @@ fun MultiChoicePreference(
   onValuesChange: (Set<String>) -> Unit,
   hasAllOption: Boolean = false
 ) {
-  var showSheet by remember { mutableStateOf(false) }
+  var showSheet by rememberSaveable { mutableStateOf(false) }
 
   Preference(
     title = title,
@@ -789,7 +785,7 @@ fun MultiChoicePreference(
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
           )
     val scope = rememberCoroutineScope()
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
 
     val closeSheet: () -> Unit = {
       scope.launch { sheetState.hide() }.invokeOnCompletion {

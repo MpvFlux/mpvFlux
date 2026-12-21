@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,7 +56,7 @@ object DecoderPreferencesScreen : Screen {
     val backstack = LocalBackStack.current
     val context = LocalContext.current
     val isVulkanSupported = remember { VulkanUtils.isVulkanSupported(context) }
-    var showGpuNextWarning by remember { mutableStateOf(false) }
+    var showGpuNextWarning by rememberSaveable { mutableStateOf(false) }
 
     PreferenceScreenScaffold(
       title = { Text(text = stringResource(R.string.pref_decoder)) },

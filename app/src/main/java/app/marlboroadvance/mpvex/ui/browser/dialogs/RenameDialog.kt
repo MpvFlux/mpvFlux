@@ -28,6 +28,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -92,7 +93,7 @@ fun RenameDialog(
   }
 
   // Pre-select the whole stem (extension is held separately) so typing replaces it.
-  var field by remember(currentName) {
+  var field by rememberSaveable(currentName, stateSaver = TextFieldValue.Saver) {
     mutableStateOf(TextFieldValue(currentName, TextRange(0, currentName.length)))
   }
   val baseName = field.text

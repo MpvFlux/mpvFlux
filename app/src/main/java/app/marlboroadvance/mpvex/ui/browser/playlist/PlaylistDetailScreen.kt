@@ -137,7 +137,7 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
     val listState = rememberLazyListState()
     val deleteDialogOpen = rememberSaveable { mutableStateOf(false) }
     var showUrlDialog by rememberSaveable { mutableStateOf(false) }
-    var urlDialogContent by remember { mutableStateOf("") }
+    var urlDialogContent by rememberSaveable { mutableStateOf("") }
     var isReorderMode by rememberSaveable { mutableStateOf(false) }
     var toolbarExpanded by rememberSaveable { mutableStateOf(true) }
     LaunchedEffect(selectionManager.isInSelectionMode) {
@@ -153,8 +153,6 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
     }
 
     val urlCopiedText = stringResource(R.string.url_copied)
-    // Read in composition: feedback.show runs from callbacks, where drawables cannot be loaded.
-    val linkIcon = ImageVector.vectorResource(R.drawable.ic_sym_link_fill)
 
     val extractAudio = app.marlboroadvance.mpvex.ui.browser.sheets.rememberExtractAudioController()
     app.marlboroadvance.mpvex.ui.browser.sheets.ExtractAudioHost(extractAudio)
@@ -403,7 +401,7 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
         onCopy = {
           val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
           cm.setPrimaryClip(ClipData.newPlainText("URL", urlDialogContent))
-          feedback.show(urlCopiedText, linkIcon)
+          feedback.show(urlCopiedText)
         }
       )
     }

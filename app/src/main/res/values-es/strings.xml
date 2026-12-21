@@ -622,8 +622,6 @@
   <string name="perm_why_intro">MpvFlux necesita acceso a tus archivos de video para cumplir su función principal como reproductor multimedia.</string>
   <string name="perm_why_used_for">El permiso se usa exclusivamente para:</string>
   <string name="perm_why_uses">• Buscar y mostrar tus archivos de video\n• Reproducir contenido multimedia\n• Cargar archivos de subtítulos</string>
-  <string name="perm_why_history">MpvFlux necesita acceso al almacenamiento porque es esencial para encontrar todos los archivos multimedia y de subtítulos en tu dispositivo, incluidos los que el sistema no indexa.</string>
-  <string name="perm_why_policy">Debido a un cambio en la política de seguridad, las aplicaciones creadas para Android 11 y versiones posteriores necesitan este permiso adicional para acceder a los mismos archivos.</string>
   <string name="perm_why_scope">Este permiso solo se usa para buscar archivos multimedia y de subtítulos en tu dispositivo. No da acceso a los datos privados de otras aplicaciones.</string>
   <string name="perm_why_open_source">MpvFlux es de código abierto. Puedes revisar el código y verificar cómo se usan los permisos en nuestro repositorio de GitHub:</string>
   <string name="perm_why_privacy">Tus archivos nunca se usan para otros fines, ni se suben ni se almacenan en ningún servidor. Permanecen en tu dispositivo.</string>
@@ -1147,21 +1145,11 @@
 
   <!-- Welcome / storage choice -->
   <string name="welcome_title">Bienvenido a MpvFlux</string>
-  <string name="welcome_subtitle">Elige cómo quieres empezar. Puedes cambiarlo cuando quieras en Ajustes.</string>
-  <string name="welcome_local_title">Reproducir videos de este dispositivo</string>
   <string name="welcome_local_description">Permite el acceso a archivos para explorar carpetas y reproducir tus videos locales.</string>
   <string name="welcome_stream_title">Solo transmitir desde enlaces</string>
-  <string name="welcome_stream_description">Reproduce transmisiones de red sin dar acceso a tus archivos.</string>
-  <string name="welcome_recommended">Recomendado</string>
   <string name="welcome_continue">Continuar</string>
   <string name="welcome_granted_title">Acceso concedido</string>
   <string name="welcome_granted_subtitle">Tus videos están listos para añadirse a tu biblioteca.</string>
-  <string name="welcome_searching">Buscando tus videos…</string>
-  <string name="welcome_no_videos">Aún no se encontraron videos</string>
-  <plurals name="welcome_found_folders">
-    <item quantity="one">Se encontró %d carpeta</item>
-    <item quantity="other">Se encontraron %d carpetas</item>
-  </plurals>
 
   <!-- Network tab -->
   <string name="network_url_label">Enlace de transmisión</string>

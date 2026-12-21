@@ -47,11 +47,7 @@ fun MpvexTheme(
     val darkTheme = isSystemInDarkTheme()
     val context = LocalContext.current
 
-    val useDarkTheme = when (darkMode) {
-        DarkMode.Dark -> true
-        DarkMode.Light -> false
-        DarkMode.System -> darkTheme
-    }
+    val useDarkTheme = darkMode.isDark(darkTheme)
 
     val colorScheme = when {
         appTheme.isDynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
@@ -102,6 +98,10 @@ enum class DarkMode(
     Dark(R.string.pref_appearance_darkmode_dark),
     Light(R.string.pref_appearance_darkmode_light),
     System(R.string.pref_appearance_darkmode_system),
+    ;
+
+    /** Whether this mode resolves to dark, given the system setting. */
+    fun isDark(systemDark: Boolean): Boolean = this == Dark || (this == System && systemDark)
 }
 
 private const val RIPPLE_DRAGGED_ALPHA = .5f

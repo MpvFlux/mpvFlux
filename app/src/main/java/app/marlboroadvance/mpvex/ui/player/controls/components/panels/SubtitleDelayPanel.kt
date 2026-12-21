@@ -53,6 +53,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.TextButton
@@ -199,7 +200,7 @@ fun DelayCardContent(
           modifier =
             Modifier
               .clip(MaterialTheme.shapes.large)
-              .clickable(enabled = !isMeasuring) { showValueDialog = true }
+              .clickable(enabled = !isMeasuring, role = Role.Button) { showValueDialog = true }
               .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.extraSmall),
         )
         var lastTick by remember { mutableIntStateOf((delay * 10).roundToInt()) }

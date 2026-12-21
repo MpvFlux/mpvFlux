@@ -8,7 +8,9 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import android.content.Intent
-import android.widget.Toast
+import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackSheetHost
+import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackState
+import app.marlboroadvance.mpvex.ui.browser.components.rememberSheetActionFeedbackState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -73,7 +76,7 @@ private fun String.withoutKeyPrefix(): String = trim().removePrefix(KeyPrefix)
 fun WyzieApiKeyPreference() {
   val preferences = koinInject<SubtitlesPreferences>()
   val savedKey by preferences.wyzieApiKey.collectAsState()
-  var showSheet by remember { mutableStateOf(false) }
+  var showSheet by rememberSaveable { mutableStateOf(false) }
 
   Preference(
     title = { Text(stringResource(R.string.pref_wyzie_key_title)) },
@@ -105,11 +108,13 @@ private fun WyzieApiKeySheet(onDismiss: () -> Unit) {
   val preferences = koinInject<SubtitlesPreferences>()
   val repository = koinInject<WyzieSearchRepository>()
   val scope = rememberCoroutineScope()
+  // The sheet draws above the app snackbar, so messages are shown inside the sheet.
+  val feedback = rememberSheetActionFeedbackState()
   val savedKey by preferences.wyzieApiKey.collectAsState()
   val status by preferences.wyzieKeyStatus.collectAsState()
 
   var replacing by remember { mutableStateOf(false) }
-  var input by remember { mutableStateOf("") }
+  var input by rememberSaveable { mutableStateOf("") }
   var testing by remember { mutableStateOf(false) }
   var error by remember { mutableStateOf<Throwable?>(null) }
 
@@ -131,11 +136,11 @@ private fun WyzieApiKeySheet(onDismiss: () -> Unit) {
       when {
         failure == null -> {
           save(key, WyzieKeyStatus.Working)
-          Toast.makeText(context, R.string.pref_wyzie_key_added, Toast.LENGTH_SHORT).show()
+          feedback.show(context.getString(R.string.pref_wyzie_key_added))
         }
         (failure as? WyzieKeyException)?.kind == WyzieKeyException.Kind.DailyLimit -> {
           save(key, WyzieKeyStatus.LimitReached)
-          Toast.makeText(context, R.string.pref_wyzie_key_added_limit, Toast.LENGTH_SHORT).show()
+          feedback.show(context.getString(R.string.pref_wyzie_key_added_limit))
         }
         else -> error = failure
       }
@@ -185,6 +190,7 @@ private fun WyzieApiKeySheet(onDismiss: () -> Unit) {
             (error as? WyzieKeyException)?.kind != WyzieKeyException.Kind.Invalid,
           onTestAndSave = { testAndSave(KeyPrefix + input) },
           onSaveAnyway = { save(KeyPrefix + input, WyzieKeyStatus.Unchecked) },
+          feedback = feedback,
         )
       } else {
         SavedKey(
@@ -203,6 +209,7 @@ private fun WyzieApiKeySheet(onDismiss: () -> Unit) {
           },
         )
       }
+      ActionFeedbackSheetHost(feedback)
     }
   }
 }
@@ -217,6 +224,7 @@ private fun KeyEntry(
   canSaveAnyway: Boolean,
   onTestAndSave: () -> Unit,
   onSaveAnyway: () -> Unit,
+  feedback: ActionFeedbackState,
 ) {
   val context = LocalContext.current
   val clipboard = LocalClipboard.current
@@ -231,7 +239,7 @@ private fun KeyEntry(
     onClick = {
       val intent = Intent(Intent.ACTION_VIEW, context.getString(R.string.wyzie_key_url).toUri())
       runCatching { context.startActivity(intent) }.onFailure {
-        Toast.makeText(context, R.string.about_no_browser, Toast.LENGTH_SHORT).show()
+        feedback.show(context.getString(R.string.about_no_browser), isError = true)
       }
     },
     shapes = ButtonDefaults.shapes(),

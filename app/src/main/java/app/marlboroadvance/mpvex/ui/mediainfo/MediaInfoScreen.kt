@@ -119,8 +119,7 @@ internal class CopyActions(
   }
 
   fun showMessage(message: String, isError: Boolean = false) {
-    val icon = if (isError) ImageVector.vectorResource(context.theme, context.resources, R.drawable.ic_sym_error_fill) else ImageVector.vectorResource(context.theme, context.resources, R.drawable.ic_sym_content_copy_fill)
-    feedback.show(message, icon, isError = isError)
+    feedback.show(message, isError = isError)
   }
 }
 

@@ -604,8 +604,6 @@
   <string name="perm_why_intro">يحتاج MpvFlux إلى الوصول إلى ملفات الفيديو لديك ليؤدي وظيفته الأساسية كمشغّل وسائط.</string>
   <string name="perm_why_used_for">يُستخدم هذا الإذن حصراً من أجل:</string>
   <string name="perm_why_uses">• اكتشاف ملفات الفيديو وعرضها\n• تشغيل محتوى الوسائط\n• تحميل ملفات الترجمة</string>
-  <string name="perm_why_history">يحتاج MpvFlux إلى صلاحية الوصول إلى التخزين لأنها ضرورية للعثور على جميع ملفات الوسائط والترجمة في جهازك، بما فيها الملفات التي لا يفهرسها النظام.</string>
-  <string name="perm_why_policy">بسبب تغيير في سياسة الأمان، تحتاج التطبيقات المبنية لأندرويد 11 وما بعده إلى هذا الإذن الإضافي للوصول إلى الملفات نفسها.</string>
   <string name="perm_why_scope">يُستخدم هذا الإذن فقط لاكتشاف ملفات الوسائط والترجمة في جهازك. ولا يمنح الوصول إلى البيانات الخاصة بالتطبيقات الأخرى.</string>
   <string name="perm_why_open_source">MpvFlux تطبيق مفتوح المصدر. يمكنك مراجعة الشيفرة والتحقق من كيفية استخدام الأذونات في مستودعنا على GitHub:</string>
   <string name="perm_why_privacy">لا تُستخدم ملفاتك لأي غرض آخر، ولا تُرفع إلى أي خادم ولا تُخزَّن عليه. وتبقى على جهازك.</string>
@@ -1136,25 +1134,11 @@
 
   <!-- Welcome / storage choice -->
   <string name="welcome_title">مرحبًا بك في MpvFlux</string>
-  <string name="welcome_subtitle">اختر طريقة البدء. يمكنك تغيير ذلك في أي وقت من الإعدادات.</string>
-  <string name="welcome_local_title">تشغيل الفيديوهات على هذا الجهاز</string>
   <string name="welcome_local_description">اسمح بالوصول إلى الملفات لتصفح المجلدات وتشغيل فيديوهاتك المحلية.</string>
   <string name="welcome_stream_title">البث من الروابط فقط</string>
-  <string name="welcome_stream_description">شغّل البث عبر الشبكة دون منح الوصول إلى ملفاتك.</string>
-  <string name="welcome_recommended">موصى به</string>
   <string name="welcome_continue">متابعة</string>
   <string name="welcome_granted_title">تم منح الوصول</string>
   <string name="welcome_granted_subtitle">فيديوهاتك جاهزة للإضافة إلى مكتبتك.</string>
-  <string name="welcome_searching">جارٍ البحث عن فيديوهاتك…</string>
-  <string name="welcome_no_videos">لم يُعثر على فيديوهات بعد</string>
-  <plurals name="welcome_found_folders">
-    <item quantity="zero">تم العثور على %d مجلد</item>
-    <item quantity="one">تم العثور على مجلد واحد (%d)</item>
-    <item quantity="two">تم العثور على مجلدين (%d)</item>
-    <item quantity="few">تم العثور على %d مجلدات</item>
-    <item quantity="many">تم العثور على %d مجلدًا</item>
-    <item quantity="other">تم العثور على %d مجلد</item>
-  </plurals>
 
   <!-- Network tab -->
   <string name="network_url_label">رابط البث</string>

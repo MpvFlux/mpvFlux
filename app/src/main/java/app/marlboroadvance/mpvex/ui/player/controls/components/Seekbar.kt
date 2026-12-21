@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -312,7 +313,7 @@ fun VideoTimer(
             .heightIn(min = 48.dp)
             .then(
                 if (onClick != null) {
-                    Modifier.clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+                    Modifier.clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick)
                 } else {
                     Modifier
                 },
@@ -638,7 +639,7 @@ private class FineScrub {
  *            values here only mirror SliderTokens (material3 1.5.0) for the time bubble and
  *            the settings picker.
  * Slim     - 6dp track, 4x24dp thumb, 4dp gap. Custom: below the smallest M3 size.
- * Thick    - 22dp track with 8dp corners, 6x40dp thumb, 6dp gap. Custom: close to M3 S.
+ * Thick    - 20dp track with 8dp corners, 6x32dp thumb, 6dp gap. Custom: close to M3 S.
  */
 internal data class SeekbarMetrics(
     val trackHeight: Dp,
@@ -651,7 +652,7 @@ internal data class SeekbarMetrics(
 internal fun seekbarMetrics(style: SeekbarStyle): SeekbarMetrics = when (style) {
     SeekbarStyle.Slim -> SeekbarMetrics(trackHeight = 6.dp, trackCorner = 3.dp, thumbWidth = 4.dp, thumbHeight = 24.dp, thumbGap = 4.dp)
     SeekbarStyle.Standard -> SeekbarMetrics(trackHeight = 16.dp, trackCorner = 8.dp, thumbWidth = 4.dp, thumbHeight = 44.dp, thumbGap = 6.dp)
-    SeekbarStyle.Thick -> SeekbarMetrics(trackHeight = 22.dp, trackCorner = 8.dp, thumbWidth = 6.dp, thumbHeight = 40.dp, thumbGap = 6.dp)
+    SeekbarStyle.Thick -> SeekbarMetrics(trackHeight = 20.dp, trackCorner = 8.dp, thumbWidth = 6.dp, thumbHeight = 32.dp, thumbGap = 6.dp)
 }
 
 /** Unplayed-track colour: the accent at 40%, a lower-emphasis tone that still reads over video. */

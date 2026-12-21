@@ -48,6 +48,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -85,11 +86,10 @@ fun AddToPlaylistDialog(
   val scope = rememberCoroutineScope()
   val context = LocalContext.current
   val feedback = rememberActionFeedbackState()
-  val addedIcon = ImageVector.vectorResource(R.drawable.ic_sym_playlist_add_fill)
 
   if (!isOpen) return
 
-  var isCreating by remember { mutableStateOf(false) }
+  var isCreating by rememberSaveable { mutableStateOf(false) }
   // Set once a choice is made: blocks a second tap and lets the sheet hide over the keyboard.
   var closing by remember { mutableStateOf(false) }
   val focusManager = LocalFocusManager.current
@@ -129,7 +129,7 @@ fun AddToPlaylistDialog(
         onSuccess()
         onDismiss()
         // After the sheet is gone, or the snackbar would be drawn underneath it.
-        feedback.show(message, addedIcon)
+        feedback.show(message)
       }
     }
   }

@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,7 +49,7 @@ fun LanguagePickerPreference(
   onValueChange: (String) -> Unit,
   showOffOption: Boolean = false,
 ) {
-  var showSheet by remember { mutableStateOf(false) }
+  var showSheet by rememberSaveable { mutableStateOf(false) }
   val isOff = showOffOption && PreferredLanguage.isOff(value)
   val selected = remember(value) { PreferredLanguage.fromStored(value) }
 

@@ -106,21 +106,17 @@ object ExtractedAudioScreen {
     }
 
     val feedback = rememberActionFeedbackState()
-    // Read in composition: feedback.show runs from callbacks, where drawables cannot be loaded.
-    val deleteIcon = ImageVector.vectorResource(R.drawable.ic_sym_delete_fill)
-    val driveFileRenameOutlineIcon = ImageVector.vectorResource(R.drawable.ic_sym_drive_file_rename_outline_fill)
-    val errorIcon = ImageVector.vectorResource(R.drawable.ic_sym_error_fill)
     LaunchedEffect(viewModel) {
       viewModel.events.collect { event ->
         when (event) {
           ExtractedAudioViewModel.Event.Renamed ->
-            feedback.show(context.getString(R.string.rename_success), driveFileRenameOutlineIcon)
+            feedback.show(context.getString(R.string.rename_success))
           ExtractedAudioViewModel.Event.RenameFailed ->
-            feedback.show(context.getString(R.string.rename_failed), errorIcon, isError = true)
+            feedback.show(context.getString(R.string.rename_failed), isError = true)
           ExtractedAudioViewModel.Event.Deleted ->
-            feedback.show(context.resources.getQuantityString(R.plurals.delete_result_items, 1, 1), deleteIcon)
+            feedback.show(context.resources.getQuantityString(R.plurals.delete_result_items, 1, 1))
           ExtractedAudioViewModel.Event.DeleteFailed ->
-            feedback.show(context.getString(R.string.delete_result_failed), errorIcon, isError = true)
+            feedback.show(context.getString(R.string.delete_result_failed), isError = true)
         }
       }
     }

@@ -2,6 +2,7 @@ package app.marlboroadvance.mpvex.presentation.components
 
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import android.annotation.SuppressLint
@@ -71,7 +72,7 @@ fun ExpandableCard(
       modifier =
         Modifier
           .semantics { stateDescription = expandState }
-          .clickable(onClick = { onExpand(!isExpanded) })
+          .clickable(role = Role.Button, onClick = { onExpand(!isExpanded) })
           .padding(
             start = MaterialTheme.spacing.medium,
             top = MaterialTheme.spacing.medium,

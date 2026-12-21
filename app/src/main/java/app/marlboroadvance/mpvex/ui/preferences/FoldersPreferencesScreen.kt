@@ -46,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -88,7 +89,7 @@ object FoldersPreferencesScreen : Screen {
 
     val blacklistedFolders by preferences.blacklistedFolders.collectAsState()
     var availableFolders by remember { mutableStateOf<List<VideoFolder>>(emptyList()) }
-    var showAddSheet by remember { mutableStateOf(false) }
+    var showAddSheet by rememberSaveable { mutableStateOf(false) }
     // No half-open stop: Cancel and Add sit at the bottom and must show right away.
     val sheetState = rememberBottomSheetState(
       initialValue = SheetValue.Hidden,
@@ -97,22 +98,18 @@ object FoldersPreferencesScreen : Screen {
     
     var isLoading by remember { mutableStateOf(false) }
     var selectionState by remember { mutableStateOf(SelectionState<String>()) }
-    var showClearAllDialog by remember { mutableStateOf(false) }
+    var showClearAllDialog by rememberSaveable { mutableStateOf(false) }
 
     val blacklistedFoldersList = remember(blacklistedFolders) { blacklistedFolders.toList() }
 
     val feedback = rememberActionFeedbackState()
-    // Read in composition: drawables cannot be loaded from callbacks.
-    val unhideIcon = ImageVector.vectorResource(R.drawable.ic_sym_visibility_fill)
-    val hideIcon = ImageVector.vectorResource(R.drawable.ic_sym_visibility_off_fill)
     // Hidden folders are a plain preference set, so every change here can be undone by
     // putting the previous set back. One message per change, whether it covers 1 or many.
-    fun updateHidden(newSet: Set<String>, plural: Int, count: Int, icon: ImageVector) {
+    fun updateHidden(newSet: Set<String>, plural: Int, count: Int) {
       val previous = preferences.blacklistedFolders.get()
       preferences.blacklistedFolders.set(newSet)
       feedback.show(
         message = context.resources.getQuantityString(plural, count, count),
-        icon = icon,
         onUndo = { preferences.blacklistedFolders.set(previous) },
       )
     }
@@ -128,7 +125,7 @@ object FoldersPreferencesScreen : Screen {
             onBackClick = backstack::removeLastOrNull,
             onDeleteClick = {
               val removed = selectionState.selectedIds.toSet()
-              updateHidden(blacklistedFolders - removed, R.plurals.selection_folders_unhidden, removed.size, unhideIcon)
+              updateHidden(blacklistedFolders - removed, R.plurals.selection_folders_unhidden, removed.size)
               selectionState = selectionState.clear()
             },
             onSelectAll = { selectionState = selectionState.selectAll(blacklistedFoldersList) },
@@ -189,7 +186,7 @@ object FoldersPreferencesScreen : Screen {
                     isSelected = selectionState.isSelected(folderPath),
                     isInSelectionMode = selectionState.isInSelectionMode,
                     onRemove = {
-                      updateHidden(blacklistedFolders - folderPath, R.plurals.selection_folders_unhidden, 1, unhideIcon)
+                      updateHidden(blacklistedFolders - folderPath, R.plurals.selection_folders_unhidden, 1)
                     },
                     onLongClick = {
                       selectionState = selectionState.toggle(folderPath)
@@ -247,7 +244,7 @@ object FoldersPreferencesScreen : Screen {
           }
         },
         onAddFolders = { folderPaths ->
-          updateHidden(blacklistedFolders + folderPaths, R.plurals.selection_folders_hidden, folderPaths.size, hideIcon)
+          updateHidden(blacklistedFolders + folderPaths, R.plurals.selection_folders_hidden, folderPaths.size)
         },
         sheetState = sheetState,
       )
@@ -261,7 +258,7 @@ object FoldersPreferencesScreen : Screen {
         confirmButton = {
           TextButton(
             onClick = {
-              updateHidden(emptySet(), R.plurals.selection_folders_unhidden, blacklistedFolders.size, unhideIcon)
+              updateHidden(emptySet(), R.plurals.selection_folders_unhidden, blacklistedFolders.size)
               showClearAllDialog = false
             },
             shapes = ButtonDefaults.shapes(),

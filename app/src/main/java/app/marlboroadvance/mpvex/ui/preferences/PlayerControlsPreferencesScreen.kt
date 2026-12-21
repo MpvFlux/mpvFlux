@@ -95,7 +95,7 @@ object PlayerControlsPreferencesScreen : Screen {
     val bottomLeftButtons = remember(bottomLState) { appearancePrefs.parseButtons(bottomLState, mutableSetOf()) }
     val portraitBottomButtons = remember(portraitBottomState) { appearancePrefs.parseButtons(portraitBottomState, mutableSetOf()) }
 
-    var showResetDialog by remember { mutableStateOf(false) }
+    var showResetDialog by rememberSaveable { mutableStateOf(false) }
     if (showResetDialog) {
       AlertDialog(
         onDismissRequest = { showResetDialog = false },
@@ -289,8 +289,8 @@ object PlayerControlsPreferencesScreen : Screen {
               val predefinedTimeValues = listOf(500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000)
               val isCustomTimeValue = !predefinedTimeValues.contains(playerTimeToDisappear)
 
-              var showCustomTimeDialog by remember { mutableStateOf(false) }
-              var customTimeValue by remember { mutableStateOf("") }
+              var showCustomTimeDialog by rememberSaveable { mutableStateOf(false) }
+              var customTimeValue by rememberSaveable { mutableStateOf("") }
 
               PreferenceCard {
                 SwitchPreference(

@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import app.marlboroadvance.mpvex.preferences.AppearancePreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
-import app.marlboroadvance.mpvex.ui.theme.DarkMode
 import app.marlboroadvance.mpvex.ui.theme.MpvexTheme
 import org.koin.android.ext.android.inject
 
@@ -57,14 +56,14 @@ class MediaInfoActivity : ComponentActivity() {
     // Set the system bars before the first frame so they never flash the wrong style.
     val systemDark =
       (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-    applyEdgeToEdge(isDark(appearancePreferences.darkMode.get(), systemDark))
+    applyEdgeToEdge(appearancePreferences.darkMode.get().isDark(systemDark))
 
     // Ignored after rotation: the ViewModel already has (or is loading) this file.
     viewModel.load(mediaUri(intent), intent?.getStringExtra(EXTRA_FILE_PATH))
 
     setContent {
       val dark by appearancePreferences.darkMode.collectAsState()
-      val isDarkMode = isDark(dark, isSystemInDarkTheme())
+      val isDarkMode = dark.isDark(isSystemInDarkTheme())
 
       // Keeps the bars in step if the theme changes while the screen is open.
       LaunchedEffect(isDarkMode) { applyEdgeToEdge(isDarkMode) }
@@ -82,9 +81,6 @@ class MediaInfoActivity : ComponentActivity() {
     setIntent(intent)
     viewModel.load(mediaUri(intent), intent.getStringExtra(EXTRA_FILE_PATH))
   }
-
-  private fun isDark(mode: DarkMode, systemDark: Boolean): Boolean =
-    mode == DarkMode.Dark || (mode == DarkMode.System && systemDark)
 
   private fun applyEdgeToEdge(isDarkMode: Boolean) {
     enableEdgeToEdge(

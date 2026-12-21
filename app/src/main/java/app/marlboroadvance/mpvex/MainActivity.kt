@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex
 
+import android.content.res.Configuration
+import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -11,6 +13,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -19,6 +22,7 @@ import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneSt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -40,7 +44,6 @@ import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.ui.preferences.settingsPaneMetadata
 import app.marlboroadvance.mpvex.ui.browser.MainScreen
 import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackProvider
-import app.marlboroadvance.mpvex.ui.theme.DarkMode
 import app.marlboroadvance.mpvex.ui.theme.MpvexTheme
 import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
 import app.marlboroadvance.mpvex.ui.utils.PredictiveBackCard
@@ -88,6 +91,12 @@ class MainActivity : ComponentActivity() {
     // App.onCreate so that opening a video straight from another app doesn't scan storage.
     (application as? App)?.runLaunchMediaScanIfDue()
 
+    // Style the system bars before the first frame, so they don't change right after launch.
+    val systemIsDark =
+      resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+    val savedMode = appearancePreferences.darkMode.get()
+    applySystemBars(savedMode.isDark(systemIsDark))
+
     setContent {
       // Set up theme and edge-to-edge display
       val dark by appearancePreferences.darkMode.collectAsState()
@@ -95,29 +104,33 @@ class MainActivity : ComponentActivity() {
 
       // MEMOIZED: Stabilize isDarkMode calculation
       val isDarkMode = remember(dark, systemInDarkTheme) {
-        dark == DarkMode.Dark || (dark == DarkMode.System && systemInDarkTheme)
+        dark.isDark(systemInDarkTheme)
       }
 
-      // LAUNCHED EFFECT: Only trigger edge-to-edge update when theme changes.
-      // This stops SurfaceFlinger spam caused by redundant window transactions.
-      LaunchedEffect(isDarkMode) {
-        enableEdgeToEdge(
-          statusBarStyle = SystemBarStyle.auto(
-            lightScrim = Color.White.toArgb(),
-            darkScrim = Color.Transparent.toArgb(),
-          ) { isDarkMode },
-          navigationBarStyle = SystemBarStyle.auto(
-            lightScrim = Color.White.toArgb(),
-            darkScrim = Color.Transparent.toArgb(),
-          ) { isDarkMode }
-        )
-      }
+      // Re-applied only when the theme changes, to avoid redundant window transactions.
+      LaunchedEffect(isDarkMode) { applySystemBars(isDarkMode) }
 
       MpvexTheme {
+        // The window behind the app follows the app's theme, not the phone's light/dark mode.
+        val windowColor = MaterialTheme.colorScheme.surface.toArgb()
+        SideEffect { window.setBackgroundDrawable(ColorDrawable(windowColor)) }
+
         Surface {
           ActionFeedbackProvider { Navigator() }
         }
       }
+    }
+  }
+
+  private fun applySystemBars(isDark: Boolean) {
+    val style = SystemBarStyle.auto(
+      lightScrim = Color.White.toArgb(),
+      darkScrim = Color.Transparent.toArgb(),
+    ) { isDark }
+    enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+    // enableEdgeToEdge turns this on; it lets Android lay a pale scrim behind the gesture handle.
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      window.isNavigationBarContrastEnforced = false
     }
   }
 

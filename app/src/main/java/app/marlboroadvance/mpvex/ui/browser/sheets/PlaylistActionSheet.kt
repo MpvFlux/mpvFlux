@@ -57,8 +57,6 @@ fun PlaylistActionSheet(
   val feedback = rememberActionFeedbackState()
   // The sheet draws above the app snackbar, so a failure is shown inside the sheet.
   val sheetFeedback = rememberSheetActionFeedbackState()
-  val createdIcon = ImageVector.vectorResource(R.drawable.ic_sym_playlist_add_fill)
-  val errorIcon = ImageVector.vectorResource(R.drawable.ic_sym_error_fill)
 
   ModalBottomSheet(
     containerColor = sheetContainerColor(),
@@ -87,13 +85,12 @@ fun PlaylistActionSheet(
               repository.createPlaylist(name)
               close {
                 onDismiss()
-                feedback.show(context.getString(R.string.playlist_created), createdIcon)
+                feedback.show(context.getString(R.string.playlist_created))
               }
             } catch (e: Exception) {
               submitting = false
               sheetFeedback.show(
                 message = context.getString(R.string.playlist_create_failed, e.message ?: ""),
-                icon = errorIcon,
                 isError = true,
               )
             }

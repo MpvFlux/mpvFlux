@@ -110,19 +110,14 @@ object NetworkScreen : Screen {
     var showError by rememberSaveable { mutableStateOf(false) }
     // Saving a new stream uses id 0; editing passes the existing row.
     var editorTarget by remember { mutableStateOf<SavedStreamEntity?>(null) }
-    var editorOpen by remember { mutableStateOf(false) }
-    var editorInitialUrl by remember { mutableStateOf("") }
+    var editorOpen by rememberSaveable { mutableStateOf(false) }
+    var editorInitialUrl by rememberSaveable { mutableStateOf("") }
 
     val linkCopied = stringResource(R.string.network_link_copied)
     val removedMsg = stringResource(R.string.network_removed)
     val historyCleared = stringResource(R.string.network_history_cleared)
     val streamSaved = stringResource(R.string.network_stream_saved)
     val streamDeleted = stringResource(R.string.network_stream_deleted)
-    // Read in composition: feedback.show runs from callbacks, where drawables cannot be loaded.
-    val bookmarkIcon = ImageVector.vectorResource(R.drawable.ic_sym_bookmark_fill)
-    val contentCopyIcon = ImageVector.vectorResource(R.drawable.ic_sym_content_copy_fill)
-    val deleteIcon = ImageVector.vectorResource(R.drawable.ic_sym_delete_fill)
-    val deleteSweepIcon = ImageVector.vectorResource(R.drawable.ic_sym_delete_sweep_fill)
 
     fun play(url: String) {
       val uri = NetworkViewModel.parseStreamUrl(url)
@@ -137,7 +132,7 @@ object NetworkScreen : Screen {
     fun copy(url: String) {
       scope.launch {
         clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(url, url)))
-        feedback.show(linkCopied, contentCopyIcon)
+        feedback.show(linkCopied)
       }
     }
 
@@ -177,7 +172,7 @@ object NetworkScreen : Screen {
               IconButton(onClick = {
                 val cleared = recentStreams
                 viewModel.clearHistory(cleared)
-                feedback.show(historyCleared, deleteSweepIcon, onUndo = { viewModel.restore(cleared) })
+                feedback.show(historyCleared, onUndo = { viewModel.restore(cleared) })
               }, shapes = IconButtonDefaults.shapes()) {
                 Icon(ImageVector.vectorResource(R.drawable.ic_sym_delete_sweep_fill), contentDescription = stringResource(R.string.network_clear_history))
               }
@@ -274,7 +269,7 @@ object NetworkScreen : Screen {
                       },
                       StreamAction(stringResource(R.string.delete), ImageVector.vectorResource(R.drawable.ic_sym_delete_fill)) {
                         viewModel.deleteSaved(stream)
-                        feedback.show(streamDeleted, deleteIcon, onUndo = { viewModel.restoreSaved(stream) })
+                        feedback.show(streamDeleted, onUndo = { viewModel.restoreSaved(stream) })
                       },
                     ),
                     modifier = Modifier.animateItem(),
@@ -302,7 +297,7 @@ object NetworkScreen : Screen {
                       },
                       StreamAction(stringResource(R.string.network_remove), ImageVector.vectorResource(R.drawable.ic_sym_delete_fill)) {
                         viewModel.remove(item)
-                        feedback.show(removedMsg, deleteIcon, onUndo = { viewModel.restore(listOf(item)) })
+                        feedback.show(removedMsg, onUndo = { viewModel.restore(listOf(item)) })
                       },
                     ),
                     modifier = Modifier.animateItem(),
@@ -326,7 +321,7 @@ object NetworkScreen : Screen {
         onConfirm = { name, url ->
           if (target != null) viewModel.update(target, name, url) else viewModel.save(name, url)
           editorOpen = false
-          feedback.show(streamSaved, bookmarkIcon)
+          feedback.show(streamSaved)
         },
       )
     }

@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import app.marlboroadvance.mpvex.R
@@ -173,7 +174,7 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
         Row(
           modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = !useSystemFont) { dropdownExpanded = true }
+            .clickable(enabled = !useSystemFont, role = Role.DropdownList) { dropdownExpanded = true }
             .alpha(if (useSystemFont) SheetDimens.RowDisabledAlpha else 1f)
             .padding(horizontal = MaterialTheme.spacing.medium, vertical = SheetDimens.PanelRowPaddingVertical),
           verticalAlignment = Alignment.CenterVertically,

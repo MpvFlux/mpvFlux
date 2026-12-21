@@ -3,7 +3,6 @@ package app.marlboroadvance.mpvex.ui.preferences
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -17,6 +16,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.SolidColor
@@ -104,8 +104,6 @@ data class ConfigEditorScreen(
       }
     }
 
-    // Read in composition: drawables cannot be loaded from a coroutine.
-    val errorIcon = ImageVector.vectorResource(R.drawable.ic_sym_error_fill)
 
     fun saveConfig() {
       val configText = textState.text.toString()
@@ -133,19 +131,19 @@ data class ConfigEditorScreen(
 
           withContext(Dispatchers.Main) {
             hasUnsavedChanges = false
-            Toast.makeText(context, context.getString(R.string.file_saved, fileName), Toast.LENGTH_SHORT).show()
+            feedback.show(context.getString(R.string.file_saved, fileName))
             backStack.removeLastOrNull()
           }
         } catch (e: Exception) {
           withContext(Dispatchers.Main) {
-            feedback.show(context.getString(R.string.failed_to_save, e.message.orEmpty()), errorIcon, isError = true)
+            feedback.show(context.getString(R.string.failed_to_save, e.message.orEmpty()), isError = true)
           }
         }
       }
     }
 
 // Leaving with edits asks first, from both the back gesture and the top-bar arrow.
-var showDiscardDialog by remember { mutableStateOf(false) }
+var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
 BackHandler(enabled = hasUnsavedChanges) { showDiscardDialog = true }
 if (showDiscardDialog) {
   AlertDialog(

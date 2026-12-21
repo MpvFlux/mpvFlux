@@ -440,7 +440,6 @@ object FolderListScreen : Screen {
                   selectionManager.clear()
                   feedback.show(
                     message = resources.getQuantityString(R.plurals.selection_folders_hidden, folders.size, folders.size),
-                    icon = hideIcon,
                     onUndo = { viewModel.restoreBlacklist(previous) },
                   )
                 }

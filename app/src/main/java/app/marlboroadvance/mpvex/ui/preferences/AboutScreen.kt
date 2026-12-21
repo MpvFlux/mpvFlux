@@ -104,11 +104,9 @@ object AboutScreen : Screen {
     val noBrowserMessage = stringResource(R.string.about_no_browser)
     val debugCopiedMessage = stringResource(R.string.about_debug_info_copied)
 
-    val copiedIcon = ImageVector.vectorResource(R.drawable.ic_sym_content_copy_fill)
-    val errorIcon = ImageVector.vectorResource(R.drawable.ic_sym_error_fill)
-    val showMessage: (String) -> Unit = { message -> feedback.show(message, copiedIcon) }
+    val showMessage: (String) -> Unit = { message -> feedback.show(message) }
     val open: (String) -> Unit = { url ->
-      if (!openLink(context, url)) feedback.show(noBrowserMessage, errorIcon, isError = true)
+      if (!openLink(context, url)) feedback.show(noBrowserMessage, isError = true)
     }
     val copyText: (String, suspend () -> String, String) -> Unit = { label, text, message ->
       scope.launch {

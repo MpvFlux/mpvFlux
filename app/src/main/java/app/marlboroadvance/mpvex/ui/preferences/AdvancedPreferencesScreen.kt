@@ -11,7 +11,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Environment
-import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -22,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
@@ -67,21 +67,19 @@ object AdvancedPreferencesScreen : Screen {
     val scope = rememberCoroutineScope()
     // Errors use the app snackbar (themed) instead of a Toast.
     val feedback = rememberActionFeedbackState()
-    var showImportDialog by remember { mutableStateOf(false) }
-    var showExportDialog by remember { mutableStateOf(false) }
+    var showImportDialog by rememberSaveable { mutableStateOf(false) }
+    var showExportDialog by rememberSaveable { mutableStateOf(false) }
     var importStats by remember { mutableStateOf<SettingsManager.ImportStats?>(null) }
     var exportStats by remember { mutableStateOf<SettingsManager.ExportStats?>(null) }
     
     val clearedHistoryMsg = stringResource(R.string.pref_advanced_cleared_playback_history)
-    // Read in composition: drawables cannot be loaded from callbacks.
-    val errorIcon = ImageVector.vectorResource(R.drawable.ic_sym_error_fill)
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/xml")) { uri ->
         uri?.let {
           scope.launch {
             settingsManager.exportSettings(it).fold(
               onSuccess = { stats -> exportStats = stats; showExportDialog = true },
-              onFailure = { error -> feedback.show(context.getString(R.string.export_failed, error.message.orEmpty()), errorIcon, isError = true) },
+              onFailure = { error -> feedback.show(context.getString(R.string.export_failed, error.message.orEmpty()), isError = true) },
             )
           }
         }
@@ -92,7 +90,7 @@ object AdvancedPreferencesScreen : Screen {
           scope.launch {
             settingsManager.importSettings(it).fold(
               onSuccess = { stats -> importStats = stats; showImportDialog = true },
-              onFailure = { error -> feedback.show(context.getString(R.string.import_failed, error.message.orEmpty()), errorIcon, isError = true) },
+              onFailure = { error -> feedback.show(context.getString(R.string.import_failed, error.message.orEmpty()), isError = true) },
             )
           }
         }
@@ -154,7 +152,7 @@ object AdvancedPreferencesScreen : Screen {
                   if (tree.listFiles().none { it.isFile && it.name?.equals("mpv.conf", ignoreCase = true) == true }) {
                     tree.createFile("application/octet-stream", "mpv.conf")
                   }
-                  withContext(Dispatchers.Main) { Toast.makeText(context, context.getString(R.string.mpv_directory_ready), Toast.LENGTH_SHORT).show() }
+                  withContext(Dispatchers.Main) { feedback.show(context.getString(R.string.mpv_directory_ready)) }
                 }
               }
             }
@@ -236,7 +234,7 @@ object AdvancedPreferencesScreen : Screen {
               PreferenceCard {
                 val mpvexDatabase = koinInject<MpvExDatabase>()
                 val enableRecentlyPlayed by preferences.enableRecentlyPlayed.collectAsState()
-                var isConfirmDialogShown by remember { mutableStateOf(false) }
+                var isConfirmDialogShown by rememberSaveable { mutableStateOf(false) }
 
                 SwitchPreference(
                   value = enableRecentlyPlayed,
@@ -265,7 +263,7 @@ object AdvancedPreferencesScreen : Screen {
                         }.onSuccess {
                           withContext(Dispatchers.Main) {
                             isConfirmDialogShown = false
-                            Toast.makeText(context, clearedHistoryMsg, Toast.LENGTH_SHORT).show()
+                            feedback.show(clearedHistoryMsg)
                           }
                         }
                       }

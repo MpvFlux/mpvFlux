@@ -3,12 +3,13 @@ package app.marlboroadvance.mpvex.ui.preferences
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
-import android.widget.Toast
+import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -70,11 +71,11 @@ object StorageScreen : Screen {
 
     LaunchedEffect(Unit) { refresh() }
 
-    var confirmClearThumbnails by remember { mutableStateOf(false) }
-    var confirmClearFonts by remember { mutableStateOf(false) }
-    var confirmClearConfig by remember { mutableStateOf(false) }
-    var confirmClearTemp by remember { mutableStateOf(false) }
-    var confirmClearAll by remember { mutableStateOf(false) }
+    var confirmClearThumbnails by rememberSaveable { mutableStateOf(false) }
+    var confirmClearFonts by rememberSaveable { mutableStateOf(false) }
+    var confirmClearConfig by rememberSaveable { mutableStateOf(false) }
+    var confirmClearTemp by rememberSaveable { mutableStateOf(false) }
+    var confirmClearAll by rememberSaveable { mutableStateOf(false) }
 
     // Captured up here because the toasts fire from Dispatchers.IO, where stringResource is unavailable.
     val thumbnailsClearedMsg = stringResource(R.string.pref_storage_clear_thumbnails_done)
@@ -83,9 +84,8 @@ object StorageScreen : Screen {
     val tempClearedMsg = stringResource(R.string.pref_storage_clear_temp_done)
     val allClearedMsg = stringResource(R.string.pref_storage_clear_all_done)
 
-    fun toast(message: String) {
-      Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-    }
+    val feedback = rememberActionFeedbackState()
+    fun toast(message: String) = feedback.show(message)
 
     val totalBytes: Long? = run {
       val parts = listOf(thumbnailBytes, fontsBytes, configBytes, tempBytes)

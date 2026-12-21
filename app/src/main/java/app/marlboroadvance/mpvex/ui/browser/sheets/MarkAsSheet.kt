@@ -136,9 +136,6 @@ fun MarkAsHost(
 ) {
   val scope = rememberCoroutineScope()
   val resources = LocalContext.current.resources
-  // Vector icons can only be loaded in composition, so resolve them up front.
-  val icons = VideoMark.values().associateWith { ImageVector.vectorResource(markIcon(it)) }
-  val errorIcon = ImageVector.vectorResource(R.drawable.ic_sym_error_fill)
 
   if (!open.value) return
   val videos = selectedVideos()
@@ -152,7 +149,7 @@ fun MarkAsHost(
         val snapshot = VideoMarkOps.apply(videos, mark)
         onApplied()
         if (snapshot == null) {
-          feedback.show(resources.getString(R.string.mark_as_failed), errorIcon, isError = true)
+          feedback.show(resources.getString(R.string.mark_as_failed), isError = true)
         } else {
           val plural = when (mark) {
             VideoMark.New -> R.plurals.mark_as_done_new
@@ -162,7 +159,6 @@ fun MarkAsHost(
           }
           feedback.show(
             message = resources.getQuantityString(plural, videos.size, videos.size),
-            icon = icons.getValue(mark),
             onUndo = { feedback.launch { VideoMarkOps.undo(snapshot) } },
           )
         }

@@ -44,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,7 +90,7 @@ fun FolderPickerDialog(
     }
     mutableStateOf(initialPath)
   }
-  var showCreateFolderDialog by remember { mutableStateOf(false) }
+  var showCreateFolderDialog by rememberSaveable { mutableStateOf(false) }
 
   val showStorageRoot = selectedPath == null
   val currentDir = remember(selectedPath) { selectedPath?.let { File(it) } }
@@ -360,7 +361,7 @@ private fun CreateFolderDialog(
   onDismiss: () -> Unit,
   onFolderCreated: (String) -> Unit,
 ) {
-  var folderName by remember { mutableStateOf("") }
+  var folderName by rememberSaveable { mutableStateOf("") }
   var error by remember { mutableStateOf<String?>(null) }
   val folderExistsError = stringResource(R.string.folder_error_exists)
   val folderCreateError = stringResource(R.string.folder_error_create_failed)

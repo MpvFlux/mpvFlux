@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,7 +49,7 @@ fun DeleteConfirmationSheet(
     // Guard first so `deleteFiles` resets to false every time the sheet is reopened.
     if (!isOpen) return
 
-    var deleteFiles by remember { mutableStateOf(false) }
+    var deleteFiles by rememberSaveable { mutableStateOf(false) }
     val sheetState = rememberBottomSheetState(
       initialValue = SheetValue.Hidden,
       enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),

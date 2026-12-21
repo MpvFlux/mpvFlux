@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -59,8 +60,8 @@ object GesturePreferencesScreen : Screen {
     val backstack = LocalBackStack.current
     val useSingleTapForCenter by preferences.useSingleTapForCenter.collectAsState()
 
-    var showCustomSeekDialog by remember { mutableStateOf(false) }
-    var customSeekValue by remember { mutableStateOf("") }
+    var showCustomSeekDialog by rememberSaveable { mutableStateOf(false) }
+    var customSeekValue by rememberSaveable { mutableStateOf("") }
     
     val gestureNames = SingleActionGesture.entries.associateWith { stringResource(it.titleRes) }
 
