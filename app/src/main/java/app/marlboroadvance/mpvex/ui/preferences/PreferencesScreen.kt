@@ -3,7 +3,8 @@ package app.marlboroadvance.mpvex.ui.preferences
 import androidx.compose.ui.res.vectorResource
 import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
 import app.marlboroadvance.mpvex.ui.theme.spacing
-import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -26,6 +27,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,6 +61,7 @@ import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import app.marlboroadvance.mpvex.update.UpdateManager
 import app.marlboroadvance.mpvex.update.UpdateState
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
 
@@ -71,7 +74,18 @@ object PreferencesScreen : Screen {
 
         val context = LocalContext.current
         val keyboardController = LocalSoftwareKeyboardController.current
-        var searchQuery by rememberSaveable { mutableStateOf("") }
+        val searchFieldState = rememberTextFieldState()
+        val searchBarState = rememberSearchBarState()
+        val searchScope = rememberCoroutineScope()
+        val searchQuery = searchFieldState.text.toString()
+        // Set when a result is opened, so coming back returns to the results.
+        var resumeSearch by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            if (resumeSearch) {
+                resumeSearch = false
+                searchBarState.animateToExpanded()
+            }
+        }
         var debouncedSearchQuery by rememberSaveable { mutableStateOf("") }
 
         // Debounce to reduce work while typing
@@ -90,12 +104,6 @@ object PreferencesScreen : Screen {
                     context.resources.getString(resId)
                 }
             }
-        }
-
-        // First back press clears the search, the second leaves the screen
-        BackHandler(enabled = searchQuery.isNotEmpty()) {
-            searchQuery = ""
-            keyboardController?.hide()
         }
 
         val updateManager = koinInject<UpdateManager>()
@@ -149,6 +157,45 @@ object PreferencesScreen : Screen {
 
         val openScreen = rememberOpenDetailScreen(backstack, HomeScreens)
 
+        // Shared by the collapsed bar and the expanded view.
+        val searchInputField: @Composable () -> Unit = {
+            val expanded = searchBarState.currentValue == SearchBarValue.Expanded
+            SearchBarDefaults.InputField(
+                textFieldState = searchFieldState,
+                searchBarState = searchBarState,
+                onSearch = { keyboardController?.hide() },
+                placeholder = { Text(stringResource(R.string.settings_search_hint)) },
+                leadingIcon = {
+                    if (expanded) {
+                        IconButton(
+                            onClick = { searchScope.launch { searchBarState.animateToCollapsed() } },
+                            shapes = IconButtonDefaults.shapes(),
+                        ) {
+                            Icon(
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_sym_arrow_back),
+                                contentDescription = stringResource(R.string.search_close),
+                            )
+                        }
+                    } else {
+                        Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_sym_search_fill), contentDescription = null)
+                    }
+                },
+                trailingIcon = if (searchQuery.isEmpty()) {
+                    null
+                } else {
+                    {
+                        IconButton(onClick = { searchFieldState.clearText() }, shapes = IconButtonDefaults.shapes()) {
+                            Icon(
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_sym_close),
+                                contentDescription = stringResource(R.string.cd_clear_search),
+                            )
+                        }
+                    }
+                },
+            )
+        }
+        val searchColors = SearchBarDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
+
         PreferenceScreenScaffold(
           title = { Text(text = stringResource(R.string.pref_settings_title)) },
           onBack = backstack::removeLastOrNull,
@@ -159,15 +206,16 @@ object PreferencesScreen : Screen {
                 contentPadding = preferenceListContentPadding(padding)
             ) {
                 item {
-                    SearchField(
-                        query = searchQuery,
-                        onQueryChange = { searchQuery = it },
-                        onSearch = { keyboardController?.hide() },
+                    SearchBar(
+                        state = searchBarState,
+                        inputField = searchInputField,
+                        colors = searchColors,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.smaller),
                     )
                 }
 
-                // Keyed on the debounced query so the list never goes blank while typing.
-                if (debouncedSearchQuery.isBlank()) {
                     item {
                       PreferenceSection(
                           title = stringResource(R.string.pref_section_interface),
@@ -331,27 +379,40 @@ object PreferencesScreen : Screen {
                           }
                       }
                     }
-                } else if (debouncedSearchQuery.isNotEmpty() && searchResults.isEmpty()) {
-                    item {
-                        NoSearchResultsState(
-                            query = debouncedSearchQuery.trim(),
-                            onClearSearch = { searchQuery = "" },
-                            modifier = Modifier.fillParentMaxSize(),
-                        )
-                    }
+            }
+
+            ExpandedFullScreenSearchBar(
+                state = searchBarState,
+                inputField = searchInputField,
+                colors = searchColors,
+            ) {
+                // Keyed on the debounced query so the list never goes blank while typing.
+                if (debouncedSearchQuery.isNotBlank() && searchResults.isEmpty()) {
+                    NoSearchResultsState(
+                        query = debouncedSearchQuery.trim(),
+                        onClearSearch = { searchFieldState.clearText() },
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 } else {
-                    itemsIndexed(
+                    LazyColumn(modifier = Modifier.fillMaxSize().readableContentWidth()) {
+                      itemsIndexed(
                         items = searchResults,
                         key = { _, pref -> "${pref.titleRes ?: pref.title}_${pref.category}_${pref.screen}" },
-                    ) { _, preference ->
+                      ) { _, preference ->
                         SearchResultItem(
                             preference = preference,
                             query = debouncedSearchQuery,
                             onClick = {
                                 keyboardController?.hide()
-                                backstack.openSetting(preference.screen)
+                                resumeSearch = true
+                                // The expanded view is a dialog: close it before the new screen shows.
+                                searchScope.launch {
+                                    searchBarState.snapTo(0f)
+                                    backstack.openSetting(preference.screen)
+                                }
                             },
                         )
+                      }
                     }
                 }
             }
@@ -378,7 +439,7 @@ private val HomeScreens: Set<Screen> by lazy {
     )
 }
 
-/** Pill-shaped settings search field. Results are shown inline in the list below it. */
+/** Pill-shaped filter field, used where results are filtered in place. */
 @Composable
 fun SearchField(
     query: String,

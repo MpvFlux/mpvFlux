@@ -37,7 +37,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -63,6 +62,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.domain.media.model.Video
@@ -249,9 +249,13 @@ private fun StopConfirmContent(state: State.Running, onKeepGoing: () -> Unit, on
     style = MaterialTheme.typography.bodyMedium,
     modifier = Modifier.padding(top = MaterialTheme.spacing.medium),
   )
-  // Static (not wavy) bar so it reads as paused.
+  // The wave is held still so the bar reads as paused.
   if (state.progress >= 0f) {
-    LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth().padding(top = MaterialTheme.spacing.medium))
+    LinearWavyProgressIndicator(
+      progress = { state.progress },
+      modifier = Modifier.fillMaxWidth().padding(top = MaterialTheme.spacing.medium),
+      waveSpeed = 0.dp,
+    )
   }
   Text(
     text = if (state.progress >= 0f) {
