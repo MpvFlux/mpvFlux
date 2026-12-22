@@ -47,7 +47,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -329,7 +331,7 @@ private fun PlaylistContent(
         ),
         verticalArrangement = Arrangement.spacedBy(PlaylistDimens.ListItemSpacing),
       ) {
-        itemsIndexed(visible, key = { _, item -> item.index }) { index, item ->
+        itemsIndexed(visible, key = { _, item -> item.index }, contentType = { _, _ -> "episode" }) { index, item ->
           PlaylistRow(
             item = item,
             position = rowPosition(index, visible.size),
@@ -504,7 +506,7 @@ private fun NowPlayingCard(
       horizontalArrangement = Arrangement.spacedBy(PlaylistDimens.CardContentGap),
     ) {
       Thumbnail(
-        bitmap = thumbnail,
+        thumbnail = thumbnail,
         duration = item.duration,
         progressPercent = item.progressPercent,
         modifier = Modifier.width(PlaylistDimens.CardThumbnailWidth),
@@ -574,7 +576,7 @@ private fun PlaylistRow(
       horizontalArrangement = Arrangement.spacedBy(PlaylistDimens.RowContentGap),
     ) {
       Thumbnail(
-        bitmap = thumbnail,
+        thumbnail = thumbnail,
         duration = item.duration,
         progressPercent = item.progressPercent,
         modifier = Modifier.width(thumbnailWidth),
@@ -620,10 +622,13 @@ private fun DetailsLine(item: PlaylistItem, color: Color) {
   }
 }
 
+/** A row's thumbnail. [isReady] is false while its file is still being looked up. */
+private class PlaylistThumbnail(val bitmap: Bitmap?, val isReady: Boolean)
+
 /** 16:9 thumbnail with an optional duration badge and a progress line along the bottom. */
 @Composable
 private fun Thumbnail(
-  bitmap: Bitmap?,
+  thumbnail: PlaylistThumbnail,
   duration: String,
   progressPercent: Float,
   modifier: Modifier = Modifier,
@@ -636,6 +641,7 @@ private fun Thumbnail(
       .background(MaterialTheme.colorScheme.surfaceContainerLow),
     contentAlignment = Alignment.Center,
   ) {
+    val bitmap = thumbnail.bitmap
     if (bitmap != null) {
       Image(
         bitmap = bitmap.asImageBitmap(),
@@ -645,7 +651,7 @@ private fun Thumbnail(
           .graphicsLayer { alpha = if (dimmed) PlaylistDimens.ThumbnailDimmedAlpha else 1f },
         contentScale = ContentScale.Crop,
       )
-    } else {
+    } else if (thumbnail.isReady) {
       Icon(
         imageVector = ImageVector.vectorResource(R.drawable.ic_sym_movie),
         contentDescription = null,
@@ -721,8 +727,9 @@ private fun rememberPlaylistThumbnail(
   item: PlaylistItem,
   thumbnailRepository: ThumbnailRepository,
   skipThumbnail: Boolean,
-): Bitmap? {
-  val video = rememberPlaylistVideo(item)
+): PlaylistThumbnail {
+  // Until the file is looked up, only the tonal background shows, so the icon doesn't flash.
+  val video = rememberPlaylistVideo(item) ?: return PlaylistThumbnail(bitmap = null, isReady = skipThumbnail)
   val density = LocalDensity.current
   val widthPx = with(density) { PlaylistDimens.ThumbnailRequestWidth.roundToPx() }
   val heightPx = with(density) { PlaylistDimens.ThumbnailRequestHeight.roundToPx() }
@@ -743,32 +750,41 @@ private fun rememberPlaylistThumbnail(
     val loaded = withContext(Dispatchers.IO) { thumbnailRepository.getThumbnail(video, widthPx, heightPx) }
     if (loaded != null) thumbnail = loaded
   }
-  return thumbnail
+  return PlaylistThumbnail(thumbnail, isReady = true)
 }
 
 // Reads size + last-modified from the file so the thumbnail key (size|dateModified) matches
 // the one the browser computes, which lets the playlist reuse the browser's thumbnails.
+// The file is read off the main thread; null until that is done.
 @Composable
-private fun rememberPlaylistVideo(item: PlaylistItem): Video =
-  remember(item.uri, item.path, item.title, item.index) {
-    val cleanPath = run {
-      val withoutPrefix = item.path.removePrefix("file://")
-      try {
-        URLDecoder.decode(withoutPrefix, StandardCharsets.UTF_8.toString())
-      } catch (_: Exception) {
-        withoutPrefix
-      }
+private fun rememberPlaylistVideo(item: PlaylistItem): Video? {
+  val video by key(item.uri, item.path, item.title, item.index) {
+    produceState<Video?>(initialValue = null) {
+      value = withContext(Dispatchers.IO) { playlistVideo(item) }
     }
-    val file = runCatching { File(cleanPath) }.getOrNull()
-    val exists = file?.exists() == true
-    Video(
-      id = item.index.toLong(), uri = item.uri, displayName = item.title,
-      title = item.title.substringBeforeLast("."), path = cleanPath,
-      duration = 0L, durationFormatted = item.duration,
-      size = if (exists) file!!.length() else 0L, sizeFormatted = "",
-      dateModified = if (exists) file!!.lastModified() / 1000 else 0L,
-      dateAdded = 0L, mimeType = "", bucketId = "", bucketDisplayName = "",
-      width = 0, height = 0, fps = 0f, resolution = item.resolution,
-      subtitleCodec = "", hasEmbeddedSubtitles = false,
-    )
   }
+  return video
+}
+
+private fun playlistVideo(item: PlaylistItem): Video {
+  val cleanPath = run {
+    val withoutPrefix = item.path.removePrefix("file://")
+    try {
+      URLDecoder.decode(withoutPrefix, StandardCharsets.UTF_8.toString())
+    } catch (_: Exception) {
+      withoutPrefix
+    }
+  }
+  val file = runCatching { File(cleanPath) }.getOrNull()
+  val exists = file?.exists() == true
+  return Video(
+    id = item.index.toLong(), uri = item.uri, displayName = item.title,
+    title = item.title.substringBeforeLast("."), path = cleanPath,
+    duration = 0L, durationFormatted = item.duration,
+    size = if (exists) file!!.length() else 0L, sizeFormatted = "",
+    dateModified = if (exists) file!!.lastModified() / 1000 else 0L,
+    dateAdded = 0L, mimeType = "", bucketId = "", bucketDisplayName = "",
+    width = 0, height = 0, fps = 0f, resolution = item.resolution,
+    subtitleCodec = "", hasEmbeddedSubtitles = false,
+  )
+}

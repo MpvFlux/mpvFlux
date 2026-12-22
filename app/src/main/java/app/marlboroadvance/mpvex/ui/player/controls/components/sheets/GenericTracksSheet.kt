@@ -45,7 +45,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -79,6 +79,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
@@ -94,7 +96,9 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.presentation.components.PlayerSideSheet
@@ -238,25 +242,32 @@ internal fun groupedRowShape(
     else -> SheetDimens.RowCornerInner
   }
 
-  val top by animateDpAsState(
+  val top = animateDpAsState(
     targetValue = target(position.isFirst),
     animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
     label = "grouped_row_top_corner",
   )
-  val bottom by animateDpAsState(
+  val bottom = animateDpAsState(
     targetValue = target(position.isLast),
     animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
     label = "grouped_row_bottom_corner",
   )
-  // The spatial spring can overshoot, and a negative corner size throws.
-  val safeTop = top.coerceAtLeast(0.dp)
-  val safeBottom = bottom.coerceAtLeast(0.dp)
-  return RoundedCornerShape(
-    topStart = safeTop,
-    topEnd = safeTop,
-    bottomEnd = safeBottom,
-    bottomStart = safeBottom,
-  )
+  // One shape that reads the corners when its outline is drawn, so the morph doesn't recompose the row.
+  return remember(top, bottom) {
+    object : Shape {
+      override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        // The spatial spring can overshoot, and a negative corner size throws.
+        val safeTop = top.value.coerceAtLeast(0.dp)
+        val safeBottom = bottom.value.coerceAtLeast(0.dp)
+        return RoundedCornerShape(
+          topStart = safeTop,
+          topEnd = safeTop,
+          bottomEnd = safeBottom,
+          bottomStart = safeBottom,
+        ).createOutline(size, layoutDirection, density)
+      }
+    }
+  }
 }
 
 /**
@@ -443,7 +454,7 @@ fun <T> GenericTracksSheet(
   modifier: Modifier = Modifier,
   lazyListState: LazyListState? = null,
   header: @Composable () -> Unit = {},
-  track: @Composable (T) -> Unit = {},
+  track: @Composable (index: Int, item: T) -> Unit = { _, _ -> },
   trackKey: ((T) -> Any)? = null,
   footer: @Composable () -> Unit = {},
   trackContentType: (T) -> Any? = { null },
@@ -470,7 +481,7 @@ private fun <T> GenericTracksSheetContent(
   modifier: Modifier = Modifier,
   lazyListState: LazyListState? = null,
   header: @Composable () -> Unit = {},
-  track: @Composable (T) -> Unit = {},
+  track: @Composable (index: Int, item: T) -> Unit = { _, _ -> },
   trackKey: ((T) -> Any)? = null,
   footer: @Composable () -> Unit = {},
   trackContentType: (T) -> Any? = { null },
@@ -499,8 +510,12 @@ private fun <T> GenericTracksSheetContent(
       ),
       verticalArrangement = Arrangement.spacedBy(SheetDimens.ListItemSpacing)
     ) {
-      items(tracks, key = trackKey, contentType = trackContentType) {
-        track(it)
+      itemsIndexed(
+        items = tracks,
+        key = trackKey?.let { keyOf -> { _: Int, item: T -> keyOf(item) } },
+        contentType = { _, item -> trackContentType(item) },
+      ) { index, item ->
+        track(index, item)
       }
     }
 

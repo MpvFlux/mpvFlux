@@ -87,7 +87,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -188,7 +188,7 @@ private fun Modifier.onLongPressNoConsume(enabled: Boolean = true, onLongPress: 
 // it has no height (a hidden AnimatedVisibility). Placed before the AnimatedVisibility's
 // own slide, so the value does not change during enter/exit animations.
 private fun Modifier.reportClearanceFromBottom(onClearance: (Int) -> Unit): Modifier =
-  onGloballyPositioned { coordinates ->
+  onPlaced { coordinates ->
     val parentHeight = coordinates.parentLayoutCoordinates?.size?.height
     onClearance(
       if (parentHeight == null || coordinates.size.height == 0) 0

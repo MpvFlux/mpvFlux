@@ -37,7 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -129,7 +129,7 @@ object PlaylistScreen : Screen {
     
     val navBarHeight = LocalNavigationBarHeight.current
 
-    LaunchedEffect(selectionManager.isInSelectionMode) {
+    SideEffect(selectionManager.isInSelectionMode) {
       showFloatingBottomBar = selectionManager.isInSelectionMode
       // updateSelectionState resets the hide flag, so it runs first.
       NavigationBarState.updateSelectionState(
@@ -202,7 +202,7 @@ object PlaylistScreen : Screen {
             ),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
           ) {
-            itemsIndexed(items = playlistsWithCount, key = { _, item -> item.playlist.id }) { index, item ->
+            itemsIndexed(items = playlistsWithCount, key = { _, item -> item.playlist.id }, contentType = { _, _ -> "playlist" }) { index, item ->
               val isSelected by remember(selectionManager, item.playlist.id) {
                 derivedStateOf { selectionManager.isSelected(item) }
               }

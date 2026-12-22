@@ -53,6 +53,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TwoRowsTopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -140,7 +141,7 @@ fun BrowserTopBar(
   // The field takes focus only when search is opened, not each time it comes back on screen
   // (after a selection, or returning from another screen), so the keyboard doesn't reappear.
   var searchFocused by rememberSaveable { mutableStateOf(false) }
-  LaunchedEffect(searchActive) {
+  SideEffect(searchActive) {
     if (!searchActive) searchFocused = false
   }
   val mode = when {

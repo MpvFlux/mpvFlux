@@ -19,8 +19,6 @@ import android.os.Environment
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import app.marlboroadvance.mpvex.ui.browser.cards.videoCardGroupPosition
 import app.marlboroadvance.mpvex.ui.browser.sheets.rememberSortOrderLabels
@@ -46,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -55,7 +54,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -109,13 +107,12 @@ import app.marlboroadvance.mpvex.ui.browser.states.ErrorState
 import app.marlboroadvance.mpvex.LocalSafeBack
 import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
 import app.marlboroadvance.mpvex.utils.media.CopyPasteOps
+import app.marlboroadvance.mpvex.utils.media.ExternalSubtitleIndex
 import app.marlboroadvance.mpvex.utils.media.MediaUtils
 import app.marlboroadvance.mpvex.utils.sort.SortUtils
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import my.nanihadesuka.compose.LazyColumnScrollbar
-import app.marlboroadvance.mpvex.ui.browser.components.browserScrollbarSettings
+import app.marlboroadvance.mpvex.ui.browser.components.FadingLazyColumnScrollbar
 import app.marlboroadvance.mpvex.ui.browser.components.holdDrawUntil
 import org.koin.compose.koinInject
 import java.io.File
@@ -298,7 +295,7 @@ data class VideoListScreen(
     // Selection toolbar state. It collapses to just the Delete FAB while scrolling down.
     val showFloatingBottomBar = selectionManager.isInSelectionMode
     var toolbarExpanded by rememberSaveable { mutableStateOf(true) }
-    LaunchedEffect(selectionManager.isInSelectionMode) {
+    SideEffect(selectionManager.isInSelectionMode) {
       if (selectionManager.isInSelectionMode) toolbarExpanded = true
     }
     SelectionHaptics(selectionManager.selectedCount)
@@ -778,6 +775,8 @@ private fun VideoListContent(
   val browserPreferences = koinInject<BrowserPreferences>()
   val tapThumbnailToSelect by gesturePreferences.tapThumbnailToSelect.collectAsState()
   val showSubtitleIndicator by browserPreferences.showSubtitleIndicator.collectAsState()
+  // Collected once here instead of in every row.
+  val subtitleIndexVersion by ExternalSubtitleIndex.version.collectAsStateWithLifecycle()
   val showVideoThumbnails by browserPreferences.showVideoThumbnails.collectAsState()
   val density = LocalDensity.current
   val navigationBarHeight = app.marlboroadvance.mpvex.ui.browser.LocalNavigationBarHeight.current
@@ -793,7 +792,7 @@ private fun VideoListContent(
   }
 
   // Not restarted for every filtered subset while searching; it resumes with the full list on close.
-  LaunchedEffect(folderId, showVideoThumbnails, videosWithInfo.size, thumbWidthPx, thumbHeightPx, searchActive, startThumbnails) {
+  SideEffect(folderId, showVideoThumbnails, videosWithInfo.size, thumbWidthPx, thumbHeightPx, searchActive, startThumbnails) {
     if (startThumbnails && showVideoThumbnails && videosWithInfo.isNotEmpty() && !searchActive) {
       thumbnailRepository.startFolderThumbnailGeneration(
         folderId = folderId,
@@ -828,22 +827,16 @@ private fun VideoListContent(
       }
     }
     else -> {
-      val rememberedListIndex = rememberSaveable { mutableIntStateOf(0) }
-      val rememberedListOffset = rememberSaveable { mutableIntStateOf(0) }
-      val initialListIndex = if (rememberedListIndex.intValue > 0) {
-          rememberedListIndex.intValue
-      } else if (autoScrollToLastPlayed && recentlyPlayedFilePath != null && videosWithInfo.isNotEmpty()) {
+      // Only used the first time: the list state saves and restores its own position.
+      val initialListIndex = remember {
+        if (autoScrollToLastPlayed && recentlyPlayedFilePath != null) {
           videosWithInfo.indexOfFirst { it.video.path == recentlyPlayedFilePath }.coerceAtLeast(0)
-      } else 0
-      val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialListIndex, initialFirstVisibleItemScrollOffset = rememberedListOffset.intValue)
-      LaunchedEffect(listState) { onListState(listState) }
-      LaunchedEffect(listState) {
-        snapshotFlow { Pair(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset) }
-          .collectLatest { (index, offset) ->
-            rememberedListIndex.intValue = index
-            rememberedListOffset.intValue = offset
-          }
+        } else {
+          0
+        }
       }
+      val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialListIndex)
+      SideEffect(listState) { onListState(listState) }
       // Search keeps the browsing position: it is saved when search opens and restored when it
       // closes; typing scrolls the matches to the top.
       var preSearchScroll by rememberSaveable { mutableStateOf<Pair<Int, Int>?>(null) }
@@ -879,7 +872,6 @@ private fun VideoListContent(
       FabScrollHelper.trackScrollForFabVisibility(listState = listState, gridState = null, isFabVisible = isFabVisible, expanded = false, onExpandedChange = {})
       val isAtTop by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 } }
       val hasEnoughItems = videosWithInfo.size > 20
-      val scrollbarAlpha by animateFloatAsState(targetValue = if (isAtTop || !hasEnoughItems) 0f else 1f, animationSpec = tween(durationMillis = 200), label = "scrollbarAlpha")
 
       // Same fade-through as the Home folder list.
       AnimatedContent(
@@ -900,9 +892,9 @@ private fun VideoListContent(
               videoCount = videosWithInfo.size,
               videoAt = { videosWithInfo.getOrNull(it)?.video },
             )
-            LazyColumnScrollbar(
+            FadingLazyColumnScrollbar(
               state = listState,
-              settings = browserScrollbarSettings(scrollbarAlpha),
+              visible = !isAtTop && hasEnoughItems,
             ) {
               LazyColumn(
                 state = listState,
@@ -914,17 +906,19 @@ private fun VideoListContent(
                 items(
                   count = videosWithInfo.size,
                   key = { index -> videosWithInfo[index].video.id },
+                  contentType = { "video" },
                 ) { index ->
                   val videoWithInfo = videosWithInfo[index]
                   val video = videoWithInfo.video
 
-                  val currentOnClick = remember(video.id, onVideoClick) {
+                  // Keyed by the whole video: a rename keeps the id but changes the path and URI.
+                  val currentOnClick = remember(video, onVideoClick) {
                     { onVideoClick(video) }
                   }
-                  val currentOnLongClick = remember(video.id, onVideoLongClick) {
+                  val currentOnLongClick = remember(video, onVideoLongClick) {
                     { onVideoLongClick(video) }
                   }
-                  val currentOnThumbClick: (() -> Unit)? = remember(video.id, tapThumbnailToSelect, onVideoLongClick) {
+                  val currentOnThumbClick: (() -> Unit)? = remember(video, tapThumbnailToSelect, onVideoLongClick) {
                     if (tapThumbnailToSelect) {
                       { onVideoLongClick(video) }
                     } else {
@@ -963,6 +957,7 @@ private fun VideoListContent(
                     onLongClick = currentOnLongClick,
                     onThumbClick = currentOnThumbClick,
                     showSubtitleIndicator = showSubtitleIndicator,
+                    subtitleIndexVersion = subtitleIndexVersion,
                     allowThumbnailGeneration = true,
                     groupPosition = videoCardGroupPosition(
                       hasPrevious = index > 0,

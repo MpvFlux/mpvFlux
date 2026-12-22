@@ -66,6 +66,7 @@ import app.marlboroadvance.mpvex.database.entities.PlaylistEntity
 import app.marlboroadvance.mpvex.database.repository.PlaylistRepository
 import app.marlboroadvance.mpvex.domain.media.model.Video
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
@@ -79,15 +80,18 @@ fun AddToPlaylistSheet(
   modifier: Modifier = Modifier,
 ) {
   val repository = koinInject<PlaylistRepository>()
-  val playlistsFromDb by repository.observeAllPlaylists().collectAsStateWithLifecycle(initialValue = emptyList())
-  val playlists = remember(playlistsFromDb) {
-    playlistsFromDb.sortedBy { it.name.lowercase() }
-  }
   val scope = rememberCoroutineScope()
   val context = LocalContext.current
   val feedback = rememberActionFeedbackState()
 
   if (!isOpen) return
+
+  // Playlists with their item counts, only queried while the sheet is open. Null until loaded.
+  val playlists by remember(repository) {
+    combine(repository.observeAllPlaylists(), repository.observePlaylistItemCounts()) { all, counts ->
+      all.sortedBy { it.name.lowercase() }.map { it to (counts[it.id] ?: 0) }
+    }
+  }.collectAsStateWithLifecycle(initialValue = null)
 
   var isCreating by rememberSaveable { mutableStateOf(false) }
   // Set once a choice is made: blocks a second tap and lets the sheet hide over the keyboard.
@@ -216,7 +220,10 @@ fun AddToPlaylistSheet(
           }
 
           // Existing playlists
-          if (playlists.isNotEmpty()) {
+          val loadedPlaylists = playlists
+          if (loadedPlaylists == null) {
+            // Nothing yet, so the "no playlists" message doesn't flash while loading.
+          } else if (loadedPlaylists.isNotEmpty()) {
             Text(
               text = stringResource(R.string.existing_playlists),
               style = MaterialTheme.typography.labelLarge,
@@ -228,12 +235,12 @@ fun AddToPlaylistSheet(
               verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
               contentPadding = PaddingValues(vertical = MaterialTheme.spacing.extraSmall),
             ) {
-              itemsIndexed(playlists, key = { _, playlist -> playlist.id }) { index, playlist ->
+              itemsIndexed(loadedPlaylists, key = { _, (playlist, _) -> playlist.id }, contentType = { _, _ -> "playlist" }) { index, (playlist, itemCount) ->
                 PlaylistRow(
                   playlist = playlist,
                   index = index,
-                  count = playlists.size,
-                  repository = repository,
+                  count = loadedPlaylists.size,
+                  itemCount = itemCount,
                   onClick = { addVideosTo { playlist.id to playlist.name } },
                 )
               }
@@ -252,11 +259,9 @@ private fun PlaylistRow(
   playlist: PlaylistEntity,
   index: Int,
   count: Int,
-  repository: PlaylistRepository,
+  itemCount: Int,
   onClick: () -> Unit,
 ) {
-  val itemCount by repository.observePlaylistItemCount(playlist.id).collectAsStateWithLifecycle(initialValue = 0)
-
   SegmentedListItem(
     onClick = onClick,
     shapes = ListItemDefaults.segmentedShapes(index = index, count = count),

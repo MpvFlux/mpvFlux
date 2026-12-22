@@ -69,7 +69,7 @@ object StorageScreen : Screen {
       }
     }
 
-    LaunchedEffect(Unit) { refresh() }
+    SideEffect(Unit) { refresh() }
 
     var confirmClearThumbnails by rememberSaveable { mutableStateOf(false) }
     var confirmClearFonts by rememberSaveable { mutableStateOf(false) }

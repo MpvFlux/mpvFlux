@@ -8,9 +8,7 @@ import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.*
@@ -66,11 +64,11 @@ import app.marlboroadvance.mpvex.ui.browser.states.DelayedLoadingIndicator
 import app.marlboroadvance.mpvex.ui.preferences.openSetting
 import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
+import app.marlboroadvance.mpvex.utils.media.ExternalSubtitleIndex
 import app.marlboroadvance.mpvex.utils.media.MediaUtils
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import my.nanihadesuka.compose.LazyColumnScrollbar
-import app.marlboroadvance.mpvex.ui.browser.components.browserScrollbarSettings
+import app.marlboroadvance.mpvex.ui.browser.components.FadingLazyColumnScrollbar
 import org.koin.compose.koinInject
 
 @Serializable
@@ -83,7 +81,7 @@ object RecentlyPlayedScreen : Screen {
     val viewModel: RecentlyPlayedViewModel =
       viewModel(factory = RecentlyPlayedViewModel.factory(context.applicationContext as android.app.Application))
     val hasStorageAccess by app.marlboroadvance.mpvex.utils.permission.rememberStorageAccess()
-    LaunchedEffect(hasStorageAccess) { viewModel.setStorageAccess(hasStorageAccess) }
+    SideEffect(hasStorageAccess) { viewModel.setStorageAccess(hasStorageAccess) }
 
     val recentItems by viewModel.recentItems.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
@@ -136,7 +134,7 @@ object RecentlyPlayedScreen : Screen {
 
     // The app's navigation bar steps aside for the selection toolbar while items are selected.
     var toolbarExpanded by rememberSaveable { mutableStateOf(true) }
-    LaunchedEffect(selectionManager.isInSelectionMode) {
+    SideEffect(selectionManager.isInSelectionMode) {
       val selecting = selectionManager.isInSelectionMode
       NavigationBarState.updateSelectionState(selecting, false)
       NavigationBarState.updateBottomBarVisibility(!selecting)
@@ -391,6 +389,8 @@ private fun RecentItemsContent(
   val density = LocalDensity.current
   val tapThumbnailToSelect by gesturePreferences.tapThumbnailToSelect.collectAsState()
   val showSubtitleIndicator by browserPreferences.showSubtitleIndicator.collectAsState()
+  // Collected once here instead of in every row.
+  val subtitleIndexVersion by ExternalSubtitleIndex.version.collectAsStateWithLifecycle()
   val showVideoThumbnails by browserPreferences.showVideoThumbnails.collectAsState()
 
   val thumbWidthDp = 140.dp
@@ -408,7 +408,7 @@ private fun RecentItemsContent(
     onDispose { thumbnailRepository.stopFolderGeneration("recently_played") }
   }
 
-  LaunchedEffect(recentVideos.size, showVideoThumbnails, thumbWidthPx, thumbHeightPx) {
+  SideEffect(recentVideos.size, showVideoThumbnails, thumbWidthPx, thumbHeightPx) {
     if (showVideoThumbnails && recentVideos.isNotEmpty()) {
       thumbnailRepository.startFolderThumbnailGeneration(
         folderId = "recently_played",
@@ -420,11 +420,6 @@ private fun RecentItemsContent(
   }
 
   val hasEnoughItems = recentItems.size > 20
-  val scrollbarAlpha by animateFloatAsState(
-    targetValue = if (!hasEnoughItems) 0f else 1f,
-    animationSpec = tween(durationMillis = 200),
-    label = "scrollbarAlpha",
-  )
 
   PullRefreshBox(
     isRefreshing = remember { mutableStateOf(false) },
@@ -436,9 +431,9 @@ private fun RecentItemsContent(
     // The list scrolls under the floating navigation bar (as on Home); its content padding
     // keeps the last item clear of it.
     Box(modifier = Modifier.fillMaxSize()) {
-      LazyColumnScrollbar(
+      FadingLazyColumnScrollbar(
         state = listState,
-        settings = browserScrollbarSettings(scrollbarAlpha),
+        visible = hasEnoughItems,
       ) {
         LazyColumn(
           state = listState,
@@ -487,6 +482,7 @@ private fun RecentItemsContent(
                     null
                   },
                   showSubtitleIndicator = showSubtitleIndicator,
+                  subtitleIndexVersion = subtitleIndexVersion,
                   groupPosition = videoCardGroupPosition(
                     hasPrevious = recentItems.getOrNull(index - 1) is RecentlyPlayedItem.VideoItem,
                     hasNext = recentItems.getOrNull(index + 1) is RecentlyPlayedItem.VideoItem,

@@ -36,7 +36,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -95,7 +95,7 @@ fun PlaybackSpeedSheet(
         
       // Stateful slider: created once, kept in sync when speed changes from the +/- buttons or presets
       val sliderState = remember { SliderState(value = speed, trackRange = 0.05f..4.0f) }
-      LaunchedEffect(speed) {
+      SideEffect(speed) {
         if (sliderState.value != speed) sliderState.value = speed
       }
 
@@ -161,7 +161,7 @@ fun PlaybackSpeedSheet(
             contentPadding = PaddingValues(end = MaterialTheme.spacing.small),
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
           ) {
-            items(sortedPresets, key = { it }) { presetSpeed ->
+            items(sortedPresets, key = { it }, contentType = { "preset" }) { presetSpeed ->
               val isDefault = defaultPresets.any { kotlin.math.abs(it - presetSpeed) < 0.001f }
               
               FilterChip(

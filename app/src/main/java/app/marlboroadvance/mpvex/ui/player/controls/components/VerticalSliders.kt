@@ -19,9 +19,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,12 +29,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
@@ -96,6 +98,23 @@ private val SliderCrossStroke = 2.dp
  */
 private val SliderIconCentreInTrack = 20.dp
 
+/** What the slider icon currently sits on. */
+private enum class IconBackdrop { Track, Fill, Overflow }
+
+/** Value text of the pill. Reads its animated [color] itself, so the fade only recomposes this. */
+@Composable
+private fun SliderPillText(text: String, color: () -> Color) {
+  Text(
+    text = text,
+    style = MaterialTheme.typography.labelLargeEmphasized.copy(
+      fontFeatureSettings = "tnum",
+    ),
+    color = color(),
+    textAlign = TextAlign.Center,
+    maxLines = 1,
+  )
+}
+
 @Composable
 fun VerticalSlider(
   value: Float,
@@ -133,14 +152,12 @@ fun VerticalSlider(
   )
 
   // One-shot scale pulse when boost starts; skipped when system animations are off.
-  val animationsEnabled = Settings.Global.getFloat(
-    LocalContext.current.contentResolver,
-    Settings.Global.ANIMATOR_DURATION_SCALE,
-    1f,
-  ) != 0f
+  val contentResolver = LocalContext.current.contentResolver
   val pillScale = remember { Animatable(1f) }
   LaunchedEffect(isBoost) {
-    if (isBoost && animationsEnabled) {
+    val animationsEnabled = isBoost &&
+      Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
+    if (animationsEnabled) {
       pillScale.animateTo(1.08f, spring(stiffness = Spring.StiffnessMedium))
       pillScale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
     }
@@ -148,8 +165,9 @@ fun VerticalSlider(
 
   var trackHeightPx by remember { mutableIntStateOf(0) }
 
-  // Fill height glides; the gesture's value (and the label) update immediately.
-  val fillFraction by animateFloatAsState(
+  // Fill height glides; the gesture's value (and the label) update immediately. Both fractions
+  // are read while drawing, so the glide doesn't recompose the slider.
+  val fillFraction = animateFloatAsState(
     targetValue = currentPercentage,
     animationSpec = motionScheme.fastEffectsSpec(),
     label = "vsliderheight",
@@ -160,7 +178,7 @@ fun VerticalSlider(
   } else {
     0f
   }
-  val overflowFraction by animateFloatAsState(
+  val overflowFraction = animateFloatAsState(
     targetValue = overflowPercentage,
     animationSpec = motionScheme.fastEffectsSpec(),
     label = "vslideroverflowheight",
@@ -185,20 +203,12 @@ fun VerticalSlider(
             scaleY = pillScale.value
           }
           .clip(CircleShape)
-          .background(pillColor)
+          .drawBehind { drawRect(pillColor) }
           .border(SliderBorderWidth, borderColor, CircleShape)
           .padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.extraSmall),
         contentAlignment = Alignment.Center,
       ) {
-        Text(
-          text = label,
-          style = MaterialTheme.typography.labelLargeEmphasized.copy(
-            fontFeatureSettings = "tnum",
-          ),
-          color = pillTextColor,
-          textAlign = TextAlign.Center,
-          maxLines = 1,
-        )
+        SliderPillText(text = label, color = { pillTextColor })
       }
     }
 
@@ -213,6 +223,9 @@ fun VerticalSlider(
         .border(SliderBorderWidth, borderColor, CircleShape),
       contentAlignment = Alignment.BottomCenter,
     ) {
+      val fillColor = MaterialTheme.colorScheme.primary
+      val overflowColor = MaterialTheme.colorScheme.error
+      val showOverflow = overflowRange != null && overflowValue != null
       // Inner track, inset so the fill reads as floating inside the capsule. Its tint
       // keeps the unfilled part distinct from the fill and the capsule edge.
       Box(
@@ -221,28 +234,19 @@ fun VerticalSlider(
           .padding(SliderInnerPadding)
           .clip(CircleShape)
           .background(MaterialTheme.colorScheme.secondaryContainer)
-          .onSizeChanged { trackHeightPx = it.height },
-        contentAlignment = Alignment.BottomCenter,
-      ) {
-        Box(
-          Modifier
-            .fillMaxWidth()
-            .fillMaxHeight(fillFraction)
-            .background(MaterialTheme.colorScheme.primary),
-          contentAlignment = Alignment.TopCenter,
-        ) {
-          // Volume boost above 100%: a red warning band capping the top of the fill, so the
-          // boosted amount reads as extra capacity beyond it rather than a recolored base.
-          if (overflowRange != null && overflowValue != null) {
-            Box(
-              Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(overflowFraction)
-                .background(MaterialTheme.colorScheme.error),
-            )
-          }
-        }
-      }
+          .onSizeChanged { trackHeightPx = it.height }
+          .drawBehind {
+            val fillHeight = size.height * fillFraction.value.coerceIn(0f, 1f)
+            val fillTop = Offset(0f, size.height - fillHeight)
+            drawRect(fillColor, topLeft = fillTop, size = Size(size.width, fillHeight))
+            // Volume boost above 100%: a red warning band capping the top of the fill, so the
+            // boosted amount reads as extra capacity beyond it rather than a recolored base.
+            if (showOverflow) {
+              val overflowHeight = fillHeight * overflowFraction.value.coerceIn(0f, 1f)
+              drawRect(overflowColor, topLeft = fillTop, size = Size(size.width, overflowHeight))
+            }
+          },
+      )
 
       if (icon != null) {
         // The icon sits near the capsule's bottom; its tint follows whatever is behind
@@ -250,12 +254,22 @@ fun VerticalSlider(
         // The capsule can shrink on short screens, so the icon's position in the track is
         // derived from the measured height.
         val iconCentre = with(LocalDensity.current) { SliderIconCentreInTrack.toPx() }
-        val coveredThreshold = if (trackHeightPx > 0) iconCentre / trackHeightPx else 1f
+        // Derived, so composition only runs when the icon's backdrop changes, not on every frame.
+        val iconBackdrop by remember(iconCentre, isBoost) {
+          derivedStateOf {
+            val coveredThreshold = if (trackHeightPx > 0) iconCentre / trackHeightPx else 1f
+            when {
+              fillFraction.value <= coveredThreshold -> IconBackdrop.Track
+              isBoost && overflowFraction.value > 1f - coveredThreshold -> IconBackdrop.Overflow
+              else -> IconBackdrop.Fill
+            }
+          }
+        }
         val iconTint by animateColorAsState(
-          targetValue = when {
-            fillFraction <= coveredThreshold -> MaterialTheme.colorScheme.onSecondaryContainer
-            isBoost && overflowFraction > 1f - coveredThreshold -> MaterialTheme.colorScheme.onError
-            else -> MaterialTheme.colorScheme.onPrimary
+          targetValue = when (iconBackdrop) {
+            IconBackdrop.Track -> MaterialTheme.colorScheme.onSecondaryContainer
+            IconBackdrop.Overflow -> MaterialTheme.colorScheme.onError
+            IconBackdrop.Fill -> MaterialTheme.colorScheme.onPrimary
           },
           animationSpec = motionScheme.fastEffectsSpec(),
           label = "vslidericontint",

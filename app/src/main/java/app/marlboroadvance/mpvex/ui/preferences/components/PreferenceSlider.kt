@@ -12,7 +12,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,7 +61,7 @@ fun PreferenceSlider(
     val currentOnFinished by rememberUpdatedState(onValueChangeFinished)
 
     // Follow the saved value whenever the user is not dragging, so external changes sync.
-    LaunchedEffect(value, sliderState) {
+    SideEffect(value, sliderState) {
         if (!dragging) sliderState.value = value.toFloat().coerceIn(minF, maxF)
     }
     val shown = if (dragging) snap(sliderState.value) else value

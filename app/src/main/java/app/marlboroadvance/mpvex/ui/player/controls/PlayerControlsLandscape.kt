@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -104,7 +104,7 @@ fun TopRightPlayerControlsLandscape(
   // reverseScrolling rests at the end, so the last button (More) is visible first.
   val scrollState = rememberScrollState()
   val clickEvent = LocalPlayerButtonsClickEvent.current
-  LaunchedEffect(scrollState.isScrollInProgress) {
+  SideEffect(scrollState.isScrollInProgress) {
     if (scrollState.isScrollInProgress) clickEvent() // restart the auto-hide timer
   }
 

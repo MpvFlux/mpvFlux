@@ -99,7 +99,7 @@ fun AspectRatioSheet(
         modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
       ) {
-        items(presetRatios, key = { it.label }) { ratio ->
+        items(presetRatios, key = { it.label }, contentType = { "ratio" }) { ratio ->
           FilterChip(
             selected = currentRatio?.let { abs(it - ratio.ratio) < 0.01 } ?: (ratio.ratio == -1.0),
             onClick = { onSelectRatio(ratio.ratio) },
@@ -125,7 +125,7 @@ fun AspectRatioSheet(
           modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium),
           horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
         ) {
-          items(customRatios, key = { it.label }) { ratio ->
+          items(customRatios, key = { it.label }, contentType = { "ratio" }) { ratio ->
             FilterChip(
               selected = currentRatio?.let { abs(it - ratio.ratio) < 0.01 } ?: false,
               onClick = { onSelectRatio(ratio.ratio) },

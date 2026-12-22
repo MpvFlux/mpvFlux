@@ -16,7 +16,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,6 +62,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
@@ -119,7 +119,7 @@ fun SeekbarWithTimers(
     val position by positionFlow.collectAsState()
     val duration by durationFlow.collectAsState()
 
-    LaunchedEffect(isUserInteracting) {
+    SideEffect(isUserInteracting) {
         if (isUserInteracting) dragStartPosition = position
     }
     // 1 = normal scrub; below 1 while the finger is held away from the bar (fine scrub).
@@ -127,7 +127,7 @@ fun SeekbarWithTimers(
     val reduceMotion = rememberReduceMotion()
     // One confirming tick when playback reaches the end.
     val atEnd = duration > 0f && position >= duration - 1f && !isUserInteracting
-    LaunchedEffect(atEnd) {
+    SideEffect(atEnd) {
         if (atEnd) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
     }
     // A light tick when a drag crosses into another chapter.
@@ -137,7 +137,7 @@ fun SeekbarWithTimers(
         -1
     }
     var lastDragChapter by remember { mutableStateOf(-1) }
-    LaunchedEffect(dragChapter) {
+    SideEffect(dragChapter) {
         if (dragChapter >= 0 && lastDragChapter >= 0 && dragChapter != lastDragChapter) {
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         }
@@ -377,17 +377,22 @@ fun StandardSeekbar(
     )
 }
 
-/** Caches the width-dependent chapter filtering so it isn't redone on every draw frame. */
-private class ChapterFractionCache {
-    private var widthPx = -1f
-    private var result: List<Float> = emptyList()
+/** Caches the chapter clip path, which only depends on the track size, so it isn't rebuilt on every draw frame. */
+private class ChapterGapCache {
+    private var trackSize: Size? = null
+    private var stopInset = 0f
+    private var path: Path? = null
 
-    fun get(chapters: List<Segment>, duration: Float, width: Float, minSpacing: Float): List<Float> {
-        if (width != widthPx) {
-            widthPx = width
-            result = visibleChapterFractions(chapters, duration, width, minSpacing)
+    /** The track minus a cut at each chapter start, or null when there is nothing to cut. */
+    fun get(scope: DrawScope, chapters: List<Segment>, duration: Float, stopInset: Float): Path? {
+        if (scope.size != trackSize || stopInset != this.stopInset) {
+            trackSize = scope.size
+            this.stopInset = stopInset
+            path = with(scope) {
+                chapterGapPath(visibleChapterFractions(chapters, duration, size.width, 12.dp.toPx()), stopInset)
+            }
         }
-        return result
+        return path
     }
 }
 
@@ -424,7 +429,7 @@ private fun StandardSeekbarImpl(
     LaunchedEffect(sliderState) {
         snapshotFlow { position() }.collect { if (sliderState.value != it) sliderState.value = it }
     }
-    val chapterCache = remember(chapters, duration) { ChapterFractionCache() }
+    val chapterCache = remember(chapters, duration) { ChapterGapCache() }
     val fine = remember { FineScrub() }
     // Whole seconds only, read inside the semantics block, so TalkBack updates ~1 Hz
     // without recomposing per frame.
@@ -488,8 +493,8 @@ private fun StandardSeekbarImpl(
             // the thumb, touch area and semantics are untouched.
             Box(
                 modifier = Modifier.drawWithContent {
-                    val gaps = chapterCache.get(chapters, duration, size.width, 12.dp.toPx())
-                    drawWithChapterGaps(gaps, metrics.trackCorner.toPx())
+                    val kept = chapterCache.get(this, chapters, duration, metrics.trackCorner.toPx())
+                    if (kept == null) drawContent() else clipPath(kept) { this@drawWithContent.drawContent() }
                     drawLoopMarkers(duration, loopStart, loopEnd, loopColor)
                 },
             ) {
@@ -546,12 +551,13 @@ private fun StandardSeekbarImpl(
 }
 
 /**
- * Draws the track content with a small see-through cut at each chapter start: the cuts are
- * clipped out rather than painted over. [fractions] map to the track width the same way the
- * slider places its thumb. A cut that would slice the track's stop dot is shortened.
+ * The track area with a small see-through cut at each chapter start, or null without chapters.
+ * The track is clipped to it, so the cuts are left out rather than painted over. [fractions] map
+ * to the track width the same way the slider places its thumb. A cut that would slice the track's
+ * stop dot is shortened.
  */
-private fun ContentDrawScope.drawWithChapterGaps(fractions: List<Float>, stopInset: Float) {
-    if (fractions.isEmpty()) return drawContent()
+private fun DrawScope.chapterGapPath(fractions: List<Float>, stopInset: Float): Path? {
+    if (fractions.isEmpty()) return null
     val halfGap = 2.dp.toPx()
     val corner = CornerRadius(2.dp.toPx())
     // The library centres its stop dot one corner radius in from the end.
@@ -580,7 +586,7 @@ private fun ContentDrawScope.drawWithChapterGaps(fractions: List<Float>, stopIns
         cursor = end
     }
     keep(size.width)
-    clipPath(kept) { this@drawWithChapterGaps.drawContent() }
+    return kept
 }
 
 /** A-B loop markers and range highlight, drawn over either track. */

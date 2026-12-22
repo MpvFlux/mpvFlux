@@ -69,7 +69,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -361,7 +361,7 @@ object SubtitlesPreferencesScreen : Screen {
 
                 // Advanced Filters (Toggleable)
                 var showAdvanced by rememberSaveable { mutableStateOf(false) }
-                val chevronRotation by animateFloatAsState(
+                val chevronRotation = animateFloatAsState(
                   targetValue = if (showAdvanced) 180f else 0f,
                   label = "advancedChevron",
                 )
@@ -384,7 +384,7 @@ object SubtitlesPreferencesScreen : Screen {
                         if (showAdvanced) R.string.cd_expanded else R.string.cd_collapsed,
                       ),
                       tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                      modifier = Modifier.rotate(chevronRotation),
+                      modifier = Modifier.graphicsLayer { rotationZ = chevronRotation.value },
                     )
                   }
 
@@ -657,7 +657,7 @@ object SubtitlesPreferencesScreen : Screen {
                 }
               } else {
                 LazyColumn {
-                  items(fontViewerEntries, key = { it.first.familyName }) { (fontEntry, fontFamily) ->
+                  items(fontViewerEntries, key = { it.first.familyName }, contentType = { "font" }) { (fontEntry, fontFamily) ->
                     val dismissState = rememberSwipeToDismissBoxState()
                     SwipeToDismissBox(
                       state = dismissState,
@@ -901,7 +901,7 @@ fun MultiChoicePreference(
         }
       } else {
         LazyColumn {
-          items(filtered, key = { it.key }) { entry ->
+          items(filtered, key = { it.key }, contentType = { "option" }) { entry ->
             SelectionRow(
               label = entry.value,
               checked = !isAll && selectedValues.contains(entry.key),

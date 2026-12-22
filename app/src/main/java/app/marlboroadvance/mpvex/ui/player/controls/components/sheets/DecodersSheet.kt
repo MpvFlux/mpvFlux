@@ -94,7 +94,7 @@ fun DecodersSheet(
         }
       }
     },
-    track = { decoder ->
+    track = { index, decoder ->
       val isHardwareOption = decoder == Decoder.HW || decoder == Decoder.HWPlus
       val blocked = isHardwareOption && unavailable != null
       val metadata = when {
@@ -107,13 +107,13 @@ fun DecodersSheet(
         else -> emptyList()
       }
       TrackSelectableBar(
-        id = decoders.indexOf(decoder) + 1,
+        id = index + 1,
         title = stringResource(R.string.player_sheets_decoder_formatted, decoder.title, decoder.value),
         isSelected = selectedDecoder == decoder,
         onClick = { if (!blocked) onSelect(decoder) },
         metadata = metadata,
         enabled = !blocked,
-        position = rowPosition(decoders.indexOf(decoder), decoders.size),
+        position = rowPosition(index, decoders.size),
       )
     },
   )

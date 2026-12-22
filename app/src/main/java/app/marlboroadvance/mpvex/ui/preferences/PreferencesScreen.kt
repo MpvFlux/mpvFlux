@@ -32,7 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -398,6 +398,7 @@ object PreferencesScreen : Screen {
                       itemsIndexed(
                         items = searchResults,
                         key = { _, pref -> "${pref.titleRes ?: pref.title}_${pref.category}_${pref.screen}" },
+                        contentType = { _, _ -> "result" },
                       ) { _, preference ->
                         SearchResultItem(
                             preference = preference,
@@ -528,7 +529,7 @@ private fun SearchResultItem(
 
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
+    val scale = animateFloatAsState(
         targetValue = if (isPressed) 0.98f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy),
         label = "item_scale",
@@ -538,7 +539,10 @@ private fun SearchResultItem(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = MaterialTheme.spacing.smaller, vertical = MaterialTheme.spacing.extraSmall)
-            .scale(scale),
+            .graphicsLayer {
+                scaleX = scale.value
+                scaleY = scale.value
+            },
         onClick = onClick,
         interactionSource = interactionSource,
         shape = MaterialTheme.shapes.large,

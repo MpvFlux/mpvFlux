@@ -34,7 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -123,7 +123,7 @@ data class ControlLayoutEditorScreen(
 
     // Save every change right away, so the settings screen behind already shows the final list
     // while the back transition runs instead of the old one.
-    LaunchedEffect(selectedButtons) {
+    SideEffect(selectedButtons) {
       val value = selectedButtons.joinToString(",")
       if (prefToEdit.get() != value) prefToEdit.set(value)
     }
@@ -243,6 +243,7 @@ data class ControlLayoutEditorScreen(
                   items(
                       count = selectedButtons.size,
                       key = { selectedButtons[it] },
+                      contentType = { "button" },
                       span = { index ->
                           val button = selectedButtons[index]
                           if (button == PlayerButton.CURRENT_CHAPTER || button == PlayerButton.VIDEO_TITLE) GridItemSpan(maxLineSpan) else GridItemSpan(1)

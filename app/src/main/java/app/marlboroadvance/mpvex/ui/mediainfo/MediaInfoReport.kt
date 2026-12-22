@@ -102,7 +102,7 @@ internal fun MediaInfoReport(sections: List<ReportSection>, copyActions: CopyAct
     contentPadding = PaddingValues(top = MaterialTheme.spacing.small, bottom = bottomPadding),
     verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
   ) {
-    item(key = "search") {
+    item(key = "search", contentType = "search") {
       OutlinedTextField(
         value = query,
         onValueChange = { query = it },
@@ -128,7 +128,7 @@ internal fun MediaInfoReport(sections: List<ReportSection>, copyActions: CopyAct
     }
 
     if (!searching && sections.isNotEmpty()) {
-      item(key = "expand_all") {
+      item(key = "expand_all", contentType = "expand_all") {
         Box(Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.smaller), contentAlignment = Alignment.CenterEnd) {
           TextButton(
             onClick = {
@@ -151,7 +151,7 @@ internal fun MediaInfoReport(sections: List<ReportSection>, copyActions: CopyAct
     }
 
     if (searching && filtered.isEmpty()) {
-      item(key = "no_matches") {
+      item(key = "no_matches", contentType = "no_matches") {
         Text(
           text = stringResource(R.string.media_info_no_matches, trimmedQuery),
           style = MaterialTheme.typography.bodyLarge,
@@ -162,7 +162,7 @@ internal fun MediaInfoReport(sections: List<ReportSection>, copyActions: CopyAct
     }
 
     // MediaInfo can repeat a section name, so the index is part of the key.
-    itemsIndexed(filtered, key = { index, section -> "section_${index}_${section.name}" }) { _, section ->
+    itemsIndexed(filtered, key = { index, section -> "section_${index}_${section.name}" }, contentType = { _, _ -> "section" }) { _, section ->
       ReportSectionCard(
         section = section,
         // While searching, every section with a match is shown open.

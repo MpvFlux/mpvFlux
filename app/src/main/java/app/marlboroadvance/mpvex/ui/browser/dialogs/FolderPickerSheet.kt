@@ -42,7 +42,9 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -54,7 +56,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.marlboroadvance.mpvex.ui.browser.states.DelayedLoadingIndicator
 import app.marlboroadvance.mpvex.utils.storage.StorageVolumeUtils
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -95,13 +100,15 @@ fun FolderPickerSheet(
   val showStorageRoot = selectedPath == null
   val currentDir = remember(selectedPath) { selectedPath?.let { File(it) } }
   
-  val folders = remember(selectedPath) {
-    if (showStorageRoot) {
-      emptyList<File>()
-    } else {
-      currentDir?.listFiles { file -> file.isDirectory && !file.name.startsWith(".") }
-        ?.sortedBy { it.name.lowercase() }
-        ?: emptyList()
+  // Listed off the main thread; null until ready. key() starts fresh for each folder, so the
+  // previous folder's entries never show under the new name.
+  val folders by key(selectedPath) {
+    produceState<List<File>?>(initialValue = null) {
+      value = withContext(Dispatchers.IO) {
+        currentDir?.listFiles { file -> file.isDirectory && !file.name.startsWith(".") }
+          ?.sortedBy { it.name.lowercase() }
+          ?: emptyList()
+      }
     }
   }
 
@@ -202,6 +209,7 @@ fun FolderPickerSheet(
       }
 
       // Folder/Volume list
+      val loadedFolders = folders
       LazyColumn(
         modifier = Modifier
           .fillMaxWidth()
@@ -210,7 +218,7 @@ fun FolderPickerSheet(
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
       ) {
         if (showStorageRoot) {
-          itemsIndexed(storageVolumes, key = { _, it -> StorageVolumeUtils.getVolumePath(it) ?: it.hashCode() }) { index, volume ->
+          itemsIndexed(storageVolumes, key = { _, it -> StorageVolumeUtils.getVolumePath(it) ?: it.hashCode() }, contentType = { _, _ -> "volume" }) { index, volume ->
             val volumePath = StorageVolumeUtils.getVolumePath(volume)
             if (volumePath != null) {
               StorageVolumeItem(
@@ -223,16 +231,18 @@ fun FolderPickerSheet(
               )
             }
           }
+        } else if (loadedFolders == null) {
+          item(key = "loading", contentType = "loading") { DelayedLoadingIndicator(Modifier.fillParentMaxSize()) }
         } else {
-          itemsIndexed(folders, key = { _, it -> it.absolutePath }) { index, folder ->
+          itemsIndexed(loadedFolders, key = { _, it -> it.absolutePath }, contentType = { _, _ -> "folder" }) { index, folder ->
             PickerEntryItem(
               name = folder.name,
               onClick = { selectedPath = folder.absolutePath },
               index = index,
-              count = folders.size,
+              count = loadedFolders.size,
             )
           }
-          if (folders.isEmpty()) {
+          if (loadedFolders.isEmpty()) {
             item {
               Text(
                 text = stringResource(R.string.no_subfolders),

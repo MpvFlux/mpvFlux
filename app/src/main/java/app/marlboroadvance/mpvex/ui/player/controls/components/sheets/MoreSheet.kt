@@ -182,7 +182,7 @@ val scope = rememberCoroutineScope()
       LazyRow(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
       ) {
-        items(6) { page ->
+        items(6, key = { it }, contentType = { "page" }) { page ->
           FilterChip(
             label = {
               Text(

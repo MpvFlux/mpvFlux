@@ -57,12 +57,12 @@ fun ChaptersSheet(
         },
       )
     },
-    track = { chapter ->
+    track = { index, chapter ->
       val startTime = remember(chapter) { Utils.prettyTime(chapter.start.toInt()) }
       val metadata = remember(chapter) { listOf(TrackMetadata(startTime)) }
 
       TrackSelectableBar(
-        id = chapters.indexOf(chapter) + 1,
+        id = index + 1,
         title = chapter.name,
         isSelected = (pendingChapter ?: currentChapter) == chapter,
         onClick = {
@@ -77,7 +77,7 @@ fun ChaptersSheet(
           }
         },
         metadata = metadata,
-        position = rowPosition(chapters.indexOf(chapter), chapters.size),
+        position = rowPosition(index, chapters.size),
       )
     },
     modifier = modifier,

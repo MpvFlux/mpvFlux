@@ -11,6 +11,12 @@ import app.marlboroadvance.mpvex.database.entities.PlaylistEntity
 import app.marlboroadvance.mpvex.database.entities.PlaylistItemEntity
 import kotlinx.coroutines.flow.Flow
 
+/** Number of items in one playlist. */
+data class PlaylistItemCount(
+  val playlistId: Int,
+  val itemCount: Int,
+)
+
 @Dao
 interface PlaylistDao {
   // Playlist operations
@@ -66,8 +72,9 @@ interface PlaylistDao {
   @Query("SELECT COUNT(*) FROM PlaylistItemEntity WHERE playlistId = :playlistId")
   suspend fun getPlaylistItemCount(playlistId: Int): Int
 
-  @Query("SELECT COUNT(*) FROM PlaylistItemEntity WHERE playlistId = :playlistId")
-  fun observePlaylistItemCount(playlistId: Int): Flow<Int>
+  // Playlists without items have no row here.
+  @Query("SELECT playlistId, COUNT(*) AS itemCount FROM PlaylistItemEntity GROUP BY playlistId")
+  fun observePlaylistItemCounts(): Flow<List<PlaylistItemCount>>
 
   @Query("DELETE FROM PlaylistItemEntity WHERE playlistId = :playlistId")
   suspend fun deleteAllItemsFromPlaylist(playlistId: Int)

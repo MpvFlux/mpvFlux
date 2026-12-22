@@ -9,7 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -83,10 +83,10 @@ fun TextSubtitleLayer(
   val secondaryOverlay = enabled && isPlainTextSubtitle(tracks, secondarySid)
 
   // Hand drawing over from libass to this layer (and back) per subtitle slot.
-  LaunchedEffect(primaryOverlay) {
+  SideEffect(primaryOverlay) {
     runCatching { MPVLib.setPropertyBoolean("sub-visibility", !primaryOverlay) }
   }
-  LaunchedEffect(secondaryOverlay) {
+  SideEffect(secondaryOverlay) {
     runCatching { MPVLib.setPropertyBoolean("secondary-sub-visibility", !secondaryOverlay) }
   }
 

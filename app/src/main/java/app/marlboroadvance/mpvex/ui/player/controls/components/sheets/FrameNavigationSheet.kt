@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -90,7 +91,7 @@ fun FrameNavigationSheet(
   val playerPreferences: PlayerPreferences = koinInject()
   val includeSubtitlesPrefState by playerPreferences.includeSubtitlesInSnapshot.collectAsState()
   var includeSubtitlesInSnapshot by remember { mutableStateOf(includeSubtitlesPrefState) }
-  LaunchedEffect(includeSubtitlesPrefState) {
+  SideEffect(includeSubtitlesPrefState) {
     includeSubtitlesInSnapshot = includeSubtitlesPrefState
   }
 

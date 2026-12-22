@@ -3,7 +3,7 @@ package app.marlboroadvance.mpvex.ui.browser.selection
 import android.content.Context
 import androidx.annotation.PluralsRes
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
@@ -233,6 +233,6 @@ fun <T, ID> rememberSelectionManager(
     }
 
   // Drop selected ids that no longer exist, in the same pass the new list is applied.
-  LaunchedEffect(items) { manager.retainAvailable() }
+  SideEffect(items) { manager.retainAvailable() }
   return manager
 }

@@ -5,6 +5,7 @@ import app.marlboroadvance.mpvex.database.dao.PlaylistDao
 import app.marlboroadvance.mpvex.database.entities.PlaylistEntity
 import app.marlboroadvance.mpvex.database.entities.PlaylistItemEntity
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 class PlaylistRepository(private val playlistDao: PlaylistDao) {
   // Playlist operations
@@ -107,8 +108,9 @@ class PlaylistRepository(private val playlistDao: PlaylistDao) {
   suspend fun getPlaylistItems(playlistId: Int): List<PlaylistItemEntity> =
     playlistDao.getPlaylistItems(playlistId)
 
-  fun observePlaylistItemCount(playlistId: Int): Flow<Int> =
-    playlistDao.observePlaylistItemCount(playlistId)
+  /** Item counts by playlist id; a playlist without items is missing from the map. */
+  fun observePlaylistItemCounts(): Flow<Map<Int, Int>> =
+    playlistDao.observePlaylistItemCounts().map { counts -> counts.associate { it.playlistId to it.itemCount } }
 
   suspend fun getPlaylistItemCount(playlistId: Int): Int =
     playlistDao.getPlaylistItemCount(playlistId)

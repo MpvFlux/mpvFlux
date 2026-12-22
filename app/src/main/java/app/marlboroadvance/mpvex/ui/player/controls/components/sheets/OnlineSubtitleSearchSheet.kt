@@ -118,6 +118,7 @@ fun OnlineSubtitleSearchSheet(
 
   GenericTracksSheet(
     tracks = if (nothingToShow && noResultsSettled) persistentListOf<OnlineSubtitleItem>(OnlineSubtitleItem.NoResults) else items,
+    trackContentType = { it::class },
     header = {
       val keyboardController = LocalSoftwareKeyboardController.current
       val mediaInfo = remember(mediaTitle) { MediaInfoParser.parse(mediaTitle) }
@@ -262,7 +263,7 @@ fun OnlineSubtitleSearchSheet(
             color = sheetTonalContainerColor()
           ) {
             androidx.compose.foundation.lazy.LazyColumn {
-              items(mediaSearchResults.size, key = { mediaSearchResults[it].id }) { index ->
+              items(mediaSearchResults.size, key = { mediaSearchResults[it].id }, contentType = { "result" }) { index ->
                 val result = mediaSearchResults[index]
                 TmdbResultRow(
                   result = result,
@@ -303,7 +304,7 @@ fun OnlineSubtitleSearchSheet(
         )
       }
     },
-    track = { item ->
+    track = { _, item ->
       when (item) {
         is OnlineSubtitleItem.OnlineTrack -> {
             WyzieSubtitleRow(

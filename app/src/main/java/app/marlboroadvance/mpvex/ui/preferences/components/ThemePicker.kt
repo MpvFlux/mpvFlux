@@ -92,7 +92,7 @@ fun ThemePicker(
       contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.medium),
       horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
     ) {
-      items(themes, key = { it.name }) { theme ->
+      items(themes, key = { it.name }, contentType = { "theme" }) { theme ->
         ThemeSwatchCard(
           theme = theme,
           isSelected = theme == selectedTheme,

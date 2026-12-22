@@ -23,7 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
@@ -51,7 +51,7 @@ fun <T> ListPreference(
     valueToText: (T) -> AnnotatedString = { AnnotatedString(it.toString()) },
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val arrowRotation by animateFloatAsState(
+    val arrowRotation = animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "preference_dropdown_arrow",
@@ -67,7 +67,7 @@ fun <T> ListPreference(
                 Icon(
                     imageVector = ImageVector.vectorResource(R.drawable.ic_sym_arrow_drop_down_fill),
                     contentDescription = null,
-                    modifier = Modifier.rotate(arrowRotation),
+                    modifier = Modifier.graphicsLayer { rotationZ = arrowRotation.value },
                 )
             },
             supportingContent = preferenceSummary(summary),

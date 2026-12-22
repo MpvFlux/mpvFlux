@@ -128,6 +128,8 @@ fun VideoCard(
   // Set only when tapping the thumbnail selects; otherwise the row handles the tap.
   onThumbClick: (() -> Unit)? = null,
   showSubtitleIndicator: Boolean = true,
+  // ExternalSubtitleIndex.version, collected once by the list. Null: the card collects it itself.
+  subtitleIndexVersion: Int? = null,
   overrideShowSizeChip: Boolean? = null,
   overrideShowResolutionChip: Boolean? = null,
   useFolderNameStyle: Boolean = false, // Ignored, kept for API compatibility
@@ -193,25 +195,11 @@ fun VideoCard(
   val is4K = video.width >= 3840 || video.height >= 2160
   // Predicted decoder: false (software) when hardware decoding is off or the phone can't decode
   // this codec, otherwise true (first in the player's mediacodec -> mediacodec-copy -> no fallback chain).
-  val decoderIsHardware by produceState<Boolean?>(
-    initialValue = null,
-    settings.showDecoderChip, settings.tryHwDecoding, video.videoCodec, video.videoProfile, video.width, video.height,
-  ) {
-    value = if (settings.showDecoderChip && video.videoCodec.isNotEmpty()) {
-      withContext(Dispatchers.Default) {
-        if (!settings.tryHwDecoding) {
-          false
-        } else {
-          when (HardwareDecoderSupport.check(video.videoCodec, video.videoProfile, video.width, video.height)) {
-            is HardwareDecoderSupport.Result.Available -> true
-            is HardwareDecoderSupport.Result.Unavailable -> false
-            HardwareDecoderSupport.Result.Unknown -> null
-          }
-        }
-      }
-    } else {
-      null
-    }
+  // The lookup only starts when the chip is on.
+  val decoderIsHardware = when {
+    !settings.showDecoderChip || video.videoCodec.isEmpty() -> null
+    !settings.tryHwDecoding -> false
+    else -> rememberHardwareDecoderSupport(video)
   }
   // Embedded subtitle names as reported by the file ("SRT · ASS").
   val subtitleNames = if (showSubtitleIndicator && video.hasEmbeddedSubtitles) {
@@ -222,11 +210,12 @@ fun VideoCard(
     null
   }
   // Formats of subtitle files stored next to the video ("SRT · VTT"), shown in a second colour.
-  val externalSubtitleNames = rememberExternalSubtitleNames(video.path, showSubtitleIndicator)
+  val externalSubtitleNames = rememberExternalSubtitleNames(video.path, showSubtitleIndicator, subtitleIndexVersion)
 
-  val thumbnail: @Composable (Modifier) -> Unit = { thumbModifier ->
+  val thumbnail: @Composable (Dp, Modifier) -> Unit = { width, thumbModifier ->
     VideoThumbnail(
       video = video,
+      width = width,
       isNew = showNew,
       isSelected = isSelected,
       inSelectionMode = inSelectionMode,
@@ -308,7 +297,7 @@ fun VideoCard(
   val leading: (@Composable () -> Unit)? = if (stacked) {
     null
   } else {
-    { thumbnail(Modifier.width(thumbnailWidth).aspectRatio(BrowserCardMotion.ThumbnailAspect)) }
+    { thumbnail(thumbnailWidth, Modifier.width(thumbnailWidth).aspectRatio(BrowserCardMotion.ThumbnailAspect)) }
   }
 
   SelectableListRow(
@@ -324,7 +313,10 @@ fun VideoCard(
   ) {
     if (stacked) {
       Column(verticalArrangement = Arrangement.spacedBy(dimens.thumbTextGap)) {
-        thumbnail(Modifier.fillMaxWidth().aspectRatio(BrowserCardMotion.ThumbnailAspect))
+        // Only this layout has to measure the thumbnail's width; beside the title it is fixed.
+        BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(BrowserCardMotion.ThumbnailAspect)) {
+          thumbnail(maxWidth, Modifier.fillMaxSize())
+        }
         title()
       }
     } else {
@@ -481,6 +473,8 @@ private fun ThumbnailPill(
 @Composable
 fun VideoThumbnail(
   video: Video,
+  // Width it is drawn at; picks the overlay sizes and the bitmap size to request.
+  width: Dp,
   isNew: Boolean,
   isSelected: Boolean,
   isWatched: Boolean,
@@ -503,7 +497,7 @@ fun VideoThumbnail(
   val isPortrait = video.width > 0 && video.height > video.width
 
   Box(modifier = modifier) {
-    BoxWithConstraints(
+    Box(
       modifier = Modifier
         .fillMaxSize()
         .clip(shape)
@@ -523,8 +517,8 @@ fun VideoThumbnail(
       contentAlignment = Alignment.Center,
     ) {
       val spacing = MaterialTheme.spacing
-      val overlay = remember(maxWidth, spacing) { ThumbnailOverlayDimens.forWidth(maxWidth, spacing) }
-      val thumbWidthPx = with(density) { maxWidth.roundToPx() }
+      val overlay = remember(width, spacing) { ThumbnailOverlayDimens.forWidth(width, spacing) }
+      val thumbWidthPx = with(density) { width.roundToPx() }
       // Request a size rounded up to a 64px step, so tiny layout changes don't trigger
       // a new decode, but a real change (rotation, unfolding) does.
       val requestWidthPx = ((thumbWidthPx + 63) / 64) * 64
@@ -765,15 +759,33 @@ fun VideoThumbnail(
 }
 
 
+/** Whether the phone can decode [video] in hardware; null until checked, or when unknown. */
+@Composable
+private fun rememberHardwareDecoderSupport(video: Video): Boolean? {
+  val supported by produceState<Boolean?>(
+    initialValue = null,
+    video.videoCodec, video.videoProfile, video.width, video.height,
+  ) {
+    value = withContext(Dispatchers.Default) {
+      when (HardwareDecoderSupport.check(video.videoCodec, video.videoProfile, video.width, video.height)) {
+        is HardwareDecoderSupport.Result.Available -> true
+        is HardwareDecoderSupport.Result.Unavailable -> false
+        HardwareDecoderSupport.Result.Unknown -> null
+      }
+    }
+  }
+  return supported
+}
+
 /**
  * Formats of the external subtitle files next to [videoPath] ("SRT · VTT"), or null when there are
  * none or [enabled] is false. Reads from [ExternalSubtitleIndex]'s per-folder cache, so a card never
  * rescans the folder itself; the lookup re-runs when the library changes.
  */
 @Composable
-private fun rememberExternalSubtitleNames(videoPath: String, enabled: Boolean): String? {
+private fun rememberExternalSubtitleNames(videoPath: String, enabled: Boolean, indexVersion: Int?): String? {
   if (!enabled || LocalInspectionMode.current) return null
-  val version by ExternalSubtitleIndex.version.collectAsStateWithLifecycle()
+  val version = indexVersion ?: ExternalSubtitleIndex.version.collectAsStateWithLifecycle().value
   val formats by produceState(
     initialValue = ExternalSubtitleIndex.peek(videoPath),
     videoPath,

@@ -7,7 +7,6 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.indication
@@ -40,8 +39,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -786,15 +786,20 @@ fun DoubleTapToSeekOvals(
   val doubleTapSeekAreaWidth by gesturePreferences.doubleTapSeekAreaWidth.collectAsState()
   val seekAreaFraction = doubleTapSeekAreaWidth / 100f
   
-  val alpha by animateFloatAsState(if (amount == 0) 0f else 0.2f, label = "double_tap_animation_alpha")
+  // Both animations are read only while drawing, so they don't recompose the overlay.
+  val ovalAlpha = animateFloatAsState(if (amount == 0) 0f else 0.2f, label = "double_tap_animation_alpha")
 
   // Scale animation for text
   var scaleTarget by remember { mutableStateOf(1f) }
-  val scale by animateFloatAsState(
+  val textScale = animateFloatAsState(
       targetValue = scaleTarget,
       animationSpec = tween(durationMillis = 150),
       label = "text_scale"
   )
+  val textScaleModifier = Modifier.graphicsLayer {
+      scaleX = textScale.value
+      scaleY = textScale.value
+  }
   
   LaunchedEffect(amount) {
       if (amount != 0) {
@@ -825,7 +830,7 @@ fun DoubleTapToSeekOvals(
               modifier = Modifier
                 .fillMaxSize()
                 .clip(if (amount > 0) RightSideOvalShape else LeftSideOvalShape)
-                .background(Color.White.copy(alpha))
+                .drawBehind { drawRect(Color.White, alpha = ovalAlpha.value) }
                 .indication(interactionSource, ripple()),
             )
           }
@@ -847,7 +852,7 @@ fun DoubleTapToSeekOvals(
                         style = MaterialTheme.typography.titleLargeEmphasized,
                         textAlign = TextAlign.Center,
                         color = Color.White,
-                        modifier = Modifier.scale(scale)
+                        modifier = textScaleModifier
                     )
                 } else {
                     Text(
@@ -855,7 +860,7 @@ fun DoubleTapToSeekOvals(
                         style = MaterialTheme.typography.titleLargeEmphasized,
                         textAlign = TextAlign.Center,
                         color = Color.White,
-                        modifier = Modifier.scale(scale)
+                        modifier = textScaleModifier
                     )
                     Spacer(modifier = Modifier.width(MaterialTheme.spacing.smaller))
                     Icon(

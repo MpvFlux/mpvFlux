@@ -185,7 +185,7 @@ object ExtractedAudioScreen {
             contentPadding = PaddingValues(start = MaterialTheme.spacing.smaller, top = MaterialTheme.spacing.smaller, end = MaterialTheme.spacing.smaller, bottom = navBarHeight + MaterialTheme.spacing.larger),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
           ) {
-            itemsIndexed(state.files, key = { _, file -> file.uri.toString() }) { index, file ->
+            itemsIndexed(state.files, key = { _, file -> file.uri.toString() }, contentType = { _, _ -> "audio" }) { index, file ->
               AudioFileRow(
                 file = file,
                 index = index,

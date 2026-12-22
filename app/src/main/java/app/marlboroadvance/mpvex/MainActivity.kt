@@ -21,7 +21,6 @@ import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
@@ -108,7 +107,7 @@ class MainActivity : ComponentActivity() {
       }
 
       // Re-applied only when the theme changes, to avoid redundant window transactions.
-      LaunchedEffect(isDarkMode) { applySystemBars(isDarkMode) }
+      SideEffect(isDarkMode) { applySystemBars(isDarkMode) }
 
       MpvexTheme {
         // The window behind the app follows the app's theme, not the phone's light/dark mode.
@@ -268,7 +267,7 @@ class MainActivity : ComponentActivity() {
     }
     val onUpdatesScreen = backstack.lastOrNull() == updatesScreen
     // Found while on the Updates screen (e.g. "Check now"): the user already sees it there.
-    LaunchedEffect(release?.version, onUpdatesScreen) {
+    SideEffect(release?.version, onUpdatesScreen) {
       if (onUpdatesScreen && release != null) dismissedVersion = release.version.toString()
     }
     if (release != null && !onUpdatesScreen && dismissedVersion != release.version.toString()) {

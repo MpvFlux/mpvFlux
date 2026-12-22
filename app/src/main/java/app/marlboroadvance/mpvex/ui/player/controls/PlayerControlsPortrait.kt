@@ -109,6 +109,7 @@ fun BottomPlayerControlsPortrait(
     items(
       items = buttons,
       key   = { button -> button.name },
+      contentType = { "button" },
     ) { button ->
       RenderPlayerButton(
         button = button,

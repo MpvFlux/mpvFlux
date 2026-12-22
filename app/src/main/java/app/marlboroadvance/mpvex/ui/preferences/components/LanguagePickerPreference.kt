@@ -114,7 +114,7 @@ fun LanguagePickerPreference(
             },
           )
         }
-        items(PreferredLanguage.entries, key = { it.code }) { language ->
+        items(PreferredLanguage.entries, key = { it.code }, contentType = { "language" }) { language ->
           LanguageOption(
             label = stringResource(language.title),
             supporting = language.nativeName,

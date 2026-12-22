@@ -30,9 +30,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,7 +47,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import app.marlboroadvance.mpvex.R
+import app.marlboroadvance.mpvex.ui.browser.states.DelayedLoadingIndicator
 import app.marlboroadvance.mpvex.utils.storage.StorageVolumeUtils
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -112,7 +117,7 @@ fun FilePickerDialog(
   }
 
   // Notify parent when path changes for state persistence
-  LaunchedEffect(selectedPath) {
+  SideEffect(selectedPath) {
     onPathChanged?.invoke(selectedPath)
   }
 
@@ -123,37 +128,38 @@ fun FilePickerDialog(
     selectedPath?.let { File(it) }
   }
   
-  // Get folders and allowed files
-  val (folders, files) = remember(selectedPath, matchToName) {
-    if (showStorageRoot) {
-      Pair(emptyList<File>(), emptyList<File>())
-    } else {
-      val allFiles = currentDir?.listFiles { file -> !file.name.startsWith(".") } ?: emptyArray()
+  // Folders and allowed files, listed off the main thread; null until ready. key() starts fresh
+  // for each folder, so the previous folder's entries never show under the new name.
+  val entries by key(selectedPath, matchToName) {
+    produceState<Pair<List<File>, List<File>>?>(initialValue = null) {
+      value = withContext(Dispatchers.IO) {
+        val allFiles = currentDir?.listFiles { file -> !file.name.startsWith(".") } ?: emptyArray()
       
-      // Use NaturalOrderComparator for better sorting (e.g., Ep 2 < Ep 10)
-      val dirs = allFiles.filter { it.isDirectory }.sortedWith { f1, f2 -> 
-          app.marlboroadvance.mpvex.utils.sort.SortUtils.NaturalOrderComparator.DEFAULT.compare(f1.name, f2.name)
-      }
+        // Use NaturalOrderComparator for better sorting (e.g., Ep 2 < Ep 10)
+        val dirs = allFiles.filter { it.isDirectory }.sortedWith { f1, f2 -> 
+            app.marlboroadvance.mpvex.utils.sort.SortUtils.NaturalOrderComparator.DEFAULT.compare(f1.name, f2.name)
+        }
       
-      val filteredFiles = allFiles.filter { file -> 
-          !file.isDirectory && allowedExtensions.any { ext -> file.name.endsWith(ext, ignoreCase = true) } 
-      }
+        val filteredFiles = allFiles.filter { file -> 
+            !file.isDirectory && allowedExtensions.any { ext -> file.name.endsWith(ext, ignoreCase = true) } 
+        }
 
-      // Final sorted files: matches first (alphabetical), then others (alphabetical)
-      val finalSortedFiles = filteredFiles.sortedWith { f1, f2 ->
-          val m1 = matchToName != null && f1.name.contains(matchToName, ignoreCase = true)
-          val m2 = matchToName != null && f2.name.contains(matchToName, ignoreCase = true)
+        // Final sorted files: matches first (alphabetical), then others (alphabetical)
+        val finalSortedFiles = filteredFiles.sortedWith { f1, f2 ->
+            val m1 = matchToName != null && f1.name.contains(matchToName, ignoreCase = true)
+            val m2 = matchToName != null && f2.name.contains(matchToName, ignoreCase = true)
           
-          if (m1 && !m2) {
-              -1
-          } else if (!m1 && m2) {
-              1
-          } else {
-              app.marlboroadvance.mpvex.utils.sort.SortUtils.NaturalOrderComparator.DEFAULT.compare(f1.name, f2.name)
-          }
-      }
+            if (m1 && !m2) {
+                -1
+            } else if (!m1 && m2) {
+                1
+            } else {
+                app.marlboroadvance.mpvex.utils.sort.SortUtils.NaturalOrderComparator.DEFAULT.compare(f1.name, f2.name)
+            }
+        }
       
-      Pair(dirs, finalSortedFiles)
+        Pair(dirs, finalSortedFiles)
+      }
     }
   }
 
@@ -262,6 +268,7 @@ fun FilePickerDialog(
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
               ) {
                 // Folder/Volume/File list
+                val loadedEntries = entries
                 LazyColumn(
                   modifier =
                     Modifier
@@ -271,7 +278,7 @@ fun FilePickerDialog(
                 ) {
                   if (showStorageRoot) {
                     // Show storage volumes
-                    itemsIndexed(storageVolumes, key = { _, it -> StorageVolumeUtils.getVolumePath(it) ?: it.hashCode() }) { index, volume ->
+                    itemsIndexed(storageVolumes, key = { _, it -> StorageVolumeUtils.getVolumePath(it) ?: it.hashCode() }, contentType = { _, _ -> "volume" }) { index, volume ->
                       val volumePath = StorageVolumeUtils.getVolumePath(volume)
                       if (volumePath != null) {
                         StorageVolumeItem(
@@ -289,11 +296,14 @@ fun FilePickerDialog(
                          Text(stringResource(R.string.no_storage_devices_found), modifier = Modifier.padding(MaterialTheme.spacing.medium))
                       }
                     }
+                  } else if (loadedEntries == null) {
+                    item(key = "loading", contentType = "loading") { DelayedLoadingIndicator(Modifier.fillParentMaxSize()) }
                   } else {
+                    val (folders, files) = loadedEntries
                     // Show folders
                     // Folders and files form one connected group.
                     val entryCount = folders.size + files.size
-                    itemsIndexed(folders, key = { _, it -> it.absolutePath }) { index, folder ->
+                    itemsIndexed(folders, key = { _, it -> it.absolutePath }, contentType = { _, _ -> "entry" }) { index, folder ->
                       PickerEntryItem(
                         name = folder.name,
                         index = index,
@@ -304,7 +314,7 @@ fun FilePickerDialog(
                       )
                     }
                     // Show files
-                    itemsIndexed(files, key = { _, it -> it.absolutePath }) { index, file ->
+                    itemsIndexed(files, key = { _, it -> it.absolutePath }, contentType = { _, _ -> "entry" }) { index, file ->
                         PickerEntryItem(
                             name = file.name,
                             index = folders.size + index,

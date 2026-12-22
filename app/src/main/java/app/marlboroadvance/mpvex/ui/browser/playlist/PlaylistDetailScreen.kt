@@ -59,6 +59,7 @@ import app.marlboroadvance.mpvex.ui.player.PlayerActivity
 import app.marlboroadvance.mpvex.LocalSafeBack
 import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
+import app.marlboroadvance.mpvex.utils.media.ExternalSubtitleIndex
 import app.marlboroadvance.mpvex.utils.media.MediaUtils
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -140,7 +141,7 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
     var urlDialogContent by rememberSaveable { mutableStateOf("") }
     var isReorderMode by rememberSaveable { mutableStateOf(false) }
     var toolbarExpanded by rememberSaveable { mutableStateOf(true) }
-    LaunchedEffect(selectionManager.isInSelectionMode) {
+    SideEffect(selectionManager.isInSelectionMode) {
       if (selectionManager.isInSelectionMode) toolbarExpanded = true
     }
     SelectionHaptics(selectionManager.selectedCount)
@@ -427,6 +428,8 @@ private fun PlaylistVideoListContent(
   val browserPreferences = koinInject<BrowserPreferences>()
   val tapThumbnailToSelect by gesturePreferences.tapThumbnailToSelect.collectAsState()
   val showSubtitleIndicator by browserPreferences.showSubtitleIndicator.collectAsState()
+  // Collected once here instead of in every row.
+  val subtitleIndexVersion by ExternalSubtitleIndex.version.collectAsStateWithLifecycle()
 
   val mostRecentlyPlayedItem = remember(videoItems) {
     videoItems.filter { it.playlistItem.lastPlayedAt > 0 }.maxByOrNull { it.playlistItem.lastPlayedAt }
@@ -453,7 +456,7 @@ private fun PlaylistVideoListContent(
         // Video rows carry their own 8dp padding, so only a small gap is needed.
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
       ) {
-        items(count = videoItems.size, key = { videoItems[it].playlistItem.id }) { index ->
+        items(count = videoItems.size, key = { videoItems[it].playlistItem.id }, contentType = { "video" }) { index ->
           ReorderableItem(reorderableState, key = videoItems[index].playlistItem.id) { isDragging ->
             val item = videoItems[index]
             val elevation by animateDpAsState(if (isDragging) Elevation.dragged else 0.dp, label = "drag_elevation")
@@ -486,6 +489,7 @@ private fun PlaylistVideoListContent(
                       null
                     },
                     showSubtitleIndicator = showSubtitleIndicator,
+                    subtitleIndexVersion = subtitleIndexVersion,
                     modifier = Modifier.weight(1f),
                     groupPosition = videoCardGroupPosition(
                       hasPrevious = index > 0,

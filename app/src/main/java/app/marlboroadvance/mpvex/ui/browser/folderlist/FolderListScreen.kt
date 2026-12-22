@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -251,7 +252,7 @@ object FolderListScreen : Screen {
 
     // The app's navigation bar steps aside while folders are selected so the selection
     // toolbar can take its place. (updateSelectionState resets the hide flag, so it runs first.)
-    LaunchedEffect(selectionManager.isInSelectionMode) {
+    SideEffect(selectionManager.isInSelectionMode) {
       NavigationBarState.updateSelectionState(selectionManager.isInSelectionMode, false)
       NavigationBarState.updateBottomBarVisibility(!selectionManager.isInSelectionMode)
       if (selectionManager.isInSelectionMode) toolbarExpanded = true
@@ -285,7 +286,7 @@ object FolderListScreen : Screen {
     val requestStorageAccess = rememberStorageAccessRequest()
 
     // Granting counts as a choice, so a later revoke lands in streaming-only mode.
-    LaunchedEffect(permissionState.status) {
+    SideEffect(permissionState.status) {
       if (permissionState.status == PermissionStatus.Granted) {
         browserPreferences.storageChoiceMade.set(true)
       }
@@ -671,7 +672,7 @@ private fun FolderListContent(
             ),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
           ) {
-            itemsIndexed(folders, key = { _, it -> it.bucketId }) { index, folder ->
+            itemsIndexed(folders, key = { _, it -> it.bucketId }, contentType = { _, _ -> "folder" }) { index, folder ->
               val isSelected by remember(selectionManager, folder.bucketId) {
                 derivedStateOf { selectionManager.isSelected(folder) }
               }

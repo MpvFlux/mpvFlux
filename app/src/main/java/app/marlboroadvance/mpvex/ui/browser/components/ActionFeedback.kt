@@ -2,6 +2,7 @@ package app.marlboroadvance.mpvex.ui.browser.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
@@ -29,7 +30,10 @@ import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.ui.theme.spacing
@@ -166,6 +170,25 @@ fun Modifier.actionFeedbackClearance(): Modifier {
   }
 }
 
+/**
+ * Keeps the snackbar above the bars and buttons in [ActionFeedbackState.clearances]. Those are
+ * measured in layout, so they are read in layout too, without recomposing the host.
+ */
+private class SnackbarPadding(
+  private val state: ActionFeedbackState,
+  private val margin: Dp,
+  private val density: Density,
+  private val navBar: PaddingValues,
+) : PaddingValues {
+  override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = margin
+  override fun calculateTopPadding(): Dp = 0.dp
+  override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = margin
+  override fun calculateBottomPadding(): Dp {
+    val clearance = with(density) { (state.clearances.values.maxOrNull() ?: 0).toDp() }
+    return margin + max(navBar.calculateBottomPadding(), clearance)
+  }
+}
+
 /** The single place a stock M3 [Snackbar] is drawn. */
 @Composable
 private fun ActionFeedbackHost(
@@ -173,19 +196,15 @@ private fun ActionFeedbackHost(
   modifier: Modifier,
   avoidClearances: Boolean,
 ) {
-  var bottom: Dp = MaterialTheme.spacing.medium
-  if (avoidClearances) {
-    val density = LocalDensity.current
-    val navBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val clearance = with(density) { (state.clearances.values.maxOrNull() ?: 0).toDp() }
-    bottom += max(navBar, clearance)
+  val margin = MaterialTheme.spacing.medium
+  val density = LocalDensity.current
+  val navBar = WindowInsets.navigationBars.asPaddingValues()
+  val padding = remember(state, avoidClearances, margin, density, navBar) {
+    if (avoidClearances) SnackbarPadding(state, margin, density, navBar)
+    else PaddingValues(start = margin, end = margin, bottom = margin)
   }
   SnackbarHost(
     hostState = state.hostState,
-    modifier = modifier.padding(
-      start = MaterialTheme.spacing.medium,
-      end = MaterialTheme.spacing.medium,
-      bottom = bottom,
-    ),
+    modifier = modifier.padding(padding),
   ) { data -> Snackbar(snackbarData = data) }
 }

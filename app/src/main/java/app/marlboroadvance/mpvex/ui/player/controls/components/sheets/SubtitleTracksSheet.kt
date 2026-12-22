@@ -61,6 +61,7 @@ fun SubtitlesSheet(
 
   GenericTracksSheet(
     tracks = items,
+    trackContentType = { it::class },
     trackKey = { item ->
       when (item) {
         SubtitleItem.Off -> "off"
@@ -106,7 +107,7 @@ fun SubtitlesSheet(
         )
       }
     },
-    track = { item ->
+    track = { _, item ->
       when (item) {
         is SubtitleItem.Off -> {
           val isOffSelected = tracks.none { isSubtitleSelected(it.id) }

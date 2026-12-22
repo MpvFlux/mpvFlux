@@ -80,9 +80,9 @@ private fun AudioTracksSheetContent(
             onBack = { isChannelSelectionMode = false },
           )
         },
-        track = { channel ->
+        track = { index, channel ->
           TrackSelectableBar(
-            id = channels.indexOf(channel) + 1,
+            id = index + 1,
             title = stringResource(channel.title),
             isSelected = audioChannels == channel,
             onClick = {
@@ -95,7 +95,7 @@ private fun AudioTracksSheetContent(
               MPVLib.setPropertyString(channel.property, channel.value)
               onDismissRequest()
             },
-            position = rowPosition(channels.indexOf(channel), channels.size),
+            position = rowPosition(index, channels.size),
           )
         },
         modifier = modifier,
@@ -166,7 +166,7 @@ private fun AudioTracksSheetContent(
             trailingActions = trailingAudioActions,
           )
         },
-        track = { item ->
+        track = { _, item ->
           when (item) {
             is AudioItem.Track -> {
               val node = item.node

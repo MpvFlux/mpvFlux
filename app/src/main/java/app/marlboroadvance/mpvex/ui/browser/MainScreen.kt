@@ -51,6 +51,7 @@ import androidx.compose.material3.WideNavigationRailItemDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -106,7 +107,7 @@ object MainScreen : Screen {
     // Once the welcome screen has been shown, granting access keeps it up (as "Access granted")
     // until Continue is tapped. Users who already have access never see it.
     var welcomePending by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(storageMode) {
+    SideEffect(storageMode) {
       when (storageMode) {
         StorageMode.NeedsChoice -> welcomePending = true
         StorageMode.StreamingOnly -> welcomePending = false
@@ -118,7 +119,7 @@ object MainScreen : Screen {
 
     // The bar hides only on the welcome screen. Driven here, not by the Home tab,
     // because streaming-only mode has no Home tab.
-    LaunchedEffect(showWelcome) {
+    SideEffect(showWelcome) {
       NavigationBarState.updatePermissionState(denied = showWelcome)
     }
 

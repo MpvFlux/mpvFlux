@@ -32,7 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.marlboroadvance.mpvex.R
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -58,7 +58,7 @@ fun ExpandableCard(
   ),
   content: @Composable () -> Unit,
 ) {
-  val rotationState by animateFloatAsState(if (isExpanded) 180f else 0f, label = "card_rotation")
+  val rotationState = animateFloatAsState(if (isExpanded) 180f else 0f, label = "card_rotation")
   val expandState =
     stringResource(if (isExpanded) R.string.media_info_expanded else R.string.media_info_collapsed)
   Card(
@@ -83,7 +83,7 @@ fun ExpandableCard(
       title(isExpanded)
       Spacer(Modifier.weight(1f))
       IconButton(
-        modifier = Modifier.rotate(rotationState),
+        modifier = Modifier.graphicsLayer { rotationZ = rotationState.value },
         onClick = { onExpand(!isExpanded) },
         shapes = IconButtonDefaults.shapes(),
       ) {

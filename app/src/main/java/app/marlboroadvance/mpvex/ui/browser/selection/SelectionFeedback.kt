@@ -3,7 +3,7 @@ package app.marlboroadvance.mpvex.ui.browser.selection
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -21,7 +21,7 @@ import app.marlboroadvance.mpvex.utils.media.MediaUtils
 fun SelectionHaptics(selectedCount: Int) {
   val haptics = LocalHapticFeedback.current
   val previous = remember { mutableIntStateOf(selectedCount) }
-  LaunchedEffect(selectedCount) {
+  SideEffect(selectedCount) {
     val before = previous.intValue
     previous.intValue = selectedCount
     if (before > 0 && selectedCount > 0 && before != selectedCount) {

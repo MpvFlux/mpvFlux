@@ -424,7 +424,7 @@ private fun AddFolderBottomSheet(
             .height(ComponentSize.sheetListHeightTall),
           verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)
         ) {
-          items(availableFolders, key = { it.path }) { folder ->
+          items(availableFolders, key = { it.path }, contentType = { "folder" }) { folder ->
             Surface(
                 shape = MaterialTheme.shapes.large,
                 color = if (selectionState.isSelected(folder.path)) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent

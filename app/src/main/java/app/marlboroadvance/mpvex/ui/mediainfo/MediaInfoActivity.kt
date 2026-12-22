@@ -15,7 +15,7 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -66,7 +66,7 @@ class MediaInfoActivity : ComponentActivity() {
       val isDarkMode = dark.isDark(isSystemInDarkTheme())
 
       // Keeps the bars in step if the theme changes while the screen is open.
-      LaunchedEffect(isDarkMode) { applyEdgeToEdge(isDarkMode) }
+      SideEffect(isDarkMode) { applyEdgeToEdge(isDarkMode) }
 
       MpvexTheme {
         Surface(color = MaterialTheme.colorScheme.surface) {

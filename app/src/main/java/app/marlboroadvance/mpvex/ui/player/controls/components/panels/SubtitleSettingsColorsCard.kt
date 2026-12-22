@@ -17,7 +17,7 @@ import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -51,7 +51,7 @@ fun SubtitleSettingsColorsCard(modifier: Modifier = Modifier) {
   val preferences = koinInject<SubtitlesPreferences>()
   var currentColorType by remember { mutableStateOf(SubColorType.Text) }
   var currentColor by remember { mutableIntStateOf(getCurrentMPVColor(currentColorType)) }
-  LaunchedEffect(currentColorType) {
+  SideEffect(currentColorType) {
     currentColor = getCurrentMPVColor(currentColorType)
   }
   PanelSection(
