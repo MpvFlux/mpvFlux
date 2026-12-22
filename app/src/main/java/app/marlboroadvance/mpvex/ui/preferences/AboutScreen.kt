@@ -47,14 +47,14 @@ import app.marlboroadvance.mpvex.BuildConfig
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.presentation.crash.CrashActivity.Companion.collectDeviceInfo
-import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import `is`.xyz.mpv.Utils
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 @Serializable
-object AboutScreen : Screen {
+data object AboutScreen : Screen {
 
   private const val GITHUB_URL = "https://github.com/MpvFlux/mpvFlux"
   private const val DISCUSSIONS_URL = "$GITHUB_URL/discussions"
@@ -94,7 +94,7 @@ object AboutScreen : Screen {
   @OptIn(ExperimentalMaterial3Api::class)
   @Composable
   override fun Content() {
-    val backstack = LocalBackStack.current
+    val navigator = rememberNavigator()
     val clipboard = LocalClipboard.current
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -179,7 +179,7 @@ object AboutScreen : Screen {
 
     PreferenceScreenScaffold(
       title = { Text(text = stringResource(R.string.pref_about_title)) },
-      onBack = backstack::removeLastOrNull,
+      onBack = navigator::goBack,
     ) { paddingValues ->
       LazyColumn(
         modifier = Modifier

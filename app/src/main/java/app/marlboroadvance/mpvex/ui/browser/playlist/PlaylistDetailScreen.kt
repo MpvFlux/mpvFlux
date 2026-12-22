@@ -56,8 +56,7 @@ import app.marlboroadvance.mpvex.ui.browser.selection.rememberSelectionManager
 import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
 import app.marlboroadvance.mpvex.ui.browser.states.DelayedLoadingIndicator
 import app.marlboroadvance.mpvex.ui.player.PlayerActivity
-import app.marlboroadvance.mpvex.LocalSafeBack
-import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import app.marlboroadvance.mpvex.utils.media.ExternalSubtitleIndex
 import app.marlboroadvance.mpvex.utils.media.MediaUtils
@@ -75,8 +74,7 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
   @Composable
   override fun Content() {
     val context = LocalContext.current
-    val backStack = LocalBackStack.current
-    val safeBack = LocalSafeBack.current
+    val navigator = rememberNavigator()
     val coroutineScope = rememberCoroutineScope()
 
     val viewModel: PlaylistDetailViewModel = viewModel(
@@ -193,7 +191,7 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
             when {
               isReorderMode -> isReorderMode = false
               selectionManager.isInSelectionMode -> selectionManager.clear()
-              else -> safeBack()
+              else -> navigator.goBack()
             }
           },
           onCancelSelection = { selectionManager.clear() },

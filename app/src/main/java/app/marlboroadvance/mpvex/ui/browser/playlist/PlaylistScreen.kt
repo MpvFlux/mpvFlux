@@ -70,18 +70,18 @@ import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackSta
 import app.marlboroadvance.mpvex.ui.browser.selection.rememberSelectionManager
 import app.marlboroadvance.mpvex.ui.browser.sheets.PlaylistActionSheet
 import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
-import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
 
 @Serializable
-object PlaylistScreen : Screen {
+data object PlaylistScreen : Screen {
   @OptIn(ExperimentalMaterial3ExpressiveApi::class)
   @Composable
   override fun Content() {
     val context = LocalContext.current
-    val backstack = LocalBackStack.current
+    val navigator = rememberNavigator()
     val appearancePreferences = koinInject<AppearancePreferences>()
     val repository = koinInject<PlaylistRepository>()
     
@@ -156,7 +156,7 @@ object PlaylistScreen : Screen {
           selectedCount = selectionManager.selectedCount,
           totalCount = playlistsWithCount.size,
           onCancelSelection = { selectionManager.clear() },
-          onSettingsClick = { backstack.add(PreferencesScreen) },
+          onSettingsClick = { navigator.navigate(PreferencesScreen) },
           // Selection actions live in the floating SelectionToolbar.
           onRenameClick = null,
           isSingleSelection = selectionManager.isSingleSelection,
@@ -215,7 +215,7 @@ object PlaylistScreen : Screen {
                 groupCount = playlistsWithCount.size,
                 onClick = {
                   if (selectionManager.isInSelectionMode) selectionManager.toggle(item)
-                  else backstack.add(PlaylistDetailScreen(item.playlist.id))
+                  else navigator.navigate(PlaylistDetailScreen(item.playlist.id))
                 },
                 onLongClick = { selectionManager.toggle(item) },
                 inSelectionMode = selectionManager.isInSelectionMode,

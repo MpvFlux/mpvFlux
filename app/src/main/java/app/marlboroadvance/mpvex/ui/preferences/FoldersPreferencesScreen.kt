@@ -66,7 +66,7 @@ import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.ui.browser.components.BrowserTopBar
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionState
 import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
-import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
@@ -78,12 +78,12 @@ import org.koin.compose.koinInject
 import app.marlboroadvance.mpvex.ui.browser.cards.SelectableListRow
 
 @Serializable
-object FoldersPreferencesScreen : Screen {
+data object FoldersPreferencesScreen : Screen {
   @OptIn(ExperimentalMaterial3Api::class)
   @Composable
   override fun Content() {
     val preferences = koinInject<FoldersPreferences>()
-    val backstack = LocalBackStack.current
+    val navigator = rememberNavigator()
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
@@ -122,7 +122,7 @@ object FoldersPreferencesScreen : Screen {
             selectedCount = selectionState.selectedCount,
             totalCount = blacklistedFoldersList.size,
             onCancelSelection = { selectionState = selectionState.clear() },
-            onBackClick = backstack::removeLastOrNull,
+            onBackClick = navigator::goBack,
             onDeleteClick = {
               val removed = selectionState.selectedIds.toSet()
               updateHidden(blacklistedFolders - removed, R.plurals.selection_folders_unhidden, removed.size)

@@ -73,7 +73,7 @@ import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackSta
 import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
 import app.marlboroadvance.mpvex.ui.preferences.PreferencesScreen
 import app.marlboroadvance.mpvex.ui.theme.spacing
-import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import app.marlboroadvance.mpvex.utils.media.MediaUtils
 import app.marlboroadvance.mpvex.utils.permission.StorageMode
@@ -84,12 +84,12 @@ import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
 
 @Serializable
-object NetworkScreen : Screen {
+data object NetworkScreen : Screen {
   @OptIn(ExperimentalMaterial3ExpressiveApi::class)
   @Composable
   override fun Content() {
     val context = LocalContext.current
-    val backstack = LocalBackStack.current
+    val navigator = rememberNavigator()
     val clipboard = LocalClipboard.current
     val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
@@ -166,7 +166,7 @@ object NetworkScreen : Screen {
           selectedCount = 0,
           totalCount = 0,
           onCancelSelection = {},
-          onSettingsClick = { backstack.add(PreferencesScreen) },
+          onSettingsClick = { navigator.navigate(PreferencesScreen) },
           additionalActions = {
             if (recentStreams.isNotEmpty()) {
               IconButton(onClick = {

@@ -45,7 +45,7 @@ import app.marlboroadvance.mpvex.ui.preferences.components.CopyCodecReportAction
 import app.marlboroadvance.mpvex.ui.preferences.components.titleRes
 import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
-import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import app.marlboroadvance.mpvex.utils.media.CodecCatalog
 import kotlinx.serialization.Serializable
@@ -63,11 +63,11 @@ private sealed interface CatalogState {
  * bundled FFmpeg can decode, and which of them use this phone's chip.
  */
 @Serializable
-object DeviceCodecSupportScreen : Screen {
+data object DeviceCodecSupportScreen : Screen {
   @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
   @Composable
   override fun Content() {
-    val backstack = LocalBackStack.current
+    val navigator = rememberNavigator()
     val context = LocalContext.current
     var attempt by remember { mutableIntStateOf(0) }
     val state by produceState<CatalogState>(CatalogState.Loading, attempt) {
@@ -78,7 +78,7 @@ object DeviceCodecSupportScreen : Screen {
 
     PreferenceScreenScaffold(
       title = { Text(text = stringResource(R.string.codec_support_title)) },
-      onBack = backstack::removeLastOrNull,
+      onBack = navigator::goBack,
       actions = {
         if (codecs != null) CopyCodecReportAction(codecs)
       },

@@ -18,7 +18,7 @@ import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.ui.player.PlayerOrientation
-import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import kotlinx.serialization.Serializable
 import app.marlboroadvance.mpvex.ui.preferences.components.ListPreference
@@ -27,18 +27,18 @@ import app.marlboroadvance.mpvex.ui.preferences.components.SwitchPreference
 import org.koin.compose.koinInject
 
 @Serializable
-object PlayerPreferencesScreen : Screen {
+data object PlayerPreferencesScreen : Screen {
   @OptIn(ExperimentalMaterial3Api::class)
   @Composable
   override fun Content() {
-    val backstack = LocalBackStack.current
+    val navigator = rememberNavigator()
     val preferences = koinInject<PlayerPreferences>()
 
     val orientationNames = PlayerOrientation.entries.associateWith { stringResource(it.titleRes) }
 
     PreferenceScreenScaffold(
       title = { Text(text = stringResource(R.string.pref_player)) },
-      onBack = backstack::removeLastOrNull,
+      onBack = navigator::goBack,
     ) { padding ->
       ProvidePreferenceLocals {
         LazyColumn(

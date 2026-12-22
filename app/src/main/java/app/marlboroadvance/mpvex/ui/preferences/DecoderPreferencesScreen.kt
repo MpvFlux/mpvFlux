@@ -38,7 +38,7 @@ import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.ui.player.Debanding
 import app.marlboroadvance.mpvex.ui.player.MPVProfile
-import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import kotlinx.serialization.Serializable
 import app.marlboroadvance.mpvex.ui.preferences.components.PreferenceChoice
@@ -48,19 +48,19 @@ import app.marlboroadvance.mpvex.ui.preferences.components.SwitchPreference
 import org.koin.compose.koinInject
 
 @Serializable
-object DecoderPreferencesScreen : Screen {
+data object DecoderPreferencesScreen : Screen {
   @OptIn(ExperimentalMaterial3Api::class)
   @Composable
   override fun Content() {
     val preferences = koinInject<DecoderPreferences>()
-    val backstack = LocalBackStack.current
+    val navigator = rememberNavigator()
     val context = LocalContext.current
     val isVulkanSupported = remember { VulkanUtils.isVulkanSupported(context) }
     var showGpuNextWarning by rememberSaveable { mutableStateOf(false) }
 
     PreferenceScreenScaffold(
       title = { Text(text = stringResource(R.string.pref_decoder)) },
-      onBack = backstack::removeLastOrNull,
+      onBack = navigator::goBack,
     ) { padding ->
       ProvidePreferenceLocals {
         LazyColumn(
@@ -204,7 +204,7 @@ object DecoderPreferencesScreen : Screen {
             PreferenceSection(title = stringResource(R.string.codec_support_section)) {
               PreferenceCard {
                 app.marlboroadvance.mpvex.ui.preferences.components.DeviceCodecSupportRow(
-                  onClick = { backstack.add(DeviceCodecSupportScreen) },
+                  onClick = { navigator.navigate(DeviceCodecSupportScreen) },
                 )
               }
             }

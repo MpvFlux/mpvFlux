@@ -82,7 +82,7 @@ import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.ui.preferences.components.LanguagePickerPreference
 import app.marlboroadvance.mpvex.ui.preferences.components.WyzieApiKeyPreference
-import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import app.marlboroadvance.mpvex.utils.media.CustomFontEntry
 import app.marlboroadvance.mpvex.utils.media.OpenDocumentTreeContract
@@ -104,19 +104,19 @@ import org.koin.compose.koinInject
 import androidx.compose.foundation.layout.heightIn
 
 @Serializable
-object SubtitlesPreferencesScreen : Screen {
+data object SubtitlesPreferencesScreen : Screen {
   @OptIn(ExperimentalMaterial3Api::class)
   @Composable
   override fun Content() {
     val context = LocalContext.current
-    val backstack = LocalBackStack.current
+    val navigator = rememberNavigator()
     val preferences = koinInject<SubtitlesPreferences>()
     val screenScope = rememberCoroutineScope()
     val feedback = rememberActionFeedbackState()
 
     PreferenceScreenScaffold(
       title = { Text(text = stringResource(R.string.pref_subtitles)) },
-      onBack = backstack::removeLastOrNull,
+      onBack = navigator::goBack,
     ) { padding ->
       ProvidePreferenceLocals {
         var customFontEntries by remember { mutableStateOf<List<CustomFontEntry>>(emptyList()) }

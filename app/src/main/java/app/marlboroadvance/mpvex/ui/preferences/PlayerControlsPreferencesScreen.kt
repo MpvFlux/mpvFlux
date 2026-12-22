@@ -65,7 +65,7 @@ import app.marlboroadvance.mpvex.preferences.SeekbarStyle
 import app.marlboroadvance.mpvex.preferences.TimerColor
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
-import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import kotlinx.serialization.Serializable
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
@@ -77,11 +77,11 @@ import app.marlboroadvance.mpvex.ui.player.controls.components.SeekbarStylePrevi
 import org.koin.compose.koinInject
 
 @Serializable
-object PlayerControlsPreferencesScreen : Screen {
+data object PlayerControlsPreferencesScreen : Screen {
   @OptIn(ExperimentalMaterial3Api::class)
   @Composable
   override fun Content() {
-    val backstack = LocalBackStack.current
+    val navigator = rememberNavigator()
     val appearancePrefs = koinInject<AppearancePreferences>()
     val playerPrefs = koinInject<PlayerPreferences>()
 
@@ -126,7 +126,7 @@ object PlayerControlsPreferencesScreen : Screen {
 
     PreferenceScreenScaffold(
       title = { Text(text = stringResource(R.string.pref_layout_title)) },
-      onBack = backstack::removeLastOrNull,
+      onBack = navigator::goBack,
       actions = {
         IconButton(onClick = { showResetDialog = true }, shapes = IconButtonDefaults.shapes()) {
           Icon(
@@ -161,17 +161,17 @@ object PlayerControlsPreferencesScreen : Screen {
                 )
                 if (showPortrait) {
                   RegionPreference(R.string.pref_layout_portrait_bottom_controls, portraitBottomButtons) {
-                    backstack.add(ControlLayoutEditorScreen(ControlRegion.PORTRAIT_BOTTOM))
+                    navigator.navigate(ControlLayoutEditorScreen(ControlRegion.PORTRAIT_BOTTOM))
                   }
                 } else {
                   RegionPreference(R.string.pref_layout_top_right_controls, topRightButtons) {
-                    backstack.add(ControlLayoutEditorScreen(ControlRegion.TOP_RIGHT))
+                    navigator.navigate(ControlLayoutEditorScreen(ControlRegion.TOP_RIGHT))
                   }
                   RegionPreference(R.string.pref_layout_bottom_right_controls, bottomRightButtons) {
-                    backstack.add(ControlLayoutEditorScreen(ControlRegion.BOTTOM_RIGHT))
+                    navigator.navigate(ControlLayoutEditorScreen(ControlRegion.BOTTOM_RIGHT))
                   }
                   RegionPreference(R.string.pref_layout_bottom_left_controls, bottomLeftButtons) {
-                    backstack.add(ControlLayoutEditorScreen(ControlRegion.BOTTOM_LEFT))
+                    navigator.navigate(ControlLayoutEditorScreen(ControlRegion.BOTTOM_LEFT))
                   }
                 }
               }

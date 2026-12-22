@@ -22,7 +22,7 @@ import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.ui.preferences.components.ListPreference
 import app.marlboroadvance.mpvex.ui.preferences.components.PreferenceSlider
 import app.marlboroadvance.mpvex.ui.preferences.components.SwitchPreference
-import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import app.marlboroadvance.mpvex.utils.permission.rememberStorageAccess
 import app.marlboroadvance.mpvex.utils.permission.rememberStorageAccessRequest
@@ -32,18 +32,18 @@ import org.koin.compose.koinInject
 
 /** What the library shows and how it behaves: tabs, video list, watch status and thumbnails. */
 @Serializable
-object LibraryPreferencesScreen : Screen {
+data object LibraryPreferencesScreen : Screen {
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     override fun Content() {
         val preferences = koinInject<AppearancePreferences>()
         val browserPreferences = koinInject<BrowserPreferences>()
         val gesturePreferences = koinInject<GesturePreferences>()
-        val backstack = LocalBackStack.current
+        val navigator = rememberNavigator()
 
         PreferenceScreenScaffold(
           title = { Text(text = stringResource(R.string.pref_library_title)) },
-          onBack = backstack::removeLastOrNull,
+          onBack = navigator::goBack,
         ) { padding ->
             ProvidePreferenceLocals {
                 LazyColumn(

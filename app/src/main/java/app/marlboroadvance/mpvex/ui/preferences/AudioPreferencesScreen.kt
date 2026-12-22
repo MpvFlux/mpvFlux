@@ -21,7 +21,7 @@ import app.marlboroadvance.mpvex.preferences.AudioPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.ui.preferences.components.LanguagePickerPreference
-import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import kotlinx.serialization.Serializable
 import app.marlboroadvance.mpvex.ui.preferences.components.ListPreference
@@ -41,11 +41,11 @@ import app.marlboroadvance.mpvex.ui.preferences.components.SwitchPreference
 import org.koin.compose.koinInject
 
 @Serializable
-object AudioPreferencesScreen : Screen {
+data object AudioPreferencesScreen : Screen {
   @OptIn(ExperimentalMaterial3Api::class)
   @Composable
   override fun Content() {
-    val backstack = LocalBackStack.current
+    val navigator = rememberNavigator()
     val preferences = koinInject<AudioPreferences>()
     val browserPreferences = koinInject<BrowserPreferences>()
 
@@ -53,7 +53,7 @@ object AudioPreferencesScreen : Screen {
 
     PreferenceScreenScaffold(
       title = { Text(text = stringResource(R.string.pref_audio)) },
-      onBack = backstack::removeLastOrNull,
+      onBack = navigator::goBack,
     ) { padding ->
       ProvidePreferenceLocals {
         LazyColumn(

@@ -109,7 +109,7 @@ import app.marlboroadvance.mpvex.ui.browser.videolist.VideoListScreen
 import app.marlboroadvance.mpvex.ui.preferences.FoldersPreferencesScreen
 import app.marlboroadvance.mpvex.ui.preferences.PreferencesScreen
 import app.marlboroadvance.mpvex.ui.preferences.openSetting
-import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import app.marlboroadvance.mpvex.utils.permission.PermissionUtils
 import app.marlboroadvance.mpvex.utils.permission.rememberStorageAccessRequest
@@ -123,7 +123,7 @@ import app.marlboroadvance.mpvex.ui.browser.components.holdDrawUntil
 import org.koin.compose.koinInject
 
 @Serializable
-object FolderListScreen : Screen {
+data object FolderListScreen : Screen {
   @OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class)
   @Composable
   override fun Content() {
@@ -140,7 +140,7 @@ object FolderListScreen : Screen {
   private fun MediaStoreFolderListContent() {
     val context = LocalContext.current
     val resources = LocalResources.current
-    val backstack = LocalBackStack.current
+    val navigator = rememberNavigator()
 
     val viewModel: FolderListViewModel = viewModel(
       factory = FolderListViewModel.factory(context.applicationContext as android.app.Application)
@@ -343,7 +343,7 @@ object FolderListScreen : Screen {
             },
             searchPlaceholder = stringResource(R.string.search_folders),
             onSortClick = { sortDialogOpen.value = true },
-            onSettingsClick = { backstack.add(PreferencesScreen) },
+            onSettingsClick = { navigator.navigate(PreferencesScreen) },
             isSingleSelection = selectionManager.isSingleSelection,
             // Folder actions live in the floating SelectionToolbar below.
             onSelectAll = { selectionManager.selectAll() },
@@ -398,13 +398,13 @@ object FolderListScreen : Screen {
               onRefresh = onRefresh,
               onRescan = { viewModel.rescan() },
               onOpenFolderSettings = {
-                backstack.add(PreferencesScreen)
-                backstack.openSetting(FoldersPreferencesScreen)
+                navigator.navigate(PreferencesScreen)
+                navigator.openSetting(FoldersPreferencesScreen)
               },
               onFolderClick = { folder ->
                 if (searchActive) focusManager.clearFocus()
                 if (selectionManager.isInSelectionMode) selectionManager.toggle(folder)
-                else backstack.add(VideoListScreen(folder.bucketId, folder.name))
+                else navigator.navigate(VideoListScreen(folder.bucketId, folder.name))
               },
               onFolderLongClick = { selectionManager.toggle(it) },
               isCheckingFolders = isCheckingFolders,

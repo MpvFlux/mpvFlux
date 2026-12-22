@@ -24,19 +24,19 @@ import app.marlboroadvance.mpvex.ui.preferences.components.SwitchPreference
 import app.marlboroadvance.mpvex.ui.preferences.components.ThemePicker
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import app.marlboroadvance.mpvex.ui.theme.DarkMode
-import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import kotlinx.serialization.Serializable
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
 import org.koin.compose.koinInject
 
 @Serializable
-object AppearancePreferencesScreen : Screen {
+data object AppearancePreferencesScreen : Screen {
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     override fun Content() {
         val preferences = koinInject<AppearancePreferences>()
-        val backstack = LocalBackStack.current
+        val navigator = rememberNavigator()
         val systemDarkTheme = isSystemInDarkTheme()
 
         val darkMode by preferences.darkMode.collectAsState()
@@ -49,7 +49,7 @@ object AppearancePreferencesScreen : Screen {
         }
         PreferenceScreenScaffold(
           title = { Text(text = stringResource(R.string.pref_appearance_title)) },
-          onBack = backstack::removeLastOrNull,
+          onBack = navigator::goBack,
         ) { padding ->
             ProvidePreferenceLocals {
                 LazyColumn(

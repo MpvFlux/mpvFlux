@@ -4,7 +4,6 @@ import android.content.res.Configuration
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
-import android.os.SystemClock
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -23,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -40,6 +38,7 @@ import androidx.navigation3.ui.NavDisplay
 import app.marlboroadvance.mpvex.preferences.AppearancePreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
+import app.marlboroadvance.mpvex.ui.preferences.openSetting
 import app.marlboroadvance.mpvex.ui.preferences.settingsPaneMetadata
 import app.marlboroadvance.mpvex.ui.browser.MainScreen
 import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackProvider
@@ -47,21 +46,13 @@ import app.marlboroadvance.mpvex.ui.theme.MpvexTheme
 import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
 import app.marlboroadvance.mpvex.ui.utils.PredictiveBackCard
 import app.marlboroadvance.mpvex.ui.utils.rememberNavMotionSpecs
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.utils.permission.PermissionUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
-
-/** Minimum gap between handled back presses, about one navigation transition. */
-private const val BACK_DEBOUNCE_MS = 300L
-
-/**
- * Guarded "go back": pops one screen, never the root; at root moves the app to the background.
- * Use this instead of calling removeLastOrNull() on the back stack.
- */
-val LocalSafeBack = compositionLocalOf<() -> Unit> { {} }
 
 /**
  * Main entry point for the application
@@ -180,29 +171,12 @@ class MainActivity : ComponentActivity() {
       typedBackstack.add(MainScreen)
     }
 
-    // SAFE BACK: never pops the root; at root the app moves to the background instead.
-    // Taps closer together than the transition time are ignored so one tap pops one screen.
-    val lastBackAt = remember { longArrayOf(0L) }
-    val safeBack: () -> Unit = remember(typedBackstack) {
-      {
-        val now = SystemClock.uptimeMillis()
-        if (now - lastBackAt[0] >= BACK_DEBOUNCE_MS) {
-          lastBackAt[0] = now
-          if (typedBackstack.size > 1) {
-            typedBackstack.removeLastOrNull()
-          } else {
-            moveTaskToBack(true)
-          }
-        }
-      }
-    }
-
     // At root NavDisplay's own handler is disabled. Before Android 12 system back would then
     // finish the activity; from 12 the system moves a launcher task to the back itself, and leaving
     // it alone keeps the predictive back-to-home animation. Selection BackHandlers on screens are
     // composed deeper and keep priority.
     BackHandler(enabled = typedBackstack.size <= 1 && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-      safeBack()
+      moveTaskToBack(true)
     }
 
     // Stacked-card motion (see NavMotion.kt): push slides the new screen in from the right while
@@ -223,7 +197,6 @@ class MainActivity : ComponentActivity() {
     // Provide LocalBackStack to all screens
     CompositionLocalProvider(
       LocalBackStack provides typedBackstack,
-      LocalSafeBack provides safeBack,
     ) {
       NavDisplay(
         backStack = typedBackstack,
@@ -260,6 +233,8 @@ class MainActivity : ComponentActivity() {
   @Composable
   private fun UpdatePrompt(backstack: NavBackStack<Screen>) {
     val updatesScreen = app.marlboroadvance.mpvex.ui.preferences.UpdatesScreen
+    val settingsScreen = app.marlboroadvance.mpvex.ui.preferences.PreferencesScreen
+    val navigator = rememberNavigator()
     val state by updateManager.state.collectAsState()
     val release = (state as? app.marlboroadvance.mpvex.update.UpdateState.Available)?.release
     var dismissedVersion by androidx.compose.runtime.saveable.rememberSaveable {
@@ -276,7 +251,9 @@ class MainActivity : ComponentActivity() {
         installedVersion = updateManager.currentVersion,
         onView = {
           dismissedVersion = release.version.toString()
-          if (backstack.isNotEmpty()) backstack.add(updatesScreen)
+          // Settings goes underneath, so Back from Updates lands there.
+          if (settingsScreen !in backstack) navigator.navigate(settingsScreen)
+          navigator.openSetting(updatesScreen)
         },
         onLater = { dismissedVersion = release.version.toString() },
       )

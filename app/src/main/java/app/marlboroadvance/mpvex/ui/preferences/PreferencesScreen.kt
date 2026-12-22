@@ -57,6 +57,7 @@ import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.ui.browser.states.NoSearchResultsState
 import app.marlboroadvance.mpvex.ui.theme.DarkMode
 import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import app.marlboroadvance.mpvex.update.UpdateManager
 import app.marlboroadvance.mpvex.update.UpdateState
@@ -66,11 +67,11 @@ import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
 
 @Serializable
-object PreferencesScreen : Screen {
+data object PreferencesScreen : Screen {
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     override fun Content() {
-        val backstack = LocalBackStack.current
+        val navigator = rememberNavigator()
 
         val context = LocalContext.current
         val keyboardController = LocalSoftwareKeyboardController.current
@@ -155,7 +156,7 @@ object PreferencesScreen : Screen {
         }
         val subtitlesSummary = stringResource(R.string.pref_subtitles_home_summary, stringResource(subtitleLanguageRes))
 
-        val openScreen = rememberOpenDetailScreen(backstack, HomeScreens)
+        val openScreen = rememberOpenDetailScreen(LocalBackStack.current, HomeScreens)
 
         // Shared by the collapsed bar and the expanded view.
         val searchInputField: @Composable () -> Unit = {
@@ -198,7 +199,7 @@ object PreferencesScreen : Screen {
 
         PreferenceScreenScaffold(
           title = { Text(text = stringResource(R.string.pref_settings_title)) },
-          onBack = backstack::removeLastOrNull,
+          onBack = navigator::goBack,
           large = true,
         ) { padding ->
             LazyColumn(
@@ -229,7 +230,7 @@ object PreferencesScreen : Screen {
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == AppearancePreferencesScreen,
-                                  onClick = { backstack.openSetting(AppearancePreferencesScreen) }
+                                  onClick = { navigator.openSetting(AppearancePreferencesScreen) }
                               )
                               PreferenceItem(
                                   title = stringResource(R.string.pref_layout_title),
@@ -238,7 +239,7 @@ object PreferencesScreen : Screen {
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == PlayerControlsPreferencesScreen,
-                                  onClick = { backstack.openSetting(PlayerControlsPreferencesScreen) }
+                                  onClick = { navigator.openSetting(PlayerControlsPreferencesScreen) }
                               )
                           }
                       }
@@ -257,7 +258,7 @@ object PreferencesScreen : Screen {
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == PlayerPreferencesScreen,
-                                  onClick = { backstack.openSetting(PlayerPreferencesScreen) }
+                                  onClick = { navigator.openSetting(PlayerPreferencesScreen) }
                               )
                               PreferenceItem(
                                   title = stringResource(R.string.pref_gesture),
@@ -266,7 +267,7 @@ object PreferencesScreen : Screen {
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == GesturePreferencesScreen,
-                                  onClick = { backstack.openSetting(GesturePreferencesScreen) }
+                                  onClick = { navigator.openSetting(GesturePreferencesScreen) }
                               )
                               PreferenceItem(
                                   title = stringResource(R.string.pref_decoder),
@@ -275,7 +276,7 @@ object PreferencesScreen : Screen {
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == DecoderPreferencesScreen,
-                                  onClick = { backstack.openSetting(DecoderPreferencesScreen) }
+                                  onClick = { navigator.openSetting(DecoderPreferencesScreen) }
                               )
                               PreferenceItem(
                                   title = stringResource(R.string.pref_audio),
@@ -284,7 +285,7 @@ object PreferencesScreen : Screen {
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == AudioPreferencesScreen,
-                                  onClick = { backstack.openSetting(AudioPreferencesScreen) }
+                                  onClick = { navigator.openSetting(AudioPreferencesScreen) }
                               )
                               PreferenceItem(
                                   title = stringResource(R.string.pref_subtitles),
@@ -293,7 +294,7 @@ object PreferencesScreen : Screen {
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == SubtitlesPreferencesScreen,
-                                  onClick = { backstack.openSetting(SubtitlesPreferencesScreen) }
+                                  onClick = { navigator.openSetting(SubtitlesPreferencesScreen) }
                               )
                           }
                       }
@@ -312,7 +313,7 @@ object PreferencesScreen : Screen {
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == LibraryPreferencesScreen,
-                                  onClick = { backstack.openSetting(LibraryPreferencesScreen) }
+                                  onClick = { navigator.openSetting(LibraryPreferencesScreen) }
                               )
 
                               PreferenceItem(
@@ -322,7 +323,7 @@ object PreferencesScreen : Screen {
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == FoldersPreferencesScreen,
-                                  onClick = { backstack.openSetting(FoldersPreferencesScreen) }
+                                  onClick = { navigator.openSetting(FoldersPreferencesScreen) }
                               )
                           }
                       }
@@ -341,7 +342,7 @@ object PreferencesScreen : Screen {
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == StorageScreen,
-                                  onClick = { backstack.openSetting(StorageScreen) }
+                                  onClick = { navigator.openSetting(StorageScreen) }
                               )
                               PreferenceItem(
                                   title = stringResource(R.string.pref_advanced),
@@ -350,7 +351,7 @@ object PreferencesScreen : Screen {
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == AdvancedPreferencesScreen,
-                                  onClick = { backstack.openSetting(AdvancedPreferencesScreen) }
+                                  onClick = { navigator.openSetting(AdvancedPreferencesScreen) }
                               )
                               PreferenceItem(
                                   title = stringResource(R.string.update_title),
@@ -365,7 +366,7 @@ object PreferencesScreen : Screen {
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == UpdatesScreen,
-                                  onClick = { backstack.openSetting(UpdatesScreen) }
+                                  onClick = { navigator.openSetting(UpdatesScreen) }
                               )
                               PreferenceItem(
                                   title = stringResource(R.string.pref_about_title),
@@ -374,7 +375,7 @@ object PreferencesScreen : Screen {
                                   showChevron = true,
                                   singleLineSummary = true,
                                   selected = openScreen == AboutScreen,
-                                  onClick = { backstack.openSetting(AboutScreen) }
+                                  onClick = { navigator.openSetting(AboutScreen) }
                               )
                           }
                       }
@@ -409,7 +410,7 @@ object PreferencesScreen : Screen {
                                 // The expanded view is a dialog: close it before the new screen shows.
                                 searchScope.launch {
                                     searchBarState.snapTo(0f)
-                                    backstack.openSetting(preference.screen)
+                                    navigator.openSetting(preference.screen)
                                 }
                             },
                         )

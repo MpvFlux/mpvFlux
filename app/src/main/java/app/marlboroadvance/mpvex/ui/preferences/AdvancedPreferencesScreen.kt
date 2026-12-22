@@ -42,7 +42,7 @@ import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.presentation.components.ConfirmDialog
 import app.marlboroadvance.mpvex.presentation.crash.CrashActivity
-import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import app.marlboroadvance.mpvex.utils.history.RecentlyPlayedOps
 import app.marlboroadvance.mpvex.utils.media.OpenDocumentTreeContract
@@ -55,12 +55,12 @@ import app.marlboroadvance.mpvex.ui.preferences.components.SwitchPreference
 import org.koin.compose.koinInject
 
 @Serializable
-object AdvancedPreferencesScreen : Screen {
+data object AdvancedPreferencesScreen : Screen {
   @OptIn(ExperimentalMaterial3Api::class)
   @Composable
   override fun Content() {
     val context = LocalContext.current
-    val backStack = LocalBackStack.current
+    val navigator = rememberNavigator()
     val preferences = koinInject<AdvancedPreferences>()
     val subtitlesPreferences = koinInject<SubtitlesPreferences>()
     val settingsManager = koinInject<SettingsManager>()
@@ -130,7 +130,7 @@ object AdvancedPreferencesScreen : Screen {
 
     PreferenceScreenScaffold(
       title = { Text(text = stringResource(R.string.pref_advanced)) },
-      onBack = backStack::removeLastOrNull,
+      onBack = navigator::goBack,
     ) { padding ->
       ProvidePreferenceLocals {
         val locationPicker = rememberLauncherForActivityResult(OpenDocumentTreeContract()) { uri ->
@@ -216,14 +216,14 @@ object AdvancedPreferencesScreen : Screen {
                 PreferenceItem(
                   title = stringResource(R.string.pref_advanced_mpv_conf),
                   summary = configSummary(mpvConf),
-                  onClick = { backStack.add(ConfigEditorScreen(ConfigEditorScreen.ConfigType.MPV_CONF)) },
+                  onClick = { navigator.navigate(ConfigEditorScreen(ConfigEditorScreen.ConfigType.MPV_CONF)) },
                 )
 
 
                 PreferenceItem(
                   title = stringResource(R.string.pref_advanced_input_conf),
                   summary = configSummary(inputConf),
-                  onClick = { backStack.add(ConfigEditorScreen(ConfigEditorScreen.ConfigType.INPUT_CONF)) },
+                  onClick = { navigator.navigate(ConfigEditorScreen(ConfigEditorScreen.ConfigType.INPUT_CONF)) },
                 )
               }
             }

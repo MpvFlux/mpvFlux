@@ -40,7 +40,7 @@ import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.ui.player.CustomKeyCodes
 import app.marlboroadvance.mpvex.ui.player.SingleActionGesture
-import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.Serializable
@@ -51,13 +51,13 @@ import me.zhanghai.compose.preference.ProvidePreferenceLocals
 import org.koin.compose.koinInject
 
 @Serializable
-object GesturePreferencesScreen : Screen {
+data object GesturePreferencesScreen : Screen {
   @OptIn(ExperimentalMaterial3Api::class)
   @Composable
   override fun Content() {
     val preferences = koinInject<GesturePreferences>()
     val playerPreferences = koinInject<PlayerPreferences>()
-    val backstack = LocalBackStack.current
+    val navigator = rememberNavigator()
     val useSingleTapForCenter by preferences.useSingleTapForCenter.collectAsState()
 
     var showCustomSeekDialog by rememberSaveable { mutableStateOf(false) }
@@ -67,7 +67,7 @@ object GesturePreferencesScreen : Screen {
 
     PreferenceScreenScaffold(
       title = { Text(text = stringResource(R.string.pref_gesture)) },
-      onBack = backstack::removeLastOrNull,
+      onBack = navigator::goBack,
     ) { padding ->
       ProvidePreferenceLocals {
         LazyColumn(

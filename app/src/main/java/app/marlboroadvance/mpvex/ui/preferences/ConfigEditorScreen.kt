@@ -36,7 +36,7 @@ import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.AdvancedPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
-import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -62,7 +62,7 @@ data class ConfigEditorScreen(
   @Composable
   override fun Content() {
     val context = LocalContext.current
-    val backStack = LocalBackStack.current
+    val navigator = rememberNavigator()
     val preferences = koinInject<AdvancedPreferences>()
     val scope = rememberCoroutineScope()
     // Errors use the app snackbar (themed) instead of a Toast.
@@ -132,7 +132,7 @@ data class ConfigEditorScreen(
           withContext(Dispatchers.Main) {
             hasUnsavedChanges = false
             feedback.show(context.getString(R.string.file_saved, fileName))
-            backStack.removeLastOrNull()
+            navigator.close(this@ConfigEditorScreen)
           }
         } catch (e: Exception) {
           withContext(Dispatchers.Main) {
@@ -154,7 +154,7 @@ if (showDiscardDialog) {
       TextButton(
         onClick = {
           showDiscardDialog = false
-          backStack.removeLastOrNull()
+          navigator.close(this@ConfigEditorScreen)
         },
         shapes = ButtonDefaults.shapes(),
       ) {
@@ -170,7 +170,7 @@ if (showDiscardDialog) {
 }
 
 PreferenceScreenScaffold(
-  onBack = { if (hasUnsavedChanges) showDiscardDialog = true else backStack.removeLastOrNull() },
+  onBack = { if (hasUnsavedChanges) showDiscardDialog = true else navigator.goBack() },
       large = false,
       title = {
         Column {

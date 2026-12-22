@@ -60,7 +60,7 @@ import app.marlboroadvance.mpvex.preferences.preference.Preference
 import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.presentation.components.ConfirmDialog
 import app.marlboroadvance.mpvex.ui.preferences.components.PlayerButtonChip
-import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import kotlinx.serialization.Serializable
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
 import org.koin.compose.koinInject
@@ -74,7 +74,7 @@ data class ControlLayoutEditorScreen(
   @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
   @Composable
   override fun Content() {
-    val backstack = LocalBackStack.current
+    val navigator = rememberNavigator()
     val preferences = koinInject<AppearancePreferences>()
 
     val prefs: List<Preference<String>> = remember(region) {
@@ -161,7 +161,7 @@ data class ControlLayoutEditorScreen(
 
     PreferenceScreenScaffold(
       title = { Text(text = title) },
-      onBack = backstack::removeLastOrNull,
+      onBack = navigator::goBack,
       large = false,
       actions = {
         IconButton(onClick = { showResetDialog = true }, shapes = IconButtonDefaults.shapes()) {

@@ -22,7 +22,7 @@ import app.marlboroadvance.mpvex.domain.thumbnail.ThumbnailRepository
 import app.marlboroadvance.mpvex.preferences.AdvancedPreferences
 import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.presentation.components.ConfirmDialog
-import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import app.marlboroadvance.mpvex.utils.storage.CacheSizeUtils
 import kotlinx.coroutines.Dispatchers
@@ -33,11 +33,11 @@ import org.koin.compose.koinInject
 import java.io.File
 
 @Serializable
-object StorageScreen : Screen {
+data object StorageScreen : Screen {
   @OptIn(ExperimentalMaterial3Api::class)
   @Composable
   override fun Content() {
-    val backstack = LocalBackStack.current
+    val navigator = rememberNavigator()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -94,7 +94,7 @@ object StorageScreen : Screen {
 
     PreferenceScreenScaffold(
       title = { Text(text = stringResource(R.string.pref_storage_title)) },
-      onBack = backstack::removeLastOrNull,
+      onBack = navigator::goBack,
     ) { padding ->
       LazyColumn(
         modifier = Modifier.fillMaxSize().readableContentWidth(),

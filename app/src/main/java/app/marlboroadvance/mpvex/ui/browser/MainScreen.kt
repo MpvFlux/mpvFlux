@@ -89,10 +89,7 @@ import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
 
 @Serializable
-object MainScreen : Screen {
-  // Remembered by tab, not index: the tab list changes with storage mode and settings.
-  private var persistentSelectedTab: MainTab = MainTab.Home
-
+data object MainScreen : Screen {
   @OptIn(ExperimentalMaterial3ExpressiveApi::class)
   @Composable
   override fun Content() {
@@ -138,12 +135,15 @@ object MainScreen : Screen {
       }
     }
 
+    // Saved by tab, not index: the tab list changes with storage mode and settings.
+    val selectedTab = rememberSaveable { mutableStateOf(MainTab.Home) }
+
     // The pager reads the list from snapshot state, so its page count, keys and content always
     // see the same list. Captured lambdas could pair a new page count with the old list and index
     // past its end when tabs are added (e.g. welcome screen -> streaming-only).
     val currentNavItems by rememberUpdatedState(navItems)
     val pagerState = rememberPagerState(
-      initialPage = navItems.indexOf(persistentSelectedTab).coerceAtLeast(0),
+      initialPage = remember { navItems.indexOf(selectedTab.value).coerceAtLeast(0) },
       pageCount = { currentNavItems.size }
     )
     val scope = rememberCoroutineScope()
@@ -158,12 +158,12 @@ object MainScreen : Screen {
     }
 
     LaunchedEffect(pagerState.currentPage) {
-      navItems.getOrNull(pagerState.currentPage)?.let { persistentSelectedTab = it }
+      navItems.getOrNull(pagerState.currentPage)?.let { selectedTab.value = it }
     }
 
     // Keep the same tab selected when the list changes; fall back to the first if it's gone.
     LaunchedEffect(navItems) {
-      val target = navItems.indexOf(persistentSelectedTab).coerceAtLeast(0)
+      val target = navItems.indexOf(selectedTab.value).coerceAtLeast(0)
       if (pagerState.currentPage != target) pagerState.scrollToPage(target)
     }
 
@@ -324,6 +324,9 @@ object MainScreen : Screen {
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),
                 beyondViewportPageCount = 1,
+                // The navigation bar is hidden while items are selected; swiping away too would leave
+                // a selection that is off screen but still takes the Back press.
+                userScrollEnabled = !NavigationBarState.isInSelectionMode,
                 // Index fallback keeps a transient out-of-range page from crashing.
                 key = { page -> currentNavItems.getOrNull(page) ?: page },
               ) { page ->

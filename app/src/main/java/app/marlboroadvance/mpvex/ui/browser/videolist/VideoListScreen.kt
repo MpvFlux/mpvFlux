@@ -104,8 +104,7 @@ import app.marlboroadvance.mpvex.ui.browser.sheets.MarkAsHost
 import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
 import app.marlboroadvance.mpvex.ui.browser.states.DelayedLoadingIndicator
 import app.marlboroadvance.mpvex.ui.browser.states.ErrorState
-import app.marlboroadvance.mpvex.LocalSafeBack
-import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.utils.media.CopyPasteOps
 import app.marlboroadvance.mpvex.utils.media.ExternalSubtitleIndex
 import app.marlboroadvance.mpvex.utils.media.MediaUtils
@@ -129,8 +128,7 @@ data class VideoListScreen(
   override fun Content() {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val backstack = LocalBackStack.current
-    val safeBack = LocalSafeBack.current
+    val navigator = rememberNavigator()
     val browserPreferences = koinInject<BrowserPreferences>()
     val appearancePreferences = koinInject<AppearancePreferences>()
     val decoderPreferences = koinInject<DecoderPreferences>()
@@ -329,7 +327,7 @@ data class VideoListScreen(
           leaveAfterOperationDialog.value = true
         } else {
           selectionManager.clear()
-          safeBack()
+          navigator.close(this@VideoListScreen)
         }
       }
     }
@@ -386,7 +384,7 @@ data class VideoListScreen(
             if (selectionManager.isInSelectionMode) {
               selectionManager.clear()
             } else {
-              safeBack()
+              navigator.goBack()
             }
           },
           onCancelSelection = { selectionManager.clear() },
@@ -401,7 +399,7 @@ data class VideoListScreen(
           searchPlaceholder = stringResource(R.string.search_videos),
           onSortClick = { sortDialogOpen.value = true },
           onSettingsClick = {
-            backstack.add(app.marlboroadvance.mpvex.ui.preferences.PreferencesScreen)
+            navigator.navigate(app.marlboroadvance.mpvex.ui.preferences.PreferencesScreen)
           },
           isSingleSelection = selectionManager.isSingleSelection,
           // Single-video actions sit in the top bar (shown only when one video is selected);
@@ -558,7 +556,7 @@ data class VideoListScreen(
         onOperationDialogClosed = {
           if (leaveAfterOperationDialog.value) {
             leaveAfterOperationDialog.value = false
-            safeBack()
+            navigator.close(this@VideoListScreen)
           }
         },
       )

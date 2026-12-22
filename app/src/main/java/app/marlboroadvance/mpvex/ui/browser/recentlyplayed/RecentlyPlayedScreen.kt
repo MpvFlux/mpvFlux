@@ -62,7 +62,7 @@ import app.marlboroadvance.mpvex.ui.browser.selection.rememberSelectionManager
 import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
 import app.marlboroadvance.mpvex.ui.browser.states.DelayedLoadingIndicator
 import app.marlboroadvance.mpvex.ui.preferences.openSetting
-import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import app.marlboroadvance.mpvex.utils.media.ExternalSubtitleIndex
 import app.marlboroadvance.mpvex.utils.media.MediaUtils
@@ -72,12 +72,12 @@ import app.marlboroadvance.mpvex.ui.browser.components.FadingLazyColumnScrollbar
 import org.koin.compose.koinInject
 
 @Serializable
-object RecentlyPlayedScreen : Screen {
+data object RecentlyPlayedScreen : Screen {
   @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
   @Composable
   override fun Content() {
     val context = LocalContext.current
-    val backStack = LocalBackStack.current
+    val navigator = rememberNavigator()
     val viewModel: RecentlyPlayedViewModel =
       viewModel(factory = RecentlyPlayedViewModel.factory(context.applicationContext as android.app.Application))
     val hasStorageAccess by app.marlboroadvance.mpvex.utils.permission.rememberStorageAccess()
@@ -230,7 +230,7 @@ object RecentlyPlayedScreen : Screen {
             onCancelSelection = { selectionManager.clear() },
             onSortClick = null,
             onSettingsClick = {
-              backStack.add(app.marlboroadvance.mpvex.ui.preferences.PreferencesScreen)
+              navigator.navigate(app.marlboroadvance.mpvex.ui.preferences.PreferencesScreen)
             },
             isSingleSelection = selectionManager.isSingleSelection,
             // Selection actions live in the floating SelectionToolbar.
@@ -259,8 +259,8 @@ object RecentlyPlayedScreen : Screen {
             action = {
               FilledTonalButton(
                 onClick = {
-                  backStack.add(app.marlboroadvance.mpvex.ui.preferences.PreferencesScreen)
-                  backStack.openSetting(app.marlboroadvance.mpvex.ui.preferences.AdvancedPreferencesScreen)
+                  navigator.navigate(app.marlboroadvance.mpvex.ui.preferences.PreferencesScreen)
+                  navigator.openSetting(app.marlboroadvance.mpvex.ui.preferences.AdvancedPreferencesScreen)
                 },
                 shapes = ButtonDefaults.shapes(),
               ) {
@@ -289,7 +289,7 @@ object RecentlyPlayedScreen : Screen {
             recentItems = recentItems,
             selectionManager = selectionManager,
             onVideoClick = { video -> MediaUtils.playFile(video, context, "recently_played") },
-            onPlaylistClick = { playlistItem -> backStack.add(PlaylistDetailScreen(playlistItem.playlist.id)) },
+            onPlaylistClick = { playlistItem -> navigator.navigate(PlaylistDetailScreen(playlistItem.playlist.id)) },
             videoCardSettings = videoCardSettings,
             folderCardSettings = folderCardSettings,
             modifier = Modifier.padding(padding),

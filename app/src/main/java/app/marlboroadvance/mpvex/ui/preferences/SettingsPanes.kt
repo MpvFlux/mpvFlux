@@ -18,7 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.navigation3.runtime.NavBackStack
+import app.marlboroadvance.mpvex.ui.utils.AppNavigator
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.presentation.Screen
 
@@ -75,9 +75,8 @@ private val DetailPaneMetadata: Map<String, Any> by lazy { ListDetailSceneStrate
  * two-pane layout), it is replaced instead of stacked, so back does not step through every
  * screen the user has tapped. On a phone the list is on top, so this is a plain push.
  */
-fun NavBackStack<Screen>.openSetting(screen: Screen) {
-    if (lastOrNull() in SettingsDetailScreens) removeLastOrNull()
-    add(screen)
+fun AppNavigator.openSetting(screen: Screen) {
+    navigate(screen, replaceTop = { it in SettingsDetailScreens })
 }
 
 /**

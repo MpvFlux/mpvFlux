@@ -66,7 +66,7 @@ import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.ui.preferences.components.SwitchPreference
 import app.marlboroadvance.mpvex.ui.update.CollapsibleReleaseNotes
 import app.marlboroadvance.mpvex.ui.update.updateErrorText
-import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import app.marlboroadvance.mpvex.update.GitHubReleases
 import app.marlboroadvance.mpvex.update.ReleaseInfo
@@ -85,11 +85,11 @@ private const val RELEASES_URL = "https://github.com/${GitHubReleases.OWNER}/${G
  * The status card changes color, badge shape and content with the update state.
  */
 @Serializable
-object UpdatesScreen : Screen {
+data object UpdatesScreen : Screen {
   @OptIn(ExperimentalMaterial3Api::class)
   @Composable
   override fun Content() {
-    val backstack = LocalBackStack.current
+    val navigator = rememberNavigator()
     val manager = koinInject<UpdateManager>()
     val preferences = koinInject<UpdatePreferences>()
     val state by manager.state.collectAsState()
@@ -97,7 +97,7 @@ object UpdatesScreen : Screen {
 
     PreferenceScreenScaffold(
       title = { Text(text = stringResource(R.string.update_title)) },
-      onBack = backstack::removeLastOrNull,
+      onBack = navigator::goBack,
     ) { padding ->
       Box(modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
         LazyColumn(
