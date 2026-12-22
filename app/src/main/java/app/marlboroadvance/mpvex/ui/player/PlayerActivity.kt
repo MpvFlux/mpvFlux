@@ -62,6 +62,7 @@ import app.marlboroadvance.mpvex.preferences.SubtitlesPreferences
 import app.marlboroadvance.mpvex.ui.player.controls.PlayerControls
 import app.marlboroadvance.mpvex.ui.player.controls.PlayerLoadingOverlay
 import app.marlboroadvance.mpvex.ui.player.controls.PlayerOpenState
+import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackProvider
 import app.marlboroadvance.mpvex.ui.theme.MpvexTheme
 import app.marlboroadvance.mpvex.utils.history.RecentlyPlayedOps
 import app.marlboroadvance.mpvex.utils.media.HttpUtils
@@ -598,16 +599,19 @@ class PlayerActivity :
           // Drawn first so it sits underneath the controls.
           if (showStatusBar) StatusBarScrim()
           val currentIsStream by isStream.collectAsState()
-          PlayerControls(
-            viewModel = viewModel,
-            isStream = currentIsStream,
-            onBackPress = {
-              saveVideoProgress(isImmediate = true)
-              isUserFinishing = true
-              finish()
-            },
-            modifier = Modifier,
-          )
+          // Owns the snackbar for failure messages; drawn above the controls and any open sheet.
+          ActionFeedbackProvider {
+            PlayerControls(
+              viewModel = viewModel,
+              isStream = currentIsStream,
+              onBackPress = {
+                saveVideoProgress(isImmediate = true)
+                isUserFinishing = true
+                finish()
+              },
+              modifier = Modifier,
+            )
+          }
           val currentOpenState by openState.collectAsState()
           PlayerLoadingOverlay(
             state = currentOpenState,

@@ -207,7 +207,13 @@ class RecentlyPlayedViewModel(application: Application) : AndroidViewModel(appli
       }
 
       // Sort by timestamp
-      val sortedItems = items.sortedByDescending { it.timestamp }
+      // Newest first; distinctBy keeps the newest row so the screen's id-only list keys stay unique.
+      val sortedItems = items.sortedByDescending { it.timestamp }.distinctBy { item ->
+        when (item) {
+          is RecentlyPlayedItem.VideoItem -> "video_${item.video.id}"
+          is RecentlyPlayedItem.PlaylistItem -> "playlist_${item.playlist.id}"
+        }
+      }
       _recentItems.value = sortedItems
 
       // Keep backward compatibility

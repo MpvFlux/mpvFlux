@@ -36,9 +36,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
@@ -352,6 +355,10 @@ class PlayerViewModel(
 
   private val _isFrameNavigationExpanded = MutableStateFlow(false)
   val isFrameNavigationExpanded: StateFlow<Boolean> = _isFrameNavigationExpanded.asStateFlow()
+
+  // One-shot failure messages for the player's snackbar; dropped if nothing is collecting.
+  private val _failureMessages = MutableSharedFlow<String>(extraBufferCapacity = 1)
+  val failureMessages: SharedFlow<String> = _failureMessages.asSharedFlow()
 
   private val _isSnapshotLoading = MutableStateFlow(false)
   val isSnapshotLoading: StateFlow<Boolean> = _isSnapshotLoading.asStateFlow()
@@ -1491,9 +1498,7 @@ class PlayerViewModel(
 
         // Check if file was created
         if (!tempFile.exists() || tempFile.length() == 0L) {
-          withContext(Dispatchers.Main) {
-            Toast.makeText(context, context.getString(R.string.toast_screenshot_failed), Toast.LENGTH_SHORT).show()
-          }
+          _failureMessages.tryEmit(context.getString(R.string.toast_screenshot_failed))
           return@launch
         }
 
@@ -1584,9 +1589,7 @@ class PlayerViewModel(
           }
         }
       } catch (e: Exception) {
-        withContext(Dispatchers.Main) {
-          Toast.makeText(context, context.getString(R.string.toast_snapshot_failed, e.message), Toast.LENGTH_LONG).show()
-        }
+        _failureMessages.tryEmit(context.getString(R.string.toast_snapshot_failed, e.message))
       } finally {
         _isSnapshotLoading.value = false
       }

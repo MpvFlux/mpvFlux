@@ -44,7 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,7 +71,7 @@ import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddToPlaylistDialog(
+fun AddToPlaylistSheet(
   isOpen: Boolean,
   videos: List<Video>,
   onDismiss: () -> Unit,
@@ -79,7 +79,7 @@ fun AddToPlaylistDialog(
   modifier: Modifier = Modifier,
 ) {
   val repository = koinInject<PlaylistRepository>()
-  val playlistsFromDb by repository.observeAllPlaylists().collectAsState(initial = emptyList())
+  val playlistsFromDb by repository.observeAllPlaylists().collectAsStateWithLifecycle(initialValue = emptyList())
   val playlists = remember(playlistsFromDb) {
     playlistsFromDb.sortedBy { it.name.lowercase() }
   }
@@ -255,7 +255,7 @@ private fun PlaylistRow(
   repository: PlaylistRepository,
   onClick: () -> Unit,
 ) {
-  val itemCount by repository.observePlaylistItemCount(playlist.id).collectAsState(initial = 0)
+  val itemCount by repository.observePlaylistItemCount(playlist.id).collectAsStateWithLifecycle(initialValue = 0)
 
   SegmentedListItem(
     onClick = onClick,

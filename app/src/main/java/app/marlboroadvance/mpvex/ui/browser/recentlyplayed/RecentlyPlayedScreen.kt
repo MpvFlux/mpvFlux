@@ -55,7 +55,7 @@ import app.marlboroadvance.mpvex.ui.browser.cards.FolderCard
 import app.marlboroadvance.mpvex.ui.browser.cards.VideoCard
 import app.marlboroadvance.mpvex.ui.browser.cards.videoCardGroupPosition
 import app.marlboroadvance.mpvex.ui.browser.components.BrowserTopBar
-import app.marlboroadvance.mpvex.ui.browser.dialogs.DeleteConfirmationSheet
+import app.marlboroadvance.mpvex.ui.browser.dialogs.DeleteOptionsSheet
 import app.marlboroadvance.mpvex.ui.browser.playlist.PlaylistDetailScreen
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionManager
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionSummary
@@ -358,7 +358,7 @@ object RecentlyPlayedScreen : Screen {
       )
      }
 
-      DeleteConfirmationSheet(
+      DeleteOptionsSheet(
           isOpen = showDeleteSheet.value && selectionManager.isInSelectionMode,
           selectedCount = selectionManager.selectedCount,
           onDismiss = { showDeleteSheet.value = false },
@@ -383,7 +383,7 @@ private fun RecentItemsContent(
   modifier: Modifier = Modifier,
   isInSelectionMode: Boolean = false,
   listState: LazyListState,
-  bottomPadding: Dp = 16.dp,
+  bottomPadding: Dp = MaterialTheme.spacing.medium,
 ) {
   val gesturePreferences = koinInject<GesturePreferences>()
   val browserPreferences = koinInject<BrowserPreferences>()
@@ -451,8 +451,8 @@ private fun RecentItemsContent(
             count = recentItems.size,
             key = { index ->
               when (val item = recentItems[index]) {
-                is RecentlyPlayedItem.VideoItem -> "video_${item.video.id}_${item.timestamp}"
-                is RecentlyPlayedItem.PlaylistItem -> "playlist_${item.playlist.id}_${item.timestamp}"
+                is RecentlyPlayedItem.VideoItem -> "video_${item.video.id}"
+                is RecentlyPlayedItem.PlaylistItem -> "playlist_${item.playlist.id}"
               }
             },
             contentType = { index ->

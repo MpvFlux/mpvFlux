@@ -342,7 +342,7 @@ object PreferencesScreen : Screen {
                 } else {
                     itemsIndexed(
                         items = searchResults,
-                        key = { index, pref -> "${pref.titleRes}_${pref.category}_${pref.screen}_$index".hashCode() },
+                        key = { _, pref -> "${pref.titleRes ?: pref.title}_${pref.category}_${pref.screen}" },
                     ) { _, preference ->
                         SearchResultItem(
                             preference = preference,

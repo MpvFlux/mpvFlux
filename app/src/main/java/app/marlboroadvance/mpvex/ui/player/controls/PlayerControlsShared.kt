@@ -44,7 +44,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -400,7 +400,7 @@ fun RenderPlayerButton(
       // Filled CC icon while a subtitle track is showing.
       // Read as a string: mpv reports "no" when subtitles are off, which an integer flow
       // cannot represent, so the icon stayed filled after turning subtitles off.
-      val sid by MPVLib.propString["sid"].collectAsState()
+      val sid by MPVLib.propString["sid"].collectAsStateWithLifecycle()
       val subtitlesOn = (sid?.toIntOrNull() ?: 0) > 0
       PlayerIconButton(
         icon           = if (subtitlesOn) {
@@ -430,8 +430,8 @@ fun RenderPlayerButton(
     // Tap cycles Fit → Stretch → Crop (as in mpvEx); long-press opens the ratio sheet.
     PlayerButton.ASPECT_RATIO -> {
       val longPressHint = stringResource(R.string.player_hint_long_press_aspect_ratio)
-      val aspect by viewModel.videoAspect.collectAsState()
-      val customRatio by viewModel.currentAspectRatio.collectAsState()
+      val aspect by viewModel.videoAspect.collectAsStateWithLifecycle()
+      val customRatio by viewModel.currentAspectRatio.collectAsStateWithLifecycle()
       PlayerIconButton(
         icon           = ImageVector.vectorResource(
           when {
@@ -508,8 +508,8 @@ fun RenderPlayerButton(
     // after a few seconds); long-press opens the frame navigation sheet.
     PlayerButton.FRAME_NAVIGATION -> {
       val frameNavHint = stringResource(R.string.player_hint_long_press_frame_navigation)
-      val isExpanded by viewModel.isFrameNavigationExpanded.collectAsState()
-      val isSnapshotLoading by viewModel.isSnapshotLoading.collectAsState()
+      val isExpanded by viewModel.isFrameNavigationExpanded.collectAsStateWithLifecycle()
+      val isSnapshotLoading by viewModel.isSnapshotLoading.collectAsStateWithLifecycle()
       if (isExpanded) {
         PlayerButtonGroup(hideBackground = hideBackground, buttonSize = buttonSize, modifier = modifier) {
           PlayerGroupIconButton(
@@ -581,7 +581,7 @@ fun RenderPlayerButton(
     }
 
     PlayerButton.SHUFFLE -> {
-      val isShuffle by viewModel.shuffleEnabled.collectAsState()
+      val isShuffle by viewModel.shuffleEnabled.collectAsStateWithLifecycle()
       PlayerIconButton(
         icon           = button.icon,
         onClick        = { viewModel.toggleShuffle() },
@@ -595,7 +595,7 @@ fun RenderPlayerButton(
 
     // Cycles OFF → ONE → ALL; highlighted while repeating.
     PlayerButton.REPEAT_MODE -> {
-      val repeatMode by viewModel.repeatMode.collectAsState()
+      val repeatMode by viewModel.repeatMode.collectAsStateWithLifecycle()
       PlayerIconButton(
         icon           = if (repeatMode == RepeatMode.ONE) {
           ImageVector.vectorResource(R.drawable.ic_sym_repeat_one)
@@ -612,7 +612,7 @@ fun RenderPlayerButton(
     }
 
     PlayerButton.MIRROR -> {
-      val isMirrored by viewModel.isMirrored.collectAsState()
+      val isMirrored by viewModel.isMirrored.collectAsStateWithLifecycle()
       PlayerIconButton(
         icon           = button.icon,
         onClick        = { viewModel.toggleMirroring() },
@@ -625,7 +625,7 @@ fun RenderPlayerButton(
     }
 
     PlayerButton.VERTICAL_FLIP -> {
-      val isVerticalFlipped by viewModel.isVerticalFlipped.collectAsState()
+      val isVerticalFlipped by viewModel.isVerticalFlipped.collectAsStateWithLifecycle()
       PlayerIconButton(
         icon           = button.icon,
         onClick        = { viewModel.toggleVerticalFlip() },
@@ -640,9 +640,9 @@ fun RenderPlayerButton(
 
     // Tap expands to  A · ✕ · B ; set A and B to loop that part, ✕ clears and closes.
     PlayerButton.AB_LOOP -> {
-      val isExpanded by viewModel.isABLoopExpanded.collectAsState()
-      val loopA by viewModel.abLoopA.collectAsState()
-      val loopB by viewModel.abLoopB.collectAsState()
+      val isExpanded by viewModel.isABLoopExpanded.collectAsStateWithLifecycle()
+      val loopA by viewModel.abLoopA.collectAsStateWithLifecycle()
+      val loopB by viewModel.abLoopB.collectAsStateWithLifecycle()
       if (isExpanded) {
         PlayerButtonGroup(hideBackground = hideBackground, buttonSize = buttonSize, modifier = modifier) {
           PlayerGroupTextButton(

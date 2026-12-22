@@ -60,8 +60,8 @@ import app.marlboroadvance.mpvex.ui.browser.cards.UnifiedChip
 import app.marlboroadvance.mpvex.ui.browser.cards.rememberBrowserCardDimens
 import app.marlboroadvance.mpvex.ui.browser.components.BrowserTopBar
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
-import app.marlboroadvance.mpvex.ui.browser.dialogs.DeleteConfirmationDialog
-import app.marlboroadvance.mpvex.ui.browser.dialogs.RenameDialog
+import app.marlboroadvance.mpvex.ui.browser.dialogs.DeleteConfirmationSheet
+import app.marlboroadvance.mpvex.ui.browser.dialogs.RenameSheet
 import app.marlboroadvance.mpvex.ui.browser.sheets.rememberAudioFolderPicker
 import app.marlboroadvance.mpvex.ui.browser.states.DelayedLoadingIndicator
 import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
@@ -211,7 +211,7 @@ object ExtractedAudioScreen {
     }
 
     renameTarget?.let { file ->
-      RenameDialog(
+      RenameSheet(
         isOpen = true,
         onDismiss = { renameTarget = null },
         onConfirm = { newName ->
@@ -227,7 +227,7 @@ object ExtractedAudioScreen {
     }
 
     deleteTarget?.let { file ->
-      DeleteConfirmationDialog(
+      DeleteConfirmationSheet(
         isOpen = true,
         onDismiss = { deleteTarget = null },
         onConfirm = {

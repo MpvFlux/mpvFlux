@@ -18,7 +18,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -166,7 +165,7 @@ fun SeekbarWithTimers(
     }
 
     Row(
-        modifier = modifier.height(48.dp),
+        modifier = modifier.height(MaterialTheme.spacing.extraLarge),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
     ) {
@@ -188,7 +187,7 @@ fun SeekbarWithTimers(
         Box(
             // The whole 48dp row height is the touch area: the Slider itself handles
             // taps and drags, with no extra gesture layer underneath.
-            modifier = Modifier.weight(1f).height(48.dp),
+            modifier = Modifier.weight(1f).height(MaterialTheme.spacing.extraLarge),
             contentAlignment = Alignment.Center,
         ) {
             // animatedPosition changes on every frame of the 1 s glide between position ticks.
@@ -310,7 +309,7 @@ fun VideoTimer(
     // ripple. With no onClick the timer is plain text (no ripple, nothing to press).
     Box(
         modifier = modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = MaterialTheme.spacing.extraLarge)
             .then(
                 if (onClick != null) {
                     Modifier.clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick)
@@ -451,7 +450,7 @@ private fun StandardSeekbarImpl(
         enabled = ready,
         modifier = modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .height(MaterialTheme.spacing.extraLarge)
             .semantics {
                 contentDescription = seekLabel
                 stateDescription = positionTemplate.format(
@@ -656,7 +655,7 @@ internal fun seekbarMetrics(style: SeekbarStyle): SeekbarMetrics = when (style) 
 }
 
 /** Unplayed-track colour: the accent at 40%, a lower-emphasis tone that still reads over video. */
-internal fun seekbarInactiveColor(activeColor: Color) = activeColor.copy(alpha = 0.4f * activeColor.alpha)
+internal fun seekbarInactiveColor(activeColor: Color) = activeColor.copy(alpha = Alpha.seekbarInactiveTrack * activeColor.alpha)
 
 /** Chapter starts as fractions of [duration], skipping a chapter at the very start. */
 internal fun chapterFractions(chapters: List<Segment>, duration: Float): List<Float> {
@@ -847,9 +846,7 @@ internal fun SeekBubble(
     val chapterName = chapters.lastOrNull { it.start <= position }?.name?.takeIf { it.isNotBlank() && chapters.size > 1 }
     val delta = position - startPosition
     val deltaText = (if (delta >= 0) "+" else "-") + Utils.prettyTime(kotlin.math.abs(delta).toInt())
-    // Shadow tinted with the accent instead of neutral grey/black.
-    val shadowTint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-    // The outer Box is the full-width positioning layer; the Surface inside carries the shadow.
+    // The outer Box is the full-width positioning layer; the Surface inside is the pill.
     Box(
         modifier = modifier.semantics(mergeDescendants = true) {}.layout { measurable, constraints ->
             val placeable = measurable.measure(constraints.copy(minWidth = 0))
@@ -864,7 +861,6 @@ internal fun SeekBubble(
             shape = CircleShape,
             color = MaterialTheme.colorScheme.inverseSurface,
             contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-            modifier = Modifier.shadow(8.dp, CircleShape, ambientColor = shadowTint, spotColor = shadowTint),
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = MaterialTheme.spacing.small, vertical = PlayerChrome.PillVerticalPadding),
@@ -884,14 +880,14 @@ internal fun SeekBubble(
                 Text(
                     text = deltaText,
                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                    color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.7f),
+                    color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = Alpha.inverseSecondaryText),
                     maxLines = 1,
                 )
                 if (fineScrubRate < 1f) {
                     Text(
                         text = stringResource(R.string.seekbar_fine_scrub, fineScrubRate.toString()),
                         style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                        color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.7f),
+                        color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = Alpha.inverseSecondaryText),
                         maxLines = 1,
                     )
                 }

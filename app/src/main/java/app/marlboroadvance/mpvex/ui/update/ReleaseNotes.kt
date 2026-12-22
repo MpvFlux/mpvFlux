@@ -39,6 +39,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
+import app.marlboroadvance.mpvex.ui.theme.spacing
 
 /**
  * Small Markdown renderer for GitHub release notes: headings, bullet and numbered lists,
@@ -57,7 +58,7 @@ fun ReleaseNotes(
   val linkColor = MaterialTheme.colorScheme.primary
   val codeBackground = MaterialTheme.colorScheme.surfaceContainerHighest
 
-  Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+  Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)) {
     blocks.take(maxBlocks).forEach { block ->
       when (block) {
         is Block.Heading -> Text(
@@ -68,7 +69,7 @@ fun ReleaseNotes(
             else -> MaterialTheme.typography.titleSmallEmphasized
           },
           color = MaterialTheme.colorScheme.onSurface,
-          modifier = Modifier.padding(top = if (block.level <= 2) 8.dp else 4.dp),
+          modifier = Modifier.padding(top = if (block.level <= 2) MaterialTheme.spacing.smaller else MaterialTheme.spacing.extraSmall),
         )
 
         is Block.Paragraph -> Text(
@@ -108,12 +109,12 @@ fun ReleaseNotes(
             text = inline(block.text, linkColor, codeBackground),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.smaller),
           )
         }
 
         Block.Rule -> HorizontalDivider(
-          modifier = Modifier.padding(vertical = 4.dp),
+          modifier = Modifier.padding(vertical = MaterialTheme.spacing.extraSmall),
           color = MaterialTheme.colorScheme.outlineVariant,
         )
 
@@ -125,7 +126,7 @@ fun ReleaseNotes(
         ) {
           block.rows.forEachIndexed { index, cells ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Row(modifier = Modifier.padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.smaller)) {
               cells.forEach { cell ->
                 Text(
                   text = inline(cell, linkColor, codeBackground),
@@ -139,7 +140,7 @@ fun ReleaseNotes(
                   } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                   },
-                  modifier = Modifier.weight(1f).padding(end = 8.dp),
+                  modifier = Modifier.weight(1f).padding(end = MaterialTheme.spacing.smaller),
                 )
               }
             }

@@ -41,7 +41,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +59,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.database.entities.SavedStreamEntity
@@ -100,8 +100,8 @@ object NetworkScreen : Screen {
     ScrollToTopOnReselect(listState)
     val feedback = rememberActionFeedbackState()
 
-    val recentStreams by viewModel.recentStreams.collectAsState()
-    val savedStreams by viewModel.savedStreams.collectAsState()
+    val recentStreams by viewModel.recentStreams.collectAsStateWithLifecycle()
+    val savedStreams by viewModel.savedStreams.collectAsStateWithLifecycle()
     val storageMode = rememberStorageMode()
     val hideGrantBanner by browserPreferences.hideGrantAccessBanner.collectAsState()
     val requestStorageAccess = rememberStorageAccessRequest()

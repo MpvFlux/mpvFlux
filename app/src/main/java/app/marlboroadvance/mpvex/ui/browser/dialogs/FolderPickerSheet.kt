@@ -59,7 +59,7 @@ import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun FolderPickerDialog(
+fun FolderPickerSheet(
   modifier: Modifier = Modifier,
   isOpen: Boolean,
   currentPath: String = Environment.getExternalStorageDirectory().absolutePath,

@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.rememberCoroutineScope
-import app.marlboroadvance.mpvex.ui.browser.dialogs.RenameDialog
+import app.marlboroadvance.mpvex.ui.browser.dialogs.RenameSheet
 import app.marlboroadvance.mpvex.ui.player.PlayerActivity
 import app.marlboroadvance.mpvex.ui.preferences.PreferencesScreen
 import kotlinx.coroutines.Dispatchers
@@ -65,7 +65,7 @@ import app.marlboroadvance.mpvex.ui.browser.components.SelectionToolbar
 import app.marlboroadvance.mpvex.ui.browser.components.SelectionToolbarDefaults
 import app.marlboroadvance.mpvex.ui.browser.components.BrowserTopBar
 import app.marlboroadvance.mpvex.ui.browser.components.actionFeedbackClearance
-import app.marlboroadvance.mpvex.ui.browser.dialogs.DeleteConfirmationDialog
+import app.marlboroadvance.mpvex.ui.browser.dialogs.DeleteConfirmationSheet
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import app.marlboroadvance.mpvex.ui.browser.selection.rememberSelectionManager
 import app.marlboroadvance.mpvex.ui.browser.sheets.PlaylistActionSheet
@@ -261,7 +261,7 @@ object PlaylistScreen : Screen {
       // Gated so getSelectedItems()/map only runs while the sheet is open.
       if (deleteDialogOpen.value) {
         val selectedForDelete = selectionManager.getSelectedItems()
-        DeleteConfirmationDialog(
+        DeleteConfirmationSheet(
           isOpen = true,
           onDismiss = { deleteDialogOpen.value = false },
           onConfirm = { selectionManager.deleteSelected() },
@@ -272,7 +272,7 @@ object PlaylistScreen : Screen {
       }
 
       if (renameDialogOpen.value && selectionManager.isSingleSelection) {
-        RenameDialog(
+        RenameSheet(
           isOpen = true,
           onDismiss = { renameDialogOpen.value = false },
           currentName = selectionManager.getSelectedItems().firstOrNull()?.playlist?.name ?: "",

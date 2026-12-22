@@ -68,7 +68,7 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -128,6 +128,7 @@ import app.marlboroadvance.mpvex.preferences.ControlsPosition
 import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.toFixed
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.IconSize
+import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import app.marlboroadvance.mpvex.ui.theme.MpvexTheme
 import app.marlboroadvance.mpvex.ui.theme.playerRippleConfiguration
 import app.marlboroadvance.mpvex.ui.theme.spacing
@@ -209,6 +210,10 @@ fun PlayerControls(
   isStream: Boolean = false,
 ) {
   val spacing = MaterialTheme.spacing
+  val feedback = rememberActionFeedbackState()
+  LaunchedEffect(viewModel, feedback) {
+    viewModel.failureMessages.collect { feedback.show(it, isError = true) }
+  }
   val appearancePreferences = koinInject<AppearancePreferences>()
   val hideBackground by appearancePreferences.hidePlayerButtonsBackground.collectAsState()
   val scrimStrength by appearancePreferences.playerControlsScrimStrength.collectAsState()
@@ -218,28 +223,28 @@ fun PlayerControls(
   val showSystemStatusBar by playerPreferences.showSystemStatusBar.collectAsState()
   val showSystemNavigationBar by playerPreferences.showSystemNavigationBar.collectAsState()
   val interactionSource = remember { MutableInteractionSource() }
-  val controlsShown by viewModel.controlsShown.collectAsState()
-  val areControlsLocked by viewModel.areControlsLocked.collectAsState()
-  val paused by MPVLib.propBoolean["pause"].collectAsState()
+  val controlsShown by viewModel.controlsShown.collectAsStateWithLifecycle()
+  val areControlsLocked by viewModel.areControlsLocked.collectAsStateWithLifecycle()
+  val paused by MPVLib.propBoolean["pause"].collectAsStateWithLifecycle()
 
   // OPTIMIZATION: position/duration/decoder are NOT collected at this scope.
   // Position and duration flow directly to SeekbarWithTimers.
   // pausedForCache and decoder are read inside their consuming AnimatedVisibility
   // so they only recompose the content that actually needs them.
 
-  val playbackSpeed by MPVLib.propFloat["speed"].collectAsState()
-  val doubleTapSeekAmount by viewModel.doubleTapSeekAmount.collectAsState()
+  val playbackSpeed by MPVLib.propFloat["speed"].collectAsStateWithLifecycle()
+  val doubleTapSeekAmount by viewModel.doubleTapSeekAmount.collectAsStateWithLifecycle()
   val showDoubleTapOvals by playerPreferences.showDoubleTapOvals.collectAsState()
   val showSeekTime by playerPreferences.showSeekTimeWhileSeeking.collectAsState()
   var isSeeking by remember { mutableStateOf(false) }
   var resetControlsTimestamp by remember { mutableLongStateOf(0L) }
-  val seekText by viewModel.seekText.collectAsState()
-  val currentChapter by MPVLib.propInt["chapter"].collectAsState()
+  val seekText by viewModel.seekText.collectAsStateWithLifecycle()
+  val currentChapter by MPVLib.propInt["chapter"].collectAsStateWithLifecycle()
   val isSpeedNonOne by remember(playbackSpeed) {
     derivedStateOf { abs((playbackSpeed ?: 1f) - 1f) > 0.001f }
   }
   val playerTimeToDisappear by playerPreferences.playerTimeToDisappear.collectAsState()
-  val chapters by viewModel.chapters.collectAsState(persistentListOf())
+  val chapters by viewModel.chapters.collectAsStateWithLifecycle(persistentListOf())
   // chapters flows as a plain List, so toImmutableList() copies. Hoist one copy and
   // share it across the seekbar block and PlayerSheets instead of re-copying on every
   // controls-root recomposition (which fires on each scrub delta via resetControlsTimestamp).
@@ -252,8 +257,8 @@ fun PlayerControls(
   var bottomRowClearancePx by remember { mutableIntStateOf(0) }
   val playlistMode by playerPreferences.playlistMode.collectAsState()
 
-  val abLoopA by viewModel.abLoopA.collectAsState()
-  val abLoopB by viewModel.abLoopB.collectAsState()
+  val abLoopA by viewModel.abLoopA.collectAsStateWithLifecycle()
+  val abLoopB by viewModel.abLoopB.collectAsStateWithLifecycle()
 
   val activity = LocalActivity.current as PlayerActivity
 
@@ -332,10 +337,10 @@ fun PlayerControls(
 
   // Audio-only files (no video track): show a "now playing" backdrop instead of a black
   // screen. Drawn first so gestures and controls stay on top; it handles no input itself.
-  val audioOnlyTrack by viewModel.audioOnlyTrack.collectAsState()
+  val audioOnlyTrack by viewModel.audioOnlyTrack.collectAsStateWithLifecycle()
   audioOnlyTrack?.let { track ->
     AudioOnlyBackdrop(
-      title = MPVLib.propString["media-title"].collectAsState().value,
+      title = MPVLib.propString["media-title"].collectAsStateWithLifecycle().value,
       track = track,
     )
   }
@@ -356,7 +361,7 @@ fun PlayerControls(
   // decoder is defined here (not inside ConstraintLayout) so it is accessible both
   // to the ConstraintLayout control blocks and to PlayerSheets, which is called
   // outside the ConstraintLayout scope. Decoder changes only on explicit user action.
-  val mpvDecoder by MPVLib.propString["hwdec-current"].collectAsState()
+  val mpvDecoder by MPVLib.propString["hwdec-current"].collectAsStateWithLifecycle()
   val decoder by remember { derivedStateOf { getDecoderFromValue(mpvDecoder ?: "auto") } }
 
   CompositionLocalProvider(
@@ -438,13 +443,13 @@ fun PlayerControls(
           val seekbar = createRef()
           val (playerUpdates) = createRefs()
 
-          val isBrightnessSliderShown by viewModel.isBrightnessSliderShown.collectAsState()
-          val isVolumeSliderShown by viewModel.isVolumeSliderShown.collectAsState()
+          val isBrightnessSliderShown by viewModel.isBrightnessSliderShown.collectAsStateWithLifecycle()
+          val isVolumeSliderShown by viewModel.isVolumeSliderShown.collectAsStateWithLifecycle()
           val swapVolumeAndBrightness by playerPreferences.swapVolumeAndBrightness.collectAsState()
 
-          val videoZoom by viewModel.videoZoom.collectAsState()
+          val videoZoom by viewModel.videoZoom.collectAsStateWithLifecycle()
 
-          val rawMediaTitle by MPVLib.propString["media-title"].collectAsState()
+          val rawMediaTitle by MPVLib.propString["media-title"].collectAsStateWithLifecycle()
           val mediaTitle by remember(rawMediaTitle, activity) {
             derivedStateOf {
               rawMediaTitle?.takeIf { it.isNotBlank() }
@@ -544,7 +549,7 @@ fun PlayerControls(
           ) {
             // pausedForCache is read here (not at PlayerControls root) so buffering
             // events only recompose this small content block, not the entire tree.
-            val pausedForCache by MPVLib.propBoolean["paused-for-cache"].collectAsState()
+            val pausedForCache by MPVLib.propBoolean["paused-for-cache"].collectAsStateWithLifecycle()
             val showLoadingCircle by playerPreferences.showLoadingCircle.collectAsState()
 
             val isBuffering = pausedForCache == true && showLoadingCircle && isStream
@@ -812,9 +817,9 @@ fun PlayerControls(
                 bottom.linkTo(playerPauseButton.top, spacing.medium)
               } else if (controlsBelowSeekbar && hasLandscapeBottomButtons) {
                 // Reserve one 48dp button row (+ gap) under the seekbar.
-                bottom.linkTo(parent.bottom, spacing.medium + 48.dp + spacing.small)
+                bottom.linkTo(parent.bottom, spacing.medium + spacing.extraLarge + spacing.small)
               } else bottom.linkTo(parent.bottom, spacing.medium)
-              start.linkTo(parent.start, startMargin(24.dp)); end.linkTo(parent.end, endMargin(24.dp)); width = Dimension.fillToConstraints
+              start.linkTo(parent.start, startMargin(spacing.large)); end.linkTo(parent.end, endMargin(spacing.large)); width = Dimension.fillToConstraints
             }.reportClearanceFromBottom { seekbarClearancePx = it },
           ) {
             val invertDuration by playerPreferences.invertDuration.collectAsState()
@@ -902,7 +907,7 @@ fun PlayerControls(
           chapters = chaptersImm,
           controlsRaised = controlsShown && !areControlsLocked,
           raisedClearancePx = { maxOf(seekbarClearancePx, bottomRowClearancePx) },
-          restingBottom = edgeMargin(24.dp, bottomInset),
+          restingBottom = edgeMargin(spacing.large, bottomInset),
           endPadding = endMargin(spacing.large),
           hideBackground = hideBackground,
           reduceMotion = reduceMotion,
@@ -912,11 +917,11 @@ fun PlayerControls(
       }
     }
 
-    val sheetShown by viewModel.sheetShown.collectAsState()
-    val panelShown by viewModel.panelShown.collectAsState()
-    val subtitles by viewModel.subtitleTracks.collectAsState(persistentListOf())
-    val audioTracks by viewModel.audioTracks.collectAsState(persistentListOf())
-    val sleepTimerTimeRemaining by viewModel.remainingTime.collectAsState()
+    val sheetShown by viewModel.sheetShown.collectAsStateWithLifecycle()
+    val panelShown by viewModel.panelShown.collectAsStateWithLifecycle()
+    val subtitles by viewModel.subtitleTracks.collectAsStateWithLifecycle(persistentListOf())
+    val audioTracks by viewModel.audioTracks.collectAsStateWithLifecycle(persistentListOf())
+    val sleepTimerTimeRemaining by viewModel.remainingTime.collectAsStateWithLifecycle()
     val speedPresets by playerPreferences.speedPresets.collectAsState()
 
     // These flows emit plain Lists/Sets; hoist the immutable conversions and the
@@ -948,8 +953,8 @@ private fun BrightnessSliderSection(
   swapVolumeAndBrightness: Boolean,
   modifier: Modifier = Modifier,
 ) {
-  val brightness by viewModel.currentBrightness.collectAsState()
-  val brightnessSliderTimestamp by viewModel.brightnessSliderTimestamp.collectAsState()
+  val brightness by viewModel.currentBrightness.collectAsStateWithLifecycle()
+  val brightnessSliderTimestamp by viewModel.brightnessSliderTimestamp.collectAsStateWithLifecycle()
   LaunchedEffect(brightnessSliderTimestamp) {
     if (isVisible && brightnessSliderTimestamp > 0) {
       delay(1000L)
@@ -988,9 +993,9 @@ private fun VolumeSliderSection(
   swapVolumeAndBrightness: Boolean,
   modifier: Modifier = Modifier,
 ) {
-  val volume by viewModel.currentVolume.collectAsState()
-  val mpvVolume by MPVLib.propInt["volume"].collectAsState()
-  val volumeSliderTimestamp by viewModel.volumeSliderTimestamp.collectAsState()
+  val volume by viewModel.currentVolume.collectAsStateWithLifecycle()
+  val mpvVolume by MPVLib.propInt["volume"].collectAsStateWithLifecycle()
+  val volumeSliderTimestamp by viewModel.volumeSliderTimestamp.collectAsStateWithLifecycle()
   val boostCap by audioPreferences.volumeBoostCap.collectAsState()
   val displayVolumeAsPercentage by playerPreferences.displayVolumeAsPercentage.collectAsState()
   LaunchedEffect(volumeSliderTimestamp) {
@@ -1040,10 +1045,10 @@ private fun PlayerUpdatesSection(
   playlistMode: Boolean,
   modifier: Modifier = Modifier,
 ) {
-  val currentPlayerUpdate by viewModel.playerUpdate.collectAsState()
+  val currentPlayerUpdate by viewModel.playerUpdate.collectAsStateWithLifecycle()
   val holdForMultipleSpeed by playerPreferences.holdForMultipleSpeed.collectAsState()
-  val aspectRatio by viewModel.videoAspect.collectAsState()
-  val currentAspectRatio by viewModel.currentAspectRatio.collectAsState()
+  val aspectRatio by viewModel.videoAspect.collectAsStateWithLifecycle()
+  val currentAspectRatio by viewModel.currentAspectRatio.collectAsStateWithLifecycle()
 
   LaunchedEffect(currentPlayerUpdate, aspectRatio, videoZoom) {
     if (currentPlayerUpdate is PlayerUpdates.MultipleSpeed ||

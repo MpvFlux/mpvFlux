@@ -88,13 +88,13 @@ import app.marlboroadvance.mpvex.ui.browser.dialogs.CopyOrMoveSheet
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionHaptics
 import app.marlboroadvance.mpvex.ui.browser.components.selectionToolbarScroll
 import app.marlboroadvance.mpvex.ui.browser.components.BrowserTopBar
-import app.marlboroadvance.mpvex.ui.browser.dialogs.AddToPlaylistDialog
-import app.marlboroadvance.mpvex.ui.browser.dialogs.DeleteConfirmationDialog
+import app.marlboroadvance.mpvex.ui.browser.dialogs.AddToPlaylistSheet
+import app.marlboroadvance.mpvex.ui.browser.dialogs.DeleteConfirmationSheet
 import app.marlboroadvance.mpvex.ui.browser.dialogs.DeleteProgressDialog
 import app.marlboroadvance.mpvex.ui.browser.dialogs.FileOperationProgressDialog
-import app.marlboroadvance.mpvex.ui.browser.dialogs.FolderPickerDialog
+import app.marlboroadvance.mpvex.ui.browser.dialogs.FolderPickerSheet
 import app.marlboroadvance.mpvex.ui.browser.dialogs.LoadingDialog
-import app.marlboroadvance.mpvex.ui.browser.dialogs.RenameDialog
+import app.marlboroadvance.mpvex.ui.browser.dialogs.RenameSheet
 import app.marlboroadvance.mpvex.ui.browser.sheets.SortBottomSheet
 import app.marlboroadvance.mpvex.ui.browser.dialogs.VisibilityToggle
 import app.marlboroadvance.mpvex.ui.browser.fab.FabScrollHelper
@@ -621,7 +621,7 @@ private fun VideoListDialogs(
   // sheet is actually open, not on every Content recomposition.
   if (deleteDialogOpen.value) {
     val selectedForDelete = selectionManager.getSelectedItems()
-    DeleteConfirmationDialog(
+    DeleteConfirmationSheet(
       isOpen = true,
       onDismiss = { deleteDialogOpen.value = false },
       onConfirm = { selectionManager.deleteSelected() },
@@ -638,7 +638,7 @@ private fun VideoListDialogs(
       val baseName = video.displayName.substringBeforeLast('.')
       val extension = "." + video.displayName.substringAfterLast('.', "")
       val siblingVideos by viewModel.videosWithPlaybackInfo.collectAsStateWithLifecycle()
-      RenameDialog(
+      RenameSheet(
         isOpen = true,
         onDismiss = { renameDialogOpen.value = false },
         onConfirm = { newName -> selectionManager.renameSelected(newName) },
@@ -653,7 +653,7 @@ private fun VideoListDialogs(
   }
 
   // Folder Picker (Sheet)
-  FolderPickerDialog(
+  FolderPickerSheet(
     isOpen = folderPickerOpen.value,
     currentPath =
       firstVideoPath?.let { File(it).parent }
@@ -735,7 +735,7 @@ private fun VideoListDialogs(
   }
 
   // Add to Playlist Dialog
-  AddToPlaylistDialog(
+  AddToPlaylistSheet(
     isOpen = addToPlaylistDialogOpen.value,
     videos = selectionManager.getSelectedItems(),
     onDismiss = { addToPlaylistDialogOpen.value = false },

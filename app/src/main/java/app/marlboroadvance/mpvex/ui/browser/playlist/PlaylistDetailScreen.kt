@@ -421,7 +421,7 @@ private fun PlaylistVideoListContent(
   listState: LazyListState,
   modifier: Modifier = Modifier,
   isM3uPlaylist: Boolean = false,
-  bottomPadding: Dp = 32.dp,
+  bottomPadding: Dp = MaterialTheme.spacing.larger,
 ) {
   val gesturePreferences = koinInject<GesturePreferences>()
   val browserPreferences = koinInject<BrowserPreferences>()

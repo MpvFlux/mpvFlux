@@ -23,7 +23,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -38,15 +38,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
+import androidx.compose.material3.ShortNavigationBarItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailDefaults
+import androidx.compose.material3.WideNavigationRailItem
+import androidx.compose.material3.WideNavigationRailItemDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -180,15 +181,15 @@ object MainScreen : Screen {
     val primary = MaterialTheme.colorScheme.primary
     val onPrimaryContainer = MaterialTheme.colorScheme.onPrimaryContainer
     val primaryContainer = MaterialTheme.colorScheme.primaryContainer
-    val barItemColors = NavigationBarItemDefaults.colors(
+    val barItemColors = ShortNavigationBarItemDefaults.colors(
       selectedIconColor = onPrimaryContainer,
-      selectedTextColor = primary,
-      indicatorColor = primaryContainer,
+      selectedTextColorTopIconPosition = primary,
+      selectedIndicatorColor = primaryContainer,
     )
-    val railItemColors = NavigationRailItemDefaults.colors(
+    val railItemColors = WideNavigationRailItemDefaults.colors(
       selectedIconColor = onPrimaryContainer,
-      selectedTextColor = primary,
-      indicatorColor = primaryContainer,
+      selectedTextColorTopIconPosition = primary,
+      selectedIndicatorColor = primaryContainer,
     )
 
     Scaffold(
@@ -213,19 +214,19 @@ object MainScreen : Screen {
               .windowInsetsPadding(WindowInsets.navigationBars)
               .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small)
           ) {
+            // No fillMaxWidth here: Surface passes its minimum width down, which would make
+            // ShortNavigationBar measure every item at the full bar width.
             Surface(
-              modifier = Modifier.fillMaxWidth(),
               shape = CircleShape,
               color = MaterialTheme.colorScheme.surfaceContainer,
             ) {
-              NavigationBar(
+              ShortNavigationBar(
                 containerColor = Color.Transparent,
-                tonalElevation = 0.dp,
                 windowInsets = WindowInsets(0, 0, 0, 0)
               ) {
                 navItems.forEachIndexed { index, item ->
                   val selected = pagerState.currentPage == index
-                  NavigationBarItem(
+                  ShortNavigationBarItem(
                     selected = selected,
                     onClick = { onTabClick(index) },
                     icon = {
@@ -234,9 +235,8 @@ object MainScreen : Screen {
                         contentDescription = null
                       )
                     },
+                    // Short navigation bar destinations always show their label.
                     label = { Text(stringResource(item.labelRes)) },
-                    // Material 3: navigation bar destinations always show their label.
-                    alwaysShowLabel = true,
                     colors = barItemColors
                   )
                 }
@@ -268,13 +268,14 @@ object MainScreen : Screen {
               targetOffsetX = { fullWidth -> -fullWidth }
             )
           ) {
-            NavigationRail(
-              containerColor = MaterialTheme.colorScheme.surface,
+            // Always collapsed: there is no control to expand it. Destinations centred vertically.
+            WideNavigationRail(
+              colors = WideNavigationRailDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+              arrangement = Arrangement.Center,
             ) {
-              Spacer(Modifier.weight(1f))
               navItems.forEachIndexed { index, item ->
                 val selected = pagerState.currentPage == index
-                NavigationRailItem(
+                WideNavigationRailItem(
                   selected = selected,
                   onClick = { onTabClick(index) },
                   icon = {
@@ -284,11 +285,10 @@ object MainScreen : Screen {
                     )
                   },
                   label = { Text(stringResource(item.labelRes)) },
-                  alwaysShowLabel = true,
+                  railExpanded = false,
                   colors = railItemColors
                 )
               }
-              Spacer(Modifier.weight(1f))
             }
           }
           // Welcome -> app is one transition (fade + gentle scale, standard motion) instead of the

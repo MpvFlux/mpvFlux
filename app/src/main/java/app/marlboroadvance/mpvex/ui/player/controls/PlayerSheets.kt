@@ -13,7 +13,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.unit.IntSize
@@ -157,22 +157,22 @@ fun PlayerSheets(
       }
 
       Sheets.OnlineSubtitleSearch -> {
-        val isSearching by viewModel.isSearchingSub.collectAsState()
-        val isDownloading by viewModel.isDownloadingSub.collectAsState()
-        val results by viewModel.wyzieSearchResults.collectAsState()
-        val isOnlineSectionExpanded by viewModel.isOnlineSectionExpanded.collectAsState()
+        val isSearching by viewModel.isSearchingSub.collectAsStateWithLifecycle()
+        val isDownloading by viewModel.isDownloadingSub.collectAsStateWithLifecycle()
+        val results by viewModel.wyzieSearchResults.collectAsStateWithLifecycle()
+        val isOnlineSectionExpanded by viewModel.isOnlineSectionExpanded.collectAsStateWithLifecycle()
 
         // Media Search / Autocomplete
-        val mediaResults by viewModel.mediaSearchResults.collectAsState()
-        val isSearchingMedia by viewModel.isSearchingMedia.collectAsState()
+        val mediaResults by viewModel.mediaSearchResults.collectAsStateWithLifecycle()
+        val isSearchingMedia by viewModel.isSearchingMedia.collectAsStateWithLifecycle()
       
         // TV Show / Seasons / Episodes
-        val selectedTvShow by viewModel.selectedTvShow.collectAsState()
-        val isFetchingTvDetails by viewModel.isFetchingTvDetails.collectAsState()
-        val selectedSeason by viewModel.selectedSeason.collectAsState()
-        val seasonEpisodes by viewModel.seasonEpisodes.collectAsState()
-        val isFetchingEpisodes by viewModel.isFetchingEpisodes.collectAsState()
-        val selectedEpisode by viewModel.selectedEpisode.collectAsState()
+        val selectedTvShow by viewModel.selectedTvShow.collectAsStateWithLifecycle()
+        val isFetchingTvDetails by viewModel.isFetchingTvDetails.collectAsStateWithLifecycle()
+        val selectedSeason by viewModel.selectedSeason.collectAsStateWithLifecycle()
+        val seasonEpisodes by viewModel.seasonEpisodes.collectAsStateWithLifecycle()
+        val isFetchingEpisodes by viewModel.isFetchingEpisodes.collectAsStateWithLifecycle()
+        val selectedEpisode by viewModel.selectedEpisode.collectAsStateWithLifecycle()
 
         OnlineSubtitleSearchSheet(
           onDownloadOnline = { viewModel.downloadSubtitle(it) },
@@ -262,7 +262,7 @@ fun PlayerSheets(
       }
 
       Sheets.VideoZoom -> {
-        val videoZoom by viewModel.videoZoom.collectAsState()
+        val videoZoom by viewModel.videoZoom.collectAsStateWithLifecycle()
         VideoZoomSheet(
           videoZoom = videoZoom,
           onSetVideoZoom = viewModel::setVideoZoom,
@@ -274,7 +274,7 @@ fun PlayerSheets(
       Sheets.AspectRatios -> {
         val playerPreferences = koinInject<app.marlboroadvance.mpvex.preferences.PlayerPreferences>()
         val customRatiosSet by playerPreferences.customAspectRatios.collectPreferenceAsState()
-        val currentRatio by viewModel.currentAspectRatio.collectAsState()
+        val currentRatio by viewModel.currentAspectRatio.collectAsStateWithLifecycle()
         val customRatios =
           customRatiosSet.mapNotNull { str ->
             val parts = str.split("|")
@@ -318,8 +318,8 @@ fun PlayerSheets(
       }
 
       Sheets.FrameNavigation -> {
-        val currentFrame by viewModel.currentFrame.collectAsState()
-        val totalFrames by viewModel.totalFrames.collectAsState()
+        val currentFrame by viewModel.currentFrame.collectAsStateWithLifecycle()
+        val totalFrames by viewModel.totalFrames.collectAsStateWithLifecycle()
         FrameNavigationSheet(
           currentFrame = currentFrame,
           totalFrames = totalFrames,
@@ -340,8 +340,8 @@ fun PlayerSheets(
         }
 
         // Observe playlist updates and loading state
-        val playlist by viewModel.playlistItems.collectAsState()
-        val loadingItemIndex by viewModel.loadingItemIndex.collectAsState()
+        val playlist by viewModel.playlistItems.collectAsStateWithLifecycle()
+        val loadingItemIndex by viewModel.loadingItemIndex.collectAsStateWithLifecycle()
         val playerPreferences = koinInject<app.marlboroadvance.mpvex.preferences.PlayerPreferences>()
 
         if (playlist.isNotEmpty()) {
@@ -370,7 +370,7 @@ fun PlayerSheets(
   // the content swaps, so tracks -> delay/settings never shows two overlays,
   // duplicate scrims or a jump. Other sheets keep their own PlayerSheet layout.
   val hosted = panelShown != Panels.None || sheetShown.usesOverlayHost()
-  val panelReturnSheet by viewModel.panelReturnSheet.collectAsState()
+  val panelReturnSheet by viewModel.panelReturnSheet.collectAsStateWithLifecycle()
   if (hosted) {
     val overlayKey: Any = if (panelShown != Panels.None) panelShown else sheetShown
     PlayerOverlayHost(onDismissRequest = onDismissRequest) { dismiss ->

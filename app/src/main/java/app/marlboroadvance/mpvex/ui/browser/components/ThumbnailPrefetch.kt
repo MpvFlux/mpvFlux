@@ -3,7 +3,7 @@ package app.marlboroadvance.mpvex.ui.browser.components
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -36,7 +36,7 @@ fun ThumbnailPrefetchEffect(
   // Re-runs when the list size changes (new scan, search, sort) as well as while scrolling.
   // Also re-runs when the subtitle index is cleared (library change), so it is re-warmed
   // before the visible rows look their subtitle chip up again.
-  val subtitleIndexVersion by ExternalSubtitleIndex.version.collectAsState()
+  val subtitleIndexVersion by ExternalSubtitleIndex.version.collectAsStateWithLifecycle()
   LaunchedEffect(listState, repository, videoCount, leadingItems, subtitleIndexVersion) {
     snapshotFlow { (listState.firstVisibleItemIndex - leadingItems).coerceAtLeast(0) }
       .distinctUntilChanged()

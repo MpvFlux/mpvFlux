@@ -53,7 +53,7 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -773,7 +773,7 @@ fun VideoThumbnail(
 @Composable
 private fun rememberExternalSubtitleNames(videoPath: String, enabled: Boolean): String? {
   if (!enabled || LocalInspectionMode.current) return null
-  val version by ExternalSubtitleIndex.version.collectAsState()
+  val version by ExternalSubtitleIndex.version.collectAsStateWithLifecycle()
   val formats by produceState(
     initialValue = ExternalSubtitleIndex.peek(videoPath),
     videoPath,

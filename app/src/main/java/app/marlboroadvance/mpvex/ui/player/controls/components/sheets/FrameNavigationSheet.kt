@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -82,6 +83,7 @@ fun FrameNavigationSheet(
   modifier: Modifier = Modifier,
 ) {
   val context = LocalContext.current
+  val feedback = rememberActionFeedbackState()
   val coroutineScope = rememberCoroutineScope()
   var isSnapshotLoading by remember { mutableStateOf(false) }
   var isFrameStepping by remember { mutableStateOf(false) }
@@ -175,7 +177,7 @@ fun FrameNavigationSheet(
         coroutineScope.launch {
           isSnapshotLoading = true
           try {
-            takeSnapshot(context, includeSubtitlesInSnapshot)
+            takeSnapshot(context, includeSubtitlesInSnapshot) { feedback.show(it, isError = true) }
           } finally {
             isSnapshotLoading = false
           }
@@ -607,6 +609,7 @@ private fun IncludeSubsToggle(
 private suspend fun takeSnapshot(
   context: Context,
   includeSubtitles: Boolean,
+  onFailure: (String) -> Unit,
 ) {
   withContext(Dispatchers.IO) {
     try {
@@ -636,7 +639,7 @@ private suspend fun takeSnapshot(
       // Check if file was created
       if (!tempFile.exists() || tempFile.length() == 0L) {
         withContext(Dispatchers.Main) {
-          Toast.makeText(context, context.getString(R.string.failed_create_screenshot), Toast.LENGTH_SHORT).show()
+          onFailure(context.getString(R.string.failed_create_screenshot))
         }
         return@withContext
       }
@@ -729,7 +732,7 @@ private suspend fun takeSnapshot(
       }
     } catch (e: Exception) {
       withContext(Dispatchers.Main) {
-        Toast.makeText(context, context.getString(R.string.failed_save_snapshot, e.message.orEmpty()), Toast.LENGTH_LONG).show()
+        onFailure(context.getString(R.string.failed_save_snapshot, e.message.orEmpty()))
       }
     }
   }

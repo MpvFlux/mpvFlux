@@ -19,4 +19,13 @@ object Alpha {
 
   /** Primary glow behind the audio-only backdrop. */
   const val backdropGlow = 0.28f
+
+  /** Unplayed (inactive) seekbar track, as a fraction of the active colour's own alpha. */
+  const val seekbarInactiveTrack = 0.4f
+
+  /** Secondary text on an inverse surface, e.g. the seek-delta readout. */
+  const val inverseSecondaryText = 0.7f
+
+  /** Player panel card fill; higher than the chrome fills so panel text stays readable. */
+  const val panelCard = 0.85f
 }

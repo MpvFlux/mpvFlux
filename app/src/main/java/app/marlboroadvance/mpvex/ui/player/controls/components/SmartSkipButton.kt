@@ -47,6 +47,7 @@ import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.ui.player.SmartSkipDetector
 import app.marlboroadvance.mpvex.ui.player.SmartSkipRange
 import app.marlboroadvance.mpvex.ui.theme.LocalPlayerControlShape
+import app.marlboroadvance.mpvex.ui.theme.spacing
 import dev.vivvvek.seeker.Segment
 import `is`.xyz.mpv.MPVLib
 import kotlinx.collections.immutable.ImmutableList
@@ -245,7 +246,7 @@ private fun SmartSkipChip(
       disabledContentColor = content,
     ),
     contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-    modifier = Modifier.heightIn(min = 48.dp),
+    modifier = Modifier.heightIn(min = MaterialTheme.spacing.extraLarge),
   ) {
     Icon(
       imageVector = ImageVector.vectorResource(R.drawable.ic_sym_skip_next_fill),

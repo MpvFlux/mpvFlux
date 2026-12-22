@@ -83,7 +83,6 @@ fun AudioOnlyBackdrop(
         shape = MaterialTheme.shapes.extraLargeIncreased,
         color = colors.primaryContainer,
         tonalElevation = 0.dp,
-        shadowElevation = 12.dp,
       ) {
         Icon(
           imageVector = ImageVector.vectorResource(R.drawable.ic_sym_music_note),
@@ -93,7 +92,7 @@ fun AudioOnlyBackdrop(
         )
       }
 
-      Spacer(Modifier.height(if (isLandscape) 16.dp else 28.dp))
+      Spacer(Modifier.height(if (isLandscape) MaterialTheme.spacing.medium else 28.dp))
 
       if (!title.isNullOrBlank()) {
         Text(

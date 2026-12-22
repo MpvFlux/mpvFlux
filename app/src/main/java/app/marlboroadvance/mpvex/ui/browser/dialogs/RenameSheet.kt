@@ -47,7 +47,7 @@ private val INVALID_NAME_CHARS = charArrayOf('/', '\\', ':', '*', '?', '"', '<',
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RenameDialog(
+fun RenameSheet(
   isOpen: Boolean,
   onDismiss: () -> Unit,
   onConfirm: (String) -> Unit,

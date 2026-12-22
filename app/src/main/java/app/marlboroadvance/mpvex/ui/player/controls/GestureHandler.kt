@@ -30,7 +30,7 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -79,16 +79,16 @@ fun GestureHandler(
   val playerPreferences = koinInject<PlayerPreferences>()
   val audioPreferences = koinInject<AudioPreferences>()
   val gesturePreferences = koinInject<GesturePreferences>()
-  val panelShown by viewModel.panelShown.collectAsState()
+  val panelShown by viewModel.panelShown.collectAsStateWithLifecycle()
   val allowGesturesInPanels by playerPreferences.allowGesturesInPanels.collectAsState()
-  val paused by MPVLib.propBoolean["pause"].collectAsState()
-  val duration by MPVLib.propInt["duration"].collectAsState()
-  val position by MPVLib.propInt["time-pos"].collectAsState()
-  val playbackSpeed by MPVLib.propFloat["speed"].collectAsState()
-  val controlsShown by viewModel.controlsShown.collectAsState()
-  val areControlsLocked by viewModel.areControlsLocked.collectAsState()
-  val seekAmount by viewModel.doubleTapSeekAmount.collectAsState()
-  val isSeekingForwards by viewModel.isSeekingForwards.collectAsState()
+  val paused by MPVLib.propBoolean["pause"].collectAsStateWithLifecycle()
+  val duration by MPVLib.propInt["duration"].collectAsStateWithLifecycle()
+  val position by MPVLib.propInt["time-pos"].collectAsStateWithLifecycle()
+  val playbackSpeed by MPVLib.propFloat["speed"].collectAsStateWithLifecycle()
+  val controlsShown by viewModel.controlsShown.collectAsStateWithLifecycle()
+  val areControlsLocked by viewModel.areControlsLocked.collectAsStateWithLifecycle()
+  val seekAmount by viewModel.doubleTapSeekAmount.collectAsStateWithLifecycle()
+  val isSeekingForwards by viewModel.isSeekingForwards.collectAsStateWithLifecycle()
   val useSingleTapForCenter by gesturePreferences.useSingleTapForCenter.collectAsState()
   val doubleTapSeekAreaWidth by gesturePreferences.doubleTapSeekAreaWidth.collectAsState()
   var isDoubleTapSeeking by remember { mutableStateOf(false) }
@@ -116,9 +116,9 @@ fun GestureHandler(
   var hasSwipedEnough by remember { mutableStateOf(false) }
   var longPressTriggeredDuringTouch by remember { mutableStateOf(false) }
   var isVerticalGestureActive by remember { mutableStateOf(false) }
-  val currentVolume by viewModel.currentVolume.collectAsState()
-  val currentMPVVolume by MPVLib.propInt["volume"].collectAsState()
-  val currentBrightness by viewModel.currentBrightness.collectAsState()
+  val currentVolume by viewModel.currentVolume.collectAsStateWithLifecycle()
+  val currentMPVVolume by MPVLib.propInt["volume"].collectAsStateWithLifecycle()
+  val currentBrightness by viewModel.currentBrightness.collectAsStateWithLifecycle()
   val volumeBoostingCap = audioPreferences.volumeBoostCap.get()
   val haptics = LocalHapticFeedback.current
   val coroutineScope = rememberCoroutineScope()
@@ -175,7 +175,7 @@ fun GestureHandler(
   Box(
     modifier = modifier
       .fillMaxSize()
-      .padding(horizontal = 48.dp, vertical = 48.dp)
+      .padding(horizontal = MaterialTheme.spacing.extraLarge, vertical = MaterialTheme.spacing.extraLarge)
       .pointerInput(areControlsLocked, doubleTapSeekAreaWidth, gesturePreferences, isVerticalGestureActive) {
         // Isolated double-tap detection that doesn't interfere with other gestures
         if (isVerticalGestureActive) return@pointerInput

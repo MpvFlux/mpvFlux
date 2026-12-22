@@ -80,7 +80,7 @@ import app.marlboroadvance.mpvex.ui.browser.components.BrowserTopBar
 import app.marlboroadvance.mpvex.ui.browser.components.SelectionAction
 import app.marlboroadvance.mpvex.ui.browser.components.SelectionToolbar
 import app.marlboroadvance.mpvex.ui.browser.components.SelectionToolbarDefaults
-import app.marlboroadvance.mpvex.ui.browser.dialogs.AddToPlaylistDialog
+import app.marlboroadvance.mpvex.ui.browser.dialogs.AddToPlaylistSheet
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionHaptics
 import app.marlboroadvance.mpvex.ui.browser.sheets.MarkAsHost
 import app.marlboroadvance.mpvex.domain.media.model.Video
@@ -89,9 +89,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.unit.Dp
 import app.marlboroadvance.mpvex.ui.utils.fadeThroughTransition
 import kotlinx.coroutines.launch
-import app.marlboroadvance.mpvex.ui.browser.dialogs.DeleteConfirmationDialog
+import app.marlboroadvance.mpvex.ui.browser.dialogs.DeleteConfirmationSheet
 import app.marlboroadvance.mpvex.ui.browser.dialogs.DeleteProgressDialog
-import app.marlboroadvance.mpvex.ui.browser.dialogs.RenameDialog
+import app.marlboroadvance.mpvex.ui.browser.dialogs.RenameSheet
 import app.marlboroadvance.mpvex.ui.browser.dialogs.VisibilityToggle
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionManager
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionSummary
@@ -478,7 +478,7 @@ object FolderListScreen : Screen {
         onApplied = { selectionManager.clear() },
       )
 
-      AddToPlaylistDialog(
+      AddToPlaylistSheet(
         isOpen = addToPlaylistOpen.value,
         videos = folderVideos,
         onDismiss = { addToPlaylistOpen.value = false },
@@ -519,7 +519,7 @@ object FolderListScreen : Screen {
       // Gated so getSelectedItems()/map only runs while the sheet is open.
       if (deleteDialogOpen.value) {
         val selectedForDelete = selectionManager.getSelectedItems()
-        DeleteConfirmationDialog(
+        DeleteConfirmationSheet(
           isOpen = true,
           onDismiss = { deleteDialogOpen.value = false },
           onConfirm = { selectionManager.deleteSelected() },
@@ -535,7 +535,7 @@ object FolderListScreen : Screen {
       )
 
       if (renameDialogOpen.value && selectionManager.isSingleSelection) {
-        RenameDialog(
+        RenameSheet(
           isOpen = true,
           onDismiss = { renameDialogOpen.value = false },
           currentName = selectionManager.getSelectedItems().firstOrNull()?.name ?: "",

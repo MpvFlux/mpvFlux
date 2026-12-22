@@ -58,7 +58,7 @@ fun PlayerPanels(
 val CARDS_MAX_WIDTH = 420.dp
 val panelCardsColors: @Composable () -> CardColors = {
   // Higher alpha for better readability in panels (less transparent)
-  val alpha = 0.85f
+  val alpha = Alpha.panelCard
 
   CardDefaults.cardColors(
     containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = alpha),

@@ -72,6 +72,12 @@ object PlayerChrome {
   /** Centre-out vignette behind the transport cluster. */
   const val VignetteAlpha = 0.20f
 
+  /** Rim light alpha at the top edge of a chrome surface. */
+  const val RimTopAlpha = 0.25f
+
+  /** Rim light alpha at the bottom edge of a chrome surface. */
+  const val RimBottomAlpha = 0.05f
+
   /** Vertical padding for small pills/chips (4dp, on the 4/8 grid). */
   val PillVerticalPadding: Dp = 4.dp
 
@@ -80,8 +86,8 @@ object PlayerChrome {
   /** Vertical rim light: brighter at the top edge, fading towards the bottom. */
   val RimBrush: Brush = Brush.verticalGradient(
     listOf(
-      Color.White.copy(alpha = 0.25f),
-      Color.White.copy(alpha = 0.05f),
+      Color.White.copy(alpha = RimTopAlpha),
+      Color.White.copy(alpha = RimBottomAlpha),
     ),
   )
 }
