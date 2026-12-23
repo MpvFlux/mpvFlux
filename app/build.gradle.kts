@@ -24,8 +24,8 @@ android {
     applicationId = "app.marlboroadvance.mpvflux"
     minSdk = 26
     targetSdk = 36
-    versionCode = 184
-    versionName = "1.8.4"
+    versionCode = 185
+    versionName = "1.8.5"
 
     vectorDrawables {
       useSupportLibrary = true
