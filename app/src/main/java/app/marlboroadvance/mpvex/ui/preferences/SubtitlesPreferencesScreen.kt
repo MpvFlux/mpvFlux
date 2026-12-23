@@ -133,14 +133,14 @@ data object SubtitlesPreferencesScreen : Screen {
           pendingFontDelete?.let { entry ->
             pendingFontDelete = null
             screenScope.launch(Dispatchers.IO) {
-              runCatching { entry.file.delete() }
+              val _ = runCatching { entry.file.delete() }
               withContext(Dispatchers.Main) { fontLoadTrigger++ }
             }
           }
         }
 
         DisposableEffect(Unit) {
-          onDispose { pendingFontDelete?.let { runCatching { it.file.delete() } } }
+          onDispose { pendingFontDelete?.let { val _ = runCatching { it.file.delete() } } }
         }
 
         val fontFilePicker =

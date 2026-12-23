@@ -79,8 +79,8 @@ class UpdateManager(
     // Earlier versions downloaded APKs and showed update notifications; clear what they left.
     val appContext = context.applicationContext
     scope.launch {
-      runCatching { File(appContext.cacheDir, "updates").deleteRecursively() }
-      runCatching {
+      val _ = runCatching { File(appContext.cacheDir, "updates").deleteRecursively() }
+      val _ = runCatching {
         NotificationManagerCompat.from(appContext).apply {
           cancel(LEGACY_NOTIFICATION_ID)
           deleteNotificationChannel(LEGACY_CHANNEL_ID)

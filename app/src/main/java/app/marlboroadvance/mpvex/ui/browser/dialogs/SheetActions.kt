@@ -86,7 +86,6 @@ internal fun rememberSheetCloser(sheetState: SheetState): (action: () -> Unit) -
         sheetState.hide()
         action()
       }
-      Unit
     }
   }
 }

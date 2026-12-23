@@ -179,7 +179,7 @@ data object StorageScreen : Screen {
         onConfirm = {
           confirmClearThumbnails = false
           scope.launch(Dispatchers.IO) {
-            runCatching { thumbnailRepository.clearThumbnailCache() }
+            val _ = runCatching { thumbnailRepository.clearThumbnailCache() }
             withContext(Dispatchers.Main) { toast(thumbnailsClearedMsg) }
             refresh()
           }
@@ -213,7 +213,7 @@ data object StorageScreen : Screen {
         onConfirm = {
           confirmClearConfig = false
           scope.launch(Dispatchers.IO) {
-            runCatching {
+            val _ = runCatching {
               configFile.delete()
               advancedPreferences.mpvConf.delete()
             }
@@ -233,7 +233,7 @@ data object StorageScreen : Screen {
         onConfirm = {
           confirmClearTemp = false
           scope.launch(Dispatchers.IO) {
-            runCatching { context.cacheDir.listFiles()?.forEach { it.deleteRecursively() } }
+            val _ = runCatching { context.cacheDir.listFiles()?.forEach { it.deleteRecursively() } }
             withContext(Dispatchers.Main) { toast(tempClearedMsg) }
             refresh()
           }
@@ -250,13 +250,13 @@ data object StorageScreen : Screen {
         onConfirm = {
           confirmClearAll = false
           scope.launch(Dispatchers.IO) {
-            runCatching { thumbnailRepository.clearThumbnailCache() }
+            val _ = runCatching { thumbnailRepository.clearThumbnailCache() }
             clearFonts(fontsDir)
-            runCatching {
+            val _ = runCatching {
               configFile.delete()
               advancedPreferences.mpvConf.delete()
             }
-            runCatching { context.cacheDir.listFiles()?.forEach { it.deleteRecursively() } }
+            val _ = runCatching { context.cacheDir.listFiles()?.forEach { it.deleteRecursively() } }
             withContext(Dispatchers.Main) { toast(allClearedMsg) }
             refresh()
           }
@@ -268,7 +268,7 @@ data object StorageScreen : Screen {
 
   /** Deletes cached font files, mirroring the legacy Advanced screen behavior (ttf/otf only). */
   private fun clearFonts(fontsDir: File) {
-    runCatching {
+    val _ = runCatching {
       if (fontsDir.exists()) {
         fontsDir.listFiles()?.forEach { f ->
           if (f.isFile && f.name.lowercase().matches(".*\\.[ot]tf$".toRegex())) f.delete()

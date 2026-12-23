@@ -163,7 +163,7 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
         availableFonts = listOf("") + entries.map { it.familyName }
         val map = mutableMapOf<String, FontFamily>()
         for (entry in entries) {
-          runCatching { map[entry.familyName] = FontFamily(Typeface.createFromFile(entry.file)) }
+          val _ = runCatching { map[entry.familyName] = FontFamily(Typeface.createFromFile(entry.file)) }
         }
         fontTypefaces = map
       }

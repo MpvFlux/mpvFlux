@@ -18,7 +18,9 @@ plugins {
 
 android {
   namespace = "app.marlboroadvance.mpvex"
-  compileSdk = 37
+  compileSdk {
+    version = release(37) { minorApiLevel = 1 }
+  }
 
   defaultConfig {
     applicationId = "app.marlboroadvance.mpvflux"
@@ -143,9 +145,6 @@ androidComponents {
 kotlin {
   compilerOptions {
     freeCompilerArgs.addAll(
-      "-Xwhen-guards",
-      "-Xcontext-parameters",
-      "-Xannotation-default-target=param-property",
       "-opt-in=com.google.accompanist.permissions.ExperimentalPermissionsApi",
       "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api",
       "-opt-in=androidx.compose.material3.ExperimentalMaterial3ExpressiveApi"
@@ -192,7 +191,7 @@ dependencies {
   implementation(libs.androidx.preference.ktx)
   implementation(libs.androidx.constraintlayout)
   implementation(libs.androidx.compose.animation.graphics)
-  implementation(libs.mediasession)
+  implementation(libs.androidx.media3.session)
   implementation(libs.androidx.documentfile)
   implementation(libs.saveable)
 
@@ -287,20 +286,18 @@ fun getCommitCount(): String =
 fun getCommitSha(): String =
   runCommand("git rev-parse --short HEAD") ?: "unknown"
 
+// Read through providers.exec, the configuration-cache safe way to run a process while
+// Gradle is still configuring the build.
 fun runCommand(command: String): String? =
   try {
-    val parts = command.split(' ')
-    val process = ProcessBuilder(parts)
-      .redirectErrorStream(true)
-      .start()
-
-    val output = process.inputStream
-      .bufferedReader()
-      .readText()
+    providers
+      .exec {
+        commandLine(command.split(' '))
+        isIgnoreExitValue = true
+      }.standardOutput.asText
+      .get()
       .trim()
-
-    process.waitFor()
-    output.ifEmpty { null }
+      .ifEmpty { null }
   } catch (_: Exception) {
     null
   }

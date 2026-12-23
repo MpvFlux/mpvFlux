@@ -688,7 +688,7 @@ class PlayerViewModel(
       if (savedCustomRatio > 0) {
         // Apply saved custom aspect ratio
         _currentAspectRatio.value = savedCustomRatio
-        runCatching {
+        val _ = runCatching {
           MPVLib.setPropertyDouble("panscan", 0.0)
           MPVLib.setPropertyDouble("video-aspect-override", savedCustomRatio)
         }
@@ -696,7 +696,7 @@ class PlayerViewModel(
         // Apply saved standard aspect mode (Fit, Crop, or Stretch)
         _videoAspect.value = savedAspect
         _currentAspectRatio.value = -1.0
-        runCatching {
+        val _ = runCatching {
           when (savedAspect) {
             VideoAspect.Fit -> {
               MPVLib.setPropertyDouble("panscan", 0.0)
@@ -728,14 +728,14 @@ class PlayerViewModel(
       // 2. Reset Video Zoom
       if (_videoZoom.value != 0f) {
           _videoZoom.value = 0f
-          runCatching { MPVLib.setPropertyDouble("video-zoom", 0.0) }
+          val _ = runCatching { MPVLib.setPropertyDouble("video-zoom", 0.0) }
       }
 
       // 3. Reset Video Pan
       if (_videoPanX.value != 0f || _videoPanY.value != 0f) {
           _videoPanX.value = 0f
           _videoPanY.value = 0f
-          runCatching {
+          val _ = runCatching {
               MPVLib.setPropertyDouble("video-pan-x", 0.0)
               MPVLib.setPropertyDouble("video-pan-y", 0.0)
           }

@@ -74,7 +74,7 @@ class MPVPipHelper(
 
   private fun unregisterPipReceiver() {
     pipReceiver?.let {
-      runCatching { activity.unregisterReceiver(it) }
+      val _ = runCatching { activity.unregisterReceiver(it) }
       pipReceiver = null
     }
   }
@@ -83,7 +83,7 @@ class MPVPipHelper(
     if (activity.isFinishing || activity.isDestroyed) return
 
     val params = buildPipParams()
-    runCatching { activity.setPictureInPictureParams(params) }
+    val _ = runCatching { activity.setPictureInPictureParams(params) }
   }
 
   private fun buildPipParams(): PictureInPictureParams =

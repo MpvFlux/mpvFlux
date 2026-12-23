@@ -54,7 +54,7 @@ class App : Application() {
 
     // Perform cache maintenance on app startup (non-blocking)
     applicationScope.launch {
-      runCatching {
+      val _ = runCatching {
         metadataCache.performMaintenance()
       }
     }
@@ -72,7 +72,7 @@ class App : Application() {
   fun runLaunchMediaScanIfDue() {
     if (!launchScanRequested.compareAndSet(false, true)) return
     applicationScope.launch {
-      runCatching {
+      val _ = runCatching {
         triggerMediaScanOnLaunch()
       }
     }

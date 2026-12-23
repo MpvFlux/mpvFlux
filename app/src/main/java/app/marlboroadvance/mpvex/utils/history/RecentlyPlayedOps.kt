@@ -83,7 +83,7 @@ object RecentlyPlayedOps {
         if (fileExists(path)) {
           return@withContext path
         } else {
-          kotlin.runCatching { repository.deleteByFilePath(path) }
+          val _ = kotlin.runCatching { repository.deleteByFilePath(path) }
         }
       }
       null
@@ -101,7 +101,7 @@ object RecentlyPlayedOps {
         if (fileExists(path)) {
           return@withContext entity
         } else {
-          kotlin.runCatching { repository.deleteByFilePath(path) }
+          val _ = kotlin.runCatching { repository.deleteByFilePath(path) }
         }
       }
       null

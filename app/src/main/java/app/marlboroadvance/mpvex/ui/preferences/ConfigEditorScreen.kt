@@ -86,7 +86,7 @@ data class ConfigEditorScreen(
       if (mpvConfStorageLocation.isBlank()) return@LaunchedEffect
       withContext(Dispatchers.IO) {
         val tempFile = createTempFile()
-        runCatching {
+        val _ = runCatching {
           val tree = DocumentFile.fromTreeUri(context, mpvConfStorageLocation.toUri())
           val configFile = tree?.findFile(fileName)
           if (configFile != null && configFile.exists()) {

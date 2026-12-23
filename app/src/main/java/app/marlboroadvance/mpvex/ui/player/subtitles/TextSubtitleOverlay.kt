@@ -84,10 +84,10 @@ fun TextSubtitleLayer(
 
   // Hand drawing over from libass to this layer (and back) per subtitle slot.
   SideEffect(primaryOverlay) {
-    runCatching { MPVLib.setPropertyBoolean("sub-visibility", !primaryOverlay) }
+    val _ = runCatching { MPVLib.setPropertyBoolean("sub-visibility", !primaryOverlay) }
   }
   SideEffect(secondaryOverlay) {
-    runCatching { MPVLib.setPropertyBoolean("secondary-sub-visibility", !secondaryOverlay) }
+    val _ = runCatching { MPVLib.setPropertyBoolean("secondary-sub-visibility", !secondaryOverlay) }
   }
 
   if (!primaryOverlay && !secondaryOverlay) return

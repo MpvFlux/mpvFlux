@@ -107,8 +107,8 @@ abstract class BaseBrowserViewModel(
     withContext(Dispatchers.IO) { thumbnailRepository.removeThumbnails(videos) }
 
     videos.forEach { video ->
-      runCatching { playbackStateRepository.deleteByTitle(video.displayName) }
-      runCatching { recentlyPlayedRepository.deleteByFilePath(video.path) }
+      val _ = runCatching { playbackStateRepository.deleteByTitle(video.displayName) }
+      val _ = runCatching { recentlyPlayedRepository.deleteByFilePath(video.path) }
     }
   }
 
@@ -217,7 +217,7 @@ abstract class BaseBrowserViewModel(
 
         // Remove the now-empty directory tree; report failure if anything survived.
         val dir = File(path)
-        runCatching { if (dir.exists()) dir.deleteRecursively() }
+        val _ = runCatching { if (dir.exists()) dir.deleteRecursively() }
         if (dir.exists()) folderFailed = true
         if (folderFailed) failureCount++ else successCount++
       }
@@ -281,7 +281,7 @@ abstract class BaseBrowserViewModel(
 
       // Carry the chip metadata to the new path (a rename keeps content), then drop any leftover
       // old-path row so it can't linger.
-      runCatching { metadataCache.remapPath(oldPath, newPath) }
+      val _ = runCatching { metadataCache.remapPath(oldPath, newPath) }
       metadataCache.invalidateVideo(oldPath)
 
       // Carry the thumbnail over to the new path so the renamed card doesn't flicker or regenerate.

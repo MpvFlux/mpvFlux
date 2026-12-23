@@ -113,6 +113,9 @@ private const val RIPPLE_FOCUSED_ALPHA = .6f
 private const val RIPPLE_HOVERED_ALPHA = .4f
 private const val RIPPLE_PRESSED_ALPHA = .6f
 
+// material3 1.5.0 deprecates rippleAlpha but offers no other way to set these strengths on
+// RippleConfiguration, so the call is kept to leave the player ripple looking the same.
+@Suppress("DEPRECATION")
 @OptIn(ExperimentalMaterial3Api::class)
 val playerRippleConfiguration
     @Composable get() =

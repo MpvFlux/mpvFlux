@@ -354,7 +354,7 @@ class PlayerActivity :
   private var artworkRequest = 0
 
   // System media controls (lock screen, Bluetooth, headset) are owned solely by
-  // MediaPlaybackService's MediaSessionCompat. The Activity previously kept a second,
+  // MediaPlaybackService's Media3 MediaSession. The Activity previously kept a second,
   // parallel android.media.session.MediaSession which produced two competing active
   // sessions; it has been removed so the Service is the single source of truth.
 
@@ -404,7 +404,7 @@ class PlayerActivity :
           val loadingWouldPlay = loadingFile && !pauseChangedDuringLoad
           val wasPlayerPaused = !loadingWouldPlay && (viewModel.paused ?: false)
           if (loadingFile) pauseChangedDuringLoad = true
-          if (mpvInitialized) runCatching { MPVLib.setPropertyBoolean("pause", true) }
+          if (mpvInitialized) { val _ = runCatching { MPVLib.setPropertyBoolean("pause", true) } }
           restoreAudioFocus = {
             oldRestore()
             if (!wasPlayerPaused) viewModel.unpause()
@@ -749,7 +749,7 @@ class PlayerActivity :
         .onFailure { e -> Log.e(TAG, "Error removing MPV observer", e) }
 
       // The surface callbacks call into mpv; make sure none can arrive once it's gone.
-      runCatching { player.holder.removeCallback(player) }
+      val _ = runCatching { player.holder.removeCallback(player) }
 
       mpvInitialized = false
 
@@ -783,7 +783,7 @@ class PlayerActivity :
 
   private fun cleanupReceivers() {
     if (noisyReceiverRegistered) {
-      runCatching {
+      val _ = runCatching {
         unregisterReceiver(noisyReceiver)
         noisyReceiverRegistered = false
       }
@@ -855,8 +855,6 @@ class PlayerActivity :
       // onDestroy): during background playback, unplugging headphones must still pause
       // instead of continuing through the speaker. It costs nothing until it fires.
 
-      mediaPlaybackService?.setUiVisible(false)
-
       val shouldAllowBackgroundPlayback =
         audioPreferences.automaticBackgroundPlayback.get() || isManualBackgroundPlayback
 
@@ -885,7 +883,6 @@ class PlayerActivity :
       setupSystemUI()
 
       registerNoisyReceiver()
-      mediaPlaybackService?.setUiVisible(true)
 
       if (playerPreferences.rememberBrightness.get()) {
         val brightness = playerPreferences.defaultBrightness.get()
@@ -2542,7 +2539,6 @@ class PlayerActivity :
         mediaPlaybackService = playbackService
         serviceBound = true
         playbackService.onTaskRemovedSave = { saveVideoProgressBlocking() }
-        playbackService.setUiVisible(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
       }
 
       override fun onServiceDisconnected(name: ComponentName?) {

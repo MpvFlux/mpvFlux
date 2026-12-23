@@ -116,7 +116,7 @@ class FolderListViewModel(
 
     // Drop the old SharedPreferences folder cache; the Room index replaces it.
     viewModelScope.launch(Dispatchers.IO) {
-      runCatching {
+      val _ = runCatching {
         getApplication<Application>()
           .getSharedPreferences("folder_cache", android.content.Context.MODE_PRIVATE)
           .edit()

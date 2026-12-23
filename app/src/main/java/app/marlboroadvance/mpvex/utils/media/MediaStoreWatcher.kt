@@ -60,9 +60,9 @@ object MediaStoreWatcher {
     if (observer == null && volumeReceiver == null) return
     val appContext = context.applicationContext
     handler.removeCallbacks(notifyRunnable)
-    observer?.let { runCatching { appContext.contentResolver.unregisterContentObserver(it) } }
+    observer?.let { val _ = runCatching { appContext.contentResolver.unregisterContentObserver(it) } }
     observer = null
-    volumeReceiver?.let { runCatching { appContext.unregisterReceiver(it) } }
+    volumeReceiver?.let { val _ = runCatching { appContext.unregisterReceiver(it) } }
     volumeReceiver = null
     stoppedOnce = true
     volumesAtStop = mountedVolumes(appContext)

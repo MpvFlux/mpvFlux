@@ -42,7 +42,7 @@ object AudioFolderStore {
     runCatching { resolver.takePersistableUriPermission(treeUri, flags) }
       .onFailure { Log.w(TAG, "takePersistableUriPermission failed", it) }
     if (previous != null && previous != treeUri) {
-      runCatching { resolver.releasePersistableUriPermission(previous, flags) }
+      val _ = runCatching { resolver.releasePersistableUriPermission(previous, flags) }
     }
   }
 

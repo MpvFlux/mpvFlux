@@ -131,7 +131,7 @@ class ThumbnailRepository(
    * to inspect individual MD5-named files.
    */
   private fun migrateDiskCacheIfNeeded() {
-    runCatching {
+    val _ = runCatching {
       val prefs = context.getSharedPreferences("thumbnail_cache", Context.MODE_PRIVATE)
       val stored = prefs.getInt("disk_schema", 0)
       if (stored != diskCacheSchema) {
@@ -293,7 +293,7 @@ class ThumbnailRepository(
         memoryCache.remove(key)
       }
 
-      runCatching {
+      val _ = runCatching {
         val diskFile = File(diskDir, keyToFileName(diskKey(video, position)))
         if (diskFile.exists()) diskFile.delete()
       }
@@ -315,7 +315,7 @@ class ThumbnailRepository(
       ongoingOperations.remove(oldKey)?.cancel()
       val bitmap = synchronized(memoryCache) { memoryCache.remove(oldKey) }
       if (bitmap != null) synchronized(memoryCache) { memoryCache.put(newKey, bitmap) }
-      runCatching {
+      val _ = runCatching {
         val src = File(diskDir, keyToFileName(diskKey(old, position)))
         if (src.exists()) src.renameTo(File(diskDir, keyToFileName(diskKey(new, position))))
       }
@@ -383,7 +383,7 @@ class ThumbnailRepository(
       memoryCache.evictAll()
     }
 
-    runCatching {
+    val _ = runCatching {
       if (diskDir.exists()) {
         diskDir.listFiles()?.forEach { it.delete() }
       }
@@ -497,7 +497,7 @@ class ThumbnailRepository(
       BitmapFactory.decodeFile(diskFile.absolutePath, options)
     }.getOrNull()?.also {
       // Mark as recently used so the LRU disk trim keeps hot thumbnails.
-      runCatching { diskFile.setLastModified(System.currentTimeMillis()) }
+      val _ = runCatching { diskFile.setLastModified(System.currentTimeMillis()) }
     }
   }
 
@@ -509,7 +509,7 @@ class ThumbnailRepository(
       return
     }
     val diskFile = File(diskDir, keyToFileName(diskKey(video, position)))
-    runCatching {
+    val _ = runCatching {
       FileOutputStream(diskFile).use { out ->
         bitmap.compress(Bitmap.CompressFormat.JPEG, diskJpegQuality, out)
         out.flush()
@@ -528,7 +528,7 @@ class ThumbnailRepository(
    */
   private fun trimDiskCacheIfNeeded() {
     synchronized(diskTrimLock) {
-      runCatching {
+      val _ = runCatching {
         val files = diskDir.listFiles()?.filter { it.isFile } ?: return
         var total = files.sumOf { it.length() }
         if (total <= maxDiskCacheBytes) return

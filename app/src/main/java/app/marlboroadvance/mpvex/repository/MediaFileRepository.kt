@@ -125,7 +125,7 @@ object MediaFileRepository {
     withContext(Dispatchers.IO) {
       val result = mutableListOf<Video>()
       for (id in bucketIds) {
-        runCatching { result += getVideosInFolder(context, id) }
+        val _ = runCatching { result += getVideosInFolder(context, id) }
       }
       result
     }

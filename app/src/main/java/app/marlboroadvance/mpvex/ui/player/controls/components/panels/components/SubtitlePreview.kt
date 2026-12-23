@@ -76,7 +76,7 @@ fun SubtitlePreview(modifier: Modifier = Modifier) {
   LaunchedEffect(Unit) {
     val map = mutableMapOf<String, FontFamily>()
     for (entry in loadCustomFontEntries(context)) {
-      runCatching { map[entry.familyName] = FontFamily(android.graphics.Typeface.createFromFile(entry.file)) }
+      val _ = runCatching { map[entry.familyName] = FontFamily(android.graphics.Typeface.createFromFile(entry.file)) }
     }
     fontFamilies = map
   }

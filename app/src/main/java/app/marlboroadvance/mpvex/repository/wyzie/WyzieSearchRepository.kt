@@ -275,7 +275,7 @@ class WyzieSearchRepository(
             client.newCall(Request.Builder().url(url).addAuth().build()).execute().use { response ->
                 // 400 means the key passed and the search itself found nothing.
                 if (!response.isSuccessful && response.code != 400) {
-                    throwIfKeyProblem(response.code, response.body?.string().orEmpty())
+                    throwIfKeyProblem(response.code, response.body.string())
                     throw IOException("Key test failed: HTTP ${response.code}")
                 }
             }
@@ -416,7 +416,7 @@ class WyzieSearchRepository(
 
         val request = Request.Builder().url(url).addAuth().build()
         client.newCall(request).execute().use { response ->
-            val responseBodyString = response.body?.string() ?: ""
+            val responseBodyString = response.body.string()
             if (!response.isSuccessful) {
                 throwIfKeyProblem(response.code, responseBodyString)
                 // Wyzie API returns 400 when no subtitles are found for valid parameters
@@ -457,7 +457,7 @@ class WyzieSearchRepository(
                 return@withContext Result.failure(Exception("Download failed: ${response.code}"))
             }
 
-            val bytes = response.body?.bytes() ?: return@withContext Result.failure(Exception("Empty body"))
+            val bytes = response.body.bytes()
             val urlExtension = subtitle.url.substringAfterLast("/", "").substringBefore("?").substringAfterLast(".", "")
             val extension = subtitle.format?.lowercase() ?: urlExtension.takeIf { it.isNotEmpty() } ?: "srt"
             
@@ -514,7 +514,7 @@ class WyzieSearchRepository(
                 if (!response.isSuccessful) {
                     throw IOException("Failed to get TV show details: ${response.code}")
                 }
-                val body = response.body?.string() ?: throw IOException("Empty body from $url")
+                val body = response.body.string()
                 Result.success(json.decodeFromString<WyzieTvShowDetails>(body))
             }
         } catch (e: Exception) {
@@ -531,7 +531,7 @@ class WyzieSearchRepository(
                 if (!response.isSuccessful) {
                     throw IOException("Failed to get season episodes: ${response.code}")
                 }
-                val body = response.body?.string() ?: throw IOException("Empty body from $url")
+                val body = response.body.string()
                 Result.success(json.decodeFromString<WyzieSeasonDetails>(body).episodes)
             }
         } catch (e: Exception) {
@@ -547,7 +547,7 @@ class WyzieSearchRepository(
             if (!response.isSuccessful) {
                 throw IOException("TMDb search failed: ${response.code}")
             }
-            val body = response.body?.string() ?: throw IOException("Empty body")
+            val body = response.body.string()
             return json.decodeFromString<WyzieTmdbResponse>(body).results
         }
     }
@@ -574,7 +574,7 @@ class WyzieSearchRepository(
 
     private fun cleanupEmptyFolders(root: DocumentFile) {
         try {
-            root.listFiles().forEach { if (it.isDirectory && it.listFiles()?.isEmpty() == true) it.delete() }
+            root.listFiles().forEach { if (it.isDirectory && it.listFiles().isEmpty()) it.delete() }
         } catch (e: Exception) {
             Log.e("WyzieSearchRepository", "Cleanup failed", e)
         }

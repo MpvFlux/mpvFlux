@@ -141,7 +141,7 @@ data object AdvancedPreferencesScreen : Screen {
             subtitlesPreferences.subtitleSaveFolder.set("")
 
             scope.launch(Dispatchers.IO) {
-              runCatching {
+              val _ = runCatching {
                 val tree = DocumentFile.fromTreeUri(context, uri)
                 if (tree != null && tree.exists() && tree.canWrite()) {
                   listOf("fonts", "subtitles", "script-opts", "scripts", "shaders").forEach { name ->

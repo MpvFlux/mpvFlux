@@ -1103,7 +1103,7 @@ object CopyPasteOps {
     oldPath: String,
     newPath: String,
   ) {
-    runCatching {
+    val _ = runCatching {
       val repo =
         org.koin.java.KoinJavaComponent.get<app.marlboroadvance.mpvex.database.repository.VideoMetadataCacheRepository>(
           app.marlboroadvance.mpvex.database.repository.VideoMetadataCacheRepository::class.java,
@@ -1117,7 +1117,7 @@ object CopyPasteOps {
     oldPath: String,
     newPath: String,
   ) {
-    runCatching {
+    val _ = runCatching {
       val repo =
         org.koin.java.KoinJavaComponent.get<app.marlboroadvance.mpvex.database.repository.VideoMetadataCacheRepository>(
           app.marlboroadvance.mpvex.database.repository.VideoMetadataCacheRepository::class.java,
@@ -1131,7 +1131,7 @@ object CopyPasteOps {
     video: Video,
     newPath: String,
   ) {
-    runCatching {
+    val _ = runCatching {
       val repo =
         org.koin.java.KoinJavaComponent.get<app.marlboroadvance.mpvex.domain.thumbnail.ThumbnailRepository>(
           app.marlboroadvance.mpvex.domain.thumbnail.ThumbnailRepository::class.java,

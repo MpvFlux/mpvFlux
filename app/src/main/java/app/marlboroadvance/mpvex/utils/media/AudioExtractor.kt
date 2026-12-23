@@ -81,7 +81,7 @@ object AudioExtractor {
 
     if (mediaInfoTracks.size <= extractorTracks.size) {
       // MediaInfo saw nothing extra (or failed): Android's list is complete.
-      if (extractorTracks.isEmpty()) extractorResult.getOrThrow()
+      if (extractorTracks.isEmpty()) { val _ = extractorResult.getOrThrow() }
       return extractorTracks
     }
 
@@ -289,8 +289,8 @@ object AudioExtractor {
               }
             } finally {
               // stop() throws if nothing was written; the caller deletes the file on error.
-              runCatching { if (started) muxer.stop() }
-              runCatching { muxer.release() }
+              val _ = runCatching { if (started) muxer.stop() }
+              val _ = runCatching { muxer.release() }
             }
           }
         }

@@ -739,7 +739,7 @@ fun VideoThumbnail(
           }
           if (showProgress) {
             LinearProgressIndicator(
-              progress = { progressPercentage!!.coerceIn(0f, 1f) },
+              progress = { progressPercentage.coerceIn(0f, 1f) },
               modifier = Modifier
                 .fillMaxWidth()
                 .height(overlay.progressHeight)

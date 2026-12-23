@@ -152,7 +152,7 @@ private data class VideoCodecInfo(
       "mpeg2video" -> "MPEG-2"
       "mpeg4" -> "MPEG-4"
       null -> ""
-      else -> codec?.uppercase().orEmpty()
+      else -> codec.uppercase()
     }
 
   /** e.g. "AV1 · MAIN · 1920×1080" shown above the sheet title. */

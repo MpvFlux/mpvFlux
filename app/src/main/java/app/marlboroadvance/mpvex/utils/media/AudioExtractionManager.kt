@@ -141,7 +141,7 @@ object AudioExtractionManager {
           videoName = videoName,
           format = output.extension.uppercase(),
           codec = track.codecLabel,
-          sizeBytes = entry?.size?.toLong() ?: 0L,
+          sizeBytes = entry?.size ?: 0L,
           durationUs = track.durationUs,
           channels = track.channelsLabel,
           language = track.languageLabel,
@@ -223,7 +223,7 @@ object AudioExtractionManager {
     val pending = prefs(appContext).getString(KEY_PENDING, null) ?: return
     scope.launch {
       withContext(Dispatchers.IO) {
-        runCatching { AudioFolderStore.delete(appContext, Uri.parse(pending)) }
+        val _ = runCatching { AudioFolderStore.delete(appContext, Uri.parse(pending)) }
         clearPending(appContext, pending)
       }
     }

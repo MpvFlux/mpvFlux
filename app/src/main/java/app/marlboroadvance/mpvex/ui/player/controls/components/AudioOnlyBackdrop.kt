@@ -142,7 +142,7 @@ private fun audioPills(track: TrackNode): List<String> {
     "dts" -> "DTS"
     "truehd" -> "TrueHD"
     "alac" -> "ALAC"
-    else -> rawCodec?.uppercase()
+    else -> rawCodec.uppercase()
   }
   val rate = track.demuxSampleRate?.takeIf { it > 0 }?.let { hz ->
     val khz = hz / 1000.0

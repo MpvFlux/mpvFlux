@@ -64,7 +64,7 @@ fun OutlinedNumericChooser(
           valueString = newValue
           onChange(0)
         }
-        runCatching {
+        val _ = runCatching {
           val intValue = if (newValue.trimStart() == "-") -0 else newValue.toInt()
           onChange(intValue)
           valueString = newValue
@@ -130,7 +130,7 @@ fun OutlinedNumericChooser(
           valueString = newValue
           onChange(0f)
         }
-        runCatching {
+        val _ = runCatching {
           if (newValue.startsWith('.')) return@runCatching
           val floatValue = if (newValue.trimStart() == "-") -0f else newValue.toFloat()
           onChange(floatValue)

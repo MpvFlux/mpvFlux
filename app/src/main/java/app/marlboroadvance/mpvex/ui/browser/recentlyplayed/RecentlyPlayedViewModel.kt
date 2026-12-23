@@ -412,7 +412,7 @@ class RecentlyPlayedViewModel(application: Application) : AndroidViewModel(appli
                 // BaseBrowserViewModel.purgeVideoTraces (history is already removed above).
                 metadataCache.invalidateVideos(listOf(video.path))
                 thumbnailRepository.removeThumbnail(video)
-                runCatching { playbackStateRepository.deleteByTitle(video.displayName) }
+                val _ = runCatching { playbackStateRepository.deleteByTitle(video.displayName) }
                 Log.d("RecentlyPlayedViewModel", "Deleted file: ${video.path}")
               }
             }

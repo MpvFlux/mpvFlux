@@ -257,7 +257,7 @@ data class VideoListScreen(
         val selectedVideos = selectionManager.getSelectedItems()
         if (selectedVideos.isEmpty() || operationType.value == null) return@rememberLauncherForActivityResult
 
-        runCatching {
+        val _ = runCatching {
           context.contentResolver.takePersistableUriPermission(
             uri,
             Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
