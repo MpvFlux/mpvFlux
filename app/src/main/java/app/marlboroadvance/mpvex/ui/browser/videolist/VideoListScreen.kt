@@ -54,6 +54,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -311,10 +313,21 @@ data class VideoListScreen(
       }
     }
 
-    // On return, videos deleted outside the app are dropped before anything is drawn.
+    // False until the first enter transition has finished. Saved with the back-stack entry, so
+    // coming back to this screen shows the list at once.
+    var hasEntered by rememberSaveable { mutableStateOf(false) }
+    val navTransition = LocalNavAnimatedContentScope.current.transition
+    LaunchedEffect(navTransition) {
+      snapshotFlow { navTransition.currentState }.first { it == EnterExitState.Visible }
+      hasEntered = true
+    }
+
+    // On return, videos deleted outside the app are dropped before anything is drawn. Not on the
+    // first open: holding the draw there would stall the enter transition.
     val view = LocalView.current
     LifecycleStartEffect(viewModel) {
-      view.holdDrawUntil(viewModel.onScreenStarted())
+      val check = viewModel.onScreenStarted()
+      if (hasEntered) view.holdDrawUntil(check)
       onStopOrDispose { viewModel.onScreenStopped() }
     }
 
@@ -437,13 +450,10 @@ data class VideoListScreen(
               onCollapse = { toolbarExpanded = false },
             ),
       ) {
-        // The thumbnail batch waits until the screen has finished sliding in, so that work can't
-        // stall the animation. The list itself is shown straight away.
-        val slideFinished =
-          LocalNavAnimatedContentScope.current.transition.currentState == EnterExitState.Visible
-
+        // The thumbnail batch waits for the first enter transition, so that work can't stall the
+        // animation. The list itself is shown straight away.
         VideoListContent(
-          startThumbnails = slideFinished,
+          startThumbnails = hasEntered,
           onListState = { videoListState = it },
           folderId = bucketId,
           videosWithInfo = sortedVideosWithInfo,

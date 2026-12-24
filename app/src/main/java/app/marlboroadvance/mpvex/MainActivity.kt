@@ -44,7 +44,6 @@ import app.marlboroadvance.mpvex.ui.browser.MainScreen
 import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackProvider
 import app.marlboroadvance.mpvex.ui.theme.MpvexTheme
 import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
-import app.marlboroadvance.mpvex.ui.utils.PredictiveBackCard
 import app.marlboroadvance.mpvex.ui.utils.rememberNavMotionSpecs
 import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.utils.permission.PermissionUtils
@@ -179,8 +178,8 @@ class MainActivity : ComponentActivity() {
       moveTaskToBack(true)
     }
 
-    // Stacked-card motion (see NavMotion.kt): push slides the new screen in from the right while
-    // the old one shrinks back; pop and predictive back reverse it.
+    // Shared-axis motion (see NavMotion.kt): a short sideways shift with a fade, reversed on pop;
+    // predictive back scales and fades with the finger.
     val navMotion = rememberNavMotionSpecs()
 
     // Two-pane settings: on wide windows the settings list and the open screen sit side by side.
@@ -210,13 +209,7 @@ class MainActivity : ComponentActivity() {
           rememberViewModelStoreNavEntryDecorator(),
         ),
         entryProvider = { route ->
-          NavEntry(route, metadata = settingsPaneMetadata(route, twoPane)) {
-            PredictiveBackCard(
-              // Going back, the leaving screen is the top one (gesture in progress) or already
-              // popped. Going forward, it stays in the stack under the new one.
-              isLeavingByBack = { typedBackstack.lastOrNull() == route || route !in typedBackstack },
-            ) { route.Content() }
-          }
+          NavEntry(route, metadata = settingsPaneMetadata(route, twoPane)) { route.Content() }
         },
         popTransitionSpec = navMotion.pop,
         transitionSpec = navMotion.push,
