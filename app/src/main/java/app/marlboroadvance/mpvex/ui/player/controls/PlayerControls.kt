@@ -114,6 +114,7 @@ import app.marlboroadvance.mpvex.ui.player.PlayerActivity
 import app.marlboroadvance.mpvex.ui.player.PlayerUpdates
 import app.marlboroadvance.mpvex.ui.player.PlayerViewModel
 import app.marlboroadvance.mpvex.ui.player.controls.components.AudioOnlyBackdrop
+import app.marlboroadvance.mpvex.ui.player.controls.components.ClockBatteryOverlay
 import app.marlboroadvance.mpvex.ui.player.Sheets
 import app.marlboroadvance.mpvex.ui.player.controls.components.BrightnessSlider
 import app.marlboroadvance.mpvex.ui.player.controls.components.CompactSpeedIndicator
@@ -222,6 +223,7 @@ fun PlayerControls(
   val audioPreferences = koinInject<AudioPreferences>()
   val showSystemStatusBar by playerPreferences.showSystemStatusBar.collectAsState()
   val showSystemNavigationBar by playerPreferences.showSystemNavigationBar.collectAsState()
+  val showClockBattery by playerPreferences.showClockBattery.collectAsState()
   val interactionSource = remember { MutableInteractionSource() }
   val controlsShown by viewModel.controlsShown.collectAsStateWithLifecycle()
   val areControlsLocked by viewModel.areControlsLocked.collectAsStateWithLifecycle()
@@ -436,6 +438,9 @@ fun PlayerControls(
 
         ConstraintLayout(modifier = Modifier.fillMaxSize()) {
           val (topLeftControls, topRightControls) = createRefs()
+          val clockBattery = createRef()
+          // Not needed while the status bar already shows the time and battery.
+          val isClockBatteryEnabled = showClockBattery && !showSystemStatusBar
           val (volumeSlider, brightnessSlider) = createRefs()
           val unlockControlsButton = createRef()
           val (bottomRightControls, bottomLeftControls) = createRefs()
@@ -879,8 +884,24 @@ fun PlayerControls(
             visible = controlsShown && !areControlsLocked && !isCompactLayout,
             enter = if (!reduceMotion) slideInVertically(playerControlsEnterAnimationSpec()) { -it } + fadeIn(playerControlsEnterAnimationSpec()) else fadeIn(playerControlsEnterAnimationSpec()),
             exit = if (!reduceMotion) slideOutVertically(playerControlsExitAnimationSpec()) { -it } + fadeOut(playerControlsExitAnimationSpec()) else fadeOut(playerControlsExitAnimationSpec()),
-            modifier = Modifier.constrainAs(topRightControls) { top.linkTo(parent.top, topMargin(spacing.small)); end.linkTo(parent.end, endMargin(spacing.large)) },
+            modifier = Modifier.constrainAs(topRightControls) {
+              top.linkTo(parent.top, topMargin(spacing.small))
+              if (isClockBatteryEnabled) end.linkTo(clockBattery.start, spacing.smaller) else end.linkTo(parent.end, endMargin(spacing.large))
+            },
           ) { TopRightPlayerControlsLandscape(buttons = topRightButtons, chapters = chapters, currentChapter = currentChapter, isSpeedNonOne = isSpeedNonOne, currentZoom = videoZoom, mediaTitle = mediaTitle, hideBackground = hideBackground, decoder = decoder, playbackSpeed = playbackSpeed ?: 1f, onBackPress = onBackPress, onOpenSheet = onOpenSheet, viewModel = viewModel, activity = activity) }
+
+          // Landscape: the end of the top row. Portrait: the free space above the title row.
+          AnimatedVisibility(
+            visible = controlsShown && !areControlsLocked && isClockBatteryEnabled,
+            enter = fadeIn(playerControlsEnterAnimationSpec()),
+            exit = fadeOut(playerControlsExitAnimationSpec()),
+            modifier = Modifier.constrainAs(clockBattery) {
+              top.linkTo(parent.top, topMargin(if (isCompactLayout) spacing.smaller else spacing.medium))
+              end.linkTo(parent.end, endMargin(spacing.large))
+            },
+          ) {
+            ClockBatteryOverlay(hideBackground = hideBackground)
+          }
 
           AnimatedVisibility(
             visible = controlsShown && !areControlsLocked && (isCompactLayout || !areSlidersShown),

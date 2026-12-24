@@ -162,6 +162,13 @@ object SearchablePreferences {
                 screen = PlayerControlsPreferencesScreen,
             ))
             add(SearchablePreference(
+                titleRes = R.string.pref_player_show_clock_battery_title,
+                summaryRes = R.string.pref_player_show_clock_battery_summary,
+                keywords = listOf("clock", "battery", "time", "percentage", "overlay", "status"),
+                category = "Layout",
+                screen = PlayerControlsPreferencesScreen,
+            ))
+            add(SearchablePreference(
                 titleRes = R.string.pref_player_display_hide_player_control_time,
                 keywords = listOf("time", "hide", "controls", "disappear", "timeout", "ms"),
                 category = "Layout",

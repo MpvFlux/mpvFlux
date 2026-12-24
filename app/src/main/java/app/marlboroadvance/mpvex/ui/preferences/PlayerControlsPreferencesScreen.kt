@@ -328,6 +328,14 @@ data object PlayerControlsPreferencesScreen : Screen {
                   summary = { Text(stringResource(R.string.pref_player_show_file_extension_summary)) },
                 )
 
+                val showClockBattery by playerPrefs.showClockBattery.collectAsState()
+                SwitchPreference(
+                  value = showClockBattery,
+                  onValueChange = playerPrefs.showClockBattery::set,
+                  title = { Text(stringResource(R.string.pref_player_show_clock_battery_title)) },
+                  summary = { Text(stringResource(R.string.pref_player_show_clock_battery_summary)) },
+                )
+
                 PreferenceSlider(
                   value = playerTimeToDisappear,
                   onValueChangeFinished = { playerPrefs.playerTimeToDisappear.set(it) },
