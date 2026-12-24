@@ -104,6 +104,7 @@ fun GestureHandler(
   val showDynamicSpeedOverlay by playerPreferences.showDynamicSpeedOverlay.collectAsState()
   val brightnessGesture by playerPreferences.brightnessGesture.collectAsState()
   val volumeGesture by playerPreferences.volumeGesture.collectAsState()
+  val volumeSwipeSensitivity by playerPreferences.volumeSwipeSensitivity.collectAsState()
   val swapVolumeAndBrightness by playerPreferences.swapVolumeAndBrightness.collectAsState()
   val pinchToZoomGesture by playerPreferences.pinchToZoomGesture.collectAsState()
   val horizontalSwipeToSeek by playerPreferences.horizontalSwipeToSeek.collectAsState()
@@ -327,8 +328,8 @@ fun GestureHandler(
           var lastMPVVolumeValue = currentMPVVolume ?: 100
           var lastBrightnessValue = currentBrightness
           val brightnessGestureSens = 0.001f
-          val volumeGestureSens = 0.017f
-          val mpvVolumeGestureSens = 0.017f
+          val volumeGestureSens = 0.017f * volumeSwipeSensitivity
+          val mpvVolumeGestureSens = 0.017f * volumeSwipeSensitivity
 
           // Original speed for long press
           var originalSpeed = playbackSpeed ?: 1f

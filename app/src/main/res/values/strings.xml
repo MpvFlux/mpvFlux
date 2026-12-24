@@ -194,6 +194,8 @@
   <string name="pref_player_gestures">Gestures</string>
   <string name="pref_player_gestures_brightness">Brightness gestures</string>
   <string name="pref_player_gestures_volume">Volume gestures</string>
+  <string name="pref_player_gestures_volume_swipe_sensitivity">Volume swipe sensitivity</string>
+  <string name="pref_player_gestures_volume_swipe_sensitivity_current_summary">%1$d%%</string>
   <string name="pref_player_gestures_pinch_to_zoom">Pinch to zoom</string>
   <string name="pref_player_gestures_horizontal_swipe_to_seek">Horizontal swipe to seek</string>
   <string name="pref_player_gestures_horizontal_swipe_to_seek_summary">Swipe left or right to seek backward or forward</string>

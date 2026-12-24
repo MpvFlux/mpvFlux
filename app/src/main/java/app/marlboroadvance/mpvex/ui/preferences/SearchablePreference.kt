@@ -258,6 +258,12 @@ object SearchablePreferences {
                 screen = GesturePreferencesScreen,
             ))
             add(SearchablePreference(
+                titleRes = R.string.pref_player_gestures_volume_swipe_sensitivity,
+                keywords = listOf("volume", "swipe", "sensitivity", "gesture", "speed", "sound"),
+                category = "Gestures",
+                screen = GesturePreferencesScreen,
+            ))
+            add(SearchablePreference(
                 titleRes = R.string.pref_player_gestures_pinch_to_zoom,
                 keywords = listOf("zoom", "pinch", "gesture", "scale", "crop", "video"),
                 category = "Gestures",

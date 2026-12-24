@@ -100,6 +100,23 @@ data object GesturePreferencesScreen : Screen {
                   },
                 )
 
+                // Sensitivity only matters while the volume gesture is on.
+                val volumeSwipeSensitivity by playerPreferences.volumeSwipeSensitivity.collectAsState()
+                AnimatedVisibility(visible = volumeGesture) {
+                  PreferenceSlider(
+                    // Stored as a 0.5 to 3.0 multiplier; the slider works in percent.
+                    value = (volumeSwipeSensitivity * 100).roundToInt(),
+                    onValueChangeFinished = { playerPreferences.volumeSwipeSensitivity.set(it / 100f) },
+                    min = 50,
+                    max = 300,
+                    step = 10,
+                    title = { Text(text = stringResource(R.string.pref_player_gestures_volume_swipe_sensitivity)) },
+                    valueLabel = { value ->
+                      stringResource(R.string.pref_player_gestures_volume_swipe_sensitivity_current_summary, value)
+                    },
+                  )
+                }
+
                 // Only relevant while at least one of the two slider gestures is on.
                 val swapVolumeAndBrightness by playerPreferences.swapVolumeAndBrightness.collectAsState()
                 AnimatedVisibility(visible = brightnessGesture || volumeGesture) {
