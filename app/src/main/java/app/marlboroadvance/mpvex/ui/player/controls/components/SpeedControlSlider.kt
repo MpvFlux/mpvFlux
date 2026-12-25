@@ -2,6 +2,9 @@
 
 package app.marlboroadvance.mpvex.ui.player.controls.components
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.res.stringResource
@@ -118,12 +121,14 @@ fun SpeedControlSlider(
       contentAlignment = Alignment.Center,
     ) {
       Column(
+        // As wide as the labels need at large font sizes; the track below follows that width.
+        modifier = Modifier.widthIn(min = 280.dp).width(IntrinsicSize.Max),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
       ) {
             // Speed labels - compact version
             Row(
-              modifier = Modifier.width(280.dp),
+              modifier = Modifier.fillMaxWidth(),
               horizontalArrangement = Arrangement.SpaceBetween,
               verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -132,6 +137,8 @@ fun SpeedControlSlider(
                   val isCurrentSpeed = index == matchedIndex
                   Text(
                     text = speedControlLabels[index],
+                    maxLines = 1,
+                    modifier = Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall / 2),
                     style = if (isCurrentSpeed) MaterialTheme.typography.labelMediumEmphasized else MaterialTheme.typography.labelSmall,
                     color = if (isCurrentSpeed) primaryColor else dimColor,
                   )
@@ -142,7 +149,7 @@ fun SpeedControlSlider(
             // Compact slider track
             Canvas(
               modifier = Modifier
-                .width(280.dp)
+                .fillMaxWidth()
                 .height(3.dp),
             ) {
               val trackWidth = size.width

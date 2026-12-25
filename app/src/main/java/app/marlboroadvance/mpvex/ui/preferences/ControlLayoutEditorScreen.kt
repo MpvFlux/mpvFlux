@@ -1,5 +1,8 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.animation.core.Spring
@@ -185,14 +188,15 @@ data class ControlLayoutEditorScreen(
               }
           }
 
+          val layoutDirection = LocalLayoutDirection.current
           LazyVerticalGrid(
               state = gridState,
               columns = GridCells.Adaptive(minSize = ComponentSize.gridCellMin),
               contentPadding = PaddingValues(
                   top = padding.calculateTopPadding() + MaterialTheme.spacing.medium,
                   bottom = padding.calculateBottomPadding() + MaterialTheme.spacing.larger,
-                  start = MaterialTheme.spacing.medium,
-                  end = MaterialTheme.spacing.medium
+                  start = padding.calculateStartPadding(layoutDirection) + MaterialTheme.spacing.medium,
+                  end = padding.calculateEndPadding(layoutDirection) + MaterialTheme.spacing.medium
               ),
               verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
               horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),

@@ -5,6 +5,8 @@
 
 package app.marlboroadvance.mpvex.ui.mediainfo
 
+import androidx.compose.foundation.layout.windowInsetsPadding
+import app.marlboroadvance.mpvex.ui.utils.horizontalContentInsets
 import androidx.compose.ui.res.vectorResource
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackState
@@ -287,6 +289,7 @@ private fun MediaInfoTabs(
           // The colour follows the top bar while it collapses. It's only read while drawing, so
           // scrolling doesn't recompose the buttons and pager.
           .drawBehind { drawRect(tabColor()) }
+          .windowInsetsPadding(horizontalContentInsets)
           .readableContentWidth()
           .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.smaller)
           .selectableGroup(),
@@ -320,7 +323,7 @@ private fun MediaInfoTabs(
 
     HorizontalPager(
       state = pagerState,
-      modifier = Modifier.weight(1f).fillMaxWidth(),
+      modifier = Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(horizontalContentInsets),
       verticalAlignment = Alignment.Top,
     ) { page ->
       when (page) {
@@ -393,7 +396,7 @@ private fun MediaInfoLoading() {
 
   // Placeholders shaped like the content that's coming: chips, the phone card, then row groups.
   Column(
-    modifier = Modifier.fillMaxSize().padding(MaterialTheme.spacing.medium),
+    modifier = Modifier.fillMaxSize().windowInsetsPadding(horizontalContentInsets).padding(MaterialTheme.spacing.medium),
     verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
   ) {
     Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)) {
@@ -454,7 +457,7 @@ private fun SkeletonBlock(modifier: Modifier, shape: Shape, progress: State<Floa
 @Composable
 private fun MediaInfoError(message: String?, onRetry: () -> Unit) {
   Column(
-    modifier = Modifier.fillMaxSize().padding(MaterialTheme.spacing.larger),
+    modifier = Modifier.fillMaxSize().windowInsetsPadding(horizontalContentInsets).padding(MaterialTheme.spacing.larger),
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.Center,
   ) {

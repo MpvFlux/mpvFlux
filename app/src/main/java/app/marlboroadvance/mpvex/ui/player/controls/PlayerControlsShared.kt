@@ -73,7 +73,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.PlayerPreferences
-import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.preferences.icon
 import `is`.xyz.mpv.MPVLib
 import org.koin.compose.koinInject
@@ -209,7 +208,7 @@ fun RenderPlayerButton(
         (titleConfiguration.screenWidthDp.dp * 0.4f)
           .coerceIn(ComponentSize.playerTitleWidthMin, ComponentSize.playerTitleWidthMax)
       }
-      val reduceMotion by koinInject<PlayerPreferences>().reduceMotion.collectAsState()
+      val reduceMotion = rememberReduceMotion()
       val openPlaylistLabel = stringResource(R.string.cd_open_playlist)
       val hasPlaylistChip = playlistModeEnabled || playlistCounter != null
 

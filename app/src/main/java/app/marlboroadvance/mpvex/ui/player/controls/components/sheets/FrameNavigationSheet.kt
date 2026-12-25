@@ -1,5 +1,8 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import android.content.Context
@@ -591,13 +594,16 @@ private fun IncludeSubsToggle(
     modifier =
       modifier
         .fillMaxWidth()
+        // The whole row toggles, and the label becomes the switch's name for TalkBack.
+        .toggleable(value = includeSubs, role = Role.Switch, onValueChange = setIncludeSubs)
+        .heightIn(min = MaterialTheme.spacing.extraLarge)
         .padding(bottom = MaterialTheme.spacing.extraSmall),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.Start,
   ) {
     Switch(
       checked = includeSubs,
-      onCheckedChange = setIncludeSubs,
+      onCheckedChange = null,
     )
     Text(
       text = stringResource(R.string.player_sheets_frame_navigation_include_subtitles),

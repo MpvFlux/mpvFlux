@@ -2,6 +2,9 @@
 
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -38,7 +41,8 @@ import kotlinx.coroutines.delay
 
 sealed class OnlineSubtitleItem {
   data class OnlineTrack(val subtitle: WyzieSubtitle, val position: RowPosition) : OnlineSubtitleItem()
-  data class Header(val title: String) : OnlineSubtitleItem()
+  /** Section header. [verifiedOnly] is the "Show Verified Only" filter. */
+  data class Header(val verifiedCount: Int, val totalCount: Int, val verifiedOnly: Boolean) : OnlineSubtitleItem()
   object Divider : OnlineSubtitleItem()
   data object NoResults : OnlineSubtitleItem()
 }
@@ -82,12 +86,7 @@ fun OnlineSubtitleSearchSheet(
     // Online Search Results section
     if (filteredResults.isNotEmpty() || isSearching) {
         val hashMatches = filteredResults.count { it.isHashMatch }
-        val headerText = when {
-            showVerifiedOnly -> "Verified Matches ($hashMatches)"
-            hashMatches > 0 -> "Verified Matches ($hashMatches) + Others"
-            else -> "Online Results (${filteredResults.size})"
-        }
-        list.add(OnlineSubtitleItem.Header(headerText))
+        list.add(OnlineSubtitleItem.Header(hashMatches, filteredResults.size, showVerifiedOnly))
         
         if (isOnlineSectionExpanded) {
             list.addAll(
@@ -314,29 +313,37 @@ fun OnlineSubtitleSearchSheet(
             )
         }
         is OnlineSubtitleItem.Header -> {
-            val isOnlineHeader = item.title.startsWith("Online Results") || item.title.startsWith("Verified Matches")
+            val headerText = when {
+                item.verifiedOnly -> stringResource(R.string.subtitle_verified_matches, item.verifiedCount)
+                item.verifiedCount > 0 -> stringResource(R.string.subtitle_verified_matches_and_others, item.verifiedCount)
+                else -> stringResource(R.string.subtitle_online_results, item.totalCount)
+            }
+            val sectionState = stringResource(if (isOnlineSectionExpanded) R.string.cd_expanded else R.string.cd_collapsed)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(if (isOnlineHeader) Modifier.clickable { onToggleOnlineSection() } else Modifier)
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = stringResource(if (isOnlineSectionExpanded) R.string.cd_collapse else R.string.cd_expand),
+                        onClick = onToggleOnlineSection,
+                    )
+                    .semantics { stateDescription = sectionState }
                     .heightIn(min = SheetDimens.MinTouchTarget)
                     .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.extraSmall),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = item.title,
+                    text = headerText,
                     style = MaterialTheme.typography.labelLargeEmphasized,
                     color = MaterialTheme.colorScheme.primary,
                 )
-                if (isOnlineHeader) {
-                    Icon(
-                        imageVector = if (isOnlineSectionExpanded) ImageVector.vectorResource(R.drawable.ic_sym_expand_less_fill) else ImageVector.vectorResource(R.drawable.ic_sym_expand_more),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(IconSize.small)
-                    )
-                }
+                Icon(
+                    imageVector = if (isOnlineSectionExpanded) ImageVector.vectorResource(R.drawable.ic_sym_expand_less_fill) else ImageVector.vectorResource(R.drawable.ic_sym_expand_more),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(IconSize.small)
+                )
             }
         }
         OnlineSubtitleItem.NoResults -> {
@@ -412,7 +419,7 @@ fun WyzieSubtitleRow(
                     subtitle.format?.let { Text(text = " • ${it.uppercase()}", style = MaterialTheme.typography.bodySmall, color = detailColor) }
                     if (subtitle.isHashMatch) {
                         Text(
-                            text = " • PERFECT SYNC",
+                            text = " • ${stringResource(R.string.subtitle_perfect_sync)}",
                             style = MaterialTheme.typography.labelSmallEmphasized,
                             color = accentColor,
                         )
@@ -435,7 +442,7 @@ fun TmdbResultRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable { onClick() }
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(MaterialTheme.spacing.medium),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -497,7 +504,7 @@ fun SeriesDetailsSection(
                       shapes = ButtonDefaults.shapes(shape = MaterialTheme.shapes.small)
                   ) {
                       Text(
-                          text = selectedSeason?.let { "S${it.season_number}" } ?: stringResource(R.string.season),
+                          text = selectedSeason?.let { stringResource(R.string.season_number_short, it.season_number) } ?: stringResource(R.string.season),
                           style = MaterialTheme.typography.labelLargeEmphasized,
                           maxLines = 1
                       )
@@ -517,7 +524,7 @@ fun SeriesDetailsSection(
                               selectedLeadingIcon = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_check_fill), contentDescription = null) },
                               text = {
                                 Text(
-                                  "Season ${season.season_number}",
+                                  stringResource(R.string.season_number, season.season_number),
                                   style = MaterialTheme.typography.bodyLarge
                                 ) 
                               },
@@ -548,7 +555,7 @@ fun SeriesDetailsSection(
                           Spacer(Modifier.width(MaterialTheme.spacing.smaller))
                       }
                       Text(
-                          text = selectedEpisode?.let { "E${it.episode_number}" } ?: stringResource(R.string.episode_short),
+                          text = selectedEpisode?.let { stringResource(R.string.episode_number_short, it.episode_number) } ?: stringResource(R.string.episode_short),
                           style = MaterialTheme.typography.labelLargeEmphasized,
                           maxLines = 1
                       )
@@ -569,7 +576,7 @@ fun SeriesDetailsSection(
                               text = {
                                 Column(modifier = Modifier.padding(vertical = MaterialTheme.spacing.extraSmall)) {
                                   Text(
-                                    "Ep ${episode.episode_number}", 
+                                    stringResource(R.string.episode_number, episode.episode_number),
                                     style = MaterialTheme.typography.bodyLargeEmphasized
                                   )
                                   episode.name?.let { 

@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.network
 
+import app.marlboroadvance.mpvex.ui.utils.horizontalContentInsets
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.ListItemDefaults
@@ -159,6 +160,9 @@ data object NetworkScreen : Screen {
     }
 
     Scaffold(
+      // Sides only: the lists clear the bottom themselves (LocalNavigationBarHeight), so they can
+      // scroll under the floating bar.
+      contentWindowInsets = horizontalContentInsets,
       topBar = {
         BrowserTopBar(
           title = stringResource(R.string.nav_network),

@@ -2,6 +2,7 @@
 
 package app.marlboroadvance.mpvex.ui.player.controls.components
 
+import app.marlboroadvance.mpvex.ui.player.controls.rememberReduceMotion
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.res.stringResource
@@ -43,12 +44,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
@@ -151,13 +150,11 @@ fun VerticalSlider(
     label = "vsliderpilltext",
   )
 
-  // One-shot scale pulse when boost starts; skipped when system animations are off.
-  val contentResolver = LocalContext.current.contentResolver
+  // One-shot scale pulse when boost starts; skipped when motion is reduced.
+  val reduceMotion = rememberReduceMotion()
   val pillScale = remember { Animatable(1f) }
   LaunchedEffect(isBoost) {
-    val animationsEnabled = isBoost &&
-      Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
-    if (animationsEnabled) {
+    if (isBoost && !reduceMotion) {
       pillScale.animateTo(1.08f, spring(stiffness = Spring.StiffnessMedium))
       pillScale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
     }

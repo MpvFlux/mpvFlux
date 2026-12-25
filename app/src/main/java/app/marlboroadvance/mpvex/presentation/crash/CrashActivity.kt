@@ -321,7 +321,6 @@ class CrashActivity : ComponentActivity() {
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
       ) {
-        Spacer(Modifier.height(paddingValues.calculateTopPadding()))
         Icon(
           ImageVector.vectorResource(R.drawable.ic_sym_bug_report_fill),
           null,
@@ -351,7 +350,7 @@ class CrashActivity : ComponentActivity() {
         )
         LogsContainer(exceptionString)
         Text(
-          "Logcat:",
+          stringResource(R.string.crash_screen_logcat_title),
           style = MaterialTheme.typography.headlineSmall,
         )
         LogsContainer(logcat)

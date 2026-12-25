@@ -79,7 +79,7 @@ class MpvPlayer(
     val speed =
       runCatching { MPVLib.getPropertyDouble("speed")?.toFloat() }.getOrNull()?.takeIf { it > 0f } ?: 1f
 
-    val title = callbacks.title.ifBlank { "Unknown Video" }
+    val title = callbacks.title
     val metadata =
       MediaMetadata
         .Builder()

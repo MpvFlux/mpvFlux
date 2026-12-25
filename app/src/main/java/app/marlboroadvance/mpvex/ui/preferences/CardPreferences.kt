@@ -1,5 +1,8 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemShapes
@@ -587,9 +590,14 @@ fun PreferenceScreenScaffold(
     )
 }
 
-/** Content padding for a settings list: scaffold top inset, bottom inset plus a large gap. */
+/** Content padding for a settings list: the scaffold insets on every side, plus a large gap at the bottom. */
 @Composable
-fun preferenceListContentPadding(scaffoldPadding: PaddingValues): PaddingValues = PaddingValues(
-    top = scaffoldPadding.calculateTopPadding(),
-    bottom = scaffoldPadding.calculateBottomPadding() + MaterialTheme.spacing.large,
-)
+fun preferenceListContentPadding(scaffoldPadding: PaddingValues): PaddingValues {
+    val layoutDirection = LocalLayoutDirection.current
+    return PaddingValues(
+        start = scaffoldPadding.calculateStartPadding(layoutDirection),
+        top = scaffoldPadding.calculateTopPadding(),
+        end = scaffoldPadding.calculateEndPadding(layoutDirection),
+        bottom = scaffoldPadding.calculateBottomPadding() + MaterialTheme.spacing.large,
+    )
+}

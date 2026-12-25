@@ -1,5 +1,10 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.marlboroadvance.mpvex.ui.theme.spacing
@@ -69,6 +74,22 @@ private val ListPaneMetadata: Map<String, Any> by lazy {
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 private val DetailPaneMetadata: Map<String, Any> by lazy { ListDetailSceneStrategy.detailPane() }
+
+/**
+ * In the two-pane layout each pane touches only one side of the window. The insets of the other
+ * side are marked as used, so a pane's top bar and list don't leave a gap for a camera cutout or
+ * navigation bar that is on the far side of its neighbour.
+ */
+@Composable
+fun Modifier.settingsPaneInsets(route: Screen, twoPane: Boolean): Modifier {
+    val innerSide = when {
+        !twoPane -> return this
+        route == PreferencesScreen -> WindowInsetsSides.End
+        route in SettingsDetailScreens -> WindowInsetsSides.Start
+        else -> return this
+    }
+    return consumeWindowInsets(WindowInsets.safeDrawing.only(innerSide))
+}
 
 /**
  * Opens a settings screen from the settings list. If a detail screen is already showing (the

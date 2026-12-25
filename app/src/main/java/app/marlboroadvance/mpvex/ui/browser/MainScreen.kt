@@ -1,5 +1,8 @@
 package app.marlboroadvance.mpvex.ui.browser
 
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.consumeWindowInsets
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -299,7 +302,16 @@ data object MainScreen : Screen {
             targetState = showWelcome,
             modifier = Modifier
               .weight(1f)
-              .fillMaxHeight(),
+              .fillMaxHeight()
+              // The rail already keeps clear of the start edge, so the screens beside it must not
+              // add that space again.
+              .then(
+                if (useRail && showNavigation) {
+                  Modifier.consumeWindowInsets(WideNavigationRailDefaults.windowInsets.only(WindowInsetsSides.Start))
+                } else {
+                  Modifier
+                },
+              ),
             transitionSpec = {
               (fadeIn(effectsSpec) + scaleIn(scaleSpec, initialScale = 0.92f)) togetherWith
                 (fadeOut(effectsSpec) + scaleOut(scaleSpec, targetScale = 1.05f))

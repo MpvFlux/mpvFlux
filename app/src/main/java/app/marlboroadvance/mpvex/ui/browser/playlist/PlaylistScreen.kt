@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.playlist
 
+import app.marlboroadvance.mpvex.ui.utils.horizontalContentInsets
 import androidx.compose.ui.res.vectorResource
 import android.content.Context
 import android.content.Intent
@@ -148,6 +149,9 @@ data object PlaylistScreen : Screen {
 
     Scaffold(
       modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+      // Sides only: the lists clear the bottom themselves (LocalNavigationBarHeight), so they can
+      // scroll under the floating bar.
+      contentWindowInsets = horizontalContentInsets,
       topBar = {
         BrowserTopBar(
           scrollBehavior = scrollBehavior,

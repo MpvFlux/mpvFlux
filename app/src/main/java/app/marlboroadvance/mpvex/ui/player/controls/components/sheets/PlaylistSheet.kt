@@ -2,6 +2,7 @@
 
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
+import app.marlboroadvance.mpvex.ui.player.controls.PlayerChrome
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.Image
@@ -141,7 +142,6 @@ private object PlaylistDimens {
   val DurationPillLift = 12.dp
   val DurationPillPaddingHorizontal = 4.dp
   val DurationPillPaddingVertical = 1.dp
-  const val DurationPillAlpha = 0.72f
   val ProgressInset = Grid.extraSmall
   val ProgressHeight = 3.dp
   const val ProgressTrackAlpha = 0.4f
@@ -672,7 +672,7 @@ private fun Thumbnail(
             bottom = if (showProgress) PlaylistDimens.DurationPillLift else PlaylistDimens.DurationPillInset,
           ),
         shape = CircleShape,
-        color = Color.Black.copy(alpha = PlaylistDimens.DurationPillAlpha),
+        color = Color.Black.copy(alpha = PlayerChrome.ScrimAlpha),
         contentColor = Color.White,
       ) {
         Text(

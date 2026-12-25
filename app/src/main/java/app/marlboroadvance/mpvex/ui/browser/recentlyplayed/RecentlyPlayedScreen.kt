@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.recentlyplayed
 
+import app.marlboroadvance.mpvex.ui.utils.horizontalContentInsets
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.TopAppBarDefaults
@@ -201,6 +202,9 @@ data object RecentlyPlayedScreen : Screen {
   val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(listState)
 
   Scaffold(
+        // Sides only: the lists clear the bottom themselves (LocalNavigationBarHeight), so they can
+        // scroll under the floating bar.
+        contentWindowInsets = horizontalContentInsets,
         topBar = {
           // Playlists have no size/duration, so they make the totals a lower bound ("≥").
           val selectionSummary =

@@ -256,7 +256,7 @@ class MediaPlaybackService :
 
   private val playerCallbacks =
     object : MpvPlayer.Callbacks {
-      override val title get() = mediaTitle
+      override val title get() = mediaTitle.ifBlank { getString(R.string.player_unknown_video) }
       override val artist get() = mediaArtist
       override val artwork get() = thumbnail
 
@@ -356,7 +356,7 @@ class MediaPlaybackService :
   private fun buildPlaceholderNotification(): Notification =
     NotificationCompat
       .Builder(this, NOTIFICATION_CHANNEL_ID)
-      .setContentTitle(mediaTitle.ifBlank { "Unknown Video" })
+      .setContentTitle(mediaTitle.ifBlank { getString(R.string.player_unknown_video) })
       .setContentText(mediaArtist)
       .setSmallIcon(R.drawable.ic_launcher_foreground)
       .setContentIntent(openPlayerIntent())

@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.audio
 
+import app.marlboroadvance.mpvex.ui.utils.horizontalContentInsets
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -129,6 +130,9 @@ object ExtractedAudioScreen {
 
     Scaffold(
       modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+      // Sides only: the lists clear the bottom themselves (LocalNavigationBarHeight), so they can
+      // scroll under the floating bar.
+      contentWindowInsets = horizontalContentInsets,
       topBar = {
         BrowserTopBar(
           scrollBehavior = scrollBehavior,
@@ -160,6 +164,7 @@ object ExtractedAudioScreen {
               if (state.folderUri == null) R.string.audio_no_folder_message else R.string.audio_access_lost_message,
             ),
             modifier = Modifier.fillMaxSize(),
+            bottomPadding = navBarHeight,
             action = {
               FilledTonalButton(onClick = pickFolder, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.extract_audio_choose_folder)) }
             },
@@ -177,6 +182,7 @@ object ExtractedAudioScreen {
             title = stringResource(R.string.audio_empty_title),
             message = stringResource(R.string.audio_empty_message),
             modifier = Modifier.fillMaxSize(),
+            bottomPadding = navBarHeight,
           )
 
           else -> LazyColumn(

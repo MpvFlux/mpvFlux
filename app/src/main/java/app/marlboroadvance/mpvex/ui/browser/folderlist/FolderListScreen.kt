@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.folderlist
 
+import app.marlboroadvance.mpvex.ui.utils.horizontalContentInsets
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.exclude
@@ -318,7 +319,9 @@ data object FolderListScreen : Screen {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(listState)
 
     Scaffold(
-      contentWindowInsets = WindowInsets(0, 0, 0, 0),
+      // Sides only: the lists clear the bottom themselves (LocalNavigationBarHeight), so they can
+      // scroll under the floating bar.
+      contentWindowInsets = horizontalContentInsets,
       topBar = {
         if (permissionState.status !is PermissionStatus.Denied) {
           // Folder totals come from the scan; nothing is measured here.

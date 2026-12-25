@@ -2145,7 +2145,9 @@ class PlayerViewModel(
     } else {
       MPVLib.command("vf", "remove", "@mpvex_hflip")
     }
-    playerUpdate.value = PlayerUpdates.ShowText(if (newMirrorState) "H-Flip On" else "H-Flip Off")
+    playerUpdate.value = PlayerUpdates.ShowText(
+      host.context.getString(if (newMirrorState) R.string.player_horizontal_flip_on else R.string.player_horizontal_flip_off),
+    )
   }
 
   fun toggleVerticalFlip() {
@@ -2159,7 +2161,9 @@ class PlayerViewModel(
       MPVLib.command("vf", "remove", "@mpvex_vflip")
     }
 
-    playerUpdate.value = PlayerUpdates.ShowText(if (newState) "V-Flip On" else "V-Flip Off")
+    playerUpdate.value = PlayerUpdates.ShowText(
+      host.context.getString(if (newState) R.string.player_vertical_flip_on else R.string.player_vertical_flip_off),
+    )
   }
 
   // ==================== Utility ====================

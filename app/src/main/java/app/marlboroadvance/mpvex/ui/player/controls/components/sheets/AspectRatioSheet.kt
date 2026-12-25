@@ -136,7 +136,7 @@ fun AspectRatioSheet(
                 IconButton(onClick = { onDeleteCustomRatio(ratio) }, shapes = IconButtonDefaults.shapes()) {
                   Icon(
                     ImageVector.vectorResource(R.drawable.ic_sym_close),
-                    contentDescription = "${stringResource(R.string.delete)} ${ratio.label}",
+                    contentDescription = stringResource(R.string.cd_delete_item, ratio.label),
                     modifier = Modifier.size(FilterChipDefaults.IconSize),
                   )
                 }

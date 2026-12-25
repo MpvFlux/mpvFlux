@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex
 
+import androidx.compose.foundation.layout.Box
+import app.marlboroadvance.mpvex.ui.preferences.settingsPaneInsets
 import android.content.res.Configuration
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
@@ -209,7 +211,9 @@ class MainActivity : ComponentActivity() {
           rememberViewModelStoreNavEntryDecorator(),
         ),
         entryProvider = { route ->
-          NavEntry(route, metadata = settingsPaneMetadata(route, twoPane)) { route.Content() }
+          NavEntry(route, metadata = settingsPaneMetadata(route, twoPane)) {
+            Box(Modifier.settingsPaneInsets(route, twoPane), propagateMinConstraints = true) { route.Content() }
+          }
         },
         popTransitionSpec = navMotion.pop,
         transitionSpec = navMotion.push,

@@ -1,5 +1,8 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.calculateEndPadding
 import app.marlboroadvance.mpvex.ui.theme.settingsAccentColors
 import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
 import app.marlboroadvance.mpvex.ui.theme.LocalBadgeShape
@@ -99,10 +102,13 @@ data object UpdatesScreen : Screen {
       title = { Text(text = stringResource(R.string.update_title)) },
       onBack = navigator::goBack,
     ) { padding ->
+      val layoutDirection = LocalLayoutDirection.current
       Box(modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
         LazyColumn(
           modifier = Modifier.fillMaxSize().readableContentWidth(),
           contentPadding = PaddingValues(
+            start = padding.calculateStartPadding(layoutDirection),
+            end = padding.calculateEndPadding(layoutDirection),
             bottom = padding.calculateBottomPadding() + MaterialTheme.spacing.large,
           ),
         ) {

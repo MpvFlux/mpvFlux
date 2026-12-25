@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components
 
+import app.marlboroadvance.mpvex.ui.player.controls.rememberReduceMotion
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
@@ -30,8 +31,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import app.marlboroadvance.mpvex.preferences.PlayerPreferences
-import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.ui.player.controls.playerChromeContentColor
 import app.marlboroadvance.mpvex.ui.player.controls.playerGlassFill
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
@@ -39,7 +38,6 @@ import app.marlboroadvance.mpvex.ui.theme.LocalPlayerControlShape
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import dev.vivvvek.seeker.Segment
 import `is`.xyz.mpv.Utils
-import org.koin.compose.koinInject
 
 @Composable
 fun CurrentChapter(
@@ -50,7 +48,7 @@ fun CurrentChapter(
   maxWidth: Dp = ComponentSize.chapterChipMaxWidth,
   onClick: () -> Unit = {},
 ) {
-  val reduceMotion by koinInject<PlayerPreferences>().reduceMotion.collectAsState()
+  val reduceMotion = rememberReduceMotion()
 
   // Same height and glass as the neighbouring player buttons.
   Surface(

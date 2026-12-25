@@ -192,6 +192,20 @@
   <string name="pref_player_double_tap_seek_duration">Intervalo de avance con doble toque</string>
   <string name="pref_player_custom_skip_duration_title">Intervalo de salto personalizado</string>
   <string name="pref_player_custom_skip_duration_summary">Cuánto avanza el botón de salto personalizado</string>
+  <string name="pref_player_online_skip_times_title">Tiempos de salto en línea</string>
+  <string name="pref_player_online_skip_times_summary">Salta la introducción y los créditos finales con datos de TheIntroDB en carpetas y vídeos vinculados a una serie. Envía tu búsqueda de series a TVmaze, y el ID de la serie y el número de episodio a TheIntroDB</string>
+  <string name="link_show_title">Vincular serie</string>
+  <string name="link_show_change">Cambiar serie vinculada</string>
+  <string name="link_show_name_label">Nombre de la serie</string>
+  <string name="link_show_search">Buscar</string>
+  <string name="link_show_current">Vinculado a %1$s</string>
+  <string name="link_show_remove">Quitar vínculo</string>
+  <string name="link_show_removed">Vínculo eliminado</string>
+  <string name="link_show_error">No se pudo buscar en TVmaze. Comprueba tu conexión</string>
+  <string name="link_show_retry">Reintentar</string>
+  <string name="link_show_empty_title">No se encontraron series</string>
+  <string name="link_show_empty_hint">Prueba con un nombre más corto o diferente</string>
+  <string name="link_show_credit">Datos de series de TVmaze</string>
   <string name="pref_player_seeking_title">Desplazamiento</string>
   <string name="pref_player_close_after_eof">Cerrar al finalizar la reproducción</string>
   <string name="pref_player_remember_brightness">Recordar brillo de la pantalla</string>
@@ -414,6 +428,7 @@
   <string name="crash_screen_title">Vaya</string>
   <string name="crash_screen_subtitle">Parece que %s encontró un error inesperado. Considera compartir los registros del fallo en un issue de GitHub.</string>
   <string name="crash_screen_logs_title">Registros del fallo:</string>
+  <string name="crash_screen_logcat_title">Logcat:</string>
   <string name="crash_screen_share">Compartir registros del fallo</string>
   <string name="crash_screen_restart">Reiniciar la aplicación</string>
   <string name="crash_screen_fix_crash">Corregir fallo (eliminar base de datos)</string>
@@ -871,6 +886,11 @@
   <string name="cd_reset_delay">Restablecer retraso</string>
   <string name="cd_expanded">Expandido</string>
   <string name="cd_collapsed">Contraído</string>
+  <string name="cd_video_area">Vídeo</string>
+  <string name="cd_show_controls">Mostrar controles</string>
+  <string name="cd_hide_controls">Ocultar controles</string>
+  <string name="cd_buffering">Cargando en búfer</string>
+  <string name="cd_delete_item">Eliminar %1$s</string>
   <!-- Moved from hard-coded UI text (Material 3 audit, phase 3) -->
   <string name="playlist_type_local">Local</string>
   <string name="move">Mover</string>
@@ -1031,6 +1051,14 @@
   <string name="verified_sync">Sincronización verificada</string>
   <string name="season">Temporada</string>
   <string name="episode_short">Ep.</string>
+  <string name="season_number">Temporada %1$d</string>
+  <string name="season_number_short">T%1$d</string>
+  <string name="episode_number">Ep. %1$d</string>
+  <string name="episode_number_short">E%1$d</string>
+  <string name="subtitle_verified_matches">Coincidencias verificadas (%1$d)</string>
+  <string name="subtitle_verified_matches_and_others">Coincidencias verificadas (%1$d) y otras</string>
+  <string name="subtitle_online_results">Resultados en línea (%1$d)</string>
+  <string name="subtitle_perfect_sync">Sincronización perfecta</string>
   <string name="decrease_zoom">Reducir zoom</string>
   <string name="increase_zoom">Aumentar zoom</string>
   <string name="pan_and_zoom">Desplazamiento y zoom</string>
@@ -1334,6 +1362,8 @@
   <!-- Smart Skip -->
   <string name="smart_skip_intro">Saltar introducción</string>
   <string name="smart_skip_outro">Saltar créditos finales</string>
+  <string name="seekbar_mark_intro">Introducción</string>
+  <string name="seekbar_mark_outro">Créditos finales</string>
   <!-- Video filter presets (player > video settings). Names and descriptions are shown in the preset chips. -->
   <string name="filter_preset_none_name">Ninguno</string>
   <string name="filter_preset_none_desc">Ajustes predeterminados sin modificaciones</string>
@@ -1424,6 +1454,11 @@
   <string name="btn_label_shuffle">Reproducción aleatoria</string>
   <string name="btn_label_mirror">Volteo horizontal</string>
   <string name="btn_label_vertical_flip">Volteo vertical</string>
+  <string name="player_horizontal_flip_on">Volteo horizontal activado</string>
+  <string name="player_horizontal_flip_off">Volteo horizontal desactivado</string>
+  <string name="player_vertical_flip_on">Volteo vertical activado</string>
+  <string name="player_vertical_flip_off">Volteo vertical desactivado</string>
+  <string name="player_unknown_video">Vídeo desconocido</string>
   <string name="btn_label_ab_loop">Bucle A-B</string>
   <string name="btn_label_custom_skip">Salto personalizado</string>
   <string name="btn_label_background_playback">Reproducción en segundo plano</string>

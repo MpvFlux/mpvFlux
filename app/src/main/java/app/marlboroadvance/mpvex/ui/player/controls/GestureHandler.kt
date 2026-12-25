@@ -2,6 +2,12 @@
 
 package app.marlboroadvance.mpvex.ui.player.controls
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import app.marlboroadvance.mpvex.R
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -69,6 +75,9 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.math.sqrt
+
+/** Matches the "10 seconds" in the action labels. */
+private const val ACCESSIBILITY_SEEK_SECONDS = 10
 
 @Suppress("CyclomaticComplexMethod", "MultipleEmitters")
 @Composable
@@ -173,10 +182,41 @@ fun GestureHandler(
     }
   }
 
+  // Touch gestures are invisible to accessibility services, so the same basics are offered as
+  // actions. Without them nothing on screen could bring hidden controls back.
+  val videoLabel = stringResource(R.string.cd_video_area)
+  val toggleControlsLabel = stringResource(if (controlsShown) R.string.cd_hide_controls else R.string.cd_show_controls)
+  val playPauseLabel = stringResource(if (paused == true) R.string.cd_play else R.string.cd_pause)
+  val seekBackLabel = stringResource(R.string.cd_seek_back_10)
+  val seekForwardLabel = stringResource(R.string.cd_seek_forward_10)
+
   Box(
     modifier = modifier
       .fillMaxSize()
       .padding(horizontal = MaterialTheme.spacing.extraLarge, vertical = MaterialTheme.spacing.extraLarge)
+      .semantics {
+        contentDescription = videoLabel
+        onClick(label = toggleControlsLabel) {
+          if (controlsShown) viewModel.hideControls() else viewModel.showControls()
+          true
+        }
+        if (!areControlsLocked) {
+          customActions = listOf(
+            CustomAccessibilityAction(playPauseLabel) {
+              viewModel.pauseUnpause()
+              true
+            },
+            CustomAccessibilityAction(seekBackLabel) {
+              viewModel.seekBy(-ACCESSIBILITY_SEEK_SECONDS)
+              true
+            },
+            CustomAccessibilityAction(seekForwardLabel) {
+              viewModel.seekBy(ACCESSIBILITY_SEEK_SECONDS)
+              true
+            },
+          )
+        }
+      }
       .pointerInput(areControlsLocked, doubleTapSeekAreaWidth, gesturePreferences, isVerticalGestureActive) {
         // Isolated double-tap detection that doesn't interfere with other gestures
         if (isVerticalGestureActive) return@pointerInput

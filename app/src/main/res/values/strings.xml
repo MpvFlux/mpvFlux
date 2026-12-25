@@ -438,6 +438,7 @@
   <string name="crash_screen_title">Oops</string>
   <string name="crash_screen_subtitle">Looks like %s experienced an unexpected error. Consider sharing the crash logs in a GitHub issue.</string>
   <string name="crash_screen_logs_title">Crash logs:</string>
+  <string name="crash_screen_logcat_title">Logcat:</string>
   <string name="crash_screen_share">Share crash logs</string>
   <string name="crash_screen_restart">Restart the app</string>
   <string name="crash_screen_fix_crash">Fix crash (delete database)</string>
@@ -900,6 +901,11 @@
   <string name="cd_reset_delay">Reset delay</string>
   <string name="cd_expanded">Expanded</string>
   <string name="cd_collapsed">Collapsed</string>
+  <string name="cd_video_area">Video</string>
+  <string name="cd_show_controls">Show controls</string>
+  <string name="cd_hide_controls">Hide controls</string>
+  <string name="cd_buffering">Buffering</string>
+  <string name="cd_delete_item">Delete %1$s</string>
 
   <!-- Moved from hard-coded UI text (Material 3 audit, phase 3) -->
   <string name="playlist_type_local">Local</string>
@@ -1061,6 +1067,14 @@
   <string name="verified_sync">Verified Sync</string>
   <string name="season">Season</string>
   <string name="episode_short">Ep</string>
+  <string name="season_number">Season %1$d</string>
+  <string name="season_number_short">S%1$d</string>
+  <string name="episode_number">Ep %1$d</string>
+  <string name="episode_number_short">E%1$d</string>
+  <string name="subtitle_verified_matches">Verified matches (%1$d)</string>
+  <string name="subtitle_verified_matches_and_others">Verified matches (%1$d) + others</string>
+  <string name="subtitle_online_results">Online results (%1$d)</string>
+  <string name="subtitle_perfect_sync">Perfect sync</string>
   <string name="decrease_zoom">Decrease zoom</string>
   <string name="increase_zoom">Increase zoom</string>
   <string name="pan_and_zoom">Pan &amp; Zoom</string>
@@ -1461,6 +1475,11 @@
   <string name="btn_label_shuffle">Shuffle</string>
   <string name="btn_label_mirror">Horizontal Flip</string>
   <string name="btn_label_vertical_flip">Vertical Flip</string>
+  <string name="player_horizontal_flip_on">Horizontal flip on</string>
+  <string name="player_horizontal_flip_off">Horizontal flip off</string>
+  <string name="player_vertical_flip_on">Vertical flip on</string>
+  <string name="player_vertical_flip_off">Vertical flip off</string>
+  <string name="player_unknown_video">Unknown video</string>
   <string name="btn_label_ab_loop">A-B Loop</string>
   <string name="btn_label_custom_skip">Custom Skip</string>
   <string name="btn_label_background_playback">Background Playback</string>

@@ -98,6 +98,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.LocalDensity
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
@@ -220,7 +222,7 @@ fun PlayerControls(
   val hideBackground by appearancePreferences.hidePlayerButtonsBackground.collectAsState()
   val scrimStrength by appearancePreferences.playerControlsScrimStrength.collectAsState()
   val playerPreferences = koinInject<PlayerPreferences>()
-  val reduceMotion by playerPreferences.reduceMotion.collectAsState()
+  val reduceMotion = rememberReduceMotion()
   val audioPreferences = koinInject<AudioPreferences>()
   val showSystemStatusBar by playerPreferences.showSystemStatusBar.collectAsState()
   val showSystemNavigationBar by playerPreferences.showSystemNavigationBar.collectAsState()
@@ -329,6 +331,7 @@ fun PlayerControls(
   val controlsBelowSeekbar = controlsPosition == ControlsPosition.Below
   val hasLandscapeBottomButtons = bottomLeftButtons.isNotEmpty() || bottomRightButtons.isNotEmpty()
 
+  val accessibilityManager = LocalAccessibilityManager.current
   LaunchedEffect(
     controlsShown,
     paused,
@@ -339,7 +342,15 @@ fun PlayerControls(
     // Read the timestamp to ensure it's considered "used" and correctly triggers re-execution
     if (resetControlsTimestamp >= 0 && controlsShown && paused == false && !isSeeking) {
       val delayTime = if (areControlsLocked) 3000L else playerTimeToDisappear.toLong()
-      delay(delayTime)
+      // Longer, or never, for people who ask Android for more time to act or use TalkBack.
+      delay(
+        accessibilityManager?.calculateRecommendedTimeoutMillis(
+          originalTimeoutMillis = delayTime,
+          containsIcons = true,
+          containsText = true,
+          containsControls = true,
+        ) ?: delayTime,
+      )
       viewModel.hideControls()
     }
   }
@@ -570,7 +581,8 @@ fun PlayerControls(
             val pausedForCache by MPVLib.propBoolean["paused-for-cache"].collectAsStateWithLifecycle()
             val showLoadingCircle by playerPreferences.showLoadingCircle.collectAsState()
 
-            val isBuffering = pausedForCache == true && showLoadingCircle && isStream
+            // Once the user pauses, the play glyph shows instead, so the tap has a visible result.
+            val isBuffering = pausedForCache == true && showLoadingCircle && isStream && paused != true
             val showSkip = playlistMode && viewModel.hasPlaylistSupport()
 
             val prevInteraction = remember { MutableInteractionSource() }
@@ -699,52 +711,47 @@ fun PlayerControls(
               // `heroScale`; reduceMotion holds the press effects flat.
               val heroShape = playerPlayShape(isPlaying = isPlaying, pressed = playPressed && !reduceMotion)
 
-              if (isBuffering) {
-                // Buffering reuses the hero's solid `primary` disc (same 64dp, same
-                // fill) with an `onPrimary` LoadingIndicator at its center, so it reads
-                // as the same button thinking — not a different component swapping in.
-                Box(
-                  modifier = Modifier
-                    .size(64.dp)
-                    .clip(heroShape)
-                    .then(if (!hideBackground) Modifier.background(primaryColor) else Modifier),
-                  contentAlignment = Alignment.Center,
-                ) {
+              // Bold solid-`primary` morphing button — the unmistakable focal. No
+              // glass, no rim, no shadow: the saturated fill carries the depth and
+              // the shape change carries the motion. `toggleBeat` adds a subtle +4%
+              // scale pop on each toggle so the morph lands with a beat. hideBackground
+              // drops the fill and keeps the bare `primary` glyph.
+              val bufferingLabel = stringResource(R.string.cd_buffering)
+              val playPauseLabel = stringResource(if (isPlaying) R.string.cd_pause else R.string.cd_play)
+              Box(
+                modifier = Modifier
+                  .graphicsLayer {
+                    val beatScale = heroScale * (1f + 0.04f * toggleBeat.value)
+                    scaleX = beatScale
+                    scaleY = beatScale
+                  }
+                  .size(64.dp)
+                  .clip(heroShape)
+                  .then(if (!hideBackground) Modifier.background(primaryColor) else Modifier)
+                  .semantics {
+                    contentDescription = playPauseLabel
+                    if (isBuffering) stateDescription = bufferingLabel
+                  }
+                  .clickable(
+                    interactionSource = playInteraction,
+                    role              = Role.Button,
+                    indication        = ripple(bounded = true),
+                    onClick           = {
+                      haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                      resetControlsTimestamp = System.currentTimeMillis()
+                      viewModel.pauseUnpause()
+                    },
+                  ),
+                contentAlignment = Alignment.Center,
+              ) {
+                if (isBuffering) {
+                  // Still the pause button while the stream refills its cache: only the glyph
+                  // changes, so it keeps its place, its action and its TalkBack focus.
                   LoadingIndicator(
                     modifier = Modifier.size(38.dp),
                     color    = if (hideBackground) primaryColor else onPrimaryColor,
                   )
-                }
-              } else {
-                // Bold solid-`primary` morphing button — the unmistakable focal. No
-                // glass, no rim, no shadow: the saturated fill carries the depth and
-                // the shape change carries the motion. `toggleBeat` adds a subtle +4%
-                // scale pop on each toggle so the morph lands with a beat. hideBackground
-                // drops the fill and keeps the bare `primary` glyph.
-                val playPauseLabel = stringResource(if (isPlaying) R.string.cd_pause else R.string.cd_play)
-                Box(
-                  modifier = Modifier
-                    .graphicsLayer {
-                      val beatScale = heroScale * (1f + 0.04f * toggleBeat.value)
-                      scaleX = beatScale
-                      scaleY = beatScale
-                    }
-                    .size(64.dp)
-                    .clip(heroShape)
-                    .then(if (!hideBackground) Modifier.background(primaryColor) else Modifier)
-                    .semantics { contentDescription = playPauseLabel }
-                    .clickable(
-                      interactionSource = playInteraction,
-                      role              = Role.Button,
-                      indication        = ripple(bounded = true),
-                      onClick           = {
-                        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                        resetControlsTimestamp = System.currentTimeMillis()
-                        viewModel.pauseUnpause()
-                      },
-                    ),
-                  contentAlignment = Alignment.Center,
-                ) {
+                } else {
                   // Stock M3 glyphs (Rounded Play/Pause) crossfaded with a small scale
                   // via AnimatedContent. reduceMotion snaps with no transition. Glyph
                   // rides in `onPrimary` over the filled disc (or `primary` when bare).

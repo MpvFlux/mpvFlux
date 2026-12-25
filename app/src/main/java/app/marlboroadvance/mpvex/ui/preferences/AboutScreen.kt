@@ -1,5 +1,8 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.onClick
@@ -181,16 +184,16 @@ data object AboutScreen : Screen {
       title = { Text(text = stringResource(R.string.pref_about_title)) },
       onBack = navigator::goBack,
     ) { paddingValues ->
+      val layoutDirection = LocalLayoutDirection.current
       LazyColumn(
         modifier = Modifier
           .fillMaxSize()
-          .navigationBarsPadding()
           .readableContentWidth(),
         contentPadding = PaddingValues(
-          start = MaterialTheme.spacing.medium,
-          end = MaterialTheme.spacing.medium,
+          start = paddingValues.calculateStartPadding(layoutDirection) + MaterialTheme.spacing.medium,
+          end = paddingValues.calculateEndPadding(layoutDirection) + MaterialTheme.spacing.medium,
           top = paddingValues.calculateTopPadding() + MaterialTheme.spacing.extraSmall,
-          bottom = MaterialTheme.spacing.large,
+          bottom = paddingValues.calculateBottomPadding() + MaterialTheme.spacing.large,
         ),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
       ) {
