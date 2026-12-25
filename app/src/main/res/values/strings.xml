@@ -185,6 +185,20 @@
   <string name="pref_player_save_position_on_quit">Save position on quit</string>
   <string name="pref_player_show_clock_battery_title">Show clock and battery</string>
   <string name="pref_player_show_clock_battery_summary">Shows the time and battery level with the player controls</string>
+  <string name="pref_player_online_skip_times_title">Online skip times</string>
+  <string name="pref_player_online_skip_times_summary">Skip Intro and Skip Outro from TheIntroDB for folders and videos linked to a show. Sends your show search to TVmaze, and the show ID and episode number to TheIntroDB</string>
+  <string name="link_show_title">Link show</string>
+  <string name="link_show_change">Change linked show</string>
+  <string name="link_show_name_label">Show name</string>
+  <string name="link_show_search">Search</string>
+  <string name="link_show_current">Linked to %1$s</string>
+  <string name="link_show_remove">Remove link</string>
+  <string name="link_show_removed">Link removed</string>
+  <string name="link_show_error">Couldn\'t search TVmaze. Check your connection</string>
+  <string name="link_show_retry">Try again</string>
+  <string name="link_show_empty_title">No shows found</string>
+  <string name="link_show_empty_hint">Try a shorter or different name</string>
+  <string name="link_show_credit">Show data from TVmaze</string>
   <string name="player_battery">Battery</string>
   <string name="player_battery_charging">Battery, charging</string>
   <string name="pref_player_show_file_extension_title">Show file extension</string>
@@ -1354,6 +1368,8 @@
   <!-- Smart Skip -->
   <string name="smart_skip_intro">Skip Intro</string>
   <string name="smart_skip_outro">Skip Outro</string>
+  <string name="seekbar_mark_intro">Intro</string>
+  <string name="seekbar_mark_outro">Outro</string>
   <!-- Video filter presets (player > video settings). Names and descriptions are shown in the preset chips. -->
   <string name="filter_preset_none_name">None</string>
   <string name="filter_preset_none_desc">Default settings with no adjustments</string>

@@ -169,6 +169,13 @@ object SearchablePreferences {
                 screen = PlayerControlsPreferencesScreen,
             ))
             add(SearchablePreference(
+                titleRes = R.string.pref_player_online_skip_times_title,
+                summaryRes = R.string.pref_player_online_skip_times_summary,
+                keywords = listOf("skip", "intro", "outro", "opening", "ending", "introdb", "theintrodb", "tvmaze", "online"),
+                category = "Layout",
+                screen = PlayerControlsPreferencesScreen,
+            ))
+            add(SearchablePreference(
                 titleRes = R.string.pref_player_display_hide_player_control_time,
                 keywords = listOf("time", "hide", "controls", "disappear", "timeout", "ms"),
                 category = "Layout",

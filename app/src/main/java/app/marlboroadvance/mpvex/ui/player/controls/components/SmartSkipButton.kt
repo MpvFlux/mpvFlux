@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
+import app.marlboroadvance.mpvex.repository.introdb.IntroDbSegments
 import app.marlboroadvance.mpvex.ui.player.SmartSkipDetector
 import app.marlboroadvance.mpvex.ui.player.SmartSkipRange
 import app.marlboroadvance.mpvex.ui.theme.LocalPlayerControlShape
@@ -80,7 +81,8 @@ private const val LIFT_MS = 450
 private val ControlsGap = 12.dp
 
 /**
- * Skip intro/outro chip, bottom-right. It is intentionally NOT gated by the player
+ * Skip intro/outro chip, bottom-right, from chapter titles or TheIntroDB.
+ * It is intentionally NOT gated by the player
  * controls' visibility or lock: it rests near the bottom edge and lifts above the
  * seekbar cluster while the controls are shown.
  *
@@ -97,6 +99,7 @@ private val ControlsGap = 12.dp
 @Composable
 internal fun SmartSkipOverlay(
   chapters: ImmutableList<Segment>,
+  onlineTimes: IntroDbSegments?,
   controlsRaised: Boolean,
   raisedClearancePx: () -> Int,
   restingBottom: Dp,
@@ -111,7 +114,9 @@ internal fun SmartSkipOverlay(
   val rawDuration by MPVLib.propInt["duration"].collectAsState()
   val duration = rawDuration ?: 0
 
-  val ranges = remember(chapters, duration) { SmartSkipDetector.ranges(chapters, duration) }
+  val ranges = remember(chapters, onlineTimes, duration) {
+    SmartSkipDetector.withOnline(SmartSkipDetector.ranges(chapters, duration), onlineTimes, duration)
+  }
   // The position is read inside derived states, so the 1 Hz time-pos ticks only recompose this
   // overlay when the active range (or the latch release below) actually changes.
   val range by remember(ranges) {

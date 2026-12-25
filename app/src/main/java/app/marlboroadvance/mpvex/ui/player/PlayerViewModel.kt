@@ -22,6 +22,9 @@ import app.marlboroadvance.mpvex.preferences.BrowserPreferences
 import app.marlboroadvance.mpvex.preferences.GesturePreferences
 import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.preferences.SubtitlesPreferences
+import app.marlboroadvance.mpvex.repository.introdb.EpisodeNumber
+import app.marlboroadvance.mpvex.repository.introdb.IntroDbRepository
+import app.marlboroadvance.mpvex.repository.introdb.IntroDbSegments
 import app.marlboroadvance.mpvex.repository.wyzie.WyzieSearchRepository
 import app.marlboroadvance.mpvex.repository.wyzie.WyzieSubtitle
 import app.marlboroadvance.mpvex.utils.media.ChecksumUtils
@@ -97,6 +100,7 @@ class PlayerViewModel(
   private val json: Json by inject()
   private val playbackStateRepository: app.marlboroadvance.mpvex.domain.playbackstate.repository.PlaybackStateRepository by inject()
   private val wyzieRepository: WyzieSearchRepository by inject()
+  private val introDbRepository: IntroDbRepository by inject()
 
   // Playlist items for the playlist sheet
   private val _playlistItems = kotlinx.coroutines.flow.MutableStateFlow<List<app.marlboroadvance.mpvex.ui.player.controls.components.sheets.PlaylistItem>>(emptyList())
@@ -379,6 +383,42 @@ class PlayerViewModel(
   private var timerJob: Job? = null
   private val _remainingTime = MutableStateFlow(0)
   val remainingTime: StateFlow<Int> = _remainingTime.asStateFlow()
+
+  // TheIntroDB skip times for the current file, when its folder is linked to a show.
+  private var onlineSkipJob: Job? = null
+  private val _onlineSkipTimes = MutableStateFlow<IntroDbSegments?>(null)
+  val onlineSkipTimes: StateFlow<IntroDbSegments?> = _onlineSkipTimes.asStateFlow()
+
+  /** Drops the previous file's times, and any lookup still running for it. */
+  fun clearOnlineSkipTimes() {
+    onlineSkipJob?.cancel()
+    _onlineSkipTimes.value = null
+  }
+
+  /** Looks the file up in the background. Anything missing or failing just leaves no times. */
+  fun loadOnlineSkipTimes(uri: Uri?, fileName: String) {
+    clearOnlineSkipTimes()
+    if (uri == null || !playerPreferences.onlineSkipTimes.get()) return
+    val linkedShows = playerPreferences.linkedShows.get()
+    if (linkedShows.isEmpty()) return
+
+    onlineSkipJob = viewModelScope.launch {
+      val (show, number) = withContext(Dispatchers.IO) {
+        val file = uri.findFilePath(host.context)?.let(::File) ?: return@withContext null
+        val folder = file.parentFile ?: return@withContext null
+        // The same place can be reached by two paths (/sdcard and /storage/emulated/0).
+        fun linked(target: File) = linkedShows[target.path]
+          ?: linkedShows.entries.firstOrNull { File(it.key).canonicalPath == target.canonicalPath }?.value
+        // A link on the video itself wins over its folder's.
+        val show = linked(file) ?: linked(folder) ?: return@withContext null
+        val number = EpisodeNumber.from(fileName, folder.name) ?: return@withContext null
+        show to number
+      } ?: return@launch
+
+      _onlineSkipTimes.value =
+        introDbRepository.segments(show.imdbId, number.season, number.episode).getOrNull()
+    }
+  }
 
   // Media title for subtitle association
   var currentMediaTitle: String = ""

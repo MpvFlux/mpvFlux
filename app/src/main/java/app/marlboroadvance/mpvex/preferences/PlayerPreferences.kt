@@ -3,9 +3,13 @@ package app.marlboroadvance.mpvex.preferences
 
 import app.marlboroadvance.mpvex.preferences.preference.PreferenceStore
 import app.marlboroadvance.mpvex.preferences.preference.getEnum
+import app.marlboroadvance.mpvex.repository.introdb.TvShowMatch
 import app.marlboroadvance.mpvex.ui.player.PlayerOrientation
 import app.marlboroadvance.mpvex.ui.player.RepeatMode
 import app.marlboroadvance.mpvex.ui.player.VideoAspect
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 class PlayerPreferences(
   preferenceStore: PreferenceStore,
@@ -48,6 +52,32 @@ class PlayerPreferences(
   val showSystemStatusBar = preferenceStore.getBoolean("show_system_status_bar")
   val showSystemNavigationBar = preferenceStore.getBoolean("show_system_navigation_bar")
   val showClockBattery = preferenceStore.getBoolean("show_clock_battery")
+  // Skip intro/outro times from TheIntroDB. Off by default because it uses the network.
+  val onlineSkipTimes = preferenceStore.getBoolean("online_skip_times")
+
+  // Folder or video path to the show the user linked it to.
+  val linkedShows =
+    preferenceStore.getObject(
+      key = "linked_shows",
+      defaultValue = emptyMap<String, TvShowMatch>(),
+      serializer = { Json.encodeToString(it) },
+      deserializer = {
+        runCatching { Json.decodeFromString<Map<String, TvShowMatch>>(it) }.getOrDefault(emptyMap())
+      },
+    )
+
+  /** Keeps show links after a file or folder moves, including links inside a moved folder. */
+  fun moveLinkedShows(oldPath: String, newPath: String) {
+    val links = linkedShows.get()
+    val inside = "$oldPath/"
+    if (links.keys.none { it == oldPath || it.startsWith(inside) }) return
+    linkedShows.set(
+      links.mapKeys { (path, _) ->
+        if (path == oldPath || path.startsWith(inside)) newPath + path.removePrefix(oldPath) else path
+      },
+    )
+  }
+
   val reduceMotion = preferenceStore.getBoolean("reduce_motion", true)
   val playerTimeToDisappear = preferenceStore.getInt("player_time_to_disappear", 4000)
 

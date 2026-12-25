@@ -68,6 +68,7 @@ import app.marlboroadvance.mpvex.preferences.FolderSortType
 import app.marlboroadvance.mpvex.preferences.FolderViewMode
 import app.marlboroadvance.mpvex.preferences.GesturePreferences
 import app.marlboroadvance.mpvex.preferences.SortOrder
+import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.presentation.components.pullrefresh.PullRefreshBox
@@ -83,6 +84,8 @@ import app.marlboroadvance.mpvex.ui.browser.components.SelectionToolbar
 import app.marlboroadvance.mpvex.ui.browser.components.SelectionToolbarDefaults
 import app.marlboroadvance.mpvex.ui.browser.dialogs.AddToPlaylistSheet
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionHaptics
+import app.marlboroadvance.mpvex.ui.browser.sheets.LinkShowSheet
+import app.marlboroadvance.mpvex.repository.introdb.showNameFromFolder
 import app.marlboroadvance.mpvex.ui.browser.sheets.MarkAsHost
 import app.marlboroadvance.mpvex.domain.media.model.Video
 import app.marlboroadvance.mpvex.ui.browser.components.selectionToolbarScroll
@@ -215,6 +218,11 @@ data object FolderListScreen : Screen {
     LaunchedEffect(isCurrentTab) {
       if (!isCurrentTab && searchActive) focusManager.clearFocus()
     }
+
+    val playerPreferences = koinInject<PlayerPreferences>()
+    val onlineSkipTimes by playerPreferences.onlineSkipTimes.collectAsState()
+    val linkedShows by playerPreferences.linkedShows.collectAsState()
+    val linkShowOpen = rememberSaveable { mutableStateOf(false) }
 
     val unlimitedNameLines by appearancePreferences.unlimitedNameLines.collectAsState()
     val showTotalVideosChip by browserPreferences.showTotalVideosChip.collectAsState()
@@ -467,7 +475,47 @@ data object FolderListScreen : Screen {
               }),
             )
           },
+          // Linking a show is for one folder, and only when online skip times are on.
+          overflowActions =
+            if (onlineSkipTimes && selectionManager.isSingleSelection) {
+              val path = selectionManager.getSelectedItems().singleOrNull()?.path
+              val label =
+                stringResource(if (path in linkedShows) R.string.link_show_change else R.string.link_show_title)
+              listOf(
+                SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_link_fill), label, { linkShowOpen.value = true }),
+              )
+            } else {
+              emptyList()
+            },
         )
+      }
+
+      if (linkShowOpen.value) {
+        val folder = selectionManager.getSelectedItems().singleOrNull()
+        if (folder != null) {
+          LinkShowSheet(
+            targetKey = folder.path,
+            targetName = folder.name,
+            suggestedName = showNameFromFolder(folder.path),
+            linkedShow = linkedShows[folder.path],
+            onDismiss = { linkShowOpen.value = false },
+            onLink = { show ->
+              playerPreferences.linkedShows.set(linkedShows + (folder.path to show))
+              linkShowOpen.value = false
+              selectionManager.clear()
+              feedback.show(message = resources.getString(R.string.link_show_current, show.name))
+            },
+            onUnlink = {
+              playerPreferences.linkedShows.set(linkedShows - folder.path)
+              linkShowOpen.value = false
+              selectionManager.clear()
+              feedback.show(message = resources.getString(R.string.link_show_removed))
+            },
+          )
+        } else {
+          // The folder left the selection; without this the sheet would open on the next one selected.
+          LaunchedEffect(Unit) { linkShowOpen.value = false }
+        }
       }
 
       // "Mark as" for every video in the selected folders, with Undo.

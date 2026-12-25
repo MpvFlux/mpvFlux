@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.di
 
+import app.marlboroadvance.mpvex.repository.introdb.IntroDbRepository
 import app.marlboroadvance.mpvex.repository.wyzie.WyzieSearchRepository
 import app.marlboroadvance.mpvex.update.UpdateManager
 import okhttp3.OkHttpClient
@@ -16,5 +17,6 @@ val domainModule = module {
             .build()
     }
     single { WyzieSearchRepository(androidContext(), get(), get(), get(), get()) }
+    single { IntroDbRepository(get(), get()) }
     single { UpdateManager(androidContext(), get(), get()) }
 }

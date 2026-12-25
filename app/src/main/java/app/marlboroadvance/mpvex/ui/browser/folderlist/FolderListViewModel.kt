@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import app.marlboroadvance.mpvex.domain.media.model.VideoFolder
 import app.marlboroadvance.mpvex.repository.MediaFileRepository
 import app.marlboroadvance.mpvex.preferences.FoldersPreferences
+import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.ui.browser.base.BaseBrowserViewModel
 import app.marlboroadvance.mpvex.utils.media.MediaLibraryEvents
 import app.marlboroadvance.mpvex.utils.storage.FolderIndexRepository
@@ -41,6 +42,7 @@ class FolderListViewModel(
 ) : BaseBrowserViewModel(application),
   KoinComponent {
   private val foldersPreferences: FoldersPreferences by inject()
+  private val playerPreferences: PlayerPreferences by inject()
   private val browserPreferences: app.marlboroadvance.mpvex.preferences.BrowserPreferences by inject()
 
   // The persistent per-folder index (Room) is the cache: it survives restarts and is updated
@@ -328,6 +330,7 @@ class FolderListViewModel(
       if (oldFile.renameTo(newFile)) {
         // Move the index row so the list updates in place instead of dropping the folder.
         folderIndex.renameFolder(folder.path, newFile.absolutePath)
+        playerPreferences.moveLinkedShows(folder.path, newFile.absolutePath)
         android.media.MediaScannerConnection.scanFile(getApplication(), arrayOf(oldFile.path, newFile.path), null) { _, _ -> }
         Result.success(Unit)
       } else {

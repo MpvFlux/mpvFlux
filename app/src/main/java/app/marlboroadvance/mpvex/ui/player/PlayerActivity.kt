@@ -1723,6 +1723,7 @@ class PlayerActivity :
       extractUriFromIntent(intent)
     }
     currentUri?.let { viewModel.calculateVideoHash(it) }
+    viewModel.loadOnlineSkipTimes(currentUri, fileName)
 
     viewModel.clearABLoop()
 
@@ -2032,6 +2033,7 @@ class PlayerActivity :
    * reading the file's saved state, so the read overlaps mpv opening the file.
    */
   private fun beginFileLoad() {
+    viewModel.clearOnlineSkipTimes()
     loadGeneration++
     loadingFile = true
     startOpening()

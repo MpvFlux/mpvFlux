@@ -2,6 +2,7 @@ package app.marlboroadvance.mpvex.utils.media
 
 import android.util.Log
 import app.marlboroadvance.mpvex.domain.playbackstate.repository.PlaybackStateRepository
+import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import org.koin.java.KoinJavaComponent.inject
 import java.io.File
 
@@ -11,10 +12,11 @@ import java.io.File
 object PlaybackStateOps {
   private const val TAG = "PlaybackStateOps"
   private val repository: PlaybackStateRepository by inject(PlaybackStateRepository::class.java)
+  private val playerPreferences: PlayerPreferences by inject(PlayerPreferences::class.java)
 
   /**
-   * Called when a video file is renamed
-   * Updates the playback state entry to use the new filename
+   * Called when a video file is renamed or moved
+   * Updates the playback state entry to use the new filename, and keeps the video's show link
    *
    * @param oldPath The original file path
    * @param newPath The new file path after renaming
@@ -24,6 +26,8 @@ object PlaybackStateOps {
     newPath: String,
   ) {
     if (oldPath.isBlank() || newPath.isBlank()) return
+
+    playerPreferences.moveLinkedShows(oldPath, newPath)
 
     try {
       val oldFileName = File(oldPath).name

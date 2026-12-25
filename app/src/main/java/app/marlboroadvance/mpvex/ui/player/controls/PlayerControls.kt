@@ -121,6 +121,7 @@ import app.marlboroadvance.mpvex.ui.player.controls.components.CompactSpeedIndic
 import app.marlboroadvance.mpvex.ui.player.controls.components.MultipleSpeedPlayerUpdate
 import app.marlboroadvance.mpvex.ui.player.controls.components.SpeedControlSlider
 import app.marlboroadvance.mpvex.ui.player.controls.components.TextPlayerUpdate
+import app.marlboroadvance.mpvex.ui.player.SmartSkipDetector
 import app.marlboroadvance.mpvex.ui.player.controls.components.SmartSkipOverlay
 import app.marlboroadvance.mpvex.ui.player.controls.components.ThumbZoneUnlock
 import app.marlboroadvance.mpvex.ui.player.controls.components.VolumeSlider
@@ -251,6 +252,16 @@ fun PlayerControls(
   // share it across the seekbar block and PlayerSheets instead of re-copying on every
   // controls-root recomposition (which fires on each scrub delta via resetControlsTimestamp).
   val chaptersImm = remember(chapters) { chapters.toImmutableList() }
+  // The seekbar also marks TheIntroDB times; the chapter menus keep only the file's chapters.
+  val onlineSkipTimes by viewModel.onlineSkipTimes.collectAsStateWithLifecycle()
+  val mediaDuration by MPVLib.propInt["duration"].collectAsStateWithLifecycle()
+  val introMark = stringResource(R.string.seekbar_mark_intro)
+  val outroMark = stringResource(R.string.seekbar_mark_outro)
+  val seekbarChapters = remember(chaptersImm, onlineSkipTimes, mediaDuration, introMark, outroMark) {
+    SmartSkipDetector
+      .seekbarChapters(chaptersImm, onlineSkipTimes, mediaDuration ?: 0, introMark, outroMark)
+      .toImmutableList()
+  }
   // Smart-skip position/duration are collected inside SmartSkipOverlay, not here, so
   // time-pos ticks don't recompose the whole controls tree. These two hold how far the
   // bottom controls reach up from the bottom edge (0 while hidden); they are only read
@@ -857,7 +868,7 @@ fun PlayerControls(
               },
               // Left timer is display-only (no tap action), so it renders as plain text.
               positionTimerOnClick = null,
-              chapters = if (showChapterMarkers) chaptersImm else persistentListOf(),
+              chapters = if (showChapterMarkers) seekbarChapters else persistentListOf(),
               seekbarStyle = seekbarStyle,
               timerColor = timerColor,
               loopStart = abLoopA?.toFloat(),
@@ -926,6 +937,7 @@ fun PlayerControls(
         // seekbar (and the bottom-right buttons in landscape) while the controls are shown.
         SmartSkipOverlay(
           chapters = chaptersImm,
+          onlineTimes = onlineSkipTimes,
           controlsRaised = controlsShown && !areControlsLocked,
           raisedClearancePx = { maxOf(seekbarClearancePx, bottomRowClearancePx) },
           restingBottom = edgeMargin(spacing.large, bottomInset),

@@ -336,6 +336,14 @@ data object PlayerControlsPreferencesScreen : Screen {
                   summary = { Text(stringResource(R.string.pref_player_show_clock_battery_summary)) },
                 )
 
+                val onlineSkipTimes by playerPrefs.onlineSkipTimes.collectAsState()
+                SwitchPreference(
+                  value = onlineSkipTimes,
+                  onValueChange = playerPrefs.onlineSkipTimes::set,
+                  title = { Text(stringResource(R.string.pref_player_online_skip_times_title)) },
+                  summary = { Text(stringResource(R.string.pref_player_online_skip_times_summary)) },
+                )
+
                 PreferenceSlider(
                   value = playerTimeToDisappear,
                   onValueChangeFinished = { playerPrefs.playerTimeToDisappear.set(it) },

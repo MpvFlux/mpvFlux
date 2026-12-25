@@ -2,6 +2,8 @@ package app.marlboroadvance.mpvex.ui.player
 
 import androidx.annotation.StringRes
 import app.marlboroadvance.mpvex.R
+import app.marlboroadvance.mpvex.repository.introdb.IntroDbSegment
+import app.marlboroadvance.mpvex.repository.introdb.IntroDbSegments
 import dev.vivvvek.seeker.Segment
 import kotlin.math.ceil
 
@@ -119,6 +121,60 @@ internal object SmartSkipDetector {
       result += SmartSkipRange(type, start, end)
     }
     return result
+  }
+
+  /**
+   * Adds TheIntroDB times for whichever of intro and outro the chapters don't name. Chapters win:
+   * they come from the file itself, while online times may be for a different cut of it.
+   */
+  fun withOnline(
+    chapterRanges: List<SmartSkipRange>,
+    online: IntroDbSegments?,
+    duration: Int,
+  ): List<SmartSkipRange> {
+    if (online == null || duration <= 0) return chapterRanges
+    val limit = duration.toFloat()
+
+    // Times past the end of this file (a different cut, or a bad entry) drop out here.
+    fun ranges(kind: SmartSkipKind, segments: List<IntroDbSegment>): List<SmartSkipRange> {
+      if (chapterRanges.any { it.kind == kind }) return emptyList()
+      return segments.mapNotNull { segment ->
+        // Only an intro may omit its start and only credits their end; otherwise the range would
+        // cover everything up to, or after, the one time given.
+        if (kind == SmartSkipKind.OUTRO && segment.startMs == null) return@mapNotNull null
+        if (kind == SmartSkipKind.INTRO && segment.endMs == null) return@mapNotNull null
+        val start = (segment.startMs ?: 0) / 1000f
+        val end = segment.endMs?.let { (it / 1000f).coerceAtMost(limit) } ?: limit
+        if (end - start < MIN_RANGE_SECONDS) null else SmartSkipRange(kind, start, end)
+      }
+    }
+
+    return chapterRanges +
+      ranges(SmartSkipKind.INTRO, online.intro) +
+      ranges(SmartSkipKind.OUTRO, online.credits)
+  }
+
+  /**
+   * Seekbar marks for TheIntroDB times, at the start and end of each range. A file with its own
+   * chapters keeps just those, so their names aren't broken up.
+   */
+  fun seekbarChapters(
+    chapters: List<Segment>,
+    online: IntroDbSegments?,
+    duration: Int,
+    introName: String,
+    outroName: String,
+  ): List<Segment> {
+    if (chapters.size >= 2) return chapters
+    val ranges = withOnline(emptyList(), online, duration).sortedBy { it.start }
+    if (ranges.isEmpty()) return chapters
+
+    val marks = ranges.flatMap { range ->
+      val name = if (range.kind == SmartSkipKind.INTRO) introName else outroName
+      // The unnamed mark ends the range, so the seekbar stops showing its name there.
+      listOf(Segment(name, range.start), Segment("", range.end))
+    }
+    return if (ranges.first().start > 0f) listOf(Segment("", 0f)) + marks else marks
   }
 
   fun active(ranges: List<SmartSkipRange>, position: Int): SmartSkipRange? {
