@@ -22,6 +22,8 @@
   <string name="pref_appearance_material_you_summary_disabled">متاح فقط على أندرويد 12 وما فوق</string>
   <string name="pref_appearance_unlimited_name_lines_title">إظهار الأسماء كاملة</string>
   <string name="pref_appearance_unlimited_name_lines_summary">إظهار أسماء المجلدات والفيديوهات كاملة دون اقتطاع</string>
+  <string name="pref_appearance_compact_titles_title">عناوين مضغوطة</string>
+  <string name="pref_appearance_compact_titles_summary">إبقاء أسماء المجلدات وقوائم التشغيل في سطر واحد بجانب سهم الرجوع</string>
   <string name="pref_appearance_hide_player_buttons_background_title">إخفاء خلفية أزرار المشغّل</string>
   <string name="pref_appearance_hide_player_buttons_background_summary">إخفاء خلفية جميع أزرار التحكم في المشغّل</string>
   <string name="pref_appearance_category_file_browser">مستعرض الملفات</string>
@@ -165,6 +167,10 @@
   <string name="pref_player_orientation_reverse_landscape">أفقي معكوس</string>
   <string name="pref_player_orientation_sensor_landscape">أفقي حسب المستشعر</string>
   <string name="pref_player_save_position_on_quit">حفظ الموضع عند الخروج</string>
+  <string name="pref_player_show_clock_battery_title">إظهار الساعة والبطارية</string>
+  <string name="pref_player_show_clock_battery_summary">إظهار الوقت ومستوى البطارية مع عناصر التحكم في المشغّل</string>
+  <string name="player_battery">البطارية</string>
+  <string name="player_battery_charging">البطارية، قيد الشحن</string>
   <string name="pref_player_show_file_extension_title">إظهار امتداد الملف</string>
   <string name="pref_player_show_file_extension_summary">إظهار امتدادات الملفات في عنوان الفيديو وقائمة التشغيل</string>
   <string name="pref_player_double_tap_seek_duration">مدة التنقل بالنقر المزدوج</string>
@@ -176,6 +182,8 @@
   <string name="pref_player_gestures">الإيماءات</string>
   <string name="pref_player_gestures_brightness">إيماءات السطوع</string>
   <string name="pref_player_gestures_volume">إيماءات مستوى الصوت</string>
+  <string name="pref_player_gestures_volume_swipe_sensitivity">حساسية سحب مستوى الصوت</string>
+  <string name="pref_player_gestures_volume_swipe_sensitivity_current_summary">%1$d%%</string>
   <string name="pref_player_gestures_pinch_to_zoom">القرص للتكبير</string>
   <string name="pref_player_gestures_horizontal_swipe_to_seek">السحب الأفقي للتنقل الزمني</string>
   <string name="pref_player_gestures_horizontal_swipe_to_seek_summary">اسحب يميناً أو يساراً على الشاشة للتقديم أو الترجيع</string>
@@ -333,6 +341,11 @@
   <string name="player_sheets_sub_delay_audio_sound_heard">الصوت المسموع</string>
   <string name="player_sheets_sub_delay_sound_sound_spotted">الصوت المُلاحَظ</string>
   <string name="player_sheets_sub_select_font">خط الترجمة</string>
+  <string name="cd_sub_bold">غامق</string>
+  <string name="cd_sub_italic">مائل</string>
+  <string name="cd_sub_align_left">محاذاة إلى اليسار</string>
+  <string name="cd_sub_align_center">محاذاة إلى الوسط</string>
+  <string name="cd_sub_align_right">محاذاة إلى اليمين</string>
   <string name="player_sheets_sub_select_font_summary">المستخدم حالياً: %s</string>
   <string name="player_sheets_sub_no_fonts_found">لم يُعثر على خطوط في المجلد</string>
   <string name="player_sheets_video_settings_title">إعدادات الفيديو</string>
@@ -439,6 +452,7 @@
   <string name="pref_folders_select_folders">اختيار مجلد أو أكثر</string>
   <string name="pref_folders_loading">جارٍ تحميل المجلدات…</string>
   <string name="pref_folders_no_folders">لم يُعثر على مجلدات</string>
+  <string name="pref_folders_no_folders_message">ستظهر المجلدات التي تحتوي على فيديوهات هنا بعد فحص مكتبتك</string>
   <string name="pref_folders_clear_all">إزالة جميع المجلدات المحظورة</string>
   <string name="pref_folders_clear_all_confirm_title">إزالة جميع المجلدات المحظورة؟</string>
   <string name="pref_folders_clear_all_confirm_message">سيؤدي هذا إلى إزالة جميع المجلدات من قائمة الحظر. ويمكنك إضافتها مجدداً لاحقاً.</string>
@@ -477,6 +491,7 @@
   <string name="search_clear">مسح البحث</string>
   <string name="search_close">إغلاق البحث</string>
   <string name="no_results_found">لا توجد نتائج</string>
+  <string name="no_results_for_query">لا توجد نتائج لـ “%1$s”</string>
   <string name="no_results_found_message">جرّب عبارة بحث مختلفة.</string>
   <string name="play_recently_played_or_first">تشغيل آخر فيديو مشغّل أو أول فيديو</string>
   <string name="toggle_menu">تبديل القائمة</string>
@@ -486,6 +501,8 @@
   <string name="done">تم</string>
   <string name="create">إنشاء</string>
   <string name="select">تحديد</string>
+  <string name="cd_move_up">نقل إلى الأعلى</string>
+  <string name="cd_move_down">نقل إلى الأسفل</string>
   <string name="browse">استعراض</string>
   <string name="disconnect">قطع الاتصال</string>
   <string name="connect">اتصال</string>
@@ -558,6 +575,7 @@
   <string name="playlists_empty_message">أنشئ قائمة تشغيل لتظهر هنا</string>
   <string name="playlist_new">قائمة تشغيل جديدة</string>
   <string name="playlist_created">تم إنشاء قائمة التشغيل</string>
+  <string name="playlist_play_failed">تعذّر تشغيل قوائم التشغيل المحددة</string>
   <string name="playlist_create_failed">تعذّر إنشاء قائمة التشغيل: %1$s</string>
   <string name="dialog_deleting_folder">جارٍ حذف المجلد</string>
   <plurals name="dialog_deleting_videos">
@@ -788,6 +806,8 @@
   <string name="cd_next">التالي</string>
   <string name="cd_frame_back">الإطار السابق</string>
   <string name="cd_frame_forward">الإطار التالي</string>
+  <string name="cd_reset_zoom">إعادة تعيين التكبير</string>
+  <string name="cd_open_playlist">فتح قائمة التشغيل</string>
   <string name="cd_take_snapshot">التقاط لقطة شاشة</string>
   <string name="cd_clear_ab_loop">مسح حلقة A-B</string>
   <string name="cd_decrease_speed">خفض السرعة</string>
@@ -838,6 +858,11 @@
   <string name="tree_view">عرض شجري</string>
   <string name="copy_to">نسخ إلى</string>
   <string name="error_loading_directory">خطأ في تحميل المجلد</string>
+  <string name="action_retry">إعادة المحاولة</string>
+  <string name="error_loading_videos">تعذّر تحميل الفيديوهات</string>
+  <string name="error_loading_videos_message">حدث خطأ أثناء قراءة هذا المجلد. حاول مجدداً.</string>
+  <string name="error_loading_folders">تعذّر تحميل المجلدات</string>
+  <string name="error_loading_folders_message">حدث خطأ أثناء البحث عن الفيديوهات. حاول مجدداً.</string>
   <string name="empty_folder">مجلد فارغ</string>
   <string name="empty_folder_message">لا يحتوي هذا المجلد على فيديوهات أو مجلدات فرعية</string>
   <string name="sort_view_options">خيارات الترتيب والعرض</string>
@@ -904,6 +929,11 @@
   <string name="pref_section_portrait_controls">عناصر التحكم الرأسية</string>
   <string name="pref_section_seekbar_style">نمط شريط التقدم</string>
   <string name="pref_section_timer_and_controls">المؤقت وأزرار التحكم</string>
+  <string name="pref_section_button_shape">شكل الأزرار</string>
+  <string name="pref_button_shape_standard">قياسي</string>
+  <string name="pref_button_shape_squircle">مربع مستدير</string>
+  <string name="pref_button_shape_expressive">تعبيري</string>
+  <string name="pref_button_shape_hidden_note">خلفيات الأزرار مخفية، لذا لا يظهر الشكل إلا عند الضغط وعلى الأزرار النشطة.</string>
   <string name="custom_ms_value">مخصّص (%1$d ms)</string>
   <string name="value_ms">%1$d ms</string>
   <string name="edit_item">تحرير %1$s</string>
@@ -959,6 +989,14 @@
   <string name="sort_longest">الأطول</string>
   <string name="sort_asc">تصاعدي</string>
   <string name="sort_desc">تنازلي</string>
+  <string name="sort_order_by">الترتيب</string>
+  <string name="sort_a_to_z">أ-ي</string>
+  <string name="sort_z_to_a">ي-أ</string>
+  <string name="sort_type_title">العنوان</string>
+  <string name="sort_type_date">التاريخ</string>
+  <string name="sort_type_size">الحجم</string>
+  <string name="sort_type_duration">المدة</string>
+  <string name="sort_type_video_count">إجمالي الفيديوهات</string>
   <string name="view_toggle_full_name">الاسم الكامل</string>
   <string name="view_toggle_total_videos">إجمالي الفيديوهات</string>
   <string name="view_toggle_total_duration">إجمالي المدة</string>
@@ -1139,6 +1177,8 @@
   <string name="welcome_continue">متابعة</string>
   <string name="welcome_granted_title">تم منح الوصول</string>
   <string name="welcome_granted_subtitle">فيديوهاتك جاهزة للإضافة إلى مكتبتك.</string>
+  <string name="welcome_access_settings_hint">سيفتح أندرويد الإعدادات. فعّل الوصول لتطبيق MpvFlux ثم عُد إلى هنا.</string>
+  <string name="welcome_access_denied">لم يُمنح الوصول. انقر مرة أخرى للمحاولة. قد يفتح أندرويد الإعدادات.</string>
 
   <!-- Network tab -->
   <string name="network_url_label">رابط البث</string>
@@ -1184,8 +1224,13 @@
   <string name="player_open_retry">إعادة المحاولة</string>
   <string name="player_open_close">إغلاق</string>
   <string name="audio_tab_title">الصوت المستخرج</string>
+  <string name="audio_access_lost_title">فُقد الوصول إلى المجلد</string>
+  <string name="audio_access_lost_message">اختر المجلد مرة أخرى لعرض الصوت المستخرج.</string>
+  <string name="history_open_settings">فتح الإعدادات</string>
   <string name="audio_empty_title">لا يوجد صوت مستخرج بعد</string>
   <string name="audio_empty_message">اضغط مطوّلاً على فيديو ثم اضغط على النغمة الموسيقية لحفظ صوته هنا.</string>
+  <string name="audio_load_error_title">تعذّرت قراءة المجلد</string>
+  <string name="audio_load_error_message">تحقق من توصيل وحدة التخزين، ثم حاول مجدداً.</string>
   <string name="audio_no_folder_title">لم يُختر مجلد</string>
   <string name="audio_no_folder_message">اختر المجلد الذي يُحفظ فيه الصوت المستخرج.</string>
   <string name="pref_audio_category">الصوت المستخرج</string>
@@ -1205,6 +1250,7 @@
   </plurals>
   <string name="selection_hide_folder">إخفاء من المكتبة</string>
   <string name="selection_toolbar_pane">إجراءات التحديد</string>
+  <string name="player_side_sheet_pane">خيارات المشغّل</string>
   <plurals name="selection_folders_hidden">
     <item quantity="zero">تم إخفاء %1$d مجلد</item>
     <item quantity="one">تم إخفاء %1$d مجلد</item>
@@ -1443,6 +1489,29 @@
   <string name="toast_subtitle_deleted">تم حذف الترجمة</string>
   <string name="toast_screenshot_failed">تعذّر إنشاء لقطة الشاشة</string>
   <string name="toast_snapshot_failed">تعذّر حفظ اللقطة: %1$s</string>
+  <string name="btn_label_back">سهم الرجوع</string>
+  <string name="btn_label_title">عنوان الفيديو</string>
+  <string name="btn_label_bookmarks">الفصول / الإشارات المرجعية</string>
+  <string name="btn_label_speed">سرعة التشغيل</string>
+  <string name="btn_label_decoder">مفكّك الترميز</string>
+  <string name="btn_label_rotation">تدوير الشاشة</string>
+  <string name="btn_label_frame_nav">التنقل بين الإطارات</string>
+  <string name="btn_label_zoom">تكبير الفيديو</string>
+  <string name="btn_label_pip">صورة داخل صورة</string>
+  <string name="btn_label_aspect">نسبة العرض إلى الارتفاع</string>
+  <string name="btn_label_lock">قفل عناصر التحكم</string>
+  <string name="btn_label_audio">المسار الصوتي</string>
+  <string name="btn_label_subtitles">الترجمة</string>
+  <string name="btn_label_more">المزيد من الخيارات</string>
+  <string name="btn_label_chapter">الفصل الحالي</string>
+  <string name="btn_label_repeat_mode">وضع التكرار</string>
+  <string name="btn_label_shuffle">الترتيب العشوائي</string>
+  <string name="btn_label_mirror">قلب أفقي</string>
+  <string name="btn_label_vertical_flip">قلب عمودي</string>
+  <string name="btn_label_ab_loop">حلقة A-B</string>
+  <string name="btn_label_custom_skip">تخطي مخصّص</string>
+  <string name="btn_label_background_playback">التشغيل في الخلفية</string>
+  <string name="btn_label_none">بلا</string>
   <string name="settings_detail_placeholder">اختر إعداداً</string>
   <string name="about_highlight_high_performance">أداء عالٍ</string>
   <string name="control_layout_reorder_hint">اضغط مطولاً لإعادة ترتيب العناصر. انقر على أيقونة \'-\' لإزالتها.</string>
@@ -1458,6 +1527,12 @@
   <string name="seekbar_style_slim">نحيف</string>
   <string name="seekbar_style_standard">قياسي</string>
   <string name="seekbar_style_thick">سميك</string>
+  <string name="seekbar_description">شريط التقدم</string>
+  <string name="seekbar_position">%1$s من %2$s</string>
+  <string name="seekbar_fine_scrub">دقيق %1$sx</string>
+  <string name="cd_volume_level">مستوى الصوت</string>
+  <string name="cd_brightness_level">السطوع</string>
+  <string name="speed_playing">التشغيل بسرعة %1$sx</string>
   <string name="pref_exact_value">قيمة دقيقة</string>
   <string name="pref_hide_time_error">أدخل 100 مللي ثانية على الأقل</string>
   <string name="pref_appearance_home_summary">السمة: %1$s · القوائم والصور المصغّرة</string>
