@@ -125,8 +125,9 @@ class MediaPlaybackService :
       MPVLib.propBoolean["pause"]
       MPVLib.propString["media-title"]
       MPVLib.propString["metadata/artist"]
+      MPVLib.propFloat["speed"]
       // NOTE: time-pos is intentionally NOT observed. The MediaSession reports a
-      // position + playback speed once per real transition (play/pause/seek) and the
+      // position + playback speed once per real transition (play/pause/seek/speed) and the
       // system media controls extrapolate the elapsed time from there. Observing
       // time-pos (a sub-second DOUBLE) just to re-post the notification every second
       // is pure battery waste, especially during screen-off background audio.
@@ -226,6 +227,15 @@ class MediaPlaybackService :
 
   private fun refreshPlayer() {
     mainHandler.post { player.refresh() }
+  }
+
+  private val refreshAfterSeek = Runnable { player.refreshAfterSeek() }
+  private val refreshSpeed = Runnable { player.refresh() }
+
+  /** Runs [refresh] once for a burst of events, such as dragging the seekbar or the speed. */
+  private fun postOnce(refresh: Runnable) {
+    mainHandler.removeCallbacks(refresh)
+    mainHandler.post(refresh)
   }
 
   /** Previous / next seek by the user's double-tap seek duration. */
@@ -394,7 +404,9 @@ class MediaPlaybackService :
   override fun eventProperty(
     property: String,
     value: Double,
-  ) {}
+  ) {
+    if (property == "speed") postOnce(refreshSpeed)
+  }
 
   override fun eventProperty(
     property: String,
@@ -402,9 +414,15 @@ class MediaPlaybackService :
   ) {}
 
   override fun event(eventId: Int, data: MPVNode) {
-    if (eventId == MPVLib.MpvEvent.MPV_EVENT_SHUTDOWN) {
-      Log.d(TAG, "MPV shutdown event received, stopping service")
-      stopSelf()
+    when (eventId) {
+      // Sent once a seek has finished and once a new file starts playing, so this also picks
+      // up a duration that wasn't known yet when the title changed.
+      MPVLib.MpvEvent.MPV_EVENT_PLAYBACK_RESTART -> postOnce(refreshAfterSeek)
+
+      MPVLib.MpvEvent.MPV_EVENT_SHUTDOWN -> {
+        Log.d(TAG, "MPV shutdown event received, stopping service")
+        stopSelf()
+      }
     }
   }
 

@@ -38,7 +38,20 @@ class MpvPlayer(
   private var artworkSource: Bitmap? = null
   private var artworkBytes: ByteArray? = null
 
+  // Set for one getState() call, so a completed seek is reported whatever its size.
+  private var seekCompleted = false
+
   fun refresh() = invalidateState()
+
+  /**
+   * [refresh] after a seek. Media3 ignores position changes under a second unless told there
+   * was a jump, so a run of short seeks while paused would otherwise never be reported.
+   */
+  fun refreshAfterSeek() {
+    seekCompleted = true
+    invalidateState()
+    seekCompleted = false
+  }
 
   override fun getState(): State {
     val commands =
@@ -83,6 +96,8 @@ class MpvPlayer(
         .setDurationUs(if (durationMs > 0) durationMs * 1000 else C.TIME_UNSET)
         .setIsSeekable(true)
         .build()
+
+    if (seekCompleted) state.setPositionDiscontinuity(Player.DISCONTINUITY_REASON_SEEK, positionMs)
 
     return state
       .setPlaylist(listOf(item))
