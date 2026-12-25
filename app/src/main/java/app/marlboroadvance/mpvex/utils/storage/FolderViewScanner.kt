@@ -59,10 +59,26 @@ object FolderViewScanner {
     suspend fun getAllVideoFolders(context: Context): List<VideoFolder> =
         KoinJavaComponent.get<FolderIndexRepository>(FolderIndexRepository::class.java).getVideoFolders()
 
-    /** Result of [scanAllFolders]. [completeRoots] are the volumes that were read in full. */
+    /**
+     * Summary of one folder's MediaStore rows, whether or not the files still exist. Two equal
+     * summaries mean MediaStore reports nothing new for the folder.
+     */
+    data class RowSummary(
+        val count: Int,
+        val hash: Long,
+        val hasSubfolders: Boolean
+    )
+
+    /**
+     * Result of [scanAllFolders] or [scanChangedFolders]. [completeRoots] are the volumes that
+     * were read in full and [rows] summarizes every folder in MediaStore. [checked] holds the
+     * folders that were looked at, or null when that was the whole library.
+     */
     data class ScanResult(
         val folders: Map<String, FolderData>,
-        val completeRoots: Set<String>
+        val completeRoots: Set<String>,
+        val rows: Map<String, RowSummary>,
+        val checked: Set<String>? = null
     )
 
     /**
@@ -72,22 +88,61 @@ object FolderViewScanner {
      */
     suspend fun scanAllFolders(context: Context): ScanResult? = withContext(Dispatchers.IO) {
         val allFolders = mutableMapOf<String, FolderData>()
-        val mediaStoreOk = scanMediaStoreImmediateChildren(context, allFolders)
-        if (!mediaStoreOk) return@withContext null
+        val rows = scanMediaStoreImmediateChildren(context, allFolders) { true } ?: return@withContext null
         val completeRoots = scanExternalVolumes(context, allFolders).toMutableSet()
         // The primary volume is covered by MediaStore alone.
         completeRoots += Environment.getExternalStorageDirectory().absolutePath
-        ScanResult(allFolders, completeRoots)
+        ScanResult(allFolders, completeRoots, rows)
     }
 
     /**
-     * Scan MediaStore for all videos and build folder map (immediate children only).
-     * Returns false if the query failed.
+     * Compares MediaStore with [previous], the rows of the last scan, and checks files on disk only
+     * in folders whose rows changed or that aren't in [indexedFolders]. External volumes aren't
+     * walked. Returns null when MediaStore could not be queried.
+     */
+    suspend fun scanChangedFolders(
+        context: Context,
+        previous: ScanResult,
+        indexedFolders: Set<String>
+    ): ScanResult? = withContext(Dispatchers.IO) {
+        val folders = mutableMapOf<String, FolderData>()
+        val checked = mutableSetOf<String>()
+        val rows = scanMediaStoreImmediateChildren(context, folders) { (path, summary) ->
+            val changed = previous.rows[path] != summary || path !in indexedFolders
+            if (changed) checked += path
+            changed
+        } ?: return@withContext null
+
+        // Nothing left in MediaStore. On an external volume the folder can still hold videos that
+        // MediaStore doesn't index, which the full scan would find on disk.
+        checked += previous.rows.keys - rows.keys
+        val primaryRoot = Environment.getExternalStorageDirectory().absolutePath
+        for (path in checked - folders.keys) {
+            val directory = File(path)
+            if (!path.startsWith("$primaryRoot/") && !FileFilterUtils.shouldSkipFolder(directory)) {
+                scanDirectoryRecursive(directory, folders, maxDepth = 1)
+            }
+        }
+        ScanResult(folders, previous.completeRoots, rows, checked)
+    }
+
+    private class VideoRow(
+        val path: String,
+        val size: Long,
+        val duration: Long,
+        val dateModified: Long
+    )
+
+    /**
+     * Scan MediaStore for all videos and build the folder map (immediate children only) of the
+     * folders [shouldCheck] accepts; only their files are checked on disk.
+     * Returns the row summary of every folder, or null if the query failed.
      */
     private fun scanMediaStoreImmediateChildren(
         context: Context,
-        folders: MutableMap<String, FolderData>
-    ): Boolean {
+        folders: MutableMap<String, FolderData>,
+        shouldCheck: (Map.Entry<String, RowSummary>) -> Boolean
+    ): Map<String, RowSummary>? {
         val projection = arrayOf(
             MediaStore.Video.Media.DATA,
             MediaStore.Video.Media.SIZE,
@@ -102,45 +157,44 @@ object FolderViewScanner {
                 null,
                 null,
                 null
-            ) ?: return false
-            result.use { cursor ->
+            ) ?: return null
+            return result.use { cursor ->
                 val dataColumn = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATA)
                 val sizeColumn = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE)
                 val durationColumn = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DURATION)
                 val dateColumn = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_MODIFIED)
                 
-                val statsByFolder = mutableMapOf<String, FolderStats>()
-                val childCountByFolder = mutableMapOf<String, Int>()
-                val sep = File.separatorChar
-
+                val rowsByFolder = mutableMapOf<String, MutableList<VideoRow>>()
                 while (cursor.moveToNext()) {
                     val videoPath = cursor.getString(dataColumn) ?: continue
-                    val file = File(videoPath)
-                    
-                    if (!file.exists()) continue
-                    
-                    val folderPath = file.parent ?: continue
-                    val size = cursor.getLong(sizeColumn)
-                    val duration = cursor.getLong(durationColumn)
-                    val dateModified = cursor.getLong(dateColumn)
-
-                    val stats = statsByFolder.getOrPut(folderPath) { FolderStats() }
-                    stats.count += 1
-                    stats.size += size
-                    stats.duration += duration
-                    if (dateModified > stats.lastModified) {
-                        stats.lastModified = dateModified
-                    }
-
-                    val parentSep = folderPath.lastIndexOf(sep)
-                    if (parentSep > 0) {
-                        val parent = folderPath.substring(0, parentSep)
-                        childCountByFolder[parent] = (childCountByFolder[parent] ?: 0) + 1
-                    }
+                    val folderPath = File(videoPath).parent ?: continue
+                    rowsByFolder.getOrPut(folderPath) { mutableListOf() } += VideoRow(
+                        path = videoPath,
+                        size = cursor.getLong(sizeColumn),
+                        duration = cursor.getLong(durationColumn),
+                        dateModified = cursor.getLong(dateColumn)
+                    )
                 }
 
-                for ((folderPath, stats) in statsByFolder) {
-                    val hasSubfolders = (childCountByFolder[folderPath] ?: 0) > 0
+                val parents = rowsByFolder.keys.mapNotNullTo(HashSet()) { File(it).parent }
+                val summaries = rowsByFolder.mapValues { (folderPath, rows) ->
+                    RowSummary(rows.size, hashOf(rows), hasSubfolders = folderPath in parents)
+                }
+
+                for (entry in summaries) {
+                    if (!shouldCheck(entry)) continue
+                    val folderPath = entry.key
+                    val stats = FolderStats()
+                    for (row in rowsByFolder.getValue(folderPath)) {
+                        if (!File(row.path).exists()) continue
+                        stats.count += 1
+                        stats.size += row.size
+                        stats.duration += row.duration
+                        if (row.dateModified > stats.lastModified) {
+                            stats.lastModified = row.dateModified
+                        }
+                    }
+                    if (stats.count == 0) continue
 
                     folders[folderPath] = FolderData(
                         path = folderPath,
@@ -149,17 +203,26 @@ object FolderViewScanner {
                         totalSize = stats.size,
                         totalDuration = stats.duration,
                         lastModified = stats.lastModified,
-                        hasSubfolders = hasSubfolders
+                        hasSubfolders = entry.value.hasSubfolders
                     )
                 }
+                summaries
             }
-            return true
         } catch (e: Exception) {
             Log.e(TAG, "MediaStore scan error", e)
-            return false
+            return null
         }
     }
     
+    /** Hash of a folder's rows that doesn't depend on the order MediaStore returns them in. */
+    private fun hashOf(rows: List<VideoRow>): Long =
+        rows.sumOf { row ->
+            var hash = row.path.hashCode().toLong()
+            hash = hash * 1_000_003L + row.size
+            hash = hash * 1_000_003L + row.duration
+            hash * 1_000_003L + row.dateModified
+        }
+
     /**
      * Scan external volumes (USB OTG, SD cards) via filesystem.
      * Returns the roots of the volumes that were read without errors.

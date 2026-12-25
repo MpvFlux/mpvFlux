@@ -1340,9 +1340,10 @@ class PlayerActivity :
     }
   }
 
-  internal fun getPlaylistItemTitle(uri: Uri): String {
-    val rawTitle = getDisplayNameFromUri(uri) ?: extractFileNameFromUri(uri)
-    return formatTitle(rawTitle, isUriM3U(uri))
+  /** Title to show for a playlist item and the key its progress is saved under, from one name lookup. */
+  internal fun getPlaylistItemTitleAndIdentifier(uri: Uri): Pair<String, String> {
+    val fileName = getFileNameFromUri(uri)
+    return formatTitle(fileName, isUriM3U(uri)) to getMediaIdentifierFromUri(uri, fileName)
   }
 
   internal fun playPlaylistItem(index: Int) {
@@ -2960,9 +2961,6 @@ class PlayerActivity :
    * mirroring how the currently-playing item's [mediaIdentifier] is derived so the
    * playlist sheet can look up each item's watched state from the database.
    */
-  internal fun getPlaylistItemMediaIdentifier(uri: Uri): String =
-    getMediaIdentifierFromUri(uri, getFileNameFromUri(uri))
-
   private fun getMediaIdentifierFromUri(uri: Uri?, fileName: String): String {
     if (uri == null) return fileName
     return if (uri.scheme?.startsWith("http") == true || uri.scheme == "rtmp" || uri.scheme == "ftp" || uri.scheme == "rtsp" || uri.scheme == "mms") {

@@ -85,6 +85,11 @@ class FolderListViewModel(
   // Folder/file paths reported by MediaLibraryEvents since the last debounced refresh.
   private val pendingChangedPaths: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
+  // Full scans asked for, and the latest one a finished scan covered. A quick check is only used
+  // when they match, so it can't replace a full scan that is still needed.
+  private var fullScansRequested = 0
+  private var fullScansCovered = 0
+
   companion object {
     private const val TAG = "FolderListViewModel"
     private const val MIN_RESCAN_VISIBLE_MS = 700L
@@ -160,6 +165,10 @@ class FolderListViewModel(
       .onEach { pendingChangedPaths += it }
       .launchIn(viewModelScope)
 
+    MediaLibraryEvents.fullScanRequests
+      .onEach { fullScansRequested++ }
+      .launchIn(viewModelScope)
+
     MediaLibraryEvents.changes
       .debounce(500L)
       .onEach { onLibraryChanged() }
@@ -170,8 +179,9 @@ class FolderListViewModel(
     val paths = pendingChangedPaths.toList()
     pendingChangedPaths.removeAll(paths.toSet())
     if (paths.isEmpty()) {
-      // Unscoped change: cheap diff of the library, only changed folders are written.
-      loadVideoFolders()
+      // Unscoped change: cheap diff of the library, only changed folders are written. When only
+      // MediaStore changed, only those folders are checked on disk too.
+      loadVideoFolders(onlyMediaStoreChanges = fullScansCovered == fullScansRequested)
     } else {
       // Scoped change: re-read just the affected folders.
       viewModelScope.launch {
@@ -271,6 +281,7 @@ class FolderListViewModel(
 
   private fun performFullSystemScan(): Job {
     currentScanJob?.cancel()
+    val scanRequest = ++fullScansRequested
     val job = viewModelScope.launch {
       _loadError.value = false
       _isScanning.value = true
@@ -280,6 +291,7 @@ class FolderListViewModel(
           withTimeoutOrNull(MEDIA_SCAN_TIMEOUT_MS) { triggerMediaScanAwait() }
           folderIndex.reconcileAll()
         }
+        fullScansCovered = scanRequest
         _hasCompletedInitialLoad.value = true
       } catch (e: Exception) {
         if (e is CancellationException) throw e
@@ -390,9 +402,12 @@ class FolderListViewModel(
   /**
    * Brings the index up to date in the background. The spinner is only shown while the index is
    * empty (first launch); otherwise cached folders stay on screen and changes flow in.
+   * With [onlyMediaStoreChanges] only the folders whose MediaStore rows changed are checked.
    */
-  fun loadVideoFolders(forceShowScanning: Boolean = false) {
+  fun loadVideoFolders(forceShowScanning: Boolean = false, onlyMediaStoreChanges: Boolean = false) {
     currentScanJob?.cancel()
+    if (!onlyMediaStoreChanges) fullScansRequested++
+    val scanRequest = fullScansRequested
     currentScanJob = viewModelScope.launch {
       _loadError.value = false
       val indexEmpty = folderIndex.isEmpty()
@@ -400,7 +415,8 @@ class FolderListViewModel(
       if (indexEmpty || forceShowScanning) _isScanning.value = true
 
       try {
-        withContext(Dispatchers.IO) { folderIndex.reconcileAll() }
+        withContext(Dispatchers.IO) { folderIndex.reconcileAll(onlyMediaStoreChanges) }
+        fullScansCovered = scanRequest
         _hasCompletedInitialLoad.value = true
       } catch (e: Exception) {
         if (e is CancellationException) throw e

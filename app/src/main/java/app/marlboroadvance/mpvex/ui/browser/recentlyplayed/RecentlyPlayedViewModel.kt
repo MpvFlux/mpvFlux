@@ -29,6 +29,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koin.java.KoinJavaComponent.inject
 import java.io.File
@@ -63,20 +65,35 @@ class RecentlyPlayedViewModel(application: Application) : AndroidViewModel(appli
     // per-emission rebuild (loadRecentVideosFromEntities) does DB lookups + metadata extraction.
     // collectLatest cancels a stale rebuild when a newer DB emission arrives; distinctUntilChanged
     // drops Room re-emissions that carry identical content.
+    //
+    // Only runs while the screen collects [recentItems], so starting a video doesn't rebuild the
+    // list behind the player. Coming back rebuilds it only if the history changed meanwhile.
     viewModelScope.launch(Dispatchers.IO) {
       val db = org.koin.java.KoinJavaComponent.get<MpvExDatabase>(MpvExDatabase::class.java)
 
       // Combine both flows - entities and playlists
-      kotlinx.coroutines.flow.combine(
-        recentlyPlayedRepository.observeRecentlyPlayed(limit = 50),
-        db.recentlyPlayedDao().observeRecentlyPlayedPlaylists(limit = 50),
-        storageAccess,
-      ) { entities, playlists, hasAccess ->
-        Triple(entities, playlists, hasAccess)
-      }
+      val history =
+        kotlinx.coroutines.flow.combine(
+          recentlyPlayedRepository.observeRecentlyPlayed(limit = 50),
+          db.recentlyPlayedDao().observeRecentlyPlayedPlaylists(limit = 50),
+          storageAccess,
+        ) { entities, playlists, hasAccess ->
+          Triple(entities, playlists, hasAccess)
+        }.distinctUntilChanged()
+
+      // What the current list was built from.
+      var shown: Any? = null
+      _recentItems.subscriptionCount
+        .map { it > 0 }
         .distinctUntilChanged()
-        .collectLatest { (entities, playlists, hasAccess) ->
-          loadRecentVideosFromEntities(entities, playlists, hasAccess)
+        .collectLatest { isVisible ->
+          if (!isVisible) return@collectLatest
+          history.collectLatest { current ->
+            if (current == shown) return@collectLatest
+            val (entities, playlists, hasAccess) = current
+            loadRecentVideosFromEntities(entities, playlists, hasAccess)
+            shown = current
+          }
         }
     }
   }
@@ -138,9 +155,14 @@ class RecentlyPlayedViewModel(application: Application) : AndroidViewModel(appli
         }
       }
 
+      // Saved progress of every video in one query, keyed by file name
+      val db = org.koin.java.KoinJavaComponent.get<MpvExDatabase>(MpvExDatabase::class.java)
+      val savedProgress = db.videoDataDao().observePlaybackBadgeRows().first().associateBy { it.mediaTitle }
+      val entitiesByPath = allRecentEntities.asReversed().associateBy { it.filePath }
+
       // Create standalone video items
       for ((filePath, timestamp) in standaloneVideos) {
-        val entity = allRecentEntities.find { it.filePath == filePath }
+        val entity = entitiesByPath[filePath]
 
         // Check if this is a network URL
         val isNetworkUri = filePath.startsWith("http://", ignoreCase = true) ||
@@ -171,7 +193,7 @@ class RecentlyPlayedViewModel(application: Application) : AndroidViewModel(appli
 
         if (video != null) {
           // Fetch playback info for this video
-          val playbackState = playbackStateRepository.getVideoDataByTitle(video.displayName)
+          val playbackState = savedProgress[video.displayName]
           val watchedThreshold = browserPreferences.watchedThreshold.get()
 
           var progress: Float? = null
@@ -227,9 +249,9 @@ class RecentlyPlayedViewModel(application: Application) : AndroidViewModel(appli
       Log.e("RecentlyPlayedViewModel", "Error loading recent videos", e)
       _recentItems.value = emptyList()
       _recentVideos.value = emptyList()
-    } finally {
-      _isLoading.value = false
     }
+    // Not reached when cancelled: the next pass still has to fill the list.
+    _isLoading.value = false
   }
 
   private suspend fun createVideoFromFilePath(

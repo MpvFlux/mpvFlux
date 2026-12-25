@@ -103,6 +103,11 @@ class FolderIndexRepository(
   @Volatile
   private var lastSeedAttempt = 0L
 
+  // The last scan that was written to the index and the volumes mounted then, for comparing
+  // MediaStore against. Only kept in memory: the first scan of a process is always a full one.
+  @Volatile
+  private var lastScan: Pair<FolderViewScanner.ScanResult, Set<String>>? = null
+
   @Volatile
   private var rollupCache: Map<String, RolledFolder>? = null
 
@@ -151,16 +156,27 @@ class FolderIndexRepository(
   /**
    * One library-wide pass that writes ONLY the folders whose aggregates changed and removes
    * folders that no longer exist. Per-video rows of unchanged folders are left alone.
+   *
+   * With [onlyMediaStoreChanges] only the folders whose MediaStore rows changed since the last
+   * pass are checked on disk, and external volumes aren't walked. It falls back to the full pass
+   * when there is nothing to compare with.
    */
-  suspend fun reconcileAll() =
+  suspend fun reconcileAll(onlyMediaStoreChanges: Boolean = false) =
     withContext(Dispatchers.IO) {
       // Also when the scan fails, so an ejected volume's folders still leave the lists.
-      refreshMountedRoots()
+      val scanRoots = refreshMountedRoots()
       // Read before the scan: a change made while it runs then differs from what gets saved.
       val volumes = MediaSyncState.capture(context)
       resetStaleVideoCaches(volumes)
 
-      val result = FolderViewScanner.scanAllFolders(context)
+      val previous = lastScan?.takeIf { (_, roots) -> onlyMediaStoreChanges && roots == scanRoots }?.first
+      val indexed = if (previous != null) dao.getAllFolders().mapTo(HashSet()) { it.path } else emptySet()
+      val result =
+        if (previous != null && indexed.isNotEmpty()) {
+          FolderViewScanner.scanChangedFolders(context, previous, indexed)
+        } else {
+          FolderViewScanner.scanAllFolders(context)
+        }
       if (result == null) {
         Log.w(TAG, "Library scan failed, keeping existing index")
         return@withContext
@@ -217,17 +233,21 @@ class FolderIndexRepository(
 
         // A folder missing from the scan is only dropped if it could be inspected. An empty scan can
         // also mean "MediaStore not ready", so then it must be confirmed gone or empty.
+        val checked = result.checked
+        val foundVideos = if (checked == null) scanned.isNotEmpty() else result.rows.isNotEmpty()
         val removed =
           existing.keys.filter { path ->
-            if (path in scanned) return@filter false
+            // Folders a partial scan didn't look at are unchanged.
+            if (path in scanned || (checked != null && path !in checked)) return@filter false
             val state = folderState(path, roots)
-            state.confirmedEmpty || (state == FolderState.HAS_VIDEOS && scanned.isNotEmpty())
+            state.confirmedEmpty || (state == FolderState.HAS_VIDEOS && foundVideos)
           }
 
         if (upserts.isNotEmpty() || removed.isNotEmpty()) {
           dao.applyChanges(upserts, removed)
           invalidateRollup()
         }
+        lastScan = result to scanRoots
         Log.d(TAG, "Reconciled index: ${upserts.size} upserted, ${removed.size} removed, ${scanned.size} scanned")
       }
 
@@ -559,6 +579,7 @@ class FolderIndexRepository(
     withContext(Dispatchers.IO) {
       writeMutex.withLock {
         dao.clearAll()
+        lastScan = null
         invalidateRollup()
       }
     }

@@ -23,8 +23,9 @@ import app.marlboroadvance.mpvex.utils.storage.StorageVolumeUtils
  * are visible ([start] in MainActivity.onStart, [stop] in onStop):
  *
  * - Changes are coalesced for [DEBOUNCE_MS], so a download that updates its MediaStore row
- *   many times triggers one refresh, not dozens.
- * - SD cards and USB drives being mounted or removed trigger the same refresh, since a drive
+ *   many times triggers one refresh, not dozens. That refresh only re-reads the folders whose
+ *   MediaStore rows changed.
+ * - SD cards and USB drives being mounted or removed trigger a full refresh, since a drive
  *   MediaStore doesn't index never changes its table.
  * - Nothing is registered while the app is in the background or the player is open, so
  *   downloads finishing during playback don't make hidden lists reload.
@@ -36,7 +37,13 @@ object MediaStoreWatcher {
   private const val DEBOUNCE_MS = 1_000L
 
   private val handler = Handler(Looper.getMainLooper())
-  private val notifyRunnable = Runnable { MediaLibraryEvents.notifyChanged() }
+  // True when more than MediaStore rows may have changed since the last notification.
+  private var fullScanNeeded = false
+  private val notifyRunnable =
+    Runnable {
+      if (fullScanNeeded) MediaLibraryEvents.notifyChanged() else MediaLibraryEvents.notifyMediaStoreChanged()
+      fullScanNeeded = false
+    }
 
   private var observer: ContentObserver? = null
   private var volumeReceiver: BroadcastReceiver? = null
@@ -52,7 +59,7 @@ object MediaStoreWatcher {
 
     // Checked after registering, so a change can't slip in between.
     if (needsRefresh(appContext)) {
-      scheduleNotify()
+      scheduleNotify(fullScan = true)
     }
   }
 
@@ -71,7 +78,7 @@ object MediaStoreWatcher {
   private fun watchMediaStore(appContext: Context) {
     val newObserver = object : ContentObserver(handler) {
       override fun onChange(selfChange: Boolean) {
-        scheduleNotify()
+        scheduleNotify(fullScan = false)
       }
     }
     runCatching {
@@ -90,7 +97,7 @@ object MediaStoreWatcher {
   private fun watchVolumes(appContext: Context) {
     val newReceiver = object : BroadcastReceiver() {
       override fun onReceive(context: Context, intent: Intent) {
-        scheduleNotify()
+        scheduleNotify(fullScan = true)
       }
     }
     val filter = IntentFilter().apply {
@@ -113,7 +120,8 @@ object MediaStoreWatcher {
     }
   }
 
-  private fun scheduleNotify() {
+  private fun scheduleNotify(fullScan: Boolean) {
+    if (fullScan) fullScanNeeded = true
     handler.removeCallbacks(notifyRunnable)
     handler.postDelayed(notifyRunnable, DEBOUNCE_MS)
   }

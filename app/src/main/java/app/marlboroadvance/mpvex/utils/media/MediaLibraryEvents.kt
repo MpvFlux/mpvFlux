@@ -23,7 +23,19 @@ object MediaLibraryEvents {
   /** Folder or video-file paths affected by a change. Only emitted when the caller supplied paths. */
   val changedPaths: SharedFlow<Set<String>> = _changedPaths
 
+  private val _fullScanRequests =
+    MutableSharedFlow<Unit>(replay = 0, extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+  /** Emitted before [changes] when a change may not be visible in MediaStore (drives, app file operations). */
+  val fullScanRequests: SharedFlow<Unit> = _fullScanRequests
+
   fun notifyChanged() {
+    _fullScanRequests.tryEmit(Unit)
+    _changes.tryEmit(Unit)
+  }
+
+  /** MediaStore's video table changed: comparing its rows is enough to find the affected folders. */
+  fun notifyMediaStoreChanged() {
     _changes.tryEmit(Unit)
   }
 

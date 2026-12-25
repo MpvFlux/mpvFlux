@@ -665,6 +665,7 @@ fun GestureHandler(
           var gestureType: String? = null
           var hasStartedSeeking = false
           var initialVideoPosition = 0f
+          var lastSeekSecond = -1
           // Use the sensitivity preference instead of hardcoded value
           val seekSensitivity = horizontalSwipeSensitivity
           
@@ -708,7 +709,10 @@ fun GestureHandler(
                     
                     // Use the same seeking mechanism as seekbar scrubbing
                     // This will update the seekbar position and provide live preview
-                    viewModel.seekTo(clampedPosition.toInt())
+                    if (clampedPosition.toInt() != lastSeekSecond) {
+                      lastSeekSecond = clampedPosition.toInt()
+                      viewModel.seekTo(lastSeekSecond)
+                    }
                     
                     // Format and display time position updates
                     val currentPos = clampedPosition.toInt()

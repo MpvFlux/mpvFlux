@@ -37,7 +37,10 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,6 +51,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -98,13 +102,16 @@ class PlayerViewModel(
   private val subtitlesPreferences: SubtitlesPreferences by inject()
   private val advancedPreferences: AdvancedPreferences by inject()
   private val json: Json by inject()
-  private val playbackStateRepository: app.marlboroadvance.mpvex.domain.playbackstate.repository.PlaybackStateRepository by inject()
+  private val database: app.marlboroadvance.mpvex.database.MpvExDatabase by inject()
   private val wyzieRepository: WyzieSearchRepository by inject()
   private val introDbRepository: IntroDbRepository by inject()
 
   // Playlist items for the playlist sheet
   private val _playlistItems = kotlinx.coroutines.flow.MutableStateFlow<List<app.marlboroadvance.mpvex.ui.player.controls.components.sheets.PlaylistItem>>(emptyList())
   val playlistItems: kotlinx.coroutines.flow.StateFlow<List<app.marlboroadvance.mpvex.ui.player.controls.components.sheets.PlaylistItem>> = _playlistItems.asStateFlow()
+
+  // Builds the playlist items and then their metadata; a new refresh replaces the running one.
+  private var playlistRefreshJob: Job? = null
 
   // Playlist loading state - tracks when a playlist item is being loaded
   private val _isLoadingPlaylistItem = MutableStateFlow(false)
@@ -159,7 +166,7 @@ class PlayerViewModel(
   }
 
   // Cache for video metadata to avoid re-extracting — LruCache handles bounds + thread-safety
-  private val metadataCache = object : android.util.LruCache<String, Pair<String, String>>(100) {}
+  private val metadataCache = object : android.util.LruCache<String, Pair<String, String>>(PLAYLIST_METADATA_CACHE_SIZE) {}
 
   private fun updateMetadataCache(key: String, value: Pair<String, String>) {
     metadataCache.put(key, value)
@@ -545,9 +552,22 @@ class PlayerViewModel(
   private var pendingSeekOffset: Int = 0
   private var seekCoalesceJob: Job? = null
 
+  // Absolute seeks run one at a time and in order. While one runs only the newest target is
+  // kept, so dragging doesn't queue seeks nobody sees and the last position always wins.
+  private val seekRequests = Channel<Int>(Channel.CONFLATED)
+
+  init {
+    viewModelScope.launch(Dispatchers.IO) {
+      for (position in seekRequests) applySeek(position)
+    }
+  }
+
   private companion object {
     const val TAG = "PlayerViewModel"
     const val SEEK_COALESCE_DELAY_MS = 60L
+
+    // Two short strings per entry, so whole folders fit and aren't read again for every episode.
+    const val PLAYLIST_METADATA_CACHE_SIZE = 2_000
     val VALID_SUBTITLE_EXTENSIONS =
       setOf(
         // Common & modern
@@ -1111,30 +1131,31 @@ class PlayerViewModel(
   }
 
   fun seekTo(position: Int) {
-    viewModelScope.launch(Dispatchers.IO) {
-      val maxDuration = MPVLib.getPropertyInt("duration") ?: 0
-      var clampedPosition = position.coerceIn(0, maxDuration)
+    // Cancel pending relative seek before absolute seek
+    seekCoalesceJob?.cancel()
+    pendingSeekOffset = 0
+    val _ = seekRequests.trySend(position)
+  }
 
-      // Clamp within AB loop if active
-      val loopA = _abLoopA.value
-      val loopB = _abLoopB.value
-      if (loopA != null && loopB != null) {
-        val min = minOf(loopA.toInt(), loopB.toInt())
-        val max = maxOf(loopA.toInt(), loopB.toInt())
-        clampedPosition = clampedPosition.coerceIn(min, max)
-      }
+  private fun applySeek(position: Int) {
+    val maxDuration = MPVLib.getPropertyInt("duration") ?: 0
+    var clampedPosition = position.coerceIn(0, maxDuration)
 
-      if (clampedPosition !in 0..maxDuration) return@launch
-
-      // Cancel pending relative seek before absolute seek
-      seekCoalesceJob?.cancel()
-      pendingSeekOffset = 0
-      
-      // Use precise seeking for videos shorter than 2 minutes (120 seconds) or if preference is enabled
-      val shouldUsePreciseSeeking = playerPreferences.usePreciseSeeking.get() || maxDuration < 120
-      val seekMode = if (shouldUsePreciseSeeking) "absolute+exact" else "absolute+keyframes"
-      MPVLib.command("seek", clampedPosition.toString(), seekMode)
+    // Clamp within AB loop if active
+    val loopA = _abLoopA.value
+    val loopB = _abLoopB.value
+    if (loopA != null && loopB != null) {
+      val min = minOf(loopA.toInt(), loopB.toInt())
+      val max = maxOf(loopA.toInt(), loopB.toInt())
+      clampedPosition = clampedPosition.coerceIn(min, max)
     }
+
+    if (clampedPosition !in 0..maxDuration) return
+
+    // Use precise seeking for videos shorter than 2 minutes (120 seconds) or if preference is enabled
+    val shouldUsePreciseSeeking = playerPreferences.usePreciseSeeking.get() || maxDuration < 120
+    val seekMode = if (shouldUsePreciseSeeking) "absolute+exact" else "absolute+keyframes"
+    MPVLib.command("seek", clampedPosition.toString(), seekMode)
   }
 
   private fun coalesceSeek(offset: Int) {
@@ -1675,9 +1696,17 @@ class PlayerViewModel(
     // Per-item watched state is meaningless for network/M3U streams, so skip the DB lookups there.
     val supportsWatchedState = !activity.isCurrentPlaylistM3U()
 
+    // One query for the saved progress of every item.
+    val savedProgress =
+      if (supportsWatchedState) {
+        database.videoDataDao().observePlaybackBadgeRows().first().associateBy { it.mediaTitle }
+      } else {
+        emptyMap()
+      }
+
     return PerfTrace.time("PlayerViewModel", "getPlaylistData.map", thresholdMs = 16) {
       activity.playlist.mapIndexed { index, uri ->
-        val title = activity.getPlaylistItemTitle(uri)
+        val (title, mediaIdentifier) = activity.getPlaylistItemTitleAndIdentifier(uri)
         val path = uri.toString()
         val isCurrentlyPlaying = index == activity.playlistIndex
 
@@ -1688,7 +1717,7 @@ class PlayerViewModel(
         var itemProgress = if (isCurrentlyPlaying) currentProgress else 0f
         var itemWatched = isCurrentlyPlaying && currentProgress >= 95f
         if (!isCurrentlyPlaying && supportsWatchedState) {
-          val state = playbackStateRepository.getVideoDataByTitle(activity.getPlaylistItemMediaIdentifier(uri))
+          val state = savedProgress[mediaIdentifier]
           if (state != null) {
             itemWatched = state.hasBeenWatched
             itemProgress = if (state.lastPosition > 0 && state.timeRemaining > 0) {
@@ -1925,68 +1954,72 @@ class PlayerViewModel(
   }
 
   /**
-   * Refreshes the playlist items to update the currently playing indicator.
-   * Called when a new video starts playing to update the playlist UI.
+   * Brings the playlist items up to date. The full list (names, saved progress, durations) is only
+   * built while the playlist sheet is open, and the sheet calls this when it opens. While it is
+   * closed a new video only moves the "now playing" marker of a list that was already built.
    */
   fun refreshPlaylistItems() {
-    viewModelScope.launch(Dispatchers.IO) {
-      val updatedItems = getPlaylistData()
-      if (updatedItems != null) {
-        // Clear cache if playlist size changed
-        if (_playlistItems.value.size != updatedItems.size) {
-          metadataCache.evictAll()
-        }
-
+    playlistRefreshJob?.cancel()
+    if (sheetShown.value != Sheets.Playlist) {
+      markCurrentPlaylistItem()
+      return
+    }
+    playlistRefreshJob =
+      viewModelScope.launch(Dispatchers.IO) {
+        val updatedItems = getPlaylistData() ?: return@launch
+        ensureActive()
         _playlistItems.value = updatedItems
+        loadPlaylistMetadata(updatedItems)
+      }
+  }
 
-        // Load metadata asynchronously in the background
-        loadPlaylistMetadataAsync(updatedItems)
+  /** Moves the "now playing" marker without rebuilding, or drops a list built for another playlist. */
+  private fun markCurrentPlaylistItem() {
+    val activity = host as? PlayerActivity ?: return
+    val uris = activity.playlist
+    val currentIndex = activity.playlistIndex
+    _playlistItems.update { items ->
+      if (items.size != uris.size || items.indices.any { items[it].uri != uris[it] }) {
+        emptyList()
+      } else {
+        items.map { item ->
+          val isPlaying = item.index == currentIndex
+          if (item.isPlaying == isPlaying) item else item.copy(isPlaying = isPlaying)
+        }
       }
     }
   }
 
   /**
-   * Loads metadata for all playlist items asynchronously in the background.
-   * Updates the playlist items as metadata becomes available.
-   * Uses batched updates to avoid O(n²) complexity with large playlists.
-   * Skips metadata extraction for M3U playlists (network streams).
+   * Loads durations and resolutions that aren't cached yet and adds them to the playlist items in
+   * batches, to avoid O(n²) updates with large playlists. Stops when the sheet is closed; what is
+   * still missing is loaded the next time it opens. Skips M3U playlists (network streams).
    */
-  private fun loadPlaylistMetadataAsync(items: List<app.marlboroadvance.mpvex.ui.player.controls.components.sheets.PlaylistItem>) {
-    viewModelScope.launch(Dispatchers.IO) {
-      // Skip metadata extraction for M3U playlists
-      val activity = host as? PlayerActivity
-      if (activity?.isCurrentPlaylistM3U() == true) {
-        Log.d(TAG, "Skipping metadata extraction for M3U playlist")
-        return@launch
+  private suspend fun loadPlaylistMetadata(items: List<app.marlboroadvance.mpvex.ui.player.controls.components.sheets.PlaylistItem>) {
+    if (isPlaylistM3U()) {
+      Log.d(TAG, "Skipping metadata extraction for M3U playlist")
+      return
+    }
+
+    val batchSize = 5
+    items.filter { metadataCache.get(it.uri.toString()) == null }.chunked(batchSize).forEach { batch ->
+      val updates = mutableMapOf<String, Pair<String, String>>()
+
+      batch.forEach { item ->
+        currentCoroutineContext().ensureActive()
+        if (sheetShown.value != Sheets.Playlist) return
+
+        val cacheKey = item.uri.toString()
+        val metadata = getVideoMetadata(item.uri)
+        updateMetadataCache(cacheKey, metadata)
+        updates[cacheKey] = metadata
       }
 
-      // Limit concurrent metadata extraction to avoid overwhelming resources
-      val batchSize = 5
-      items.chunked(batchSize).forEach { batch ->
-        val updates = mutableMapOf<String, Pair<String, String>>()
-
-        // Extract metadata for the batch
-        batch.forEach { item ->
-          val cacheKey = item.uri.toString()
-
-          // Skip if already in cache (LruCache is thread-safe)
-          if (metadataCache.get(cacheKey) == null) {
-            // Extract metadata
-            val (durationStr, resolutionStr) = getVideoMetadata(item.uri)
-
-            // Update cache and track update
-            updateMetadataCache(cacheKey, durationStr to resolutionStr)
-            updates[cacheKey] = durationStr to resolutionStr
-          }
-        }
-
-        // Apply all batched updates at once (single playlist update)
-        if (updates.isNotEmpty()) {
-          _playlistItems.value = _playlistItems.value.map { currentItem ->
-            val cacheKey = currentItem.uri.toString()
-            val (durationStr, resolutionStr) = updates[cacheKey] ?: return@map currentItem
-            currentItem.copy(duration = durationStr, resolution = resolutionStr)
-          }
+      // Apply all batched updates at once (single playlist update)
+      _playlistItems.update { current ->
+        current.map { currentItem ->
+          val (durationStr, resolutionStr) = updates[currentItem.uri.toString()] ?: return@map currentItem
+          currentItem.copy(duration = durationStr, resolution = resolutionStr)
         }
       }
     }

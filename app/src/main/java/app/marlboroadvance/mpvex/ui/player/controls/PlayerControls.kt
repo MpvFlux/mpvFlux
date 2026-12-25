@@ -240,6 +240,8 @@ fun PlayerControls(
   val showDoubleTapOvals by playerPreferences.showDoubleTapOvals.collectAsState()
   val showSeekTime by playerPreferences.showSeekTimeWhileSeeking.collectAsState()
   var isSeeking by remember { mutableStateOf(false) }
+  // Last second sent while dragging the seekbar. Not state: nothing on screen depends on it.
+  val lastScrubSecond = remember { intArrayOf(-1) }
   var resetControlsTimestamp by remember { mutableLongStateOf(0L) }
   val seekText by viewModel.seekText.collectAsStateWithLifecycle()
   val currentChapter by MPVLib.propInt["chapter"].collectAsStateWithLifecycle()
@@ -850,10 +852,15 @@ fun PlayerControls(
                 if (!isSeeking) {
                   wasPlayerAlreadyPaused = paused ?: false
                   if (!wasPlayerAlreadyPaused) viewModel.pause()
+                  lastScrubSecond[0] = -1
                 }
                 isSeeking = true
                 resetControlsTimestamp = System.currentTimeMillis()
-                viewModel.seekTo(it.toInt())
+                val second = it.toInt()
+                if (second != lastScrubSecond[0]) {
+                  lastScrubSecond[0] = second
+                  viewModel.seekTo(second)
+                }
               },
               onValueChangeFinished = {
                 isSeeking = false
