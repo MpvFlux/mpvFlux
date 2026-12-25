@@ -79,7 +79,6 @@ fun PlayerSheets(
   onMakeDefaultSpeed: (Float) -> Unit,
   onResetDefaultSpeed: () -> Unit,
   // More sheet
-  sleepTimerTimeRemaining: Int,
   onStartSleepTimer: (Int) -> Unit,
   onOpenPanel: (Panels) -> Unit,
   onShowSheet: (Sheets) -> Unit,
@@ -237,8 +236,11 @@ fun PlayerSheets(
       }
 
       Sheets.More -> {
+        // Ticks every second while a sleep timer runs, so it is only collected while this
+        // sheet is open and never recomposes the player controls.
+        val remainingTime by viewModel.remainingTime.collectAsStateWithLifecycle()
         MoreSheet(
-          remainingTime = sleepTimerTimeRemaining,
+          remainingTime = remainingTime,
           onStartTimer = onStartSleepTimer,
           onDismissRequest = onDismissRequest,
           onEnterFiltersPanel = { onOpenPanel(Panels.VideoFilters) },
