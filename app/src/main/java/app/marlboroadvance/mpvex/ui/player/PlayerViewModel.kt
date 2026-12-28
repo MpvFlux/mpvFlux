@@ -988,20 +988,6 @@ class PlayerViewModel(
   private fun currentSubtitleId(property: String): Int =
     MPVLib.getPropertyString(property)?.toIntOrNull() ?: 0
 
-  fun toggleSubtitle(id: Int) {
-    val primarySid = currentSubtitleId("sid")
-    val secondarySid = currentSubtitleId("secondary-sid")
-
-    subtitlesTurnedOffByUser = id == primarySid
-    when {
-      id == primarySid -> MPVLib.setPropertyString("sid", "no")
-      id == secondarySid -> MPVLib.setPropertyString("secondary-sid", "no")
-      primarySid <= 0 -> MPVLib.setPropertyInt("sid", id)
-      secondarySid <= 0 -> MPVLib.setPropertyInt("secondary-sid", id)
-      else -> MPVLib.setPropertyInt("sid", id)
-    }
-  }
-
   fun isSubtitleSelected(id: Int): Boolean {
     val primarySid = currentSubtitleId("sid")
     val secondarySid = currentSubtitleId("secondary-sid")

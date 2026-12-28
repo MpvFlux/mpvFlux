@@ -2171,10 +2171,6 @@ class PlayerActivity :
     // "off", which is treated as "pick automatically again".
     viewModel.subtitlesTurnedOffByUser = state.sid == SID_OFF_BY_USER
 
-    if (state.secondarySid > 0) {
-      player.secondarySid = state.secondarySid
-    }
-
     if (state.aid > 0) {
       player.aid = state.aid
     }

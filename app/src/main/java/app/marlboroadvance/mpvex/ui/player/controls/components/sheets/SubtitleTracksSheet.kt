@@ -156,7 +156,6 @@ fun SubtitlesSheet(
             title = getTrackTitle(track),
             isSelected = isSelected,
             onClick = { onToggleSubtitle(track.id) },
-            multiSelect = true,
             metadata = metadata,
             position = item.position,
             trailingContent = if (track.external == true) {
