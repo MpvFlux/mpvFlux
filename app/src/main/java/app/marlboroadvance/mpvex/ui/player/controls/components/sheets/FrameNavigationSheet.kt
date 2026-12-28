@@ -7,25 +7,18 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import android.content.Context
 import android.widget.Toast
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,19 +44,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
-import app.marlboroadvance.mpvex.presentation.components.PlayerSheet
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import `is`.xyz.mpv.MPVLib
+import androidx.compose.material3.FilledTonalIconButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -141,8 +132,12 @@ fun FrameNavigationSheet(
     }
   }
 
-  PlayerSheet(onDismissRequest = onDismissRequest) {
-    FrameNavigationCard(
+  PlayerOptionsSheet(
+    title = stringResource(R.string.player_sheets_frame_navigation_title),
+    onDismissRequest = onDismissRequest,
+    dimBackground = false,
+  ) {
+    FrameNavigationContent(
       onPreviousFrame = {
         if (!isFrameStepping) {
           coroutineScope.launch {
@@ -205,7 +200,10 @@ fun FrameNavigationSheet(
       },
       title = {
         Column {
-          FrameNavigationCardTitle(onClose = onDismissRequest)
+          // A side sheet has the title and close button in its header.
+          if (!LocalSheetShowsClose.current) {
+            FrameNavigationTitle(onClose = LocalOverlayDismiss.current)
+          }
           IncludeSubsToggle(
             includeSubs = includeSubtitlesInSnapshot,
             setIncludeSubs = { checked ->
@@ -223,7 +221,7 @@ fun FrameNavigationSheet(
 }
 
 @Composable
-private fun FrameNavigationCard(
+private fun FrameNavigationContent(
   onPreviousFrame: () -> Unit,
   onNextFrame: () -> Unit,
   onPlayPause: () -> Unit,
@@ -240,14 +238,6 @@ private fun FrameNavigationCard(
   title: @Composable () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val panelCardsColors = CardDefaults.cardColors(
-    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-  )
-
-  val windowInfo = LocalWindowInfo.current
-  val isLandscape = windowInfo.containerSize.width > windowInfo.containerSize.height
-
   // Seekbar state management
   var userSliderPosition by remember { mutableFloatStateOf(0f) }
   var isSeeking by remember { mutableStateOf(false) }
@@ -272,150 +262,46 @@ private fun FrameNavigationCard(
       .collect { if (sliderState.value != it) sliderState.value = it }
   }
 
-  Card(
-    modifier =
-      modifier
-        .widthIn(max = CardMaxWidth)
-        .animateContentSize(),
-    colors = panelCardsColors,
-  ) {
-    Column(
-      Modifier
-        .verticalScroll(rememberScrollState())
-        .padding(
-          horizontal = MaterialTheme.spacing.medium,
-          vertical = MaterialTheme.spacing.smaller,
-        ),
-      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-    ) {
-      title()
-
-      val sliderLabel = stringResource(R.string.player_sheets_frame_navigation_title)
-      // Video seeking slider
-      Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.fillMaxWidth(),
-      ) {
-        Slider(
-          state = sliderState,
-          onValueChange = { newValue ->
-            if (!isSeeking) isSeeking = true
-            userSliderPosition = newValue.coerceIn(0f, 1f)
-            sliderState.value = userSliderPosition
-            // Optional live-seek for responsiveness
-            val newPosition = (userSliderPosition * duration).toInt()
-            onSeekTo(newPosition, false)
-          },
-          onValueChangeFinished = {
-            // Commit final seek and return control to player updates
-            val finalPosition = (userSliderPosition * duration).toInt()
-            onSeekTo(finalPosition, true)
-            isSeeking = false
-          },
-          modifier = Modifier.fillMaxWidth().semantics { contentDescription = sliderLabel },
-        )
-      }
-
-      // Define button colors to make disabled buttons look the same as enabled
-      val buttonColors =
-        ButtonDefaults.buttonColors(
-          containerColor = MaterialTheme.colorScheme.primary,
-          contentColor = MaterialTheme.colorScheme.onPrimary,
-        )
-
-      // Frame info, timestamp and navigation buttons
-      if (isLandscape) {
-        FrameNavigationLandscape(
-          currentFrame = currentFrame,
-          totalFrames = totalFrames,
-          timestamp = timestamp,
-          onPreviousFrame = onPreviousFrame,
-          onPlayPause = onPlayPause,
-          isPaused = isPaused,
-          onNextFrame = onNextFrame,
-          onSnapshot = onSnapshot,
-          isSnapshotLoading = isSnapshotLoading,
-          isFrameStepping = isFrameStepping,
-          buttonColors = buttonColors,
-        )
-      } else {
-        FrameNavigationPortrait(
-          currentFrame = currentFrame,
-          totalFrames = totalFrames,
-          timestamp = timestamp,
-          onPreviousFrame = onPreviousFrame,
-          onPlayPause = onPlayPause,
-          isPaused = isPaused,
-          onNextFrame = onNextFrame,
-          onSnapshot = onSnapshot,
-          isSnapshotLoading = isSnapshotLoading,
-          isFrameStepping = isFrameStepping,
-          buttonColors = buttonColors,
-        )
-      }
-    }
-  }
-}
-
-@Composable
-private fun FrameNavigationLandscape(
-  currentFrame: Int,
-  totalFrames: Int,
-  timestamp: String,
-  onPreviousFrame: () -> Unit,
-  onPlayPause: () -> Unit,
-  isPaused: Boolean,
-  onNextFrame: () -> Unit,
-  onSnapshot: () -> Unit,
-  isSnapshotLoading: Boolean,
-  isFrameStepping: Boolean,
-  buttonColors: androidx.compose.material3.ButtonColors,
-) {
-  Row(
-    modifier = Modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.SpaceBetween,
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    // Left side: Frame and timestamp info
-    FrameInfoDisplay(currentFrame, totalFrames, timestamp)
-
-    // Right side: Control buttons
-    ControlButtons(
-      onPreviousFrame = onPreviousFrame,
-      onPlayPause = onPlayPause,
-      isPaused = isPaused,
-      onNextFrame = onNextFrame,
-      onSnapshot = onSnapshot,
-      isSnapshotLoading = isSnapshotLoading,
-      isFrameStepping = isFrameStepping,
-      buttonColors = buttonColors,
-    )
-  }
-}
-
-@Composable
-private fun FrameNavigationPortrait(
-  currentFrame: Int,
-  totalFrames: Int,
-  timestamp: String,
-  onPreviousFrame: () -> Unit,
-  onPlayPause: () -> Unit,
-  isPaused: Boolean,
-  onNextFrame: () -> Unit,
-  onSnapshot: () -> Unit,
-  isSnapshotLoading: Boolean,
-  isFrameStepping: Boolean,
-  buttonColors: androidx.compose.material3.ButtonColors,
-) {
   Column(
-    modifier = Modifier.fillMaxWidth(),
-    horizontalAlignment = Alignment.CenterHorizontally,
-    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+    modifier
+      .fillMaxWidth()
+      .verticalScroll(rememberScrollState())
+      .padding(
+        horizontal = MaterialTheme.spacing.medium,
+        vertical = MaterialTheme.spacing.smaller,
+      ),
+    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
   ) {
-    // Frame and timestamp info
+    title()
+
+    val sliderLabel = stringResource(R.string.player_sheets_frame_navigation_title)
+    // Video seeking slider
+    Column(
+      horizontalAlignment = Alignment.CenterHorizontally,
+      modifier = Modifier.fillMaxWidth(),
+    ) {
+      Slider(
+        state = sliderState,
+        onValueChange = { newValue ->
+          if (!isSeeking) isSeeking = true
+          userSliderPosition = newValue.coerceIn(0f, 1f)
+          sliderState.value = userSliderPosition
+          // Optional live-seek for responsiveness
+          val newPosition = (userSliderPosition * duration).toInt()
+          onSeekTo(newPosition, false)
+        },
+        onValueChangeFinished = {
+          // Commit final seek and return control to player updates
+          val finalPosition = (userSliderPosition * duration).toInt()
+          onSeekTo(finalPosition, true)
+          isSeeking = false
+        },
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = sliderLabel },
+      )
+    }
+
     FrameInfoDisplay(currentFrame, totalFrames, timestamp)
 
-    // Control buttons
     ControlButtons(
       onPreviousFrame = onPreviousFrame,
       onPlayPause = onPlayPause,
@@ -424,7 +310,7 @@ private fun FrameNavigationPortrait(
       onSnapshot = onSnapshot,
       isSnapshotLoading = isSnapshotLoading,
       isFrameStepping = isFrameStepping,
-      buttonColors = buttonColors,
+      modifier = Modifier.align(Alignment.CenterHorizontally),
     )
   }
 }
@@ -485,83 +371,66 @@ private fun ControlButtons(
   onSnapshot: () -> Unit,
   isSnapshotLoading: Boolean,
   isFrameStepping: Boolean,
-  buttonColors: androidx.compose.material3.ButtonColors,
+  modifier: Modifier = Modifier,
 ) {
+  val enabled = !isSnapshotLoading && !isFrameStepping
   Row(
+    modifier = modifier,
     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    Button(
+    ControlButton(
+      icon = ImageVector.vectorResource(R.drawable.ic_sym_fast_rewind_fill),
+      label = stringResource(R.string.cd_frame_back),
       onClick = onPreviousFrame,
-      modifier = Modifier.size(ComponentSize.containerHero),
-      enabled = !isSnapshotLoading && !isFrameStepping,
-      colors = buttonColors,
-      contentPadding = PaddingValues(0.dp),
-      shapes = ButtonDefaults.shapes(),
-    ) {
-      Icon(
-        ImageVector.vectorResource(R.drawable.ic_sym_fast_rewind_fill),
-        contentDescription = stringResource(R.string.cd_frame_back),
-        modifier = Modifier.size(MaterialTheme.spacing.larger),
-      )
-    }
-
-    Button(
+      enabled = enabled,
+    )
+    ControlButton(
+      icon = ImageVector.vectorResource(if (isPaused) R.drawable.ic_sym_play_arrow_fill else R.drawable.ic_sym_pause_fill),
+      label = stringResource(if (isPaused) R.string.cd_play else R.string.cd_pause),
       onClick = onPlayPause,
-      modifier = Modifier.size(ComponentSize.containerHero),
-      enabled = !isSnapshotLoading && !isFrameStepping,
-      colors = buttonColors,
-      contentPadding = PaddingValues(0.dp),
-      shapes = ButtonDefaults.shapes(),
-    ) {
-      Icon(
-        if (isPaused) ImageVector.vectorResource(R.drawable.ic_sym_play_arrow_fill) else ImageVector.vectorResource(R.drawable.ic_sym_pause_fill),
-        contentDescription = stringResource(if (isPaused) R.string.cd_play else R.string.cd_pause),
-        modifier = Modifier.size(MaterialTheme.spacing.larger),
-      )
-    }
-
-    Button(
+      enabled = enabled,
+    )
+    ControlButton(
+      icon = ImageVector.vectorResource(R.drawable.ic_sym_fast_forward_fill),
+      label = stringResource(R.string.cd_frame_forward),
       onClick = onNextFrame,
-      modifier = Modifier.size(ComponentSize.containerHero),
-      enabled = !isSnapshotLoading && !isFrameStepping,
-      colors = buttonColors,
-      contentPadding = PaddingValues(0.dp),
-      shapes = ButtonDefaults.shapes(),
-    ) {
-      Icon(
-        ImageVector.vectorResource(R.drawable.ic_sym_fast_forward_fill),
-        contentDescription = stringResource(R.string.cd_frame_forward),
-        modifier = Modifier.size(MaterialTheme.spacing.larger),
-      )
-    }
-
-    Button(
+      enabled = enabled,
+    )
+    ControlButton(
+      icon = ImageVector.vectorResource(R.drawable.ic_sym_photo_camera_fill),
+      label = stringResource(R.string.cd_take_snapshot),
       onClick = onSnapshot,
-      modifier = Modifier.size(ComponentSize.containerHero),
-      enabled = !isSnapshotLoading && !isFrameStepping,
-      colors = buttonColors,
-      contentPadding = PaddingValues(0.dp),
-      shapes = ButtonDefaults.shapes(),
-    ) {
-      if (isSnapshotLoading) {
-        LoadingIndicator(
-          modifier = Modifier.size(MaterialTheme.spacing.larger),
-          color = MaterialTheme.colorScheme.primary,
-        )
-      } else {
-        Icon(
-          ImageVector.vectorResource(R.drawable.ic_sym_photo_camera_fill),
-          contentDescription = stringResource(R.string.cd_take_snapshot),
-          modifier = Modifier.size(MaterialTheme.spacing.larger),
-        )
-      }
+      enabled = enabled,
+      loading = isSnapshotLoading,
+    )
+  }
+}
+
+@Composable
+private fun ControlButton(
+  icon: ImageVector,
+  label: String,
+  onClick: () -> Unit,
+  enabled: Boolean,
+  loading: Boolean = false,
+) {
+  FilledTonalIconButton(
+    onClick = onClick,
+    modifier = Modifier.size(ComponentSize.containerHero),
+    enabled = enabled,
+    shapes = IconButtonDefaults.shapes(),
+  ) {
+    if (loading) {
+      LoadingIndicator(modifier = Modifier.size(MaterialTheme.spacing.larger))
+    } else {
+      Icon(icon, contentDescription = label, modifier = Modifier.size(MaterialTheme.spacing.larger))
     }
   }
 }
 
 @Composable
-private fun FrameNavigationCardTitle(
+private fun FrameNavigationTitle(
   onClose: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -744,5 +613,3 @@ private suspend fun takeSnapshot(
     }
   }
 }
-
-private val CardMaxWidth = 520.dp

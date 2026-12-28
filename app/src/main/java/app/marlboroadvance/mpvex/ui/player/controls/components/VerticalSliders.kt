@@ -45,6 +45,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.animation.core.Animatable
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
+import androidx.compose.material3.VerticalSlider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.graphicsLayer
@@ -55,8 +58,10 @@ import androidx.compose.ui.semantics.stateDescription
 import kotlin.math.roundToInt
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 
 fun percentage(
   value: Float,
@@ -73,9 +78,12 @@ fun percentage(
 // gesture sliders:
 //
 //   [ value pill ]   <- current value, stable above the capsule, never under the fill
-//   (  capsule    )  <- solid surface-container track; primary fill grows up from
-//   (   fill      )     the bottom, volume boost overlays in the error red
+//   (  capsule    )  <- M3 VerticalSlider without a thumb: the track fills the capsule and
+//   (   fill      )     grows up from the bottom, volume boost overlays in the error red
 //   (   icon      )  <- 24dp Material Symbols icon pinned near the capsule's bottom
+//
+// The bars only show the level while the finger swipes over the video, so the slider is
+// disabled for touch and has no thumb.
 //
 // The capsule is a solid tonal surface (no glass, borders, gradients or shadows) so
 // it stays readable over bright and dark video in both themes. The value itself
@@ -85,6 +93,7 @@ fun percentage(
 private val SliderCapsuleWidth = 48.dp
 private val SliderCapsuleHeight = 200.dp
 private val SliderInnerPadding = 4.dp
+private val SliderTrackWidth = SliderCapsuleWidth - SliderInnerPadding * 2
 private val SliderIconSize = 24.dp
 private val SliderIconBottomPadding = 12.dp
 private val SliderBorderWidth = 1.dp
@@ -115,7 +124,7 @@ private fun SliderPillText(text: String, color: () -> Color) {
 }
 
 @Composable
-fun VerticalSlider(
+fun PlayerLevelBar(
   value: Float,
   range: ClosedFloatingPointRange<Float>,
   modifier: Modifier = Modifier,
@@ -170,6 +179,11 @@ fun VerticalSlider(
     label = "vsliderheight",
   )
 
+  val sliderState = remember { SliderState(value = currentPercentage) }
+  LaunchedEffect(sliderState) {
+    snapshotFlow { fillFraction.value.coerceIn(0f, 1f) }.collect { sliderState.value = it }
+  }
+
   val overflowPercentage = if (overflowRange != null && overflowValue != null) {
     percentage(overflowValue, overflowRange)
   } else {
@@ -215,34 +229,56 @@ fun VerticalSlider(
         .weight(1f, fill = false)
         .width(SliderCapsuleWidth)
         .height(SliderCapsuleHeight)
+        // The column above already announces the level.
+        .clearAndSetSemantics {}
         .clip(CircleShape)
         .background(capsuleColor)
         .border(SliderBorderWidth, borderColor, CircleShape),
       contentAlignment = Alignment.BottomCenter,
     ) {
-      val fillColor = MaterialTheme.colorScheme.primary
       val overflowColor = MaterialTheme.colorScheme.error
       val showOverflow = overflowRange != null && overflowValue != null
-      // Inner track, inset so the fill reads as floating inside the capsule. Its tint
-      // keeps the unfilled part distinct from the fill and the capsule edge.
-      Box(
-        modifier = Modifier
-          .fillMaxSize()
-          .padding(SliderInnerPadding)
-          .clip(CircleShape)
-          .background(MaterialTheme.colorScheme.secondaryContainer)
-          .onSizeChanged { trackHeightPx = it.height }
-          .drawBehind {
-            val fillHeight = size.height * fillFraction.value.coerceIn(0f, 1f)
-            val fillTop = Offset(0f, size.height - fillHeight)
-            drawRect(fillColor, topLeft = fillTop, size = Size(size.width, fillHeight))
-            // Volume boost above 100%: a red warning band capping the top of the fill, so the
-            // boosted amount reads as extra capacity beyond it rather than a recolored base.
-            if (showOverflow) {
-              val overflowHeight = fillHeight * overflowFraction.value.coerceIn(0f, 1f)
-              drawRect(overflowColor, topLeft = fillTop, size = Size(size.width, overflowHeight))
-            }
-          },
+      VerticalSlider(
+        state = sliderState,
+        onValueChange = {},
+        modifier = Modifier.fillMaxSize(),
+        enabled = false,
+        topToBottom = false,
+        thumb = {},
+        track = { state ->
+          // Inset so the fill reads as floating inside the capsule. The clip gives the round
+          // ends, so the fill keeps a straight top edge at every level.
+          SliderDefaults.Track(
+            sliderState = state,
+            trackCornerSize = 0.dp,
+            modifier = Modifier
+              .padding(vertical = SliderInnerPadding)
+              .width(SliderTrackWidth)
+              .clip(CircleShape)
+              .onSizeChanged { trackHeightPx = it.height }
+              .drawWithContent {
+                drawContent()
+                // Volume boost above 100%: a red warning band capping the top of the fill, so the
+                // boosted amount reads as extra capacity beyond it rather than a recolored base.
+                if (showOverflow) {
+                  val fillHeight = size.height * state.value
+                  drawRect(
+                    color = overflowColor,
+                    topLeft = Offset(0f, size.height - fillHeight),
+                    size = Size(size.width, fillHeight * overflowFraction.value.coerceIn(0f, 1f)),
+                  )
+                }
+              },
+            colors = SliderDefaults.colors(
+              activeTrackColor = MaterialTheme.colorScheme.primary,
+              // Keeps the unfilled part distinct from the fill and the capsule edge.
+              inactiveTrackColor = MaterialTheme.colorScheme.secondaryContainer,
+            ),
+            drawStopIndicator = null,
+            thumbTrackGapSize = 0.dp,
+            trackInsideCornerSize = 0.dp,
+          )
+        },
       )
 
       if (icon != null) {
@@ -305,7 +341,7 @@ fun VerticalSlider(
 }
 
 @Composable
-fun VerticalSlider(
+fun PlayerLevelBar(
   value: Int,
   range: ClosedRange<Int>,
   modifier: Modifier = Modifier,
@@ -316,7 +352,7 @@ fun VerticalSlider(
   isBoost: Boolean = false,
   isZero: Boolean = false,
 ) {
-  VerticalSlider(
+  PlayerLevelBar(
     value = value.toFloat(),
     range = range.start.toFloat()..range.endInclusive.toFloat(),
     modifier = modifier,
@@ -338,7 +374,7 @@ fun BrightnessSlider(
   val coercedBrightness = brightness.coerceIn(range)
   val percentage = percentage(coercedBrightness, range)
 
-  VerticalSlider(
+  PlayerLevelBar(
     value = coercedBrightness,
     range = range,
     modifier = modifier,
@@ -371,7 +407,7 @@ fun VolumeSlider(
 
   val label = getVolumeSliderText(volume, mpvVolume, boostVolume, percentageValue, displayAsPercentage)
 
-  VerticalSlider(
+  PlayerLevelBar(
     value = if (displayAsPercentage) percentageValue.toFloat() else volume.toFloat(),
     range = if (displayAsPercentage) 0f..100f else range.start.toFloat()..range.endInclusive.toFloat(),
     modifier = modifier,

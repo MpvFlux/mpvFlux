@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,7 +29,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -45,7 +45,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.ui.browser.states.DelayedLoadingIndicator
 import app.marlboroadvance.mpvex.utils.storage.StorageVolumeUtils
@@ -54,8 +53,15 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
+import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** Subtitle file picker, shown as a bottom sheet like [FolderPickerSheet]. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FilePickerDialog(
   modifier: Modifier = Modifier,
@@ -176,181 +182,182 @@ fun FilePickerDialog(
   val configuration = LocalConfiguration.current
   val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
 
-  androidx.compose.ui.window.Dialog(
+  val sheetState = rememberBottomSheetState(
+    initialValue = SheetValue.Hidden,
+    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+  )
+  val close = rememberSheetCloser(sheetState)
+
+  ModalBottomSheet(
+    containerColor = sheetContainerColor(),
     onDismissRequest = onDismiss,
-    properties = DialogProperties(usePlatformDefaultWidth = false),
+    sheetState = sheetState,
+    dragHandle = { BottomSheetDefaults.DragHandle() },
   ) {
-      Surface(
-          modifier = modifier.fillMaxWidth(if (isPortrait) 0.9f else 0.50f),
-          shape = MaterialTheme.shapes.extraLarge,
-          color = MaterialTheme.colorScheme.surfaceContainerHigh,
-      ) {
-          Column(
-              modifier = Modifier.padding(MaterialTheme.spacing.large),
-              verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
+    Column(
+      modifier = modifier
+        .fillMaxWidth()
+        .padding(horizontal = MaterialTheme.spacing.large)
+        .padding(bottom = MaterialTheme.spacing.smaller),
+      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
+    ) {
+      // Title Section - orientation-aware layout
+      if (isPortrait) {
+        // Portrait: title/path stacked on top, nav buttons centered below
+        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)) {
+          Column(modifier = Modifier.fillMaxWidth()) {
+              Text(
+                text = stringResource(R.string.select_subtitle),
+                style = MaterialTheme.typography.titleLarge,
+              )
+              Text(
+                text = displayName,
+                style = MaterialTheme.typography.bodyMediumEmphasized,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                  .padding(top = MaterialTheme.spacing.extraSmall)
+                  .basicMarquee(),
+              )
+          }
+          Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small, Alignment.CenterHorizontally),
           ) {
-              // Title Section - orientation-aware layout
-              if (isPortrait) {
-                // Portrait: title/path stacked on top, nav buttons centered below
-                Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)) {
-                  Column(modifier = Modifier.fillMaxWidth()) {
-                      Text(
-                        text = stringResource(R.string.select_subtitle),
-                        style = MaterialTheme.typography.titleLarge,
-                      )
-                      Text(
-                        text = displayName,
-                        style = MaterialTheme.typography.bodyMediumEmphasized,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                          .padding(top = MaterialTheme.spacing.extraSmall)
-                          .basicMarquee(),
-                      )
-                  }
-                  Row(
-                      modifier = Modifier.fillMaxWidth(),
-                      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small, Alignment.CenterHorizontally),
-                  ) {
-                    NavigationButtons(
-                      selectedPath = selectedPath,
-                      onBack = { selectedPath = currentDir?.parent },
-                      onHome = { selectedPath = Environment.getExternalStorageDirectory().absolutePath },
-                      onSystemPicker = onSystemPickerRequest,
-                      buttonSize = ComponentSize.containerLarge,
-                      iconSize = IconSize.large,
-                    )
-                  }
-                }
-              } else {
-                // Landscape: title/path left, nav buttons right (same row)
-                Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)) {
-                  Row(
-                      modifier = Modifier.fillMaxWidth(),
-                      horizontalArrangement = Arrangement.SpaceBetween,
-                      verticalAlignment = Alignment.CenterVertically
-                  ) {
-                      Column(modifier = Modifier.weight(1f)) {
-                          Text(
-                            text = stringResource(R.string.select_subtitle),
-                            style = MaterialTheme.typography.titleLarge,
-                          )
-                          Text(
-                            text = displayName,
-                            style = MaterialTheme.typography.bodyMediumEmphasized,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                              .padding(top = MaterialTheme.spacing.extraSmall)
-                              .basicMarquee(),
-                          )
-                      }
-                      Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)) {
-                        NavigationButtons(
-                          selectedPath = selectedPath,
-                          onBack = { selectedPath = currentDir?.parent },
-                          onHome = { selectedPath = Environment.getExternalStorageDirectory().absolutePath },
-                          onSystemPicker = onSystemPickerRequest,
-                          buttonSize = ComponentSize.container,
-                          iconSize = IconSize.medium,
-                        )
-                      }
-                  }
-                }
+            NavigationButtons(
+              selectedPath = selectedPath,
+              onBack = { selectedPath = currentDir?.parent },
+              onHome = { selectedPath = Environment.getExternalStorageDirectory().absolutePath },
+              onSystemPicker = { close(onSystemPickerRequest) },
+              buttonSize = ComponentSize.containerLarge,
+              iconSize = IconSize.large,
+            )
+          }
+        }
+      } else {
+        // Landscape: title/path left, nav buttons right (same row)
+        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)) {
+          Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically
+          ) {
+              Column(modifier = Modifier.weight(1f)) {
+                  Text(
+                    text = stringResource(R.string.select_subtitle),
+                    style = MaterialTheme.typography.titleLarge,
+                  )
+                  Text(
+                    text = displayName,
+                    style = MaterialTheme.typography.bodyMediumEmphasized,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                      .padding(top = MaterialTheme.spacing.extraSmall)
+                      .basicMarquee(),
+                  )
               }
-
-              // Content Section
-              Column(
-                // Takes only the space left over, so Cancel stays on screen in landscape.
-                modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
-              ) {
-                // Folder/Volume/File list
-                val loadedEntries = entries
-                LazyColumn(
-                  modifier =
-                    Modifier
-                      .fillMaxWidth()
-                      .height(ComponentSize.sheetListHeightTall),
-                  verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-                ) {
-                  if (showStorageRoot) {
-                    // Show storage volumes
-                    itemsIndexed(storageVolumes, key = { _, it -> StorageVolumeUtils.getVolumePath(it) ?: it.hashCode() }, contentType = { _, _ -> "volume" }) { index, volume ->
-                      val volumePath = StorageVolumeUtils.getVolumePath(volume)
-                      if (volumePath != null) {
-                        StorageVolumeItem(
-                          context = context,
-                          volume = volume,
-                          volumePath = volumePath,
-                          onClick = { selectedPath = volumePath },
-                          index = index,
-                          count = storageVolumes.size,
-                        )
-                      }
-                    }
-                    if (storageVolumes.isEmpty()) {
-                      item {
-                         Text(stringResource(R.string.no_storage_devices_found), modifier = Modifier.padding(MaterialTheme.spacing.medium))
-                      }
-                    }
-                  } else if (loadedEntries == null) {
-                    item(key = "loading", contentType = "loading") { DelayedLoadingIndicator(Modifier.fillParentMaxSize()) }
-                  } else {
-                    val (folders, files) = loadedEntries
-                    // Show folders
-                    // Folders and files form one connected group.
-                    val entryCount = folders.size + files.size
-                    itemsIndexed(folders, key = { _, it -> it.absolutePath }, contentType = { _, _ -> "entry" }) { index, folder ->
-                      PickerEntryItem(
-                        name = folder.name,
-                        index = index,
-                        count = entryCount,
-                        onClick = { selectedPath = folder.absolutePath },
-                        maxLines = 1,
-                        nameModifier = Modifier.pickerMarquee(),
-                      )
-                    }
-                    // Show files
-                    itemsIndexed(files, key = { _, it -> it.absolutePath }, contentType = { _, _ -> "entry" }) { index, file ->
-                        PickerEntryItem(
-                            name = file.name,
-                            index = folders.size + index,
-                            count = entryCount,
-                            onClick = { onFileSelected(file.absolutePath) },
-                            icon = ImageVector.vectorResource(R.drawable.ic_sym_draft_fill),
-                            iconTint = MaterialTheme.colorScheme.secondary,
-                            style = MaterialTheme.typography.bodyLarge,
-                            maxLines = 1,
-                            nameModifier = Modifier.pickerMarquee(),
-                        )
-                    }
-                    if (folders.isEmpty() && files.isEmpty()) {
-                      item {
-                         Text(stringResource(R.string.no_folders_or_supported_files), modifier = Modifier.padding(MaterialTheme.spacing.medium))
-                      }
-                    }
-                  }
-                }
-              }
-
-              // Footer Section (Analyze padding here)
-              Row(
-                  modifier = Modifier.fillMaxWidth(),
-                  horizontalArrangement = Arrangement.End
-              ) {
-                  TextButton(
-                    onClick = onDismiss,
-                    shapes = ButtonDefaults.shapes(),
-                    // Reduced padding for the button itself if needed, or rely on Row padding
-                  ) {
-                    Text(stringResource(R.string.generic_cancel))
-                  }
+              Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)) {
+                NavigationButtons(
+                  selectedPath = selectedPath,
+                  onBack = { selectedPath = currentDir?.parent },
+                  onHome = { selectedPath = Environment.getExternalStorageDirectory().absolutePath },
+                  onSystemPicker = { close(onSystemPickerRequest) },
+                  buttonSize = ComponentSize.container,
+                  iconSize = IconSize.medium,
+                )
               }
           }
+        }
       }
+
+      // Content Section
+      Column(
+        // Takes only the space left over, so Cancel stays on screen in landscape.
+        modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
+      ) {
+        // Folder/Volume/File list
+        val loadedEntries = entries
+        LazyColumn(
+          modifier =
+            Modifier
+              .fillMaxWidth()
+              .height(ComponentSize.sheetListHeightTall),
+          verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+        ) {
+          if (showStorageRoot) {
+            // Show storage volumes
+            itemsIndexed(storageVolumes, key = { _, it -> StorageVolumeUtils.getVolumePath(it) ?: it.hashCode() }, contentType = { _, _ -> "volume" }) { index, volume ->
+              val volumePath = StorageVolumeUtils.getVolumePath(volume)
+              if (volumePath != null) {
+                StorageVolumeItem(
+                  context = context,
+                  volume = volume,
+                  volumePath = volumePath,
+                  onClick = { selectedPath = volumePath },
+                  index = index,
+                  count = storageVolumes.size,
+                )
+              }
+            }
+            if (storageVolumes.isEmpty()) {
+              item {
+                 Text(stringResource(R.string.no_storage_devices_found), modifier = Modifier.padding(MaterialTheme.spacing.medium))
+              }
+            }
+          } else if (loadedEntries == null) {
+            item(key = "loading", contentType = "loading") { DelayedLoadingIndicator(Modifier.fillParentMaxSize()) }
+          } else {
+            val (folders, files) = loadedEntries
+            // Show folders
+            // Folders and files form one connected group.
+            val entryCount = folders.size + files.size
+            itemsIndexed(folders, key = { _, it -> it.absolutePath }, contentType = { _, _ -> "entry" }) { index, folder ->
+              PickerEntryItem(
+                name = folder.name,
+                index = index,
+                count = entryCount,
+                onClick = { selectedPath = folder.absolutePath },
+                maxLines = 1,
+                nameModifier = Modifier.pickerMarquee(),
+              )
+            }
+            // Show files
+            itemsIndexed(files, key = { _, it -> it.absolutePath }, contentType = { _, _ -> "entry" }) { index, file ->
+                PickerEntryItem(
+                    name = file.name,
+                    index = folders.size + index,
+                    count = entryCount,
+                    onClick = { close { onFileSelected(file.absolutePath) } },
+                    icon = ImageVector.vectorResource(R.drawable.ic_sym_draft_fill),
+                    iconTint = MaterialTheme.colorScheme.secondary,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    nameModifier = Modifier.pickerMarquee(),
+                )
+            }
+            if (folders.isEmpty() && files.isEmpty()) {
+              item {
+                 Text(stringResource(R.string.no_folders_or_supported_files), modifier = Modifier.padding(MaterialTheme.spacing.medium))
+              }
+            }
+          }
+        }
+      }
+
+      TextButton(
+        onClick = { close(onDismiss) },
+        shapes = ButtonDefaults.shapes(),
+        modifier = Modifier
+          .align(Alignment.End)
+          .heightIn(min = ComponentSize.containerLarge),
+      ) {
+        Text(stringResource(R.string.generic_cancel))
+      }
+    }
   }
 }
 

@@ -57,7 +57,6 @@ import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.AudioPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
-import app.marlboroadvance.mpvex.presentation.components.PlayerSheet
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import `is`.xyz.mpv.MPVLib
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
@@ -82,7 +81,10 @@ fun PlaybackSpeedSheet(
   onDismissRequest: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  PlayerSheet(onDismissRequest = onDismissRequest) {
+  PlayerOptionsSheet(
+    title = stringResource(R.string.player_sheets_speed_slider_label),
+    onDismissRequest = onDismissRequest,
+  ) {
     Column(
       modifier
         .verticalScroll(rememberScrollState())
@@ -104,7 +106,10 @@ fun PlaybackSpeedSheet(
           modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.medium),
           horizontalAlignment = Alignment.CenterHorizontally
       ) {
-          Text(text = stringResource(R.string.player_sheets_speed_slider_label), style = MaterialTheme.typography.bodyMedium)
+          // The side sheet's header already says it.
+          if (!LocalSheetShowsClose.current) {
+            Text(text = stringResource(R.string.player_sheets_speed_slider_label), style = MaterialTheme.typography.bodyMedium)
+          }
           Text(
               text = "${speed.toFixed(2)}x", 
               style = MaterialTheme.typography.headlineMediumEmphasized

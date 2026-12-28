@@ -13,8 +13,6 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -377,59 +375,62 @@ fun WyzieSubtitleRow(
     val titleColor = if (subtitle.isHashMatch) onMatch else MaterialTheme.colorScheme.onSurface
     val accentColor = if (subtitle.isHashMatch) onMatch else MaterialTheme.colorScheme.primary
     val detailColor = if (subtitle.isHashMatch) onMatch else MaterialTheme.colorScheme.onSurfaceVariant
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    Surface(
+    SegmentedListItem(
         onClick = onDownload,
+        shapes = segmentedRowShapes(position),
         modifier = modifier.fillMaxWidth(),
-        interactionSource = interactionSource,
-        shape = groupedRowShape(position, isSelected = false, isPressed = isPressed),
-        color = if (subtitle.isHashMatch) 
-            MaterialTheme.colorScheme.secondaryContainer 
-        else 
-            sheetTonalContainerColor()
-    ) {
-        Row(
-            modifier = Modifier.padding(MaterialTheme.spacing.small),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (subtitle.isHashMatch) {
-                        Icon(
-                            imageVector = ImageVector.vectorResource(R.drawable.ic_sym_verified_fill),
-                            contentDescription = stringResource(R.string.verified_sync),
-                            tint = accentColor,
-                            modifier = Modifier.size(MaterialTheme.spacing.medium)
-                        )
-                        Spacer(Modifier.width(MaterialTheme.spacing.smaller))
-                    }
-                    Text(
-                        text = subtitle.displayName,
-                        style = MaterialTheme.typography.bodyMediumEmphasized,
-                        color = titleColor,
-                        maxLines = 1,
-                        modifier = Modifier.basicMarquee()
-                    )
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(text = subtitle.displayLanguage, style = MaterialTheme.typography.bodySmall, color = accentColor)
-                    subtitle.source?.let { Text(text = " • $it", style = MaterialTheme.typography.bodySmall, color = detailColor) }
-                    subtitle.format?.let { Text(text = " • ${it.uppercase()}", style = MaterialTheme.typography.bodySmall, color = detailColor) }
-                    if (subtitle.isHashMatch) {
-                        Text(
-                            text = " • ${stringResource(R.string.subtitle_perfect_sync)}",
-                            style = MaterialTheme.typography.labelSmallEmphasized,
-                            color = accentColor,
-                        )
-                    }
-                }
+        leadingContent = if (subtitle.isHashMatch) {
+            {
+                Icon(
+                    imageVector = ImageVector.vectorResource(R.drawable.ic_sym_verified_fill),
+                    contentDescription = stringResource(R.string.verified_sync),
+                    modifier = Modifier.size(IconSize.small)
+                )
             }
+        } else {
+            null
+        },
+        trailingContent = {
             IconButton(onClick = onDownload, shapes = IconButtonDefaults.shapes()) {
                 Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_sym_download), contentDescription = stringResource(R.string.download), tint = accentColor)
             }
-        }
+        },
+        supportingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(text = subtitle.displayLanguage, style = MaterialTheme.typography.bodySmall, color = accentColor)
+                subtitle.source?.let { Text(text = " • $it", style = MaterialTheme.typography.bodySmall) }
+                subtitle.format?.let { Text(text = " • ${it.uppercase()}", style = MaterialTheme.typography.bodySmall) }
+                if (subtitle.isHashMatch) {
+                    Text(
+                        text = " • ${stringResource(R.string.subtitle_perfect_sync)}",
+                        style = MaterialTheme.typography.labelSmallEmphasized,
+                        color = accentColor,
+                    )
+                }
+            }
+        },
+        verticalAlignment = Alignment.CenterVertically,
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = if (subtitle.isHashMatch) {
+                MaterialTheme.colorScheme.secondaryContainer
+            } else {
+                sheetTonalContainerColor()
+            },
+            contentColor = titleColor,
+            leadingContentColor = accentColor,
+            supportingContentColor = detailColor,
+        ),
+        contentPadding = PaddingValues(
+            horizontal = MaterialTheme.spacing.small,
+            vertical = MaterialTheme.spacing.smaller,
+        ),
+    ) {
+        Text(
+            text = subtitle.displayName,
+            style = MaterialTheme.typography.bodyMediumEmphasized,
+            maxLines = 1,
+            modifier = Modifier.basicMarquee()
+        )
     }
 }
 

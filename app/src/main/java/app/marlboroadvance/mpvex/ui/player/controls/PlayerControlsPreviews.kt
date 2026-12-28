@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.preferences.SeekbarStyle
 import app.marlboroadvance.mpvex.ui.player.controls.components.StandardSeekbar
 import app.marlboroadvance.mpvex.ui.player.controls.components.ThumbZoneUnlock
-import app.marlboroadvance.mpvex.ui.player.controls.components.VerticalSlider
+import app.marlboroadvance.mpvex.ui.player.controls.components.PlayerLevelBar
 import app.marlboroadvance.mpvex.ui.player.controls.components.VideoTimer
 import dev.vivvvek.seeker.Segment
 import kotlinx.collections.immutable.persistentListOf
@@ -143,7 +143,7 @@ private fun VerticalSliderPreview() {
     ) {
       // Tonal capsule slider at mid-level, plus the unlock pill beside it with
       // "hide button background" off and on.
-      VerticalSlider(value = 0.6f, range = 0f..1f, icon = ImageVector.vectorResource(R.drawable.ic_sym_lock_fill), label = "60%")
+      PlayerLevelBar(value = 0.6f, range = 0f..1f, icon = ImageVector.vectorResource(R.drawable.ic_sym_lock_fill), label = "60%")
       Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
         ThumbZoneUnlock(onUnlock = {}, hideBackground = false)
         ThumbZoneUnlock(onUnlock = {}, hideBackground = true)

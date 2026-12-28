@@ -24,17 +24,16 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,9 +46,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.ui.player.controls.PlayerChrome
 import app.marlboroadvance.mpvex.ui.theme.spacing
@@ -99,7 +97,6 @@ fun SpeedControlSlider(
 
   val primaryColor = MaterialTheme.colorScheme.primary
   val dimColor = MaterialTheme.colorScheme.onSurfaceVariant
-  val trackColor = MaterialTheme.colorScheme.outlineVariant
   // Use a Surface with less rounded corners instead of CircleShape
   Surface(
     shape = MaterialTheme.shapes.medium,
@@ -146,47 +143,18 @@ fun SpeedControlSlider(
               }
             }
             
-            // Compact slider track
-            Canvas(
+            // Shows where the current speed sits under the labels; the text below announces it.
+            LinearProgressIndicator(
+              progress = { progress / speedPresets.lastIndex },
               modifier = Modifier
                 .fillMaxWidth()
-                .height(3.dp),
-            ) {
-              val trackWidth = size.width
-              val trackHeight = 3.dp.toPx()
-              val centerY = size.height / 2
-              val segmentWidth = trackWidth / (speedPresets.size - 1)
-              
-              // Background track
-              drawLine(
-                color = trackColor,
-                start = Offset(0f, centerY),
-                end = Offset(trackWidth, centerY),
-                strokeWidth = trackHeight,
-                cap = StrokeCap.Round,
-              )
-              
-              // Progress track (filled portion up to current speed)
-              val progressX = progress * segmentWidth
-              drawLine(
-                color = primaryColor,
-                start = Offset(0f, centerY),
-                end = Offset(progressX, centerY),
-                strokeWidth = trackHeight,
-                cap = StrokeCap.Round,
-              )
-              
-              // Draw tick marks for each speed preset
-              speedPresets.forEachIndexed { index, _ ->
-                val tickX = index * segmentWidth
-                drawCircle(
-                  color = if (index <= progress + 0.01f) primaryColor else dimColor,
-                  radius = 2.5.dp.toPx(),
-                  center = Offset(tickX, centerY),
-                )
-              }
-            }
-        
+                .clearAndSetSemantics {},
+              color = primaryColor,
+              trackColor = MaterialTheme.colorScheme.outlineVariant,
+              gapSize = 0.dp,
+              drawStopIndicator = {},
+            )
+
         // Current speed display
         Row(
           verticalAlignment = Alignment.CenterVertically,

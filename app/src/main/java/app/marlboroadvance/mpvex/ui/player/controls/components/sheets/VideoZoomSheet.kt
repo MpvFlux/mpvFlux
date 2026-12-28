@@ -37,7 +37,6 @@ import androidx.compose.ui.semantics.Role
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
-import app.marlboroadvance.mpvex.presentation.components.PlayerSheet
 import app.marlboroadvance.mpvex.presentation.components.SliderItem
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.IconSize
@@ -72,7 +71,11 @@ fun VideoZoomSheet(
     zoom = mpvZoom
   }
 
-  PlayerSheet(onDismissRequest = onDismissRequest) {
+  PlayerOptionsSheet(
+    title = stringResource(R.string.player_sheets_zoom_slider_label),
+    onDismissRequest = onDismissRequest,
+    dimBackground = false,
+  ) {
     ZoomVideoSheet(
       zoom = zoom,
       defaultZoom = defaultZoom,

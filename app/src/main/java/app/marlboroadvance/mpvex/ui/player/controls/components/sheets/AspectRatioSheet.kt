@@ -37,7 +37,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
-import app.marlboroadvance.mpvex.presentation.components.PlayerSheet
 import app.marlboroadvance.mpvex.ui.theme.spacing
 
 data class AspectRatio(
@@ -69,21 +68,28 @@ fun AspectRatioSheet(
   onDismissRequest: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  PlayerSheet(onDismissRequest) {
+  PlayerOptionsSheet(
+    title = stringResource(R.string.aspect_ratio),
+    onDismissRequest = onDismissRequest,
+    dimBackground = false,
+  ) {
     Column(
       modifier =
         modifier
           .verticalScroll(rememberScrollState())
           .padding(vertical = MaterialTheme.spacing.medium),
     ) {
-      Text(
-        text = stringResource(R.string.aspect_ratio),
-        style = MaterialTheme.typography.headlineSmall,
-        modifier =
-          Modifier
-            .padding(horizontal = MaterialTheme.spacing.medium)
-            .padding(bottom = MaterialTheme.spacing.small),
-      )
+      // A side sheet shows the title in its header.
+      if (!LocalSheetShowsClose.current) {
+        Text(
+          text = stringResource(R.string.aspect_ratio),
+          style = MaterialTheme.typography.headlineSmall,
+          modifier =
+            Modifier
+              .padding(horizontal = MaterialTheme.spacing.medium)
+              .padding(bottom = MaterialTheme.spacing.small),
+        )
+      }
 
       // Preset ratios
       Text(

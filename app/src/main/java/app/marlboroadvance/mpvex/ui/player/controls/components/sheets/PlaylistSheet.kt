@@ -7,10 +7,6 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
-import app.marlboroadvance.mpvex.ui.theme.LocalAmoledMode
 import app.marlboroadvance.mpvex.ui.theme.Spacing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,15 +33,16 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -64,7 +61,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -80,8 +76,6 @@ import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.domain.media.model.Video
 import app.marlboroadvance.mpvex.domain.thumbnail.ThumbnailRepository
-import app.marlboroadvance.mpvex.presentation.components.PlayerSheet
-import app.marlboroadvance.mpvex.presentation.components.PlayerSideSheet
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filter
@@ -100,8 +94,6 @@ private val Grid = Spacing.Default
 
 private object PlaylistDimens {
   // --- Sheet frame --------------------------------------------------------
-  val SheetMaxWidth = 560.dp
-  const val SheetMaxHeightFraction = 0.75f
   val SideSheetMaxWidth = 400.dp
   const val SideSheetWidthFraction = 0.45f
   val SideSheetTopPadding = Grid.smaller
@@ -116,9 +108,7 @@ private object PlaylistDimens {
   val CardPaddingHorizontal = Grid.small
   val CardPaddingVertical = 2.dp
   val CardContentPadding = Grid.smaller
-  val CardContentGap = Grid.smaller
   val CardThumbnailWidth = 104.dp
-  val TextGap = 2.dp
 
   // --- List ---------------------------------------------------------------
   val ListPaddingHorizontal = Grid.small
@@ -129,7 +119,6 @@ private object PlaylistDimens {
   // --- Episode row --------------------------------------------------------
   val RowPaddingHorizontal = Grid.smaller
   val RowPaddingVertical = Grid.smaller
-  val RowContentGap = Grid.smaller
   val RowThumbnailWidth = 96.dp
   val RowStatusIconSize = 18.dp
   val RowLoadingSize = 20.dp
@@ -203,62 +192,35 @@ fun PlaylistSheet(
   isM3UPlaylist: Boolean = false,
   loadingItemIndex: Int = -1,
 ) {
-  val isPortrait =
-    LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
-  val windowSize = LocalWindowInfo.current.containerSize
-  val density = LocalDensity.current
-  val screenWidth = with(density) { windowSize.width.toDp() }
-  val screenHeight = with(density) { windowSize.height.toDp() }
+  val screenWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
 
-  // Same AMOLED rule as the overlay host of the other player sheets.
-  val amoled = LocalAmoledMode.current
-
-  CompositionLocalProvider(LocalSheetAmoled provides amoled) {
-    if (isPortrait) {
-      PlayerSheet(
-        onDismissRequest = onDismissRequest,
-        modifier = Modifier.fillMaxWidth(),
-        customMaxWidth = PlaylistDimens.SheetMaxWidth,
-        customMaxHeight = screenHeight * PlaylistDimens.SheetMaxHeightFraction,
-      ) {
-        Column(modifier = modifier) {
-          val closeThenPlay: (PlaylistItem) -> Unit = { item ->
-            onDismissRequest()
-            onItemClick(item)
-          }
-          PlaylistContent(playlist, closeThenPlay, isM3UPlaylist, loadingItemIndex)
-        }
+  PlayerOverlayHost(
+    onDismissRequest = onDismissRequest,
+    wrapContent = true,
+    sideSheetWidth = minOf(PlaylistDimens.SideSheetMaxWidth, screenWidth * PlaylistDimens.SideSheetWidthFraction),
+    paneTitle = stringResource(R.string.playlist_title),
+  ) { dismiss ->
+    // One pick only: the rows stay tappable while the sheet slides out.
+    var picked by remember { mutableStateOf(false) }
+    val closeThenPlay: (PlaylistItem) -> Unit = { item ->
+      if (!picked) {
+        picked = true
+        dismiss()
+        onItemClick(item)
       }
+    }
+    if (LocalSheetShowsClose.current) {
+      CompactPlaylistContent(
+        playlist,
+        closeThenPlay,
+        isM3UPlaylist,
+        loadingItemIndex,
+        modifier
+          .padding(top = PlaylistDimens.SideSheetTopPadding)
+          .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
+      )
     } else {
-      PlayerSideSheet(
-        onDismissRequest = onDismissRequest,
-        sheetWidth = minOf(PlaylistDimens.SideSheetMaxWidth, screenWidth * PlaylistDimens.SideSheetWidthFraction),
-        surfaceColor = sheetContainerColor(),
-        paneTitle = stringResource(R.string.playlist_title),
-      ) { dismiss ->
-        CompositionLocalProvider(
-          LocalOverlayDismiss provides dismiss,
-          LocalSheetShowsClose provides true,
-        ) {
-          // One pick only: the rows stay tappable while the sheet slides out.
-          var picked by remember { mutableStateOf(false) }
-          CompactPlaylistContent(
-            playlist,
-            { item ->
-              if (!picked) {
-                picked = true
-                dismiss()
-                onItemClick(item)
-              }
-            },
-            isM3UPlaylist,
-            loadingItemIndex,
-            Modifier
-              .padding(top = PlaylistDimens.SideSheetTopPadding)
-              .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
-          )
-        }
-      }
+      PlaylistContent(playlist, closeThenPlay, isM3UPlaylist, loadingItemIndex, modifier)
     }
   }
 }
@@ -485,47 +447,44 @@ private fun NowPlayingCard(
 ) {
   val thumbnail = rememberPlaylistThumbnail(item, thumbnailRepository, skipThumbnail)
   val haptics = LocalHapticFeedback.current
-  Surface(
+  val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+  SegmentedListItem(
     onClick = {
       haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
       onClick()
     },
+    shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.extraLarge),
     modifier = Modifier
       .fillMaxWidth()
       .padding(
         horizontal = PlaylistDimens.CardPaddingHorizontal,
         vertical = PlaylistDimens.CardPaddingVertical,
       ),
-    shape = MaterialTheme.shapes.extraLarge,
-    color = MaterialTheme.colorScheme.primaryContainer,
-    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-  ) {
-    Row(
-      modifier = Modifier.padding(PlaylistDimens.CardContentPadding),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(PlaylistDimens.CardContentGap),
-    ) {
+    leadingContent = {
       Thumbnail(
         thumbnail = thumbnail,
         duration = item.duration,
         progressPercent = item.progressPercent,
         modifier = Modifier.width(PlaylistDimens.CardThumbnailWidth),
       )
-      Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(PlaylistDimens.TextGap)) {
-        Text(
-          text = stringResource(R.string.playlist_now_playing),
-          style = MaterialTheme.typography.labelSmall,
-          color = MaterialTheme.colorScheme.onPrimaryContainer,
-        )
-        Text(
-          text = item.title,
-          style = MaterialTheme.typography.titleSmallEmphasized,
-          maxLines = 2,
-          overflow = TextOverflow.Ellipsis,
-        )
-        DetailsLine(item, MaterialTheme.colorScheme.onPrimaryContainer)
-      }
-    }
+    },
+    overlineContent = { NowPlayingLabel() },
+    supportingContent = item.detailsContent(),
+    verticalAlignment = Alignment.CenterVertically,
+    colors = ListItemDefaults.segmentedColors(
+      containerColor = MaterialTheme.colorScheme.primaryContainer,
+      contentColor = contentColor,
+      overlineContentColor = contentColor,
+      supportingContentColor = contentColor,
+    ),
+    contentPadding = PaddingValues(PlaylistDimens.CardContentPadding),
+  ) {
+    Text(
+      text = item.title,
+      style = MaterialTheme.typography.titleSmallEmphasized,
+      maxLines = 2,
+      overflow = TextOverflow.Ellipsis,
+    )
   }
 }
 
@@ -543,8 +502,6 @@ private fun PlaylistRow(
 ) {
   val thumbnail = rememberPlaylistThumbnail(item, thumbnailRepository, skipThumbnail)
   val haptics = LocalHapticFeedback.current
-  val interactionSource = remember { MutableInteractionSource() }
-  val isPressed by interactionSource.collectIsPressedAsState()
   val titleColor = when {
     isCurrent -> MaterialTheme.colorScheme.onSecondaryContainer
     item.isWatched -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -555,26 +512,17 @@ private fun PlaylistRow(
   } else {
     MaterialTheme.colorScheme.onSurfaceVariant
   }
-  Surface(
+  val shapes = segmentedRowShapes(position)
+  SegmentedListItem(
     onClick = {
       haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
       onClick()
     },
+    shapes = if (isCurrent) shapes.copy(shape = shapes.selectedShape) else shapes,
     modifier = Modifier
       .fillMaxWidth()
       .semantics { if (isCurrent) selected = true },
-    interactionSource = interactionSource,
-    shape = groupedRowShape(position, isSelected = isCurrent, isPressed = isPressed),
-    color = if (isCurrent) MaterialTheme.colorScheme.secondaryContainer else sheetTonalContainerColor(),
-  ) {
-    Row(
-      modifier = Modifier.padding(
-        horizontal = PlaylistDimens.RowPaddingHorizontal,
-        vertical = PlaylistDimens.RowPaddingVertical,
-      ),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(PlaylistDimens.RowContentGap),
-    ) {
+    leadingContent = {
       Thumbnail(
         thumbnail = thumbnail,
         duration = item.duration,
@@ -582,45 +530,62 @@ private fun PlaylistRow(
         modifier = Modifier.width(thumbnailWidth),
         dimmed = item.isWatched && !isCurrent,
       )
-      Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(PlaylistDimens.TextGap)) {
-        if (isCurrent) {
-          Text(
-            text = stringResource(R.string.playlist_now_playing),
-            style = MaterialTheme.typography.labelSmall,
-            color = detailsColor,
+    },
+    trailingContent = when {
+      isLoading -> {
+        { LoadingIndicator(modifier = Modifier.size(PlaylistDimens.RowLoadingSize)) }
+      }
+      item.isWatched -> {
+        {
+          Icon(
+            imageVector = ImageVector.vectorResource(R.drawable.ic_sym_check_circle_fill),
+            contentDescription = stringResource(R.string.playlist_filter_watched),
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(PlaylistDimens.RowStatusIconSize),
           )
         }
-        Text(
-          text = item.title,
-          style = MaterialTheme.typography.bodyMedium,
-          color = titleColor,
-          maxLines = 2,
-          overflow = TextOverflow.Ellipsis,
-        )
-        DetailsLine(item, detailsColor)
       }
-      when {
-        isLoading -> LoadingIndicator(modifier = Modifier.size(PlaylistDimens.RowLoadingSize))
-        item.isWatched -> Icon(
-          imageVector = ImageVector.vectorResource(R.drawable.ic_sym_check_circle_fill),
-          contentDescription = stringResource(R.string.playlist_filter_watched),
-          tint = MaterialTheme.colorScheme.primary,
-          modifier = Modifier.size(PlaylistDimens.RowStatusIconSize),
-        )
-      }
-    }
+      else -> null
+    },
+    overlineContent = if (isCurrent) {
+      { NowPlayingLabel() }
+    } else {
+      null
+    },
+    supportingContent = item.detailsContent(),
+    verticalAlignment = Alignment.CenterVertically,
+    colors = ListItemDefaults.segmentedColors(
+      containerColor = if (isCurrent) MaterialTheme.colorScheme.secondaryContainer else sheetTonalContainerColor(),
+      contentColor = titleColor,
+      overlineContentColor = detailsColor,
+      supportingContentColor = detailsColor,
+    ),
+    contentPadding = PaddingValues(
+      horizontal = PlaylistDimens.RowPaddingHorizontal,
+      vertical = PlaylistDimens.RowPaddingVertical,
+    ),
+  ) {
+    Text(
+      text = item.title,
+      style = MaterialTheme.typography.bodyMedium,
+      maxLines = 2,
+      overflow = TextOverflow.Ellipsis,
+    )
   }
 }
 
-/** The resolution under a title; left out when unknown. */
 @Composable
-private fun DetailsLine(item: PlaylistItem, color: Color) {
-  // The length is shown on the thumbnail, so only the resolution goes here.
-  val text = item.resolution
-  if (text.isNotEmpty()) {
-    Text(text = text, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1)
-  }
+private fun NowPlayingLabel() {
+  Text(text = stringResource(R.string.playlist_now_playing), style = MaterialTheme.typography.labelSmall)
 }
+
+/** The resolution under a title; null when unknown. The length is shown on the thumbnail. */
+private fun PlaylistItem.detailsContent(): (@Composable () -> Unit)? =
+  if (resolution.isEmpty()) {
+    null
+  } else {
+    { Text(text = resolution, style = MaterialTheme.typography.labelSmall, maxLines = 1) }
+  }
 
 /** A row's thumbnail. [isReady] is false while its file is still being looked up. */
 private class PlaylistThumbnail(val bitmap: Bitmap?, val isReady: Boolean)

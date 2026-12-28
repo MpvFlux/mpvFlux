@@ -4,9 +4,7 @@ import androidx.compose.ui.res.vectorResource
 import android.graphics.Typeface
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -18,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
@@ -39,13 +36,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.marlboroadvance.mpvex.utils.media.loadCustomFontEntries
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import app.marlboroadvance.mpvex.R
@@ -57,14 +51,17 @@ import app.marlboroadvance.mpvex.preferences.preference.deleteAndGet
 import app.marlboroadvance.mpvex.ui.player.controls.components.panels.components.PanelResetButton
 import app.marlboroadvance.mpvex.ui.player.controls.components.panels.components.PanelSection
 import app.marlboroadvance.mpvex.ui.player.controls.components.panels.components.PanelSlider
+import app.marlboroadvance.mpvex.ui.preferences.components.ListPreference
 import app.marlboroadvance.mpvex.ui.preferences.components.SwitchPreference
 import app.marlboroadvance.mpvex.ui.theme.RobotoFontFamily
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import `is`.xyz.mpv.MPVLib
-import me.zhanghai.compose.preference.ListPreference
-import me.zhanghai.compose.preference.ListPreferenceType
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.OutlinedTextField
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
-import me.zhanghai.compose.preference.preferenceTheme
 import org.koin.compose.koinInject
 
 @Composable
@@ -170,48 +167,43 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
 
       val defaultFontLabel = stringResource(R.string.player_sheets_sub_default_font, DEFAULT_SUBTITLE_FONT)
 
-      Box {
-        Row(
+      ExposedDropdownMenuBox(
+        expanded = dropdownExpanded && !useSystemFont,
+        onExpandedChange = { dropdownExpanded = it },
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.smaller),
+      ) {
+        OutlinedTextField(
+          value = when {
+            useSystemFont -> stringResource(R.string.player_sheets_sub_using_system_font)
+            fontName.isEmpty() -> defaultFontLabel
+            else -> fontName
+          },
+          onValueChange = {},
+          readOnly = true,
+          enabled = !useSystemFont,
+          singleLine = true,
+          textStyle = MaterialTheme.typography.bodyLarge.copy(
+            fontFamily = when {
+              useSystemFont -> FontFamily.Default
+              fontName.isEmpty() -> RobotoFontFamily
+              else -> fontTypefaces[fontName]
+            },
+          ),
+          label = { Text(stringResource(R.string.player_sheets_sub_select_font)) },
+          leadingIcon = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_text_fields_fill), contentDescription = null) },
+          trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = dropdownExpanded && !useSystemFont) },
           modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = !useSystemFont, role = Role.DropdownList) { dropdownExpanded = true }
-            .alpha(if (useSystemFont) SheetDimens.RowDisabledAlpha else 1f)
-            .padding(horizontal = MaterialTheme.spacing.medium, vertical = SheetDimens.PanelRowPaddingVertical),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          Icon(
-            ImageVector.vectorResource(R.drawable.ic_sym_text_fields_fill),
-            contentDescription = null,
-            modifier = Modifier
-              .padding(end = MaterialTheme.spacing.medium)
-              .size(SheetDimens.PanelHeaderIconSize),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-          Column(modifier = Modifier.weight(1f)) {
-            Text(
-              text = stringResource(R.string.player_sheets_sub_select_font),
-              style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-              text = when {
-                useSystemFont -> stringResource(R.string.player_sheets_sub_using_system_font)
-                fontName.isEmpty() -> defaultFontLabel
-                else -> fontName
-              },
-              style = MaterialTheme.typography.bodyMedium,
-              fontFamily = when {
-                useSystemFont -> FontFamily.Default
-                fontName.isEmpty() -> RobotoFontFamily
-                else -> fontTypefaces[fontName]
-              },
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-          }
-        }
+            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = !useSystemFont),
+        )
 
-        DropdownMenu(
-          expanded = dropdownExpanded,
+        ExposedDropdownMenu(
+          expanded = dropdownExpanded && !useSystemFont,
           onDismissRequest = { dropdownExpanded = false },
+          shape = MaterialTheme.shapes.large,
+          containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
           availableFonts.forEachIndexed { index, font ->
             SelectableDropdownMenuItem(
@@ -262,24 +254,19 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
         },
         icon = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_format_size_fill), null) },
       )
-      ProvidePreferenceLocals(
-        theme = preferenceTheme(iconContainerMinWidth = SheetDimens.PanelPreferenceIconWidth),
-      ) {
-        val borderStyleNames = SubtitlesBorderStyle.entries.associateWith { stringResource(it.titleRes) }
-        ListPreference(
-          borderStyle,
-          onValueChange = {
-            preferences.borderStyle.set(it)
-            MPVLib.setPropertyString("sub-border-style", it.value)
-          },
-          title = { Text(stringResource(R.string.player_sheets_subtitles_border_style)) },
-          valueToText = { AnnotatedString(borderStyleNames[it] ?: "") },
-          values = SubtitlesBorderStyle.entries,
-          type = ListPreferenceType.DROPDOWN_MENU,
-          summary = { Text(stringResource(borderStyle.titleRes)) },
-          icon = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_border_style_fill), null) },
-        )
-      }
+      val borderStyleNames = SubtitlesBorderStyle.entries.associateWith { stringResource(it.titleRes) }
+      ListPreference(
+        value = borderStyle,
+        onValueChange = {
+          preferences.borderStyle.set(it)
+          MPVLib.setPropertyString("sub-border-style", it.value)
+        },
+        values = SubtitlesBorderStyle.entries,
+        title = { Text(stringResource(R.string.player_sheets_subtitles_border_style)) },
+        icon = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_border_style_fill), null) },
+        summary = { Text(stringResource(borderStyle.titleRes)) },
+        valueToText = { AnnotatedString(borderStyleNames[it] ?: "") },
+      )
       PanelSlider(
         label = stringResource(R.string.player_sheets_sub_typography_border_size),
         value = borderSize ?: preferences.borderSize.get(),

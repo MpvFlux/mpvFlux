@@ -2,7 +2,6 @@ package app.marlboroadvance.mpvex.ui.player.controls
 
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
@@ -31,10 +30,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -64,7 +59,6 @@ import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -80,13 +74,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -130,13 +121,13 @@ import app.marlboroadvance.mpvex.ui.player.controls.components.VolumeSlider
 import app.marlboroadvance.mpvex.ui.player.controls.components.SeekbarWithTimers
 import app.marlboroadvance.mpvex.preferences.ControlsPosition
 import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.toFixed
-import app.marlboroadvance.mpvex.ui.theme.ComponentSize
-import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import app.marlboroadvance.mpvex.ui.theme.MpvexTheme
 import app.marlboroadvance.mpvex.ui.theme.playerRippleConfiguration
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import `is`.xyz.mpv.MPVLib
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.IconButtonDefaults
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
@@ -168,25 +159,6 @@ fun <T> playerControlsEnterAnimationSpec(): FiniteAnimationSpec<T> =
     dampingRatio = 0.8f,
     stiffness    = Spring.StiffnessMediumLow,
   )
-
-// Long-press detector that does NOT swallow normal taps. The underlying button's
-// clickable still fires on quick taps; once the long-press timeout elapses we
-// consume the up event so the click handler doesn't double-fire. Does nothing
-// when [enabled] is false (e.g. Prev/Next with no previous/next item).
-private fun Modifier.onLongPressNoConsume(enabled: Boolean = true, onLongPress: () -> Unit): Modifier =
-  if (!enabled) this else this.pointerInput(Unit) {
-    awaitEachGesture {
-      awaitFirstDown(requireUnconsumed = false)
-      try {
-        withTimeout(viewConfiguration.longPressTimeoutMillis) {
-          waitForUpOrCancellation()
-        }
-      } catch (_: PointerEventTimeoutCancellationException) {
-        onLongPress()
-        waitForUpOrCancellation()?.consume()
-      }
-    }
-  }
 
 // Reports how far this element's top edge is from the bottom of its parent, or 0 while
 // it has no height (a hidden AnimatedVisibility). Placed before the AnimatedVisibility's
@@ -634,11 +606,9 @@ fun PlayerControls(
             }
 
             val haptic = LocalHapticFeedback.current
-            val transportShape = playerTransportShape()
 
             val primaryColor   = MaterialTheme.colorScheme.primary
             val onPrimaryColor = MaterialTheme.colorScheme.onPrimary
-            val transportContentColor = playerChromeContentColor(hideBackground)
 
             // M3 Expressive transport: the hero is a bold SOLID `primary` button whose
             // CONTAINER morphs shape on toggle — a full circle when paused, a rounded
@@ -658,51 +628,27 @@ fun PlayerControls(
                 val previousLabel = stringResource(R.string.cd_previous)
                 val seekBackLabel = stringResource(R.string.cd_seek_back_10)
                 val seekBack = {
-                  haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                   val newPos = (viewModel.precisePosition.value - 10f)
                     .coerceAtLeast(0f)
                     .toInt()
                   resetControlsTimestamp = System.currentTimeMillis()
                   viewModel.seekTo(newPos)
                 }
-                Box(
-                  modifier = Modifier
-                    .graphicsLayer { scaleX = prevScale; scaleY = prevScale }
-                    .size(ComponentSize.containerLarge)
-                    .clip(transportShape)
-                    .playerGlass(transportShape, hideBackground, GlassWeight.Strong)
-                    // Only a real disabled state fades (M3 0.38). Buffering is shown on the
-                    // Play/Pause hero alone, so Prev stays fully usable.
-                    .alpha(if (!prevEnabled) PlayerChrome.DisabledAlpha else 1f)
-                    .semantics {
-                      contentDescription = previousLabel
-                      if (prevEnabled) {
-                        onLongClick(label = seekBackLabel) {
-                          seekBack()
-                          true
-                        }
-                      }
-                    }
-                    .clickable(
-                      interactionSource = prevInteraction,
-                      role              = Role.Button,
-                      indication        = ripple(bounded = true),
-                      enabled           = prevEnabled,
-                      onClick           = {
-                        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                        viewModel.playPrevious()
-                      },
-                    )
-                    .onLongPressNoConsume(enabled = prevEnabled) { seekBack() },
-                  contentAlignment = Alignment.Center,
-                ) {
-                  Icon(
-                    imageVector        = ImageVector.vectorResource(R.drawable.ic_sym_skip_previous_fill),
-                    contentDescription = null,
-                    tint               = transportContentColor,
-                    modifier           = Modifier.size(IconSize.medium),
-                  )
-                }
+                PlayerTransportButton(
+                  icon               = ImageVector.vectorResource(R.drawable.ic_sym_skip_previous_fill),
+                  contentDescription = previousLabel,
+                  onClick            = {
+                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                    viewModel.playPrevious()
+                  },
+                  onLongClick        = seekBack,
+                  onLongClickLabel   = seekBackLabel,
+                  // Buffering is shown on Play/Pause alone, so this stays usable meanwhile.
+                  enabled            = prevEnabled,
+                  hideBackground     = hideBackground,
+                  interactionSource  = prevInteraction,
+                  modifier           = Modifier.graphicsLayer { scaleX = prevScale; scaleY = prevScale },
+                )
               }
 
               // ── Play / Pause — M3 Expressive shape-morph hero ───────────
@@ -718,31 +664,29 @@ fun PlayerControls(
               // drops the fill and keeps the bare `primary` glyph.
               val bufferingLabel = stringResource(R.string.cd_buffering)
               val playPauseLabel = stringResource(if (isPlaying) R.string.cd_pause else R.string.cd_play)
-              Box(
-                modifier = Modifier
+              FilledIconButton(
+                onClick           = {
+                  haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                  resetControlsTimestamp = System.currentTimeMillis()
+                  viewModel.pauseUnpause()
+                },
+                modifier          = Modifier
                   .graphicsLayer {
                     val beatScale = heroScale * (1f + 0.04f * toggleBeat.value)
                     scaleX = beatScale
                     scaleY = beatScale
                   }
                   .size(64.dp)
-                  .clip(heroShape)
-                  .then(if (!hideBackground) Modifier.background(primaryColor) else Modifier)
                   .semantics {
                     contentDescription = playPauseLabel
                     if (isBuffering) stateDescription = bufferingLabel
-                  }
-                  .clickable(
-                    interactionSource = playInteraction,
-                    role              = Role.Button,
-                    indication        = ripple(bounded = true),
-                    onClick           = {
-                      haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                      resetControlsTimestamp = System.currentTimeMillis()
-                      viewModel.pauseUnpause()
-                    },
-                  ),
-                contentAlignment = Alignment.Center,
+                  },
+                shape             = heroShape,
+                colors            = IconButtonDefaults.filledIconButtonColors(
+                  containerColor = if (hideBackground) Color.Transparent else primaryColor,
+                  contentColor   = if (hideBackground) primaryColor else onPrimaryColor,
+                ),
+                interactionSource = playInteraction,
               ) {
                 if (isBuffering) {
                   // Still the pause button while the stream refills its cache: only the glyph
@@ -770,7 +714,6 @@ fun PlayerControls(
                     Icon(
                       imageVector        = if (playing) ImageVector.vectorResource(R.drawable.ic_sym_pause_fill) else ImageVector.vectorResource(R.drawable.ic_sym_play_arrow_fill),
                       contentDescription = null,
-                      tint               = if (hideBackground) primaryColor else onPrimaryColor,
                       modifier           = Modifier.size(30.dp),
                     )
                   }
@@ -783,7 +726,6 @@ fun PlayerControls(
                 val nextLabel = stringResource(R.string.cd_next)
                 val seekForwardLabel = stringResource(R.string.cd_seek_forward_10)
                 val seekForward = {
-                  haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                   val maxPos = viewModel.effectiveDuration.value
                   val newPos = (viewModel.precisePosition.value + 10f)
                     .coerceAtMost(maxPos)
@@ -791,44 +733,21 @@ fun PlayerControls(
                   resetControlsTimestamp = System.currentTimeMillis()
                   viewModel.seekTo(newPos)
                 }
-                Box(
-                  modifier = Modifier
-                    .graphicsLayer { scaleX = nextScale; scaleY = nextScale }
-                    .size(ComponentSize.containerLarge)
-                    .clip(transportShape)
-                    .playerGlass(transportShape, hideBackground, GlassWeight.Strong)
-                    // Only a real disabled state fades (M3 0.38). Buffering is shown on the
-                    // Play/Pause hero alone, so Next stays fully usable.
-                    .alpha(if (!nextEnabled) PlayerChrome.DisabledAlpha else 1f)
-                    .semantics {
-                      contentDescription = nextLabel
-                      if (nextEnabled) {
-                        onLongClick(label = seekForwardLabel) {
-                          seekForward()
-                          true
-                        }
-                      }
-                    }
-                    .clickable(
-                      interactionSource = nextInteraction,
-                      role              = Role.Button,
-                      indication        = ripple(bounded = true),
-                      enabled           = nextEnabled,
-                      onClick           = {
-                        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                        viewModel.playNext()
-                      },
-                    )
-                    .onLongPressNoConsume(enabled = nextEnabled) { seekForward() },
-                  contentAlignment = Alignment.Center,
-                ) {
-                  Icon(
-                    imageVector        = ImageVector.vectorResource(R.drawable.ic_sym_skip_next_fill),
-                    contentDescription = null,
-                    tint               = transportContentColor,
-                    modifier           = Modifier.size(IconSize.medium),
-                  )
-                }
+                PlayerTransportButton(
+                  icon               = ImageVector.vectorResource(R.drawable.ic_sym_skip_next_fill),
+                  contentDescription = nextLabel,
+                  onClick            = {
+                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                    viewModel.playNext()
+                  },
+                  onLongClick        = seekForward,
+                  onLongClickLabel   = seekForwardLabel,
+                  // Buffering is shown on Play/Pause alone, so this stays usable meanwhile.
+                  enabled            = nextEnabled,
+                  hideBackground     = hideBackground,
+                  interactionSource  = nextInteraction,
+                  modifier           = Modifier.graphicsLayer { scaleX = nextScale; scaleY = nextScale },
+                )
               }
             }
             }

@@ -20,7 +20,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -36,8 +35,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,8 +45,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.indication
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -57,7 +52,6 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -87,6 +81,9 @@ import app.marlboroadvance.mpvex.ui.theme.Alpha
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import dev.vivvvek.seeker.Segment
 import `is`.xyz.mpv.Utils
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -286,7 +283,6 @@ fun VideoTimer(
     hideBackground: Boolean = false,
     timerColor: TimerColor = TimerColor.White,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
     // A round dark pill in both themes, so white and the light accent stay readable over
     // video. Follows "hide button background" like every other control.
     // The accent is darker than white, so it needs a denser scrim to reach 4.5:1 on bright video.
@@ -294,50 +290,57 @@ fun VideoTimer(
         TimerColor.Primary -> PlayerChrome.StrongFillAlpha
         TimerColor.White -> PlayerChrome.ScrimAlpha
     }
-    val shape = CircleShape
-    // Outer box = 48dp touch target; inner pill keeps its compact look and shows the
-    // ripple. With no onClick the timer is plain text (no ripple, nothing to press).
-    Box(
-        modifier = modifier
-            .heightIn(min = MaterialTheme.spacing.extraLarge)
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick)
-                } else {
-                    Modifier
-                },
+    val containerColor = if (hideBackground) Color.Transparent else Color.Black.copy(alpha = scrimAlpha)
+    val contentColor = when (timerColor) {
+        // The light tone of the theme's primary, the same in light and dark theme.
+        TimerColor.Primary -> MaterialTheme.colorScheme.primaryFixedDim
+        TimerColor.White -> Color.White
+    }
+    // Clean M3 label type with tabular numerals so digits don't jitter as they tick.
+    val timeText: @Composable () -> Unit = {
+        Text(
+            text = Utils.prettyTime(value.toInt(), isInverted),
+            maxLines = 1,
+            softWrap = false,
+            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+            textAlign = TextAlign.Center,
+        )
+    }
+    if (onClick != null) {
+        // Extra-small button; it adds the 48dp touch target around itself.
+        FilledTonalButton(
+            onClick = onClick,
+            modifier = modifier.heightIn(min = ButtonDefaults.ExtraSmallContainerHeight),
+            shapes = ButtonDefaults.shapes(shape = CircleShape),
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = containerColor,
+                contentColor = contentColor,
             ),
-        contentAlignment = Alignment.Center,
-        propagateMinConstraints = true,
-    ) {
-        Box(
-            modifier = Modifier
-                .wrapContentHeight()
-                .clip(shape)
-                .then(
-                    if (hideBackground) {
-                        Modifier
-                    } else {
-                        Modifier.background(Color.Black.copy(alpha = scrimAlpha))
-                    },
-                )
-                .then(if (onClick != null) Modifier.indication(interactionSource, ripple()) else Modifier)
-                .padding(horizontal = MaterialTheme.spacing.small, vertical = PlayerChrome.PillVerticalPadding),
-            contentAlignment = Alignment.Center,
+            elevation = null,
+            contentPadding = PaddingValues(
+                horizontal = MaterialTheme.spacing.small,
+                vertical = PlayerChrome.PillVerticalPadding,
+            ),
         ) {
-            // Clean M3 label type with tabular numerals so digits don't jitter as they tick.
-            Text(
-                text = Utils.prettyTime(value.toInt(), isInverted),
-                maxLines = 1,
-                softWrap = false,
-                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                color = when (timerColor) {
-                    // The light tone of the theme's primary, the same in light and dark theme.
-                    TimerColor.Primary -> MaterialTheme.colorScheme.primaryFixedDim
-                    TimerColor.White -> Color.White
-                },
-                textAlign = TextAlign.Center,
-            )
+            timeText()
+        }
+    } else {
+        // Nothing to press, so plain text on the same pill.
+        Surface(
+            modifier = modifier.heightIn(min = ButtonDefaults.ExtraSmallContainerHeight),
+            shape = CircleShape,
+            color = containerColor,
+            contentColor = contentColor,
+        ) {
+            Box(
+                modifier = Modifier.padding(
+                    horizontal = MaterialTheme.spacing.small,
+                    vertical = PlayerChrome.PillVerticalPadding,
+                ),
+                contentAlignment = Alignment.Center,
+            ) {
+                timeText()
+            }
         }
     }
 }

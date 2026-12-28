@@ -47,7 +47,6 @@ import app.marlboroadvance.mpvex.preferences.AdvancedPreferences
 import app.marlboroadvance.mpvex.preferences.DecoderPreferences
 import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
-import app.marlboroadvance.mpvex.presentation.components.PlayerSheet
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import `is`.xyz.mpv.MPVLib
 import kotlinx.coroutines.Dispatchers
@@ -75,13 +74,13 @@ fun MoreSheet(
   val context = LocalContext.current
 val scope = rememberCoroutineScope()
 
-  PlayerSheet(
-    onDismissRequest,
-    modifier,
+  PlayerOptionsSheet(
+    title = stringResource(R.string.player_sheets_more_title),
+    onDismissRequest = onDismissRequest,
   ) {
     Column(
       modifier =
-        Modifier
+        modifier
           .fillMaxWidth()
           .padding(MaterialTheme.spacing.medium)
           .verticalScroll(rememberScrollState()),
@@ -92,10 +91,13 @@ val scope = rememberCoroutineScope()
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        Text(
-          text = stringResource(id = R.string.player_sheets_more_title),
-          style = MaterialTheme.typography.headlineSmall,
-        )
+        // A side sheet shows the title in its header.
+        if (!LocalSheetShowsClose.current) {
+          Text(
+            text = stringResource(id = R.string.player_sheets_more_title),
+            style = MaterialTheme.typography.headlineSmall,
+          )
+        }
         Row(
           verticalAlignment = Alignment.CenterVertically,
         ) {

@@ -31,10 +31,9 @@ import app.marlboroadvance.mpvex.presentation.components.SliderItem
 import app.marlboroadvance.mpvex.ui.player.VideoFilters
 import app.marlboroadvance.mpvex.ui.player.controls.CARDS_MAX_WIDTH
 import app.marlboroadvance.mpvex.ui.player.controls.panelCardsColors
+import app.marlboroadvance.mpvex.ui.preferences.components.FooterPreference
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import `is`.xyz.mpv.MPVLib
-import me.zhanghai.compose.preference.FooterPreference
-import me.zhanghai.compose.preference.ProvidePreferenceLocals
 import org.koin.compose.koinInject
 
 @Composable
@@ -57,44 +56,42 @@ fun VideoSettingsFiltersCard(modifier: Modifier = Modifier) {
     colors = panelCardsColors(),
     modifier = modifier.widthIn(max = CARDS_MAX_WIDTH),
   ) {
-    ProvidePreferenceLocals {
-      Column {
-        FilledTonalButton(
-          modifier = Modifier.heightIn(min = SheetDimens.MinTouchTarget),
-          shapes = ButtonDefaults.shapes(),
-          colors = sheetTonalButtonColors(),
-          onClick = {
-            VideoFilters.entries.forEach {
-              MPVLib.setPropertyInt(it.mpvProperty, it.preference(decoderPreferences).deleteAndGet())
-            }
+    Column {
+      FilledTonalButton(
+        modifier = Modifier.heightIn(min = SheetDimens.MinTouchTarget),
+        shapes = ButtonDefaults.shapes(),
+        colors = sheetTonalButtonColors(),
+        onClick = {
+          VideoFilters.entries.forEach {
+            MPVLib.setPropertyInt(it.mpvProperty, it.preference(decoderPreferences).deleteAndGet())
+          }
+        },
+      ) {
+        Text(text = stringResource(id = R.string.generic_reset))
+      }
+
+      VideoFilters.entries.forEach { filter ->
+        val value by filter.preference(decoderPreferences).collectAsState()
+        SliderItem(
+          label = stringResource(filter.titleRes),
+          value = value,
+          valueText = value.toString(),
+          onChange = {
+            filter.preference(decoderPreferences).set(it)
+            MPVLib.setPropertyInt(filter.mpvProperty, it)
           },
-        ) {
-          Text(text = stringResource(id = R.string.generic_reset))
-        }
+          max = filter.max,
+          min = filter.min,
+          centered = filter.min == -filter.max,
+        )
+      }
 
-        VideoFilters.entries.forEach { filter ->
-          val value by filter.preference(decoderPreferences).collectAsState()
-          SliderItem(
-            label = stringResource(filter.titleRes),
-            value = value,
-            valueText = value.toString(),
-            onChange = {
-              filter.preference(decoderPreferences).set(it)
-              MPVLib.setPropertyInt(filter.mpvProperty, it)
-            },
-            max = filter.max,
-            min = filter.min,
-            centered = filter.min == -filter.max,
-          )
-        }
-
-        if (!decoderPreferences.gpuNext.get()) {
-          FooterPreference(
-            summary = {
-              Text(text = stringResource(id = R.string.player_sheets_filters_warning))
-            },
-          )
-        }
+      if (!decoderPreferences.gpuNext.get()) {
+        FooterPreference(
+          summary = {
+            Text(text = stringResource(id = R.string.player_sheets_filters_warning))
+          },
+        )
       }
     }
   }

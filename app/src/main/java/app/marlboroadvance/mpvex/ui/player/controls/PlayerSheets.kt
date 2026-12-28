@@ -370,7 +370,7 @@ fun PlayerSheets(
 
   // Track sheets and every panel share one PlayerOverlayHost. It stays mounted while
   // the content swaps, so tracks -> delay/settings never shows two overlays,
-  // duplicate scrims or a jump. Other sheets keep their own PlayerSheet layout.
+  // duplicate scrims or a jump. Each of the other sheets opens a PlayerOverlayHost of its own.
   val hosted = panelShown != Panels.None || sheetShown.usesOverlayHost()
   val panelReturnSheet by viewModel.panelReturnSheet.collectAsStateWithLifecycle()
   if (hosted) {

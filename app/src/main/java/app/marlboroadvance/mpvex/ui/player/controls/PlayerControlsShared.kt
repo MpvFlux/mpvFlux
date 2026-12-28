@@ -6,7 +6,6 @@ import app.marlboroadvance.mpvex.ui.theme.LocalPlayerControlShape
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.foundation.MarqueeSpacing
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -15,7 +14,6 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextDirection
 import app.marlboroadvance.mpvex.preferences.getPlayerButtonLabel
 import app.marlboroadvance.mpvex.ui.player.VideoAspect
@@ -38,11 +36,9 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
@@ -66,7 +62,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.os.ConfigurationCompat
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -75,6 +70,20 @@ import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.preferences.icon
 import `is`.xyz.mpv.MPVLib
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ButtonShapes
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalToggleButton
+import androidx.compose.material3.FilledTonalToggleButtonDefaults
+import androidx.compose.material3.IconButtonShapes
+import androidx.compose.material3.ToggleButtonShapes
+import androidx.compose.ui.semantics.onClick
 import org.koin.compose.koinInject
 import app.marlboroadvance.mpvex.preferences.PlayerButton
 import app.marlboroadvance.mpvex.ui.player.PlayerActivity
@@ -106,6 +115,22 @@ internal fun glassIconButtonColors(hideBackground: Boolean) =
     containerColor = if (hideBackground) Color.Transparent else playerGlassFill(),
     contentColor = playerChromeContentColor(hideBackground),
   )
+
+/** Player glass for the pill-shaped buttons (values, chapter, title). */
+@Composable
+internal fun glassButtonColors(hideBackground: Boolean) =
+  ButtonDefaults.filledTonalButtonColors(
+    containerColor = if (hideBackground) Color.Transparent else playerGlassFill(),
+    contentColor = playerChromeContentColor(hideBackground),
+  )
+
+/** Resting and pressed shapes of the pill-shaped buttons, from Settings > Player Layout. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun playerPillShapes(): ButtonShapes {
+  val controlShape = LocalPlayerControlShape.current
+  return ButtonDefaults.shapes(shape = controlShape.shape, pressedShape = controlShape.pressedShape)
+}
 
 @OptIn(
   ExperimentalMaterial3Api::class,
@@ -194,8 +219,7 @@ fun RenderPlayerButton(
           }
       }
 
-      val capsuleShape = LocalPlayerControlShape.current.shape
-      val interactionSource = remember { MutableInteractionSource() }
+      val controlShape = LocalPlayerControlShape.current
 
       // Width cap for the whole capsule. Without it a long filename stretched the pill
       // across the full top row. Portrait: 300dp. Landscape: 40% of the screen width,
@@ -217,115 +241,125 @@ fun RenderPlayerButton(
         verticalAlignment     = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
       ) {
-        // Single-line capsule (48dp, same height as the icon buttons): title, then the
-        // playlist counter and a chevron when tapping opens the playlist. Without a
-        // playlist the capsule is display-only, so it shows no chevron.
-        Row(
-          modifier = Modifier
-            .weight(1f, fill = false)
-            .widthIn(max = titleMaxWidth)
-            // Standard player glass (PlayerChromeStyle). Press feedback is the ripple.
-            .playerGlass(capsuleShape, hideBackground)
-            .then(
-              if (playlistModeEnabled) {
-                Modifier.clickable(
-                  interactionSource = interactionSource,
-                  indication        = ripple(),
-                  onClickLabel      = openPlaylistLabel,
-                  role              = Role.Button,
-                ) {
-                  clickEvent()
-                  onOpenSheet(Sheets.Playlist)
-                }
-              } else {
-                Modifier
-              },
-            )
-            .heightIn(min = ComponentSize.containerLarge)
-            .padding(
-              start  = MaterialTheme.spacing.medium,
-              // The playlist chip sits close to the capsule's rounded end.
-              end    = if (hasPlaylistChip) MaterialTheme.spacing.smaller else MaterialTheme.spacing.medium,
-              top    = MaterialTheme.spacing.smaller,
-              bottom = MaterialTheme.spacing.smaller,
-            ),
-          verticalAlignment     = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-        ) {
-          // Latch overflow per (title, width cap, orientation): middle ellipsis (keeps
-          // episode numbers at the end of long filenames) first, then
-          // marquee. Latch-only within a key so the two layout passes can't oscillate;
-          // remember is keyed on everything that changes the available width, so a
-          // new title, a rotation, or a new cap re-evaluates from scratch and a title
-          // that now fits goes back to stationary text instead of staying in marquee.
-          // The marquee itself only runs while playing; paused keeps the ellipsis.
-          var isTitleOverflowing by remember(mediaTitle, titleMaxWidth, titleConfiguration.orientation) {
-            mutableStateOf(false)
-          }
-          val isMarqueeActive = isTitleOverflowing && isPlaying && !reduceMotion
+        // Title, then the playlist counter and a chevron when tapping opens the playlist.
+        val capsulePadding = PaddingValues(
+          start  = MaterialTheme.spacing.medium,
+          // The playlist chip sits close to the capsule's rounded end.
+          end    = if (hasPlaylistChip) MaterialTheme.spacing.smaller else MaterialTheme.spacing.medium,
+          top    = MaterialTheme.spacing.smaller,
+          bottom = MaterialTheme.spacing.smaller,
+        )
+        val capsuleContent: @Composable () -> Unit = {
+          Row(
+            verticalAlignment     = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+          ) {
+            // Latch overflow per (title, width cap, orientation): middle ellipsis (keeps
+            // episode numbers at the end of long filenames) first, then
+            // marquee. Latch-only within a key so the two layout passes can't oscillate;
+            // remember is keyed on everything that changes the available width, so a
+            // new title, a rotation, or a new cap re-evaluates from scratch and a title
+            // that now fits goes back to stationary text instead of staying in marquee.
+            // The marquee itself only runs while playing; paused keeps the ellipsis.
+            var isTitleOverflowing by remember(mediaTitle, titleMaxWidth, titleConfiguration.orientation) {
+              mutableStateOf(false)
+            }
+            val isMarqueeActive = isTitleOverflowing && isPlaying && !reduceMotion
 
-          // No fixed width cap: the title takes whatever room the top row leaves it
-          // (weight with fill = false keeps the capsule snug for short titles).
-          Text(
-            text  = mediaTitle ?: "",
-            // Direction follows the filename, so right-to-left titles read correctly.
-            style = MaterialTheme.typography.titleMediumEmphasized.copy(textDirection = TextDirection.Content),
-            color = playerChromeContentColor(hideBackground),
-            maxLines = 1,
-            overflow = if (isMarqueeActive) TextOverflow.Clip else TextOverflow.MiddleEllipsis,
-            onTextLayout = { if (it.hasVisualOverflow || it.isLineEllipsized(0)) isTitleOverflowing = true },
-            modifier = Modifier
-              .weight(1f, fill = false)
-              .then(
-                if (isMarqueeActive) {
-                  Modifier.basicMarquee(
-                    iterations         = Int.MAX_VALUE,
-                    initialDelayMillis = 1500,
-                    repeatDelayMillis  = 1500,
-                    spacing            = MarqueeSpacing(MaterialTheme.spacing.extraLarge),
-                  )
-                } else {
-                  Modifier
-                },
-              ),
-          )
-
-          // Playlist chip: position and a chevron in one accent pill, e.g. "3 / 12 ›",
-          // so "this opens the playlist" reads as a single tappable cue rather than a
-          // counter plus a loose grey arrow. The chevron only shows when tapping the
-          // capsule actually opens the playlist.
-          if (hasPlaylistChip) {
-            Surface(
-              shape        = LocalPlayerControlShape.current.innerShape,
-              color        = MaterialTheme.colorScheme.primaryContainer,
-              contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            ) {
-              Row(
-                modifier = Modifier.padding(
-                  start  = if (playlistCounter != null) MaterialTheme.spacing.smaller else MaterialTheme.spacing.extraSmall,
-                  end    = if (playlistModeEnabled) MaterialTheme.spacing.extraSmall else MaterialTheme.spacing.smaller,
-                  top    = MaterialTheme.spacing.extraSmall,
-                  bottom = MaterialTheme.spacing.extraSmall,
+            // No fixed width cap: the title takes whatever room the top row leaves it
+            // (weight with fill = false keeps the capsule snug for short titles).
+            Text(
+              text  = mediaTitle ?: "",
+              // Direction follows the filename, so right-to-left titles read correctly.
+              style = MaterialTheme.typography.titleMediumEmphasized.copy(textDirection = TextDirection.Content),
+              color = playerChromeContentColor(hideBackground),
+              maxLines = 1,
+              overflow = if (isMarqueeActive) TextOverflow.Clip else TextOverflow.MiddleEllipsis,
+              onTextLayout = { if (it.hasVisualOverflow || it.isLineEllipsized(0)) isTitleOverflowing = true },
+              modifier = Modifier
+                .weight(1f, fill = false)
+                .then(
+                  if (isMarqueeActive) {
+                    Modifier.basicMarquee(
+                      iterations         = Int.MAX_VALUE,
+                      initialDelayMillis = 1500,
+                      repeatDelayMillis  = 1500,
+                      spacing            = MarqueeSpacing(MaterialTheme.spacing.extraLarge),
+                    )
+                  } else {
+                    Modifier
+                  },
                 ),
-                verticalAlignment     = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+            )
+
+            // Playlist chip: position and a chevron in one accent pill, e.g. "3 / 12 ›",
+            // so "this opens the playlist" reads as a single tappable cue rather than a
+            // counter plus a loose grey arrow. The chevron only shows when tapping the
+            // capsule actually opens the playlist.
+            if (hasPlaylistChip) {
+              Surface(
+                shape        = controlShape.innerShape,
+                color        = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
               ) {
-                playlistCounter?.let { (current, total) ->
-                  Text(
-                    text     = "$current / $total",
-                    style    = MaterialTheme.typography.labelMediumEmphasized.copy(fontFeatureSettings = "tnum"),
-                    maxLines = 1,
-                  )
-                }
-                if (playlistModeEnabled) {
-                  Icon(
-                    imageVector        = ImageVector.vectorResource(R.drawable.ic_sym_chevron_right),
-                    contentDescription = null,
-                    modifier           = Modifier.size(IconSize.small),
-                  )
+                Row(
+                  modifier = Modifier.padding(
+                    start  = if (playlistCounter != null) MaterialTheme.spacing.smaller else MaterialTheme.spacing.extraSmall,
+                    end    = if (playlistModeEnabled) MaterialTheme.spacing.extraSmall else MaterialTheme.spacing.smaller,
+                    top    = MaterialTheme.spacing.extraSmall,
+                    bottom = MaterialTheme.spacing.extraSmall,
+                  ),
+                  verticalAlignment     = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+                ) {
+                  playlistCounter?.let { (current, total) ->
+                    Text(
+                      text     = "$current / $total",
+                      style    = MaterialTheme.typography.labelMediumEmphasized.copy(fontFeatureSettings = "tnum"),
+                      maxLines = 1,
+                    )
+                  }
+                  if (playlistModeEnabled) {
+                    Icon(
+                      imageVector        = ImageVector.vectorResource(R.drawable.ic_sym_chevron_right),
+                      contentDescription = null,
+                      modifier           = Modifier.size(IconSize.small),
+                    )
+                  }
                 }
               }
             }
+          }
+        }
+
+        // Single-line capsule, 48dp like the icon buttons. Without a playlist there is
+        // nothing to open, so it is a plain surface instead of a button.
+        val capsuleModifier = Modifier
+          .weight(1f, fill = false)
+          .widthIn(max = titleMaxWidth)
+          .heightIn(min = ComponentSize.containerLarge)
+        if (playlistModeEnabled) {
+          FilledTonalButton(
+            onClick        = {
+              clickEvent()
+              onOpenSheet(Sheets.Playlist)
+            },
+            modifier       = capsuleModifier.semantics { onClick(label = openPlaylistLabel, action = null) },
+            shapes         = playerPillShapes(),
+            colors         = glassButtonColors(hideBackground),
+            elevation      = null,
+            contentPadding = capsulePadding,
+          ) {
+            capsuleContent()
+          }
+        } else {
+          Box(
+            modifier         = capsuleModifier
+              .playerGlass(controlShape.shape, hideBackground)
+              .padding(capsulePadding),
+            contentAlignment = Alignment.CenterStart,
+          ) {
+            capsuleContent()
           }
         }
       }
@@ -510,7 +544,7 @@ fun RenderPlayerButton(
       val isExpanded by viewModel.isFrameNavigationExpanded.collectAsStateWithLifecycle()
       val isSnapshotLoading by viewModel.isSnapshotLoading.collectAsStateWithLifecycle()
       if (isExpanded) {
-        PlayerButtonGroup(hideBackground = hideBackground, buttonSize = buttonSize, modifier = modifier) {
+        PlayerButtonGroup(modifier = modifier) {
           PlayerGroupIconButton(
             icon       = ImageVector.vectorResource(R.drawable.ic_sym_chevron_left),
             contentDescription = stringResource(R.string.cd_frame_back),
@@ -518,23 +552,22 @@ fun RenderPlayerButton(
               viewModel.frameStepBackward()
               viewModel.resetFrameNavigationTimer()
             },
+            hideBackground = hideBackground,
             buttonSize = buttonSize,
+            segment    = GroupSegment.Leading,
           )
-          if (isSnapshotLoading) {
-            Box(modifier = Modifier.size(buttonSize), contentAlignment = Alignment.Center) {
-              LoadingIndicator(modifier = Modifier.size(IconSize.medium))
-            }
-          } else {
-            PlayerGroupIconButton(
-              icon       = ImageVector.vectorResource(R.drawable.ic_sym_photo_camera),
-              contentDescription = stringResource(R.string.cd_take_snapshot),
-              onClick    = {
-                viewModel.takeSnapshot(context)
-                viewModel.resetFrameNavigationTimer()
-              },
-              buttonSize = buttonSize,
-            )
-          }
+          PlayerGroupIconButton(
+            icon       = ImageVector.vectorResource(R.drawable.ic_sym_photo_camera),
+            contentDescription = stringResource(R.string.cd_take_snapshot),
+            onClick    = {
+              viewModel.takeSnapshot(context)
+              viewModel.resetFrameNavigationTimer()
+            },
+            hideBackground = hideBackground,
+            buttonSize = buttonSize,
+            segment    = GroupSegment.Middle,
+            loading    = isSnapshotLoading,
+          )
           PlayerGroupIconButton(
             icon       = ImageVector.vectorResource(R.drawable.ic_sym_chevron_right),
             contentDescription = stringResource(R.string.cd_frame_forward),
@@ -542,7 +575,9 @@ fun RenderPlayerButton(
               viewModel.frameStepForward()
               viewModel.resetFrameNavigationTimer()
             },
+            hideBackground = hideBackground,
             buttonSize = buttonSize,
+            segment    = GroupSegment.Trailing,
           )
         }
       } else {
@@ -643,12 +678,14 @@ fun RenderPlayerButton(
       val loopA by viewModel.abLoopA.collectAsStateWithLifecycle()
       val loopB by viewModel.abLoopB.collectAsStateWithLifecycle()
       if (isExpanded) {
-        PlayerButtonGroup(hideBackground = hideBackground, buttonSize = buttonSize, modifier = modifier) {
+        PlayerButtonGroup(modifier = modifier) {
           PlayerGroupTextButton(
             text       = loopA?.let { viewModel.formatTimestamp(it) } ?: "A",
             active     = loopA != null,
             onClick    = { viewModel.setLoopA() },
+            hideBackground = hideBackground,
             buttonSize = buttonSize,
+            segment    = GroupSegment.Leading,
           )
           PlayerGroupIconButton(
             icon       = ImageVector.vectorResource(R.drawable.ic_sym_close),
@@ -657,13 +694,17 @@ fun RenderPlayerButton(
               viewModel.clearABLoop()
               viewModel.toggleABLoopExpanded()
             },
+            hideBackground = hideBackground,
             buttonSize = buttonSize,
+            segment    = GroupSegment.Middle,
           )
           PlayerGroupTextButton(
             text       = loopB?.let { viewModel.formatTimestamp(it) } ?: "B",
             active     = loopB != null,
             onClick    = { viewModel.setLoopB() },
+            hideBackground = hideBackground,
             buttonSize = buttonSize,
+            segment    = GroupSegment.Trailing,
           )
         }
       } else {
@@ -744,10 +785,65 @@ private fun showOneTimeHint(context: Context, viewModel: PlayerViewModel, key: S
 // ---------------------------------------------------------------------------
 
 /**
+ * Click handler for a Material button that also has a long-press. M3 buttons have no
+ * long-click of their own, so presses on [interactionSource] are watched: one held past the
+ * system long-press time runs [onLongClick], and the click that follows it is skipped.
+ */
+@Composable
+internal fun rememberLongPressClick(
+  interactionSource: MutableInteractionSource,
+  onClick: () -> Unit,
+  onLongClick: (() -> Unit)?,
+): () -> Unit {
+  val haptic = LocalHapticFeedback.current
+  val longPressTimeout = LocalViewConfiguration.current.longPressTimeoutMillis
+  var longPressHandled by remember { mutableStateOf(false) }
+
+  if (onLongClick != null) {
+    val currentOnLongClick by rememberUpdatedState(onLongClick)
+    LaunchedEffect(interactionSource) {
+      interactionSource.interactions.collectLatest { interaction ->
+        if (interaction is PressInteraction.Press) {
+          longPressHandled = false
+          delay(longPressTimeout)
+          longPressHandled = true
+          haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+          currentOnLongClick()
+        } else if (interaction is PressInteraction.Cancel) {
+          // Finger dragged off after the long-press fired: no click will follow to
+          // consume the flag, so clear it or the next normal tap would be swallowed.
+          longPressHandled = false
+        }
+      }
+    }
+  }
+
+  return {
+    if (longPressHandled) {
+      longPressHandled = false
+    } else {
+      onClick()
+    }
+  }
+}
+
+/** Tells TalkBack about the long-press added by [rememberLongPressClick]. */
+internal fun Modifier.longPressSemantics(label: String?, onLongClick: (() -> Unit)?): Modifier =
+  if (onLongClick == null) {
+    this
+  } else {
+    semantics {
+      // `this.` picks the semantics action, not the parameter.
+      this.onLongClick(label = label) {
+        onLongClick.invoke()
+        true
+      }
+    }
+  }
+
+/**
  * Tonal icon button used by every icon-only player button. [checked] shows the
- * "on" state (primary container). [onLongClick] adds a long-press: M3 icon buttons have
- * no long-click of their own, so presses are watched and a press held past the system
- * long-press time runs [onLongClick] instead of [onClick].
+ * "on" state (primary container). [onLongClick] adds a long-press.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -764,55 +860,25 @@ internal fun PlayerIconButton(
   iconModifier: Modifier = Modifier,
 ) {
   val clickEvent = LocalPlayerButtonsClickEvent.current
-  val haptic = LocalHapticFeedback.current
-  val longPressTimeout = LocalViewConfiguration.current.longPressTimeoutMillis
   val interactionSource = remember { MutableInteractionSource() }
-  var longPressHandled by remember { mutableStateOf(false) }
-
-  if (onLongClick != null) {
-    val currentOnLongClick by rememberUpdatedState(onLongClick)
-    LaunchedEffect(interactionSource) {
-      interactionSource.interactions.collectLatest { interaction ->
-        if (interaction is PressInteraction.Press) {
-          longPressHandled = false
-          delay(longPressTimeout)
-          longPressHandled = true
-          haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-          clickEvent()
-          currentOnLongClick()
-        } else if (interaction is PressInteraction.Cancel) {
-          // Finger dragged off after the long-press fired: no click will follow to
-          // consume the flag, so clear it or the next normal tap would be swallowed.
-          longPressHandled = false
-        }
-      }
-    }
-  }
 
   FilledTonalIconButton(
-    onClick           = {
-      if (longPressHandled) {
-        longPressHandled = false
-      } else {
+    onClick           = rememberLongPressClick(
+      interactionSource = interactionSource,
+      onClick           = {
         clickEvent()
         onClick()
-      }
-    },
+      },
+      onLongClick       = onLongClick?.let { longClick ->
+        {
+          clickEvent()
+          longClick()
+        }
+      },
+    ),
     modifier          = modifier
       .size(buttonSize)
-      .then(
-        if (onLongClick != null) {
-          Modifier.semantics {
-            // `this.` picks the semantics action, not the shadowing parameter.
-            this.onLongClick(label = onLongClickLabel) {
-              onLongClick.invoke()
-              true
-            }
-          }
-        } else {
-          Modifier
-        },
-      ),
+      .longPressSemantics(onLongClickLabel, onLongClick),
     shapes            = playerIconButtonShapes(),
     colors            = if (checked) {
       IconButtonDefaults.filledTonalIconButtonColors(
@@ -836,6 +902,7 @@ internal fun PlayerIconButton(
  * Pill button showing a value next to its icon (speed, decoder, zoom). Same height and
  * glass colours as [PlayerIconButton]; [highlighted] uses the primary container.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PlayerValueChip(
   icon: ImageVector,
@@ -849,154 +916,206 @@ internal fun PlayerValueChip(
   onLongClickLabel: String? = null,
 ) {
   val clickEvent = LocalPlayerButtonsClickEvent.current
-  val haptic = LocalHapticFeedback.current
-  val longPressTimeout = LocalViewConfiguration.current.longPressTimeoutMillis
   val interactionSource = remember { MutableInteractionSource() }
-  var longPressHandled by remember { mutableStateOf(false) }
 
-  // Same press-watching long-press as [PlayerIconButton]: Surface has no long-click.
-  if (onLongClick != null) {
-    val currentOnLongClick by rememberUpdatedState(onLongClick)
-    LaunchedEffect(interactionSource) {
-      interactionSource.interactions.collectLatest { interaction ->
-        if (interaction is PressInteraction.Press) {
-          longPressHandled = false
-          delay(longPressTimeout)
-          longPressHandled = true
-          haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-          clickEvent()
-          currentOnLongClick()
-        } else if (interaction is PressInteraction.Cancel) {
-          longPressHandled = false
-        }
-      }
-    }
-  }
-
-  Surface(
-    onClick      = {
-      if (longPressHandled) {
-        longPressHandled = false
-      } else {
+  FilledTonalButton(
+    onClick           = rememberLongPressClick(
+      interactionSource = interactionSource,
+      onClick           = {
         clickEvent()
         onClick()
-      }
-    },
-    modifier     = modifier
+      },
+      onLongClick       = onLongClick?.let { longClick ->
+        {
+          clickEvent()
+          longClick()
+        }
+      },
+    ),
+    modifier          = modifier
       .height(buttonSize)
-      .then(
-        if (onLongClick != null) {
-          Modifier.semantics {
-            // `this.` picks the semantics action, not the shadowing parameter.
-            this.onLongClick(label = onLongClickLabel) {
-              onLongClick.invoke()
-              true
-            }
-          }
-        } else {
-          Modifier
-        },
-      ),
-    interactionSource = interactionSource,
-    shape        = LocalPlayerControlShape.current.shape,
-    color        = when {
-      highlighted -> MaterialTheme.colorScheme.primaryContainer
-      hideBackground -> Color.Transparent
-      else -> playerGlassFill()
-    },
-    contentColor = if (highlighted) {
-      MaterialTheme.colorScheme.onPrimaryContainer
+      .longPressSemantics(onLongClickLabel, onLongClick),
+    shapes            = playerPillShapes(),
+    colors            = if (highlighted) {
+      ButtonDefaults.filledTonalButtonColors(
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        contentColor   = MaterialTheme.colorScheme.onPrimaryContainer,
+      )
     } else {
-      playerChromeContentColor(hideBackground)
+      glassButtonColors(hideBackground)
     },
+    elevation         = null,
+    contentPadding    = PaddingValues(start = MaterialTheme.spacing.small, end = MaterialTheme.spacing.medium),
+    interactionSource = interactionSource,
   ) {
-    Row(
-      modifier              = Modifier.padding(start = MaterialTheme.spacing.small, end = MaterialTheme.spacing.medium),
-      verticalAlignment     = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-    ) {
-      Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(IconSize.small))
-      Text(text = text, style = chipValueLabelStyle(), maxLines = 1)
-    }
+    Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(IconSize.small))
+    Spacer(modifier = Modifier.width(MaterialTheme.spacing.smaller))
+    Text(text = text, style = chipValueLabelStyle(), maxLines = 1)
   }
 }
 
 /**
- * Pill container for expanded buttons (frame navigation, A-B loop). Children are full
- * [buttonSize] (48dp) so each one has a complete touch target; they sit edge to edge.
+ * Previous / Next: a tonal icon button on the Strong player glass with its rim light.
+ * Holding it runs [onLongClick].
  */
 @Composable
-private fun PlayerButtonGroup(
+internal fun PlayerTransportButton(
+  icon: ImageVector,
+  contentDescription: String,
+  onClick: () -> Unit,
+  onLongClick: () -> Unit,
+  onLongClickLabel: String,
+  enabled: Boolean,
   hideBackground: Boolean,
-  buttonSize: Dp,
+  interactionSource: MutableInteractionSource,
   modifier: Modifier = Modifier,
-  content: @Composable () -> Unit,
 ) {
-  Surface(
-    modifier     = modifier.height(buttonSize),
-    shape        = LocalPlayerControlShape.current.shape,
-    color        = if (hideBackground) Color.Transparent else playerGlassFill(),
-    contentColor = playerChromeContentColor(hideBackground),
+  val shape = playerTransportShape()
+  val containerColor = if (hideBackground) Color.Transparent else playerGlassFill(GlassWeight.Strong)
+  val contentColor = playerChromeContentColor(hideBackground)
+  val longClick = onLongClick.takeIf { enabled }
+  FilledTonalIconButton(
+    onClick           = rememberLongPressClick(interactionSource, onClick, longClick),
+    modifier          = modifier
+      .size(ComponentSize.containerLarge)
+      .then(
+        if (hideBackground) {
+          Modifier
+        } else {
+          Modifier.border(PlayerChrome.RimWidth, PlayerChrome.RimBrush, shape)
+        },
+      )
+      .longPressSemantics(onLongClickLabel, longClick),
+    enabled           = enabled,
+    shape             = shape,
+    colors            = IconButtonDefaults.filledTonalIconButtonColors(
+      containerColor         = containerColor,
+      contentColor           = contentColor,
+      disabledContainerColor = containerColor,
+      // Only the glyph fades (M3 0.38), so the glass keeps its look.
+      disabledContentColor   = contentColor.copy(alpha = PlayerChrome.DisabledAlpha),
+    ),
+    interactionSource = interactionSource,
   ) {
-    Row(
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      content()
-    }
+    Icon(
+      imageVector        = icon,
+      contentDescription = contentDescription,
+      modifier           = Modifier.size(IconSize.medium),
+    )
   }
 }
 
+/** Where a button sits in a [PlayerButtonGroup]; decides which corners stay large. */
+private enum class GroupSegment { Leading, Middle, Trailing }
+
+/**
+ * Connected-group shapes for one segment. The outer corners follow the control shape picked in
+ * Settings > Player Layout; the inner ones are the small corners of an M3 connected group.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun playerGroupShapes(segment: GroupSegment): ToggleButtonShapes {
+  val outer = LocalPlayerControlShape.current.shape as? CornerBasedShape ?: CircleShape
+  val inner = MaterialTheme.shapes.small.topStart
+  val innerPressed = MaterialTheme.shapes.extraSmall.topStart
+  return when (segment) {
+    GroupSegment.Leading -> ButtonGroupDefaults.connectedLeadingButtonShapes(
+      shape        = outer.copy(topEnd = inner, bottomEnd = inner),
+      pressedShape = outer.copy(topEnd = innerPressed, bottomEnd = innerPressed),
+      checkedShape = outer,
+    )
+    GroupSegment.Middle -> ButtonGroupDefaults.connectedMiddleButtonShapes(checkedShape = outer)
+    GroupSegment.Trailing -> ButtonGroupDefaults.connectedTrailingButtonShapes(
+      shape        = outer.copy(topStart = inner, bottomStart = inner),
+      pressedShape = outer.copy(topStart = innerPressed, bottomStart = innerPressed),
+      checkedShape = outer,
+    )
+  }
+}
+
+/**
+ * M3 connected button group for expanded buttons (frame navigation, A-B loop). Children are
+ * full-size (48dp) so each one has a complete touch target.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun PlayerButtonGroup(
+  modifier: Modifier = Modifier,
+  content: @Composable () -> Unit,
+) {
+  Row(
+    modifier              = modifier,
+    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    verticalAlignment     = Alignment.CenterVertically,
+  ) {
+    content()
+  }
+}
+
+/** Icon segment of a [PlayerButtonGroup]. While [loading] it shows progress and ignores taps. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PlayerGroupIconButton(
   icon: ImageVector,
   contentDescription: String?,
   onClick: () -> Unit,
+  hideBackground: Boolean,
   buttonSize: Dp,
+  segment: GroupSegment,
+  loading: Boolean = false,
 ) {
   val clickEvent = LocalPlayerButtonsClickEvent.current
-  IconButton(
+  val shapes = playerGroupShapes(segment)
+  FilledTonalIconButton(
     onClick  = {
-      clickEvent()
-      onClick()
+      if (!loading) {
+        clickEvent()
+        onClick()
+      }
     },
     modifier = Modifier.size(buttonSize),
-    shapes   = playerIconButtonShapes(),
+    shapes   = IconButtonShapes(shape = shapes.shape, pressedShape = shapes.pressedShape),
+    colors   = glassIconButtonColors(hideBackground),
   ) {
-    Icon(imageVector = icon, contentDescription = contentDescription, modifier = Modifier.size(IconSize.small))
+    if (loading) {
+      LoadingIndicator(modifier = Modifier.size(IconSize.medium))
+    } else {
+      Icon(imageVector = icon, contentDescription = contentDescription, modifier = Modifier.size(IconSize.small))
+    }
   }
 }
 
-/** "A" / "B" (or the set time) inside the A-B loop group; tertiary container once set. */
+/** "A" / "B" (or the set time) segment of the A-B loop group; checked once the point is set. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PlayerGroupTextButton(
   text: String,
   active: Boolean,
   onClick: () -> Unit,
+  hideBackground: Boolean,
   buttonSize: Dp,
+  segment: GroupSegment,
 ) {
   val clickEvent = LocalPlayerButtonsClickEvent.current
-  Surface(
-    onClick      = {
+  FilledTonalToggleButton(
+    checked         = active,
+    onCheckedChange = {
       clickEvent()
       onClick()
     },
-    modifier     = Modifier
+    modifier        = Modifier
       .height(buttonSize)
       .widthIn(min = buttonSize),
-    shape        = LocalPlayerControlShape.current.shape,
-    color        = if (active) MaterialTheme.colorScheme.tertiaryContainer else Color.Transparent,
-    contentColor = if (active) {
-      MaterialTheme.colorScheme.onTertiaryContainer
-    } else {
-      LocalContentColor.current // set by PlayerButtonGroup for the current background mode
-    },
+    shapes          = playerGroupShapes(segment),
+    colors          = FilledTonalToggleButtonDefaults.colors(
+      containerColor        = if (hideBackground) Color.Transparent else playerGlassFill(),
+      contentColor          = playerChromeContentColor(hideBackground),
+      checkedContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
+      checkedContentColor   = MaterialTheme.colorScheme.onTertiaryContainer,
+    ),
+    elevation       = null,
+    contentPadding  = PaddingValues(horizontal = if (active) MaterialTheme.spacing.small else 0.dp),
   ) {
-    Box(
-      modifier         = Modifier.padding(horizontal = if (active) 12.dp else 0.dp),
-      contentAlignment = Alignment.Center,
-    ) {
-      Text(text = text, style = chipValueLabelStyle())
-    }
+    Text(text = text, style = chipValueLabelStyle(), maxLines = 1)
   }
 }

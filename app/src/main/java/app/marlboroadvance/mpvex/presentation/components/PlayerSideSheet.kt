@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scrim
+import androidx.compose.material3.ScrimDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -75,8 +76,7 @@ internal val PredictiveBackShrinkY = 48.dp
 
 /**
  * Modal side sheet on the end edge for the player overlay, so the video stays watchable
- * while the user picks a track. Mirrors the existing [PlayerSheet] semantics but
- * horizontal instead of vertical.
+ * while the user picks a track. The landscape counterpart of the modal bottom sheet.
  *
  * Dismiss gestures:
  *  - Drag toward the end edge past the positional threshold
@@ -105,6 +105,8 @@ fun PlayerSideSheet(
   // False when the overlay was already on screen (e.g. orientation change): the sheet
   // then starts open instead of replaying the slide-in and scrim fade.
   animateEntrance: Boolean = true,
+  // Transparent keeps the video undimmed; tapping outside still closes the sheet.
+  scrimColor: Color = ScrimDefaults.color,
   // Announced by screen readers when the sheet opens.
   paneTitle: String = stringResource(R.string.player_side_sheet_pane),
   content: @Composable (requestDismiss: () -> Unit) -> Unit,
@@ -171,6 +173,7 @@ fun PlayerSideSheet(
         val offset = anchoredDraggableState.offset
         if (offset.isFinite()) 1f - offset / sheetWidthPx else 0f
       },
+      color = scrimColor,
     )
 
     Surface(
