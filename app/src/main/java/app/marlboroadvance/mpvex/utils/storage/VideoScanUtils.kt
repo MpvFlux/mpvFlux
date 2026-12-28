@@ -11,6 +11,7 @@ import android.util.Log
 import app.marlboroadvance.mpvex.database.repository.VideoMetadataCacheRepository
 import app.marlboroadvance.mpvex.domain.media.model.Video
 import app.marlboroadvance.mpvex.domain.media.model.VideoIds
+import app.marlboroadvance.mpvex.preferences.FoldersPreferences
 import app.marlboroadvance.mpvex.utils.perf.PerfTrace
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -40,9 +41,10 @@ object VideoScanUtils {
         // Try MediaStore first (fast)
         scanVideosFromMediaStore(context, folderPath, videosMap)
         
-        // Fallback to filesystem if MediaStore returned nothing
+        // Fallback to filesystem if MediaStore returned nothing. MediaStore never lists hidden
+        // videos, so the folder is also read when those are shown.
         val folder = File(folderPath)
-        if (folder.exists() && folder.canRead() && videosMap.isEmpty()) {
+        if (folder.exists() && folder.canRead() && (videosMap.isEmpty() || FileFilterUtils.showHidden)) {
             scanVideosFromFileSystem(folder, videosMap)
         }
         
@@ -162,6 +164,7 @@ object VideoScanUtils {
         try {
             val videoFiles = folder.listFiles()?.filter { file ->
                 file.isFile &&
+                    !FileFilterUtils.shouldSkipFile(file) &&
                     FileTypeUtils.VIDEO_EXTENSIONS.contains(file.extension.lowercase(Locale.getDefault())) &&
                     !videosMap.containsKey(file.absolutePath)
             }.orEmpty()
@@ -333,6 +336,13 @@ object FileFilterUtils {
         "stickers", "whatsapp stickers", "telegram stickers"
     )
 
+    /** The "Show .nomedia and hidden videos" setting. */
+    val showHidden: Boolean
+        get() = KoinJavaComponent.get<FoldersPreferences>(FoldersPreferences::class.java).showHiddenMedia.get()
+
+    // Still skipped when hidden videos are shown: generated previews and filesystem leftovers
+    private val GENERATED_FOLDERS = setOf(".thumbnails", ".thumbs", "lost.dir")
+
     /**
      * Checks if a folder contains a .nomedia file
      */
@@ -354,6 +364,13 @@ object FileFilterUtils {
      * Checks if a folder should be skipped during scanning
      */
     fun shouldSkipFolder(folder: File): Boolean {
+        if (showHidden) {
+            // Android/data and Android/obb can't be read. Android/media is, and holds chat app videos.
+            val isAppPrivate = folder.parentFile?.name.equals("Android", ignoreCase = true) &&
+                (folder.name.equals("data", ignoreCase = true) || folder.name.equals("obb", ignoreCase = true))
+            return isAppPrivate || folder.name.lowercase() in GENERATED_FOLDERS
+        }
+
         if (hasNoMediaFile(folder)) {
             return true
         }
@@ -366,9 +383,13 @@ object FileFilterUtils {
     /**
      * Checks if a file should be skipped during file listing
      */
-    fun shouldSkipFile(file: File): Boolean {
-        return file.name.startsWith(".")
-    }
+    fun shouldSkipFile(file: File): Boolean = shouldSkipFileName(file.name)
+
+    /**
+     * Hidden files, which include the ".trashed-" ones Android leaves in place when a video
+     * is moved to the trash.
+     */
+    fun shouldSkipFileName(name: String): Boolean = name.startsWith(".") && !showHidden
 }
 
 /**

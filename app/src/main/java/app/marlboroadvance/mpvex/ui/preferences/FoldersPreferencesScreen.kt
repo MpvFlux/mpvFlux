@@ -66,14 +66,17 @@ import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.ui.browser.components.BrowserTopBar
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionState
 import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
+import app.marlboroadvance.mpvex.ui.preferences.components.SwitchPreference
 import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
+import app.marlboroadvance.mpvex.utils.media.MediaLibraryEvents
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import me.zhanghai.compose.preference.ProvidePreferenceLocals
 import org.koin.compose.koinInject
 import app.marlboroadvance.mpvex.ui.browser.cards.SelectableListRow
 
@@ -88,6 +91,7 @@ data object FoldersPreferencesScreen : Screen {
     val coroutineScope = rememberCoroutineScope()
 
     val blacklistedFolders by preferences.blacklistedFolders.collectAsState()
+    val showHiddenMedia by preferences.showHiddenMedia.collectAsState()
     var availableFolders by remember { mutableStateOf<List<VideoFolder>>(emptyList()) }
     var showAddSheet by rememberSaveable { mutableStateOf(false) }
     // No half-open stop: Cancel and Add sit at the bottom and must show right away.
@@ -153,6 +157,21 @@ data object FoldersPreferencesScreen : Screen {
           .padding(padding),
       ) {
         if (!selectionState.isInSelectionMode) {
+          ProvidePreferenceLocals {
+            PreferenceCard {
+              SwitchPreference(
+                value = showHiddenMedia,
+                onValueChange = {
+                  preferences.showHiddenMedia.set(it)
+                  // Rescan now, so the library matches the switch.
+                  MediaLibraryEvents.notifyChanged()
+                },
+                title = { Text(text = stringResource(R.string.pref_folders_show_hidden_title)) },
+                summary = { Text(text = stringResource(R.string.pref_folders_show_hidden_summary)) },
+              )
+            }
+          }
+
           Text(
             text = stringResource(R.string.pref_folders_summary),
             style = MaterialTheme.typography.bodyMedium,

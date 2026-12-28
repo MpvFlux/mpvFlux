@@ -503,6 +503,8 @@
   <!-- Folders Preferences -->
   <string name="pref_folders_title">Folders</string>
   <string name="pref_folders_summary">Hidden folders don\'t appear in your library</string>
+  <string name="pref_folders_show_hidden_title">Show .nomedia and hidden videos</string>
+  <string name="pref_folders_show_hidden_summary">Includes .nomedia folders and names starting with a dot, such as trashed videos</string>
   <string name="pref_folders_empty_title">No blacklisted folders</string>
   <string name="pref_folders_empty_message">Tap the button below to add folders you want to hide from the folder list</string>
   <string name="pref_folders_add_folder">Add Folder to Blacklist</string>

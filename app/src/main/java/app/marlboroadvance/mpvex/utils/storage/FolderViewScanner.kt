@@ -90,8 +90,11 @@ object FolderViewScanner {
         val allFolders = mutableMapOf<String, FolderData>()
         val rows = scanMediaStoreImmediateChildren(context, allFolders) { true } ?: return@withContext null
         val completeRoots = scanExternalVolumes(context, allFolders).toMutableSet()
-        // The primary volume is covered by MediaStore alone.
-        completeRoots += Environment.getExternalStorageDirectory().absolutePath
+        val primaryStorage = Environment.getExternalStorageDirectory()
+        // The primary volume is covered by MediaStore alone, unless hidden videos are shown:
+        // MediaStore never lists those.
+        if (FileFilterUtils.showHidden) scanDirectoryRecursive(primaryStorage, allFolders, maxDepth = 20)
+        completeRoots += primaryStorage.absolutePath
         ScanResult(allFolders, completeRoots, rows)
     }
 
@@ -283,7 +286,7 @@ object FolderViewScanner {
                                 subdirectories.add(file)
                             }
                         }
-                        file.isFile -> {
+                        file.isFile && !FileFilterUtils.shouldSkipFile(file) -> {
                             val extension = file.extension.lowercase(Locale.getDefault())
                             if (FileTypeUtils.VIDEO_EXTENSIONS.contains(extension)) {
                                 videoFiles.add(file)
@@ -300,8 +303,9 @@ object FolderViewScanner {
             if (videoFiles.isNotEmpty()) {
                 val folderPath = directory.absolutePath
                 
-                // Skip if already from MediaStore
-                if (!folders.containsKey(folderPath)) {
+                // Skip if already from MediaStore, unless the walk found videos it left out
+                val known = folders[folderPath]
+                if (known == null || (FileFilterUtils.showHidden && videoFiles.size > known.videoCount)) {
                     var totalSize = 0L
                     var lastModified = 0L
                     

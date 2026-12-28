@@ -169,7 +169,9 @@ class FolderIndexRepository(
       val volumes = MediaSyncState.capture(context)
       resetStaleVideoCaches(volumes)
 
-      val previous = lastScan?.takeIf { (_, roots) -> onlyMediaStoreChanges && roots == scanRoots }?.first
+      // Hidden videos aren't in MediaStore, so comparing its rows would miss them.
+      val quick = onlyMediaStoreChanges && !FileFilterUtils.showHidden
+      val previous = lastScan?.takeIf { (_, roots) -> quick && roots == scanRoots }?.first
       val indexed = if (previous != null) dao.getAllFolders().mapTo(HashSet()) { it.path } else emptySet()
       val result =
         if (previous != null && indexed.isNotEmpty()) {
@@ -402,8 +404,7 @@ class FolderIndexRepository(
   private fun List<FolderIndexEntity>.onMounted(roots: Set<String>) = filterNot { isUnmounted(it.path, roots) }
 
   private fun isVideoName(name: String): Boolean {
-    // Android's trash leaves the file in place under one of these names.
-    if (name.startsWith(".trashed-") || name.startsWith(".pending-")) return false
+    if (FileFilterUtils.shouldSkipFileName(name)) return false
     val extension = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
     return extension in FileTypeUtils.VIDEO_EXTENSIONS ||
       MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)?.startsWith("video/") == true

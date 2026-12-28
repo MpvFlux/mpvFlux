@@ -513,6 +513,13 @@ object SearchablePreferences {
                 screen = SubtitlesPreferencesScreen,
             ))
             add(SearchablePreference(
+                titleRes = R.string.pref_folders_show_hidden_title,
+                summaryRes = R.string.pref_folders_show_hidden_summary,
+                keywords = listOf("nomedia", "hidden", "trashed", "show", "folders"),
+                category = "Folders",
+                screen = FoldersPreferencesScreen,
+            ))
+            add(SearchablePreference(
                 titleRes = R.string.pref_folders_title,
                 summaryRes = R.string.pref_folders_summary,
                 keywords = listOf("folders", "blacklist", "hide", "exclude", "manage"),

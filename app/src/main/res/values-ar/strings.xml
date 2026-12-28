@@ -461,6 +461,8 @@
   <string name="pref_player_use_precise_seeking">استخدام التنقل الزمني الدقيق</string>
   <string name="pref_folders_title">المجلدات</string>
   <string name="pref_folders_summary">إدارة قائمة المجلدات المحظورة</string>
+  <string name="pref_folders_show_hidden_title">إظهار فيديوهات ‎.nomedia والمخفية</string>
+  <string name="pref_folders_show_hidden_summary">يشمل مجلدات ‎.nomedia والأسماء التي تبدأ بنقطة، مثل الفيديوهات المحذوفة إلى المهملات</string>
   <string name="pref_folders_empty_title">لا توجد مجلدات محظورة</string>
   <string name="pref_folders_empty_message">اضغط الزر أدناه لإضافة المجلدات التي تريد إخفاءها من قائمة المجلدات</string>
   <string name="pref_folders_add_folder">إضافة مجلد إلى قائمة الحظر</string>

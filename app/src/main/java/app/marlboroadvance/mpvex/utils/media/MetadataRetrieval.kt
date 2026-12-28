@@ -7,6 +7,7 @@ import app.marlboroadvance.mpvex.database.repository.VideoMetadataCacheRepositor
 import app.marlboroadvance.mpvex.domain.media.model.Video
 import app.marlboroadvance.mpvex.domain.media.model.VideoFolder
 import app.marlboroadvance.mpvex.preferences.BrowserPreferences
+import app.marlboroadvance.mpvex.utils.storage.FileFilterUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -261,7 +262,9 @@ object MetadataRetrieval {
             }
 
             val videoFiles = directory.listFiles()?.filter { file ->
-                file.isFile && file.extension.lowercase() in VIDEO_EXTENSIONS
+                file.isFile &&
+                    !FileFilterUtils.shouldSkipFile(file) &&
+                    file.extension.lowercase() in VIDEO_EXTENSIONS
             } ?: emptyList()
 
             if (videoFiles.isEmpty()) {

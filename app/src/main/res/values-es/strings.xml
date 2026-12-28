@@ -490,6 +490,8 @@
   <!-- Folders Preferences -->
   <string name="pref_folders_title">Carpetas</string>
   <string name="pref_folders_summary">Las carpetas ocultas no aparecen en tu biblioteca</string>
+  <string name="pref_folders_show_hidden_title">Mostrar videos .nomedia y ocultos</string>
+  <string name="pref_folders_show_hidden_summary">Incluye las carpetas con .nomedia y los nombres que empiezan por un punto, como los videos de la papelera</string>
   <string name="pref_folders_empty_title">No hay carpetas en la lista de exclusión</string>
   <string name="pref_folders_empty_message">Toca el botón de abajo para agregar carpetas que quieras ocultar de la lista de carpetas</string>
   <string name="pref_folders_add_folder">Agregar carpeta a la lista de exclusión</string>
