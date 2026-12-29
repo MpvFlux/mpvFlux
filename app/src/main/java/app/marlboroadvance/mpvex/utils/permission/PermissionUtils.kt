@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.utils.permission
 
+import androidx.compose.runtime.SideEffect
 import android.app.Activity
 import android.content.Context
 import android.net.Uri
@@ -12,7 +13,6 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -187,7 +187,7 @@ object PermissionUtils {
     // Optimization: Track if we've already notified about the current grant to avoid redundant calls
     var wasPreviouslyGranted by remember { mutableStateOf(false) }
 
-    LaunchedEffect(effectivePermissionState.status) {
+    SideEffect(effectivePermissionState.status) {
       val isCurrentlyGranted = effectivePermissionState.status == PermissionStatus.Granted
       if (isCurrentlyGranted && !wasPreviouslyGranted) {
         onPermissionGranted()

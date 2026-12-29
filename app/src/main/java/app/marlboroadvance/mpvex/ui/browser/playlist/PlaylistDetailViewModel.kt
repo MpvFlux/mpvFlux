@@ -1,5 +1,10 @@
 package app.marlboroadvance.mpvex.ui.browser.playlist
 
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CoroutineScope
 import android.app.Application
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -46,8 +51,21 @@ class PlaylistDetailViewModel(
   private val _isLoading = MutableStateFlow(true)
   val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
+  // Videos by path from the last media library query; null marks a path that wasn't found.
+  @Volatile
+  private var loadedVideos: Map<String, Video?> = emptyMap()
+
+  // Counts the moves made on screen (main thread only) and the last one written to the database.
+  @Volatile
+  private var orderVersion = 0
+
+  @Volatile
+  private var savedOrderVersion = 0
+  private val orderSaveMutex = Mutex()
+
   companion object {
     private const val TAG = "PlaylistDetailViewModel"
+    private val orderSaveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun factory(
       application: Application,
@@ -71,78 +89,86 @@ class PlaylistDetailViewModel(
     viewModelScope.launch(Dispatchers.IO) {
       playlistRepository.observePlaylistItems(playlistId).distinctUntilChanged().collectLatest { items ->
         try {
-          if (items.isEmpty()) {
-            _videoItems.value = emptyList()
-          } else {
-            // Check if this is an M3U playlist
-            val playlist = _playlist.value
-            val isM3uPlaylist = playlist?.isM3uPlaylist == true
-
-            if (isM3uPlaylist) {
-              // For M3U playlists, create Video objects directly from URLs
-              val videoItems = items.mapNotNull { item ->
-                try {
-                  // Create a Video object for streaming URLs
-                  val video = Video(
-                    id = item.id.toLong(),
-                    title = item.fileName,
-                    displayName = item.fileName,
-                    path = item.filePath,
-                    uri = android.net.Uri.parse(item.filePath),
-                    duration = 0L, // Duration unknown for streams
-                    durationFormatted = "00:00",
-                    size = 0L, // Size unknown for streams
-                    sizeFormatted = "0 B",
-                    dateModified = item.addedAt,
-                    dateAdded = item.addedAt,
-                    mimeType = "video/*",
-                    bucketId = "m3u_playlist_$playlistId",
-                    bucketDisplayName = playlist.name,
-                    width = 0,
-                    height = 0,
-                    fps = 0f,
-                    resolution = "Unknown"
-                  )
-                  PlaylistVideoItem(item, video)
-                } catch (e: Exception) {
-                  Log.w(TAG, "Failed to create video item for URL: ${item.filePath}", e)
-                  null
-                }
-              }
-
-              Log.d(TAG, "Loaded ${videoItems.size} M3U playlist items")
-              _videoItems.value = videoItems
-            } else {
-              // For regular playlists, use the existing logic with MediaFileRepository
-              // Get unique bucket IDs from playlist items' parent folders
-              val bucketIds = items.map { item ->
-                File(item.filePath).parent ?: ""
-              }.toSet()
-
-              // Get all videos from those folders (uses cache)
-              val allVideos = MediaFileRepository.getVideosForBuckets(getApplication(), bucketIds)
-
-              // Match videos by path, maintaining playlist order
-              val videoItems = items.mapNotNull { item ->
-                val matchedVideo = allVideos.find { video -> video.path == item.filePath }
-                if (matchedVideo != null) {
-                  PlaylistVideoItem(item, matchedVideo)
-                } else {
-                  Log.w(TAG, "Video not found for path: ${item.filePath}")
-                  null
-                }
-              }
-
-              Log.d(TAG, "Loaded ${videoItems.size} videos out of ${items.size} playlist items")
-              _videoItems.value = videoItems
-            }
-          }
+          showItems(if (items.isEmpty()) emptyList() else loadVideoItems(items, reuseLoaded = true))
         } finally {
           _isLoading.value = false
         }
       }
     }
   }
+
+  /** Shows [items], keeping the order on screen while it holds moves that are not in the database yet. */
+  private fun showItems(items: List<PlaylistVideoItem>) {
+    _videoItems.update { current ->
+      if (orderVersion == savedOrderVersion) {
+        items
+      } else {
+        val shownIndex = HashMap<Int, Int>(current.size)
+        current.forEachIndexed { index, item -> shownIndex[item.playlistItem.id] = index }
+        items.sortedBy { shownIndex[it.playlistItem.id] ?: Int.MAX_VALUE }
+      }
+    }
+  }
+
+  /**
+   * Pairs playlist items with their videos. With [reuseLoaded], videos found earlier are used again
+   * when no new path was added, so a new order or play history doesn't query the media library.
+   */
+  private suspend fun loadVideoItems(
+    items: List<PlaylistItemEntity>,
+    reuseLoaded: Boolean,
+  ): List<PlaylistVideoItem> {
+    val playlist = _playlist.value
+    if (playlist?.isM3uPlaylist == true) {
+      // For M3U playlists, create Video objects directly from URLs
+      return items.mapNotNull { item ->
+        try {
+          PlaylistVideoItem(item, streamVideo(item, playlist.name))
+        } catch (e: Exception) {
+          Log.w(TAG, "Failed to create video item for URL: ${item.filePath}", e)
+          null
+        }
+      }
+    }
+
+    var videosByPath = loadedVideos
+    if (!reuseLoaded || items.any { it.filePath !in videosByPath }) {
+      // Get all videos from the items' parent folders (uses cache)
+      val bucketIds = items.mapTo(mutableSetOf()) { File(it.filePath).parent ?: "" }
+      val found = MediaFileRepository.getVideosForBuckets(getApplication(), bucketIds).associateBy { it.path }
+      videosByPath = items.associate { it.filePath to found[it.filePath] }
+      loadedVideos = videosByPath
+    }
+
+    // Match videos by path, maintaining playlist order
+    return items.mapNotNull { item ->
+      val video = videosByPath[item.filePath]
+      if (video == null) Log.w(TAG, "Video not found for path: ${item.filePath}")
+      video?.let { PlaylistVideoItem(item, it) }
+    }
+  }
+
+  private fun streamVideo(item: PlaylistItemEntity, playlistName: String) =
+    Video(
+      id = item.id.toLong(),
+      title = item.fileName,
+      displayName = item.fileName,
+      path = item.filePath,
+      uri = android.net.Uri.parse(item.filePath),
+      duration = 0L, // Duration unknown for streams
+      durationFormatted = "00:00",
+      size = 0L, // Size unknown for streams
+      sizeFormatted = "0 B",
+      dateModified = item.addedAt,
+      dateAdded = item.addedAt,
+      mimeType = "video/*",
+      bucketId = "m3u_playlist_$playlistId",
+      bucketDisplayName = playlistName,
+      width = 0,
+      height = 0,
+      fps = 0f,
+      resolution = "Unknown",
+    )
 
   override fun refresh() {
     // Refresh is handled automatically through Flow observation
@@ -158,55 +184,7 @@ class PlaylistDetailViewModel(
     try {
       // Trigger a refresh by reloading playlist items
       val items = playlistRepository.getPlaylistItems(playlistId)
-      val playlist = _playlist.value
-      val isM3uPlaylist = playlist?.isM3uPlaylist == true
-
-      if (items.isNotEmpty()) {
-        if (isM3uPlaylist) {
-          // For M3U playlists, create Video objects directly from URLs
-          val videoItems = items.mapNotNull { item ->
-            try {
-              val video = Video(
-                id = item.id.toLong(),
-                title = item.fileName,
-                displayName = item.fileName,
-                path = item.filePath,
-                uri = android.net.Uri.parse(item.filePath),
-                duration = 0L,
-                durationFormatted = "00:00",
-                size = 0L,
-                sizeFormatted = "0 B",
-                dateModified = item.addedAt,
-                dateAdded = item.addedAt,
-                mimeType = "video/*",
-                bucketId = "m3u_playlist_$playlistId",
-                bucketDisplayName = playlist.name,
-                width = 0,
-                height = 0,
-                fps = 0f,
-                resolution = "Unknown"
-              )
-              PlaylistVideoItem(item, video)
-            } catch (e: Exception) {
-              Log.w(TAG, "Failed to create video item for URL: ${item.filePath}", e)
-              null
-            }
-          }
-          _videoItems.value = videoItems
-        } else {
-          // For regular playlists, use existing logic
-          val bucketIds = items.map { item ->
-            File(item.filePath).parent ?: ""
-          }.toSet()
-          val allVideos = MediaFileRepository.getVideosForBuckets(getApplication(), bucketIds)
-          val videoItems = items.mapNotNull { item ->
-            allVideos.find { video -> video.path == item.filePath }?.let { video ->
-              PlaylistVideoItem(item, video)
-            }
-          }
-          _videoItems.value = videoItems
-        }
-      }
+      if (items.isNotEmpty()) showItems(loadVideoItems(items, reuseLoaded = false))
     } catch (e: Exception) {
       Log.e(TAG, "Error refreshing playlist videos", e)
     } finally {
@@ -243,20 +221,35 @@ class PlaylistDetailViewModel(
     playlistRepository.updatePlayHistory(playlistId, filePath, position)
   }
 
-  suspend fun reorderPlaylistItems(fromIndex: Int, toIndex: Int) {
-    val currentItems = _videoItems.value.toMutableList()
-    if (fromIndex < 0 || fromIndex >= currentItems.size || toIndex < 0 || toIndex >= currentItems.size) {
-      return
+  /** Moves an item on screen only. Call [saveOrder] once the move is finished. */
+  fun moveItem(fromIndex: Int, toIndex: Int) {
+    val items = _videoItems.value
+    if (fromIndex == toIndex || fromIndex !in items.indices || toIndex !in items.indices) return
+    // Raised first, so a list arriving from the database right now keeps the order on screen.
+    orderVersion++
+    _videoItems.update { current ->
+      if (fromIndex !in current.indices || toIndex !in current.indices) return@update current
+      current.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
     }
-
-    // Reorder the list locally first
-    val item = currentItems.removeAt(fromIndex)
-    currentItems.add(toIndex, item)
-    _videoItems.value = currentItems
-
-    // Persist to database
-    val newOrder = currentItems.map { it.playlistItem.id }
-    playlistRepository.reorderPlaylistItems(playlistId, newOrder)
   }
 
+  /** Writes the order on screen to the database if it changed since the last save. */
+  fun saveOrder() {
+    val version = orderVersion
+    if (version == savedOrderVersion) return
+    val newOrder = _videoItems.value.map { it.playlistItem.id }
+    // Outlives this ViewModel, so leaving the screen right after a move still saves it.
+    orderSaveScope.launch {
+      orderSaveMutex.withLock {
+        // A newer order was saved first.
+        if (version <= savedOrderVersion) return@withLock
+        try {
+          playlistRepository.reorderPlaylistItems(playlistId, newOrder)
+        } catch (e: Exception) {
+          Log.e(TAG, "Error saving playlist order", e)
+        }
+        savedOrderVersion = version
+      }
+    }
+  }
 }

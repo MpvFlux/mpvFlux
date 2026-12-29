@@ -16,9 +16,7 @@ import app.marlboroadvance.mpvex.ui.theme.LocalBadgeShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -447,31 +445,39 @@ fun PreferenceSection(
     startInset: Dp = PreferenceHeaderStartInset,
     content: @Composable () -> Unit,
 ) {
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        if (maxWidth >= SectionSideLabelBreakpoint) {
-            Row(modifier = Modifier.fillMaxWidth().padding(top = MaterialTheme.spacing.medium)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .width(SectionSideLabelWidth)
-                        .padding(
-                            start = PreferenceHeaderStartInsetNoIcon,
-                            top = MaterialTheme.spacing.medium,
-                        )
-                        .semantics { heading() },
-                )
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-                ) { content() }
-            }
-        } else {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                PreferenceSectionHeader(title = title, startInset = startInset)
-                Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)) { content() }
-            }
+    val spacing = MaterialTheme.spacing
+    // The width is only known while measuring, so the title is placed there. The content is
+    // composed once, in one place, whichever side the title is on.
+    Layout(
+        modifier = modifier.fillMaxWidth(),
+        content = {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.semantics { heading() },
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.smaller)) { content() }
+        },
+    ) { (titleMeasurable, contentMeasurable), constraints ->
+        val width = constraints.maxWidth
+        val isWide = width >= SectionSideLabelBreakpoint.roundToPx()
+        val gap = spacing.medium.roundToPx()
+        val titleX = (if (isWide) PreferenceHeaderStartInsetNoIcon else startInset).roundToPx()
+        val contentX = if (isWide) SectionSideLabelWidth.roundToPx() else 0
+        val titleWidth = ((if (isWide) contentX else width) - titleX).coerceAtLeast(0)
+        val contentWidth = (width - contentX).coerceAtLeast(0)
+
+        val titlePlaceable = titleMeasurable.measure(Constraints(maxWidth = titleWidth))
+        val contentPlaceable = contentMeasurable.measure(Constraints.fixedWidth(contentWidth))
+        // Wide: the cards start one gap down and the title one more, level with the first row.
+        val titleY = if (isWide) gap * 2 else gap
+        val titleBottom = titleY + titlePlaceable.height
+        val contentY = if (isWide) gap else titleBottom + spacing.smaller.roundToPx()
+
+        layout(width, maxOf(titleBottom, contentY + contentPlaceable.height)) {
+            titlePlaceable.placeRelative(titleX, titleY)
+            contentPlaceable.placeRelative(contentX, contentY)
         }
     }
 }

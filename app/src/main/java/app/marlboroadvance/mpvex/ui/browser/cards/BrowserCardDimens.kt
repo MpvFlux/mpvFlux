@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.cards
 
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
@@ -35,6 +36,8 @@ data class BrowserCardDimens(
   val folderTileSize: Dp,
   val folderIconSize: Dp,
   val folderPathMaxLines: Int,
+  // Thumbnail width on this screen: the share above, kept within the limits. Set by [forScreen].
+  val thumbnailWidth: Dp = thumbnailMinWidth,
 ) {
   companion object {
     fun forScreen(screenWidthDp: Int, fontScale: Float): BrowserCardDimens {
@@ -69,7 +72,7 @@ data class BrowserCardDimens(
           folderTileSize = 72.dp, folderIconSize = 36.dp, folderPathMaxLines = 2,
         )
       }
-      return when {
+      val sized = when {
         fontScale >= 1.7f && screenWidthDp < 600 -> base.copy(stackThumbnail = true, folderPathMaxLines = 1)
         // Bigger text needs more room beside the thumbnail, so the thumbnail gives some up,
         // and the folder path keeps to one line so the row doesn't get very tall.
@@ -80,6 +83,10 @@ data class BrowserCardDimens(
         )
         else -> base
       }
+      return sized.copy(
+        thumbnailWidth = (screenWidthDp.dp * sized.thumbnailFraction)
+          .coerceIn(sized.thumbnailMinWidth, sized.thumbnailMaxWidth),
+      )
     }
   }
 }

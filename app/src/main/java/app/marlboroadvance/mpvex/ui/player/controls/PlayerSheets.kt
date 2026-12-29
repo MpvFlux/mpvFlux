@@ -347,10 +347,9 @@ fun PlayerSheets(
         val playerPreferences = koinInject<app.marlboroadvance.mpvex.preferences.PlayerPreferences>()
 
         if (playlist.isNotEmpty()) {
-          val playlistImmutable = playlist.toImmutableList()
           val isM3U = viewModel.isPlaylistM3U()
           PlaylistSheet(
-            playlist = playlistImmutable,
+            playlist = playlist,
             onDismissRequest = onDismissRequest,
             // The sheet closes itself; wait for it before switching files.
             onItemClick = { item ->

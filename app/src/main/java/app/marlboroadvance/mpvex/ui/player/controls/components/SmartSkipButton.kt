@@ -1,10 +1,12 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components
 
+import kotlinx.coroutines.flow.collectLatest
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -159,19 +161,24 @@ internal fun SmartSkipOverlay(
   }
 
   // Vertical position: rest near the bottom edge, lift above the controls when shown.
-  // Read inside offset {} so the glide re-places the chip without recomposing it.
+  // Read inside offset {} so the glide re-places the chip without recomposing it. The clearance
+  // is measured in layout, so it is watched here instead of being read in composition.
   val density = LocalDensity.current
-  val clearancePx = raisedClearancePx()
-  val liftTarget = with(density) {
-    if (controlsRaised && clearancePx > 0) clearancePx + ControlsGap.toPx() else restingBottom.toPx()
+  val isRaised by rememberUpdatedState(controlsRaised)
+  val currentClearancePx by rememberUpdatedState(raisedClearancePx)
+  val lift = remember { Animatable(with(density) { restingBottom.toPx() }) }
+  LaunchedEffect(density, restingBottom) {
+    snapshotFlow {
+      val clearancePx = currentClearancePx()
+      with(density) {
+        if (isRaised && clearancePx > 0) clearancePx + ControlsGap.toPx() else restingBottom.toPx()
+      }
+    }.collectLatest { target ->
+      // Always a visible glide, never a snap: the chip stays on screen while it changes
+      // place, so an instant move reads as a glitch even with reduce-motion enabled.
+      lift.animateTo(target, tween(durationMillis = LIFT_MS, easing = FastOutSlowInEasing))
+    }
   }
-  val lift by animateFloatAsState(
-    targetValue = liftTarget,
-    // Always a visible glide, never a snap: the chip stays on screen while it changes
-    // place, so an instant move reads as a glitch even with reduce-motion enabled.
-    animationSpec = tween(durationMillis = LIFT_MS, easing = FastOutSlowInEasing),
-    label = "SmartSkipLift",
-  )
 
   val scope = rememberCoroutineScope()
   val currentOnSeek by rememberUpdatedState(onSeek)
@@ -186,7 +193,7 @@ internal fun SmartSkipOverlay(
     // (that setting removes slides and squeezes, not fades).
     enter = fadeIn(animationSpec = tween(FADE_IN_MS, easing = LinearOutSlowInEasing)),
     exit = fadeOut(animationSpec = tween(FADE_OUT_MS, easing = FastOutLinearInEasing)),
-    modifier = modifier.offset { IntOffset(0, -lift.roundToInt()) },
+    modifier = modifier.offset { IntOffset(0, -lift.value.roundToInt()) },
   ) {
     val current = displayedRange
     if (current != null) {

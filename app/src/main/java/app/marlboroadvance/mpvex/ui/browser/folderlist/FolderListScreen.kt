@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.browser.folderlist
 
+import androidx.compose.runtime.computedStateOf
+import app.marlboroadvance.mpvex.ui.browser.cards.rememberBrowserCardDimens
 import app.marlboroadvance.mpvex.ui.utils.horizontalContentInsets
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.interaction.DragInteraction
@@ -216,7 +218,7 @@ data object FolderListScreen : Screen {
       }
     }
     val isCurrentTab = LocalIsCurrentTab.current
-    LaunchedEffect(isCurrentTab) {
+    SideEffect(isCurrentTab) {
       if (!isCurrentTab && searchActive) focusManager.clearFocus()
     }
 
@@ -266,7 +268,7 @@ data object FolderListScreen : Screen {
       NavigationBarState.updateBottomBarVisibility(!selectionManager.isInSelectionMode)
       if (selectionManager.isInSelectionMode) toolbarExpanded = true
     }
-    SelectionHaptics(selectionManager.selectedCount)
+    SelectionHaptics(selectionManager)
 
     /** Loads the selected folders' videos, then runs [action] with them (skipped when empty). */
     fun withSelectedFolderVideos(action: (List<Video>) -> Unit) {
@@ -517,7 +519,7 @@ data object FolderListScreen : Screen {
           )
         } else {
           // The folder left the selection; without this the sheet would open on the next one selected.
-          LaunchedEffect(Unit) { linkShowOpen.value = false }
+          SideEffect(Unit) { linkShowOpen.value = false }
         }
       }
 
@@ -651,10 +653,13 @@ private fun FolderListContent(
 
   val scrollbarAlpha by remember(folders.size) {
     val hasEnoughItems = folders.size > 20
-    derivedStateOf {
+    computedStateOf {
       if (!hasEnoughItems || (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0)) 0f else 1f
     }
   }
+
+  // Worked out once for the list instead of in every row.
+  val cardDimens = rememberBrowserCardDimens()
 
   PullRefreshBox(
     isRefreshing = isRefreshing,
@@ -740,6 +745,7 @@ private fun FolderListContent(
                 groupIndex = index,
                 groupCount = folders.size,
                 inSelectionMode = selectionManager.isInSelectionMode,
+                dimens = cardDimens,
                 onClick = { onFolderClick(folder) },
                 onLongClick = { onFolderLongClick(folder) },
                 onThumbClick = if (tapThumbnailToSelect()) {

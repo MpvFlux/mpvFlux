@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components
 
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -17,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,12 +34,10 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -102,7 +101,8 @@ fun ThumbZoneUnlock(
   )
   val fillColor = MaterialTheme.colorScheme.primaryContainer
   val barColor = MaterialTheme.colorScheme.primary
-  val contentColor by animateColorAsState(
+  // Read while drawing by the icon and the label, so the change doesn't recompose the pill.
+  val contentColor = animateColorAsState(
     targetValue = if (isUnlocked) {
       MaterialTheme.colorScheme.onPrimaryContainer
     } else {
@@ -226,19 +226,19 @@ fun ThumbZoneUnlock(
     ) { unlocked ->
       Box(contentAlignment = Alignment.Center) {
         Icon(
-          imageVector = ImageVector.vectorResource(
+          painter = painterResource(
             if (unlocked) R.drawable.ic_sym_lock_open_fill else R.drawable.ic_sym_lock,
           ),
           contentDescription = null,
-          tint = contentColor,
+          tint = { contentColor.value },
           modifier = Modifier.size(IconSize.medium),
         )
       }
     }
-    Text(
+    BasicText(
       text = label,
       style = MaterialTheme.typography.titleMediumEmphasized,
-      color = contentColor,
+      color = { contentColor.value },
       maxLines = 2,
       overflow = TextOverflow.Ellipsis,
     )

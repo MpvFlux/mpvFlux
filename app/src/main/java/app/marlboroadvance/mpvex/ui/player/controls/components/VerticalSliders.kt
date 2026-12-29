@@ -2,6 +2,7 @@
 
 package app.marlboroadvance.mpvex.ui.player.controls.components
 
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import app.marlboroadvance.mpvex.ui.player.controls.rememberReduceMotion
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.ui.res.vectorResource
@@ -286,11 +287,14 @@ fun PlayerLevelBar(
         // it (track or primary fill) so it stays readable at any level.
         // The capsule can shrink on short screens, so the icon's position in the track is
         // derived from the measured height.
-        val iconCentre = with(LocalDensity.current) { SliderIconCentreInTrack.toPx() }
+        val density = LocalDensity.current
+        val iconCentre = with(density) { SliderIconCentreInTrack.toPx() }
+        // Used until the track is measured, so the first frame already has the right colour.
+        val fullTrackHeight = with(density) { (SliderCapsuleHeight - SliderInnerPadding * 2).toPx() }
         // Derived, so composition only runs when the icon's backdrop changes, not on every frame.
-        val iconBackdrop by remember(iconCentre, isBoost) {
+        val iconBackdrop by remember(iconCentre, fullTrackHeight, isBoost) {
           derivedStateOf {
-            val coveredThreshold = if (trackHeightPx > 0) iconCentre / trackHeightPx else 1f
+            val coveredThreshold = iconCentre / (if (trackHeightPx > 0) trackHeightPx.toFloat() else fullTrackHeight)
             when {
               fillFraction.value <= coveredThreshold -> IconBackdrop.Track
               isBoost && overflowFraction.value > 1f - coveredThreshold -> IconBackdrop.Overflow
@@ -298,7 +302,7 @@ fun PlayerLevelBar(
             }
           }
         }
-        val iconTint by animateColorAsState(
+        val iconTint = animateColorAsState(
           targetValue = when (iconBackdrop) {
             IconBackdrop.Track -> MaterialTheme.colorScheme.onSecondaryContainer
             IconBackdrop.Overflow -> MaterialTheme.colorScheme.onError
@@ -315,9 +319,10 @@ fun PlayerLevelBar(
           label = "iconanim",
         ) { currentIcon ->
           Icon(
-            imageVector = currentIcon,
+            painter = rememberVectorPainter(currentIcon),
             contentDescription = null,
-            tint = iconTint,
+            // Read while drawing, so the colour change doesn't recompose the icon.
+            tint = { iconTint.value },
             modifier = Modifier
               .padding(bottom = SliderIconBottomPadding)
               .size(SliderIconSize)

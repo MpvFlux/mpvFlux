@@ -136,10 +136,10 @@ internal fun MediaInfoOverview(
 
 private fun LazyListScope.headerItems(details: MediaInfoDetails) {
   if (details.badges.isNotEmpty()) {
-    item(key = "badges") { BadgeRow(details.badges) }
+    item(key = "badges", contentType = "badge_row") { BadgeRow(details.badges) }
   }
   details.decoder?.let { verdict ->
-    item(key = "decoder") { DecoderCard(verdict) }
+    item(key = "decoder", contentType = "decoder_card") { DecoderCard(verdict) }
   }
 }
 
@@ -152,7 +152,7 @@ private fun LazyListScope.sectionItems(
   onToggleSubtitles: () -> Unit,
 ) {
   details.videoBlocks.forEachIndexed { blockIndex, block ->
-    item(key = "video_${blockIndex}_header") {
+    item(key = "video_${blockIndex}_header", contentType = "header") {
       SectionHeader(
         title = block.title,
         icon = ImageVector.vectorResource(R.drawable.ic_sym_movie_fill),
@@ -163,7 +163,7 @@ private fun LazyListScope.sectionItems(
     fieldItems("video_$blockIndex", block.fields, copyActions)
   }
   if (details.audioTracks.isNotEmpty()) {
-    item(key = "audio_header") {
+    item(key = "audio_header", contentType = "header") {
       SectionHeader(
         title = stringResource(R.string.media_info_section_audio),
         icon = ImageVector.vectorResource(R.drawable.ic_sym_music_note),
@@ -175,7 +175,7 @@ private fun LazyListScope.sectionItems(
     trackItems("audio", details.audioTracks, audioExpanded, onToggleAudio, copyActions)
   }
   if (details.subtitleTracks.isNotEmpty()) {
-    item(key = "subtitles_header") {
+    item(key = "subtitles_header", contentType = "header") {
       SectionHeader(
         title = stringResource(R.string.media_info_section_subtitles),
         icon = ImageVector.vectorResource(R.drawable.ic_sym_subtitles_fill),
@@ -187,7 +187,7 @@ private fun LazyListScope.sectionItems(
     trackItems("subtitles", details.subtitleTracks, subtitlesExpanded, onToggleSubtitles, copyActions)
   }
   if (details.fileFields.isNotEmpty()) {
-    item(key = "file_header") {
+    item(key = "file_header", contentType = "header") {
       SectionHeader(
         title = stringResource(R.string.media_info_section_file),
         icon = ImageVector.vectorResource(R.drawable.ic_sym_description_fill),
@@ -322,7 +322,7 @@ private fun LazyListScope.trackItems(
     }
   }
   if (tracks.size > COLLAPSED_TRACK_COUNT) {
-    item(key = "${keyPrefix}_toggle") {
+    item(key = "${keyPrefix}_toggle", contentType = "toggle") {
       Box(Modifier.fillMaxWidth().animateItem(), contentAlignment = Alignment.Center) {
         TextButton(onClick = onToggle, shapes = ButtonDefaults.shapes()) {
           Text(

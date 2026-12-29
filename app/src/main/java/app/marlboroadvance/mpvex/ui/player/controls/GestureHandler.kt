@@ -102,7 +102,14 @@ fun GestureHandler(
   val doubleTapSeekAreaWidth by gesturePreferences.doubleTapSeekAreaWidth.collectAsState()
   var isDoubleTapSeeking by remember { mutableStateOf(false) }
   LaunchedEffect(seekAmount) {
-    delay(800)
+    if (seekAmount == 0) {
+      // Seeking has stopped: taps count as single taps again without the full wait.
+      delay(100)
+      isDoubleTapSeeking = false
+      delay(700)
+    } else {
+      delay(800)
+    }
     isDoubleTapSeeking = false
     viewModel.updateSeekAmount(0)
     viewModel.updateSeekText(null)
@@ -171,14 +178,6 @@ fun GestureHandler(
         isDoubleTapSeeking = false
         viewModel.updateSeekAmount(0)
       }
-    }
-  }
-
-  // Reset double-tap seek state when seeking stops
-  LaunchedEffect(seekAmount) {
-    if (seekAmount == 0) {
-      delay(100)
-      isDoubleTapSeeking = false
     }
   }
 
@@ -412,199 +411,206 @@ fun GestureHandler(
           }
 
           var gestureType: String? = null
+          var brightnessChanged = false
 
-          do {
-            val event = awaitPointerEvent()
-            val pointerCount = event.changes.count { it.pressed }
+          try {
+            do {
+              val event = awaitPointerEvent()
+              val pointerCount = event.changes.count { it.pressed }
 
-            if (pointerCount == 1) {
-              event.changes.forEach { change ->
-                if (change.pressed) {
-                  val currentPosition = change.position
-                  latestPosition = currentPosition
-                  val deltaX = currentPosition.x - startPosition.x
-                  val deltaY = currentPosition.y - startPosition.y
+              if (pointerCount == 1) {
+                event.changes.forEach { change ->
+                  if (change.pressed) {
+                    val currentPosition = change.position
+                    latestPosition = currentPosition
+                    val deltaX = currentPosition.x - startPosition.x
+                    val deltaY = currentPosition.y - startPosition.y
 
-                  // Determine gesture type based on initial drag direction
-                  if (gestureType == null && (abs(deltaX) > 20f || abs(deltaY) > 20f)) {
-                    // Cancel long press if drag started
-                    longPressJob.cancel()
+                    // Determine gesture type based on initial drag direction
+                    if (gestureType == null && (abs(deltaX) > 20f || abs(deltaY) > 20f)) {
+                      // Cancel long press if drag started
+                      longPressJob.cancel()
 
-                    // Check if we're in long press mode with dynamic speed control
-                    gestureType = when {
-                      isLongPressing && isDynamicSpeedControlActive && showDynamicSpeedOverlay && abs(deltaX) > 10f -> "speed_control"
-                      abs(deltaX) > abs(deltaY) * 1.5f -> "horizontal"
-                      abs(deltaY) > abs(deltaX) * 1.5f -> "vertical"
-                      else -> null
+                      // Check if we're in long press mode with dynamic speed control
+                      gestureType = when {
+                        isLongPressing && isDynamicSpeedControlActive && showDynamicSpeedOverlay && abs(deltaX) > 10f -> "speed_control"
+                        abs(deltaX) > abs(deltaY) * 1.5f -> "horizontal"
+                        abs(deltaY) > abs(deltaX) * 1.5f -> "vertical"
+                        else -> null
+                      }
+
+                      // Initialize gesture-specific state
+                      when (gestureType) {
+                        "speed_control" -> {
+                          dynamicSpeedStartX = currentPosition.x
+                          dynamicSpeedStartValue = MPVLib.getPropertyFloat("speed") ?: multipleSpeedGesture
+                        }
+                        "vertical" -> {
+                          if ((brightnessGesture || volumeGesture) && !isLongPressing) {
+                            isVerticalGestureActive = true
+                            startingY = 0f
+                            mpvVolumeStartingY = 0f
+                            originalVolume = currentVolume
+                            originalMPVVolume = currentMPVVolume
+                            originalBrightness = currentBrightness
+                            lastVolumeValue = currentVolume
+                            lastMPVVolumeValue = currentMPVVolume ?: 100
+                            lastBrightnessValue = currentBrightness
+                          }
+                        }
+                      }
                     }
 
-                    // Initialize gesture-specific state
+                    // Handle the appropriate gesture
                     when (gestureType) {
                       "speed_control" -> {
-                        dynamicSpeedStartX = currentPosition.x
-                        dynamicSpeedStartValue = MPVLib.getPropertyFloat("speed") ?: multipleSpeedGesture
+                        if (!showDynamicSpeedOverlay) return@forEach
+                        if (isLongPressing && isDynamicSpeedControlActive && paused == false) {
+                          change.consume()
+
+                          val speedPresets = listOf(0.25f, 0.5f, 1.0f, 1.5f, 2.0f, 2.5f, 3.0f, 4.0f)
+                          val screenWidth = size.width.toFloat()
+
+                          val deltaXSpeed = currentPosition.x - dynamicSpeedStartX
+                          val swipeDetectionThreshold = 10.dp.toPx()
+
+                          if (!hasSwipedEnough && abs(deltaXSpeed) >= swipeDetectionThreshold) {
+                            hasSwipedEnough = true
+                            viewModel.playerUpdate.update { PlayerUpdates.DynamicSpeedControl(lastAppliedSpeed, true) }
+                          }
+
+                          if (hasSwipedEnough) {
+                            val presetsRange = speedPresets.size - 1
+                            val indexDelta = (deltaXSpeed / screenWidth) * presetsRange * 3.5f
+
+                            val startIndex = speedPresets.indexOfFirst {
+                              abs(it - dynamicSpeedStartValue) < 0.01f
+                            }.takeIf { it >= 0 } ?: 4
+
+                            val newIndex = (startIndex + indexDelta.toInt()).coerceIn(0, speedPresets.size - 1)
+                            val newSpeed = speedPresets[newIndex]
+
+                            if (abs(lastAppliedSpeed - newSpeed) > 0.01f) {
+                              haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                              lastAppliedSpeed = newSpeed
+                              MPVLib.setPropertyFloat("speed", newSpeed)
+                              viewModel.playerUpdate.update { PlayerUpdates.DynamicSpeedControl(newSpeed, true) }
+                            }
+                          }
+                        }
                       }
                       "vertical" -> {
                         if ((brightnessGesture || volumeGesture) && !isLongPressing) {
-                          isVerticalGestureActive = true
-                          startingY = 0f
-                          mpvVolumeStartingY = 0f
-                          originalVolume = currentVolume
-                          originalMPVVolume = currentMPVVolume
-                          originalBrightness = currentBrightness
-                          lastVolumeValue = currentVolume
-                          lastMPVVolumeValue = currentMPVVolume ?: 100
-                          lastBrightnessValue = currentBrightness
-                        }
-                      }
-                    }
-                  }
+                          val amount = currentPosition.y - startPosition.y
 
-                  // Handle the appropriate gesture
-                  when (gestureType) {
-                    "speed_control" -> {
-                      if (!showDynamicSpeedOverlay) return@forEach
-                      if (isLongPressing && isDynamicSpeedControlActive && paused == false) {
-                        change.consume()
-
-                        val speedPresets = listOf(0.25f, 0.5f, 1.0f, 1.5f, 2.0f, 2.5f, 3.0f, 4.0f)
-                        val screenWidth = size.width.toFloat()
-
-                        val deltaXSpeed = currentPosition.x - dynamicSpeedStartX
-                        val swipeDetectionThreshold = 10.dp.toPx()
-
-                        if (!hasSwipedEnough && abs(deltaXSpeed) >= swipeDetectionThreshold) {
-                          hasSwipedEnough = true
-                          viewModel.playerUpdate.update { PlayerUpdates.DynamicSpeedControl(lastAppliedSpeed, true) }
-                        }
-
-                        if (hasSwipedEnough) {
-                          val presetsRange = speedPresets.size - 1
-                          val indexDelta = (deltaXSpeed / screenWidth) * presetsRange * 3.5f
-
-                          val startIndex = speedPresets.indexOfFirst {
-                            abs(it - dynamicSpeedStartValue) < 0.01f
-                          }.takeIf { it >= 0 } ?: 4
-
-                          val newIndex = (startIndex + indexDelta.toInt()).coerceIn(0, speedPresets.size - 1)
-                          val newSpeed = speedPresets[newIndex]
-
-                          if (abs(lastAppliedSpeed - newSpeed) > 0.01f) {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            lastAppliedSpeed = newSpeed
-                            MPVLib.setPropertyFloat("speed", newSpeed)
-                            viewModel.playerUpdate.update { PlayerUpdates.DynamicSpeedControl(newSpeed, true) }
-                          }
-                        }
-                      }
-                    }
-                    "vertical" -> {
-                      if ((brightnessGesture || volumeGesture) && !isLongPressing) {
-                        val amount = currentPosition.y - startPosition.y
-
-                        val changeVolume: () -> Unit = {
-                          val isIncreasingVolumeBoost: (Float) -> Boolean = {
-                            volumeBoostingCap > 0 && currentVolume == viewModel.maxVolume &&
-                              (currentMPVVolume ?: 100) - 100 < volumeBoostingCap && amount < 0
-                          }
-                          val isDecreasingVolumeBoost: (Float) -> Boolean = {
-                            volumeBoostingCap > 0 && currentVolume == viewModel.maxVolume &&
-                              (currentMPVVolume ?: 100) - 100 in 1..volumeBoostingCap && amount > 0
-                          }
-
-                          if (isIncreasingVolumeBoost(amount) || isDecreasingVolumeBoost(amount)) {
-                            if (mpvVolumeStartingY == 0f) {
-                              startingY = 0f
-                              originalVolume = currentVolume
-                              mpvVolumeStartingY = currentPosition.y
+                          val changeVolume: () -> Unit = {
+                            val isIncreasingVolumeBoost: (Float) -> Boolean = {
+                              volumeBoostingCap > 0 && currentVolume == viewModel.maxVolume &&
+                                (currentMPVVolume ?: 100) - 100 < volumeBoostingCap && amount < 0
                             }
-                            val newMPVVolume = calculateNewVerticalGestureValue(
-                              originalMPVVolume ?: 100,
-                              mpvVolumeStartingY,
-                              currentPosition.y,
-                              mpvVolumeGestureSens,
-                            ).coerceIn(100..volumeBoostingCap + 100)
+                            val isDecreasingVolumeBoost: (Float) -> Boolean = {
+                              volumeBoostingCap > 0 && currentVolume == viewModel.maxVolume &&
+                                (currentMPVVolume ?: 100) - 100 in 1..volumeBoostingCap && amount > 0
+                            }
 
-                            if (newMPVVolume != lastMPVVolumeValue) {
-                              viewModel.changeMPVVolumeTo(newMPVVolume)
-                              lastMPVVolumeValue = newMPVVolume
+                            if (isIncreasingVolumeBoost(amount) || isDecreasingVolumeBoost(amount)) {
+                              if (mpvVolumeStartingY == 0f) {
+                                startingY = 0f
+                                originalVolume = currentVolume
+                                mpvVolumeStartingY = currentPosition.y
+                              }
+                              val newMPVVolume = calculateNewVerticalGestureValue(
+                                originalMPVVolume ?: 100,
+                                mpvVolumeStartingY,
+                                currentPosition.y,
+                                mpvVolumeGestureSens,
+                              ).coerceIn(100..volumeBoostingCap + 100)
+
+                              if (newMPVVolume != lastMPVVolumeValue) {
+                                viewModel.changeMPVVolumeTo(newMPVVolume)
+                                lastMPVVolumeValue = newMPVVolume
+                              }
+                            } else {
+                              if (startingY == 0f) {
+                                mpvVolumeStartingY = 0f
+                                originalMPVVolume = currentMPVVolume
+                                startingY = currentPosition.y
+                              }
+                              val newVolume = calculateNewVerticalGestureValue(
+                                originalVolume,
+                                startingY,
+                                currentPosition.y,
+                                volumeGestureSens,
+                              )
+
+                              if (newVolume != lastVolumeValue) {
+                                viewModel.changeVolumeTo(newVolume)
+                                lastVolumeValue = newVolume
+                              }
                             }
-                          } else {
-                            if (startingY == 0f) {
-                              mpvVolumeStartingY = 0f
-                              originalMPVVolume = currentMPVVolume
-                              startingY = currentPosition.y
-                            }
-                            val newVolume = calculateNewVerticalGestureValue(
-                              originalVolume,
+
+                            viewModel.displayVolumeSlider()
+                          }
+                          val changeBrightness: () -> Unit = {
+                            if (startingY == 0f) startingY = currentPosition.y
+                            val newBrightness = calculateNewVerticalGestureValue(
+                              originalBrightness,
                               startingY,
                               currentPosition.y,
-                              volumeGestureSens,
+                              brightnessGestureSens,
                             )
 
-                            if (newVolume != lastVolumeValue) {
-                              viewModel.changeVolumeTo(newVolume)
-                              lastVolumeValue = newVolume
+                            if (abs(newBrightness - lastBrightnessValue) > 0.001f) {
+                              viewModel.changeBrightnessTo(newBrightness)
+                              brightnessChanged = true
+                              lastBrightnessValue = newBrightness
                             }
+
+                            viewModel.displayBrightnessSlider()
                           }
 
-                          viewModel.displayVolumeSlider()
-                        }
-                        val changeBrightness: () -> Unit = {
-                          if (startingY == 0f) startingY = currentPosition.y
-                          val newBrightness = calculateNewVerticalGestureValue(
-                            originalBrightness,
-                            startingY,
-                            currentPosition.y,
-                            brightnessGestureSens,
-                          )
-
-                          if (abs(newBrightness - lastBrightnessValue) > 0.001f) {
-                            viewModel.changeBrightnessTo(newBrightness)
-                            lastBrightnessValue = newBrightness
-                          }
-
-                          viewModel.displayBrightnessSlider()
-                        }
-
-                        when {
-                          volumeGesture && brightnessGesture -> {
-                            if (swapVolumeAndBrightness) {
-                              if (currentPosition.x > size.width / 2) changeBrightness() else changeVolume()
-                            } else {
-                              if (currentPosition.x < size.width / 2) changeBrightness() else changeVolume()
+                          when {
+                            volumeGesture && brightnessGesture -> {
+                              if (swapVolumeAndBrightness) {
+                                if (currentPosition.x > size.width / 2) changeBrightness() else changeVolume()
+                              } else {
+                                if (currentPosition.x < size.width / 2) changeBrightness() else changeVolume()
+                              }
                             }
+                            brightnessGesture -> changeBrightness()
+                            else -> changeVolume()
                           }
-                          brightnessGesture -> changeBrightness()
-                          else -> changeVolume()
-                        }
 
-                        change.consume()
+                          change.consume()
+                        }
                       }
                     }
                   }
                 }
-              }
-            } else if (pointerCount > 1) {
-              // Multi-finger gesture detected
-              longPressJob.cancel()
-              if (gestureType != null) {
-                when (gestureType) {
-                  "vertical" -> {
-                    if (brightnessGesture || volumeGesture) {
-                      isVerticalGestureActive = false
-                      startingY = 0f
-                      lastVolumeValue = currentVolume
-                      lastMPVVolumeValue = currentMPVVolume ?: 100
-                      lastBrightnessValue = currentBrightness
+              } else if (pointerCount > 1) {
+                // Multi-finger gesture detected
+                longPressJob.cancel()
+                if (gestureType != null) {
+                  when (gestureType) {
+                    "vertical" -> {
+                      if (brightnessGesture || volumeGesture) {
+                        isVerticalGestureActive = false
+                        startingY = 0f
+                        lastVolumeValue = currentVolume
+                        lastMPVVolumeValue = currentMPVVolume ?: 100
+                        lastBrightnessValue = currentBrightness
+                      }
                     }
                   }
+                  gestureType = null
                 }
-                gestureType = null
+                break
               }
-              break
-            }
-          } while (event.changes.any { it.pressed })
+            } while (event.changes.any { it.pressed })
+          } finally {
+            // Also runs when the gesture is cancelled, for example because the player closes.
+            if (brightnessChanged) viewModel.saveBrightness()
+          }
 
           // Handle gesture end
           longPressJob.cancel()

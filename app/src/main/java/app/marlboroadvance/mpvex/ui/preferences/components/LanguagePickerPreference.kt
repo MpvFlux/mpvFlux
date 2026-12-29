@@ -91,7 +91,7 @@ fun LanguagePickerPreference(
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
       ) {
         if (showOffOption) {
-          item {
+          item(contentType = "language") {
             LanguageOption(
               label = stringResource(R.string.lang_off),
               supporting = stringResource(R.string.lang_off_summary),
@@ -103,7 +103,7 @@ fun LanguagePickerPreference(
             )
           }
         }
-        item {
+        item(contentType = "language") {
           LanguageOption(
             label = stringResource(R.string.lang_video_default),
             supporting = stringResource(R.string.lang_video_default_summary),

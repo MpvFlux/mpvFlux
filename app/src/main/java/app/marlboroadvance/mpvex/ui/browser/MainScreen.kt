@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser
 
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -7,7 +8,6 @@ import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -160,7 +160,7 @@ data object MainScreen : Screen {
       }
     }
 
-    LaunchedEffect(pagerState.currentPage) {
+    SideEffect(pagerState.currentPage) {
       navItems.getOrNull(pagerState.currentPage)?.let { selectedTab.value = it }
     }
 
@@ -343,7 +343,7 @@ data object MainScreen : Screen {
                 key = { page -> currentNavItems.getOrNull(page) ?: page },
               ) { page ->
                 // Neighbouring pages stay composed, so they need to know when they're off screen.
-                val isCurrentTab by remember(page) { derivedStateOf { pagerState.currentPage == page } }
+                val isCurrentTab by remember(page) { computedStateOf { pagerState.currentPage == page } }
                 val tabReselects = remember(page) {
                   reselected.filter { it == currentNavItems.getOrNull(page) }.map { }
                 }

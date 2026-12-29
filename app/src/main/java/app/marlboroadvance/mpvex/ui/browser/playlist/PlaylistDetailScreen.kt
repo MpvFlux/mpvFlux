@@ -1,5 +1,9 @@
 package app.marlboroadvance.mpvex.ui.browser.playlist
 
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.computedStateOf
+import app.marlboroadvance.mpvex.ui.browser.cards.rememberBrowserCardDimens
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.runtime.getValue
@@ -138,11 +142,13 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
     var showUrlDialog by rememberSaveable { mutableStateOf(false) }
     var urlDialogContent by rememberSaveable { mutableStateOf("") }
     var isReorderMode by rememberSaveable { mutableStateOf(false) }
+    // Each drop saves the order. This covers leaving in the middle of a drag.
+    DisposableEffect(isReorderMode, viewModel) { onDispose { viewModel.saveOrder() } }
     var toolbarExpanded by rememberSaveable { mutableStateOf(true) }
     SideEffect(selectionManager.isInSelectionMode) {
       if (selectionManager.isInSelectionMode) toolbarExpanded = true
     }
-    SelectionHaptics(selectionManager.selectedCount)
+    SelectionHaptics(selectionManager)
 
     BackHandler(enabled = selectionManager.isInSelectionMode || isReorderMode) {
       when {
@@ -165,7 +171,7 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
         TopAppBarDefaults.exitUntilCollapsedScrollBehavior(canScroll = { !selectionManager.isInSelectionMode })
       }
     // Pull to refresh waits until the bar is fully expanded, or it would take the drag that reopens it.
-    val isBarExpanded by remember(scrollBehavior) { derivedStateOf { scrollBehavior.state.collapsedFraction == 0f } }
+    val isBarExpanded by remember(scrollBehavior) { computedStateOf { scrollBehavior.state.collapsedFraction == 0f } }
 
     Scaffold(
       modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -277,7 +283,8 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
           videoCardSettings = videoCardSettings,
           isM3uPlaylist = playlist?.isM3uPlaylist == true,
           isReorderMode = isReorderMode,
-          onReorder = { from, to -> coroutineScope.launch { viewModel.reorderPlaylistItems(from, to) } },
+          onMoveItem = viewModel::moveItem,
+          onMoveFinished = viewModel::saveOrder,
           onVideoItemClick = { item ->
             if (selectionManager.isInSelectionMode) selectionManager.toggle(item)
             else {
@@ -414,7 +421,8 @@ private fun PlaylistVideoListContent(
   selectionManager: SelectionManager<PlaylistVideoItem, Int>,
   videoCardSettings: app.marlboroadvance.mpvex.ui.browser.cards.VideoCardSettings,
   isReorderMode: Boolean,
-  onReorder: (Int, Int) -> Unit,
+  onMoveItem: (Int, Int) -> Unit,
+  onMoveFinished: () -> Unit,
   onVideoItemClick: (PlaylistVideoItem) -> Unit,
   onVideoItemLongClick: (PlaylistVideoItem) -> Unit,
   listState: LazyListState,
@@ -439,8 +447,11 @@ private fun PlaylistVideoListContent(
     EmptyState(icon = ImageVector.vectorResource(R.drawable.ic_sym_playlist_add_fill), title = stringResource(R.string.empty_playlist), message = stringResource(R.string.empty_playlist_message), modifier = modifier.fillMaxSize())
   } else {
     val reorderableState = rememberReorderableLazyListState(listState) { from, to ->
-        if (isReorderMode) onReorder(from.index, to.index)
+        if (isReorderMode) onMoveItem(from.index, to.index)
     }
+
+    // Worked out once for the list instead of in every row.
+    val cardDimens = rememberBrowserCardDimens()
 
     LazyColumnScrollbar(
       state = listState,
@@ -457,13 +468,20 @@ private fun PlaylistVideoListContent(
         items(count = videoItems.size, key = { videoItems[it].playlistItem.id }, contentType = { "video" }) { index ->
           ReorderableItem(reorderableState, key = videoItems[index].playlistItem.id) { isDragging ->
             val item = videoItems[index]
-            val elevation by animateDpAsState(if (isDragging) Elevation.dragged else 0.dp, label = "drag_elevation")
+            val elevation = animateDpAsState(if (isDragging) Elevation.dragged else 0.dp, label = "drag_elevation")
+            // Changes twice per drag (lifted, settled), unlike the animated elevation itself.
+            val isLifted by remember(elevation) { computedStateOf { elevation.value > 0.dp } }
+            // Rounded only while lifted, so the resting row keeps its own corners.
+            val rowShape = if (isLifted) MaterialTheme.shapes.large else RectangleShape
 
             Surface(
-                // The row paints its own container, so only a shadow can show the lift.
-                shadowElevation = elevation,
-                // Rounded only while lifted, so the resting row keeps its own corners.
-                shape = if (elevation > 0.dp) MaterialTheme.shapes.large else RectangleShape,
+                // The row paints its own container, so only a shadow can show the lift. It is read
+                // while drawing, so the animation doesn't recompose the row being dragged.
+                modifier = Modifier.graphicsLayer {
+                  shadowElevation = elevation.value.toPx()
+                  shape = rowShape
+                },
+                shape = rowShape,
                 color = MaterialTheme.colorScheme.surface
             ) {
                 Row(
@@ -494,6 +512,7 @@ private fun PlaylistVideoListContent(
                       hasNext = index < videoItems.lastIndex,
                     ),
                     inSelectionMode = selectionManager.isInSelectionMode,
+                    dimens = cardDimens,
                   )
 
                   if (isReorderMode) {
@@ -502,11 +521,11 @@ private fun PlaylistVideoListContent(
                     val moveDownLabel = stringResource(R.string.cd_move_down)
                     val moveActions = Modifier.semantics {
                       customActions = buildList {
-                        if (index > 0) add(CustomAccessibilityAction(moveUpLabel) { onReorder(index, index - 1); true })
-                        if (index < videoItems.lastIndex) add(CustomAccessibilityAction(moveDownLabel) { onReorder(index, index + 1); true })
+                        if (index > 0) add(CustomAccessibilityAction(moveUpLabel) { onMoveItem(index, index - 1); onMoveFinished(); true })
+                        if (index < videoItems.lastIndex) add(CustomAccessibilityAction(moveDownLabel) { onMoveItem(index, index + 1); onMoveFinished(); true })
                       }
                     }
-                    IconButton(onClick = { }, modifier = Modifier.size(MaterialTheme.spacing.extraLarge).draggableHandle().then(moveActions), shapes = IconButtonDefaults.shapes()) {
+                    IconButton(onClick = { }, modifier = Modifier.size(MaterialTheme.spacing.extraLarge).draggableHandle(onDragStopped = onMoveFinished).then(moveActions), shapes = IconButtonDefaults.shapes()) {
                       Icon(ImageVector.vectorResource(R.drawable.ic_sym_drag_handle_fill), contentDescription = stringResource(R.string.cd_drag_to_reorder), tint = MaterialTheme.colorScheme.primary)
                     }
                   }

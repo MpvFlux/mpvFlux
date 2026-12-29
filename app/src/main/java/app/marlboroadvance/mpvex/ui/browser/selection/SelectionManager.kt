@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,14 +38,14 @@ class SelectionManager<T, ID>(
   var state by mutableStateOf(SelectionState<ID>())
     private set
 
-  val isInSelectionMode: Boolean
-    get() = state.isInSelectionMode
+  // Every tap changes [state]. These only notify their readers when their own value changes, so
+  // rows and screens that ask "are we selecting?" are not re-run for each tap.
+  val isInSelectionMode: Boolean by computedStateOf { state.isInSelectionMode }
 
   val selectedCount: Int
     get() = state.selectedCount
 
-  val isSingleSelection: Boolean
-    get() = state.isSingleSelection
+  val isSingleSelection: Boolean by computedStateOf { state.isSingleSelection }
 
   /**
    * Toggle selection of an item

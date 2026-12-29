@@ -1,7 +1,6 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.panels
 
 import androidx.compose.ui.res.vectorResource
-import android.graphics.Typeface
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -28,16 +27,13 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.foundation.layout.heightIn
 import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.SheetDimens
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import app.marlboroadvance.mpvex.utils.media.loadCustomFontEntries
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -65,8 +61,7 @@ import me.zhanghai.compose.preference.ProvidePreferenceLocals
 import org.koin.compose.koinInject
 
 @Composable
-fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
-  val context = LocalContext.current
+fun SubtitleSettingsTypographyCard(fontFamilies: Map<String, FontFamily?>, modifier: Modifier = Modifier) {
   val preferences = koinInject<SubtitlesPreferences>()
   PanelSection(
     modifier = modifier,
@@ -151,19 +146,8 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
         }
       }
 
-      var availableFonts by remember { mutableStateOf(listOf("")) }
-      var fontTypefaces by remember { mutableStateOf<Map<String, FontFamily>>(emptyMap()) }
+      val availableFonts = remember(fontFamilies) { listOf("") + fontFamilies.keys }
       var dropdownExpanded by remember { mutableStateOf(false) }
-
-      LaunchedEffect(Unit) {
-        val entries = loadCustomFontEntries(context)
-        availableFonts = listOf("") + entries.map { it.familyName }
-        val map = mutableMapOf<String, FontFamily>()
-        for (entry in entries) {
-          val _ = runCatching { map[entry.familyName] = FontFamily(Typeface.createFromFile(entry.file)) }
-        }
-        fontTypefaces = map
-      }
 
       val defaultFontLabel = stringResource(R.string.player_sheets_sub_default_font, DEFAULT_SUBTITLE_FONT)
 
@@ -188,7 +172,7 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
             fontFamily = when {
               useSystemFont -> FontFamily.Default
               fontName.isEmpty() -> RobotoFontFamily
-              else -> fontTypefaces[fontName]
+              else -> fontFamilies[fontName]
             },
           ),
           label = { Text(stringResource(R.string.player_sheets_sub_select_font)) },
@@ -219,7 +203,7 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
                 Text(
                   text = font.ifEmpty { defaultFontLabel },
                   style = MaterialTheme.typography.bodyLarge,
-                  fontFamily = if (font.isEmpty()) RobotoFontFamily else fontTypefaces[font],
+                  fontFamily = if (font.isEmpty()) RobotoFontFamily else fontFamilies[font],
                 )
               },
               shapes = MenuDefaults.itemShape(index, availableFonts.size),

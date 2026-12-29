@@ -160,13 +160,17 @@ fun Modifier.actionFeedbackClearance(): Modifier {
   DisposableEffect(state, key) { onDispose { state.clearances.remove(key) } }
   return onGloballyPositioned { coordinates ->
     // Empty when scrolled off screen, e.g. on a neighbouring pager page.
+    // Clipped bounds are needed here (onLayoutRectChanged only has unclipped ones): beside the
+    // navigation rail, part of a neighbouring page would otherwise count as on screen.
     val visible = coordinates.boundsInRoot()
-    state.clearances[key] =
+    val clearance =
       if (visible.isEmpty) {
         0
       } else {
         (coordinates.findRootCoordinates().size.height - visible.top).roundToInt().coerceAtLeast(0)
       }
+    // Called for every position change; only a new height matters to the snackbar.
+    if (state.clearances[key] != clearance) state.clearances[key] = clearance
   }
 }
 

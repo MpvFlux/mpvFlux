@@ -243,7 +243,7 @@ fun FolderPickerSheet(
             )
           }
           if (loadedFolders.isEmpty()) {
-            item {
+            item(contentType = "message") {
               Text(
                 text = stringResource(R.string.no_subfolders),
                 style = MaterialTheme.typography.bodyLarge,

@@ -101,7 +101,7 @@ data object StorageScreen : Screen {
         contentPadding = preferenceListContentPadding(padding),
       ) {
         // Hero gauge — the one cache with a real budget.
-        item {
+        item(contentType = "thumbnail_storage_card") {
           ThumbnailStorageCard(
             usedBytes = thumbnailBytes,
             maxBytes = maxThumbnailBytes,
@@ -109,7 +109,7 @@ data object StorageScreen : Screen {
           )
         }
 
-        item {
+        item(contentType = "section") {
           PreferenceSection(title = stringResource(R.string.pref_storage_section_other)) {
             PreferenceCard {
               CacheSizeRow(

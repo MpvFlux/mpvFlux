@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.selectableGroup
@@ -18,7 +19,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Shape
-import app.marlboroadvance.mpvex.ui.player.controls.playerPlayShape
+import app.marlboroadvance.mpvex.ui.player.controls.rememberPlayerPlayShape
 import app.marlboroadvance.mpvex.ui.player.controls.playerTransportShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.CompositionLocalProvider
@@ -141,7 +142,7 @@ data object PlayerControlsPreferencesScreen : Screen {
           modifier = Modifier.fillMaxSize().readableContentWidth(),
           contentPadding = preferenceListContentPadding(padding)
         ) {
-          item {
+          item(contentType = "section") {
             var showPortrait by rememberSaveable { mutableStateOf(false) }
             val landscapeText = stringResource(R.string.pref_player_orientation_landscape)
             val portraitText = stringResource(R.string.pref_player_orientation_portrait)
@@ -178,7 +179,7 @@ data object PlayerControlsPreferencesScreen : Screen {
             }
           }
 
-          item {
+          item(contentType = "section") {
             PreferenceSection(
               title = stringResource(R.string.pref_section_seekbar_style),
               startInset = PreferenceHeaderStartInsetNoIcon,
@@ -215,7 +216,7 @@ data object PlayerControlsPreferencesScreen : Screen {
             }
           }
 
-          item {
+          item(contentType = "section") {
             PreferenceSection(
               title = stringResource(R.string.pref_section_timer_and_controls),
               startInset = PreferenceHeaderStartInsetNoIcon,
@@ -251,7 +252,7 @@ data object PlayerControlsPreferencesScreen : Screen {
             }
           }
 
-          item {
+          item(contentType = "section") {
             PreferenceSection(
               title = stringResource(R.string.pref_section_button_shape),
               startInset = PreferenceHeaderStartInsetNoIcon,
@@ -278,7 +279,7 @@ data object PlayerControlsPreferencesScreen : Screen {
             }
           }
 
-          item {
+          item(contentType = "section") {
             PreferenceSection(
               title = stringResource(R.string.pref_player_controls),
               startInset = PreferenceHeaderStartInsetNoIcon,
@@ -574,6 +575,7 @@ data object PlayerControlsPreferencesScreen : Screen {
   private fun ControlShapePreview(isPlaying: Boolean) {
     val transportShape = playerTransportShape()
     val playSize = MaterialTheme.spacing.larger
+    val playShape = rememberPlayerPlayShape(isPlaying = isPlaying, size = playSize)
 
     Row(
       horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
@@ -583,7 +585,10 @@ data object PlayerControlsPreferencesScreen : Screen {
       Box(
         modifier = Modifier
           .size(playSize)
-          .clip(playerPlayShape(isPlaying = isPlaying, size = playSize))
+          .graphicsLayer {
+            shape = playShape()
+            clip = true
+          }
           .background(MaterialTheme.colorScheme.primary),
         contentAlignment = Alignment.Center,
       ) {

@@ -5,6 +5,7 @@
 
 package app.marlboroadvance.mpvex.ui.browser.cards
 
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.vectorResource
 import android.content.Context
 import android.text.format.DateUtils
@@ -173,7 +174,7 @@ private fun FolderIconContainer(
   ) { selected ->
     if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest
   }
-  val iconTint by selectionTransition.animateColor(
+  val iconTint = selectionTransition.animateColor(
     transitionSpec = { motion.fastEffectsSpec() },
     label = "folder_tile_icon_tint",
   ) { selected ->
@@ -242,11 +243,14 @@ private fun FolderIconContainer(
         Box(modifier = Modifier.size(tileSize), contentAlignment = Alignment.Center) { thumbnail() }
       } else {
         Icon(
-          imageVector = if (selected) ImageVector.vectorResource(R.drawable.ic_sym_check_fill) else customIcon ?: ImageVector.vectorResource(R.drawable.ic_sym_folder_fill),
+          painter = rememberVectorPainter(
+            if (selected) ImageVector.vectorResource(R.drawable.ic_sym_check_fill) else customIcon ?: ImageVector.vectorResource(R.drawable.ic_sym_folder_fill),
+          ),
+          // Read while drawing, so the colour change doesn't recompose the tile.
+          tint = { iconTint.value },
           // The row itself already reports "selected" to screen readers.
           contentDescription = null,
           modifier = Modifier.size(dimens.folderIconSize),
-          tint = iconTint,
         )
       }
     }

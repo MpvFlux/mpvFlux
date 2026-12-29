@@ -112,13 +112,13 @@ data object UpdatesScreen : Screen {
             bottom = padding.calculateBottomPadding() + MaterialTheme.spacing.large,
           ),
         ) {
-          item { StatusCard(state = state, manager = manager, lastCheck = lastCheck) }
+          item(contentType = "status_card") { StatusCard(state = state, manager = manager, lastCheck = lastCheck) }
 
           (state as? UpdateState.Available)?.release?.let { release ->
-            item { ReleaseNotesCard(release = release) }
+            item(contentType = "release_notes_card") { ReleaseNotesCard(release = release) }
           }
 
-          item {
+          item(contentType = "section") {
             PreferenceSection(title = stringResource(R.string.update_settings_header)) {
               val autoCheck by preferences.autoCheck.collectAsState()
               PreferenceCard {

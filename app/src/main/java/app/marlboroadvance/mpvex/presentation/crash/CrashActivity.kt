@@ -370,7 +370,7 @@ class CrashActivity : ComponentActivity() {
           .clip(RoundedCornerShape(16.dp))
           .background(MaterialTheme.colorScheme.surfaceVariant),
     ) {
-      item {
+      item(contentType = "logs") {
         SelectionContainer {
           Text(
             text = logs,

@@ -141,41 +141,46 @@ fun playerTransportShape(): Shape {
  * Shape of the Play/Pause button, animated between the paused and playing states. Expressive
  * morphs a 9-sided cookie into a 4-sided one; the other styles tighten the corners, a little
  * more while [pressed]. [size] is the button's size, so a smaller preview keeps the proportions.
+ *
+ * Call the returned lambda inside a `graphicsLayer` block: the animation is then read while
+ * drawing, and its frames recompose nothing.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun playerPlayShape(
+fun rememberPlayerPlayShape(
   isPlaying: Boolean,
   pressed: Boolean = false,
   size: Dp = PlayButtonSize,
-): Shape {
+): () -> Shape {
   val controlShape = LocalPlayerControlShape.current
   val animationSpec = spring<Float>(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow)
 
   if (controlShape == PlayerControlShape.Expressive) {
     val morph = remember { Morph(MaterialShapes.Cookie9Sided, MaterialShapes.Cookie4Sided) }
-    val progress by animateFloatAsState(
+    val progress = animateFloatAsState(
       targetValue = if (isPlaying) 1f else 0f,
       animationSpec = animationSpec,
       label = "play_morph",
     )
-    // Read here, not inside the shape, so every animation frame builds a new shape and redraws.
-    val fraction = progress
-    return GenericShape { bounds, _ ->
-      // The morph is defined on a 1x1 square.
-      val path = morph.toPath(progress = fraction)
-      path.transform(Matrix().apply { scale(x = bounds.width, y = bounds.height) })
-      addPath(path)
+    return {
+      // Read here, not inside the shape, so every animation frame builds a new shape and redraws.
+      val fraction = progress.value
+      GenericShape { bounds, _ ->
+        // The morph is defined on a 1x1 square.
+        val path = morph.toPath(progress = fraction)
+        path.transform(Matrix().apply { scale(x = bounds.width, y = bounds.height) })
+        addPath(path)
+      }
     }
   }
 
   val baseCorner = if (isPlaying) controlShape.playPlayingCorner else controlShape.playPausedCorner
-  val corner by animateDpAsState(
+  val corner = animateDpAsState(
     targetValue = if (pressed) baseCorner - 5.dp else baseCorner,
     animationSpec = spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow),
     label = "play_corner",
   )
-  return RoundedCornerShape(corner * (size / PlayButtonSize))
+  return { RoundedCornerShape(corner.value * (size / PlayButtonSize)) }
 }
 
 /** Size of the Play/Pause button that the corner sizes are written for. */

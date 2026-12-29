@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Arrangement
@@ -101,16 +102,18 @@ fun AspectRatioSheet(
             .padding(top = MaterialTheme.spacing.small),
       )
 
-      LazyRow(
-        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium),
+      // A few fixed chips, so a plain row costs less than a lazy one.
+      Row(
+        modifier = Modifier
+          .padding(horizontal = MaterialTheme.spacing.medium)
+          .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
       ) {
-        items(presetRatios, key = { it.label }, contentType = { "ratio" }) { ratio ->
+        presetRatios.forEach { ratio ->
           FilterChip(
             selected = currentRatio?.let { abs(it - ratio.ratio) < 0.01 } ?: (ratio.ratio == -1.0),
             onClick = { onSelectRatio(ratio.ratio) },
             label = { Text(ratio.label) },
-            modifier = Modifier.animateItem(),
             leadingIcon = null,
           )
         }

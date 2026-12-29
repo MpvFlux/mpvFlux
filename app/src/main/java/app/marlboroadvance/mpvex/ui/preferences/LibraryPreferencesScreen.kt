@@ -51,7 +51,7 @@ data object LibraryPreferencesScreen : Screen {
                     contentPadding = preferenceListContentPadding(padding),
                 ) {
                     // Home screen: which tabs show in the bottom bar.
-                    item {
+                    item(contentType = "section") {
                       PreferenceSection(
                             title = stringResource(R.string.pref_appearance_section_home_screen),
                             startInset = PreferenceHeaderStartInsetNoIcon,
@@ -97,7 +97,7 @@ data object LibraryPreferencesScreen : Screen {
                     }
 
                     // Video list: behavior and tabs of the library list (audio tab merged in).
-                    item {
+                    item(contentType = "section") {
                       PreferenceSection(
                             title = stringResource(R.string.pref_appearance_section_video_list),
                             startInset = PreferenceHeaderStartInsetNoIcon,
@@ -123,7 +123,7 @@ data object LibraryPreferencesScreen : Screen {
                     }
 
                     // Watch status.
-                    item {
+                    item(contentType = "section") {
                       PreferenceSection(
                             title = stringResource(R.string.pref_appearance_section_watch_status),
                             startInset = PreferenceHeaderStartInsetNoIcon,
@@ -168,7 +168,7 @@ data object LibraryPreferencesScreen : Screen {
                     }
 
                     // Thumbnails.
-                    item {
+                    item(contentType = "section") {
                       PreferenceSection(
                             title = stringResource(R.string.pref_appearance_section_thumbnails),
                             startInset = PreferenceHeaderStartInsetNoIcon,

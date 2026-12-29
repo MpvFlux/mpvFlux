@@ -216,7 +216,7 @@ data object SubtitlesPreferencesScreen : Screen {
               .readableContentWidth(),
         ) {
           // === LANGUAGE & LOADING ===
-          item {
+          item(contentType = "section") {
             PreferenceSection(title = stringResource(R.string.pref_subtitles_section_language_loading)) {
 
               PreferenceCard {
@@ -252,7 +252,7 @@ data object SubtitlesPreferencesScreen : Screen {
           }
 
           // === RENDERING & FONTS ===
-          item {
+          item(contentType = "section") {
             PreferenceSection(title = stringResource(R.string.pref_subtitles_section_rendering_fonts)) {
 
               PreferenceCard {
@@ -319,7 +319,7 @@ data object SubtitlesPreferencesScreen : Screen {
           }
 
           // === SUBTITLE SEARCH ===
-          item {
+          item(contentType = "section") {
             PreferenceSection(title = stringResource(R.string.pref_subtitles_section_search)) {
 
               PreferenceCard {
@@ -465,7 +465,7 @@ data object SubtitlesPreferencesScreen : Screen {
           }
 
           // === DOWNLOADS ===
-          item {
+          item(contentType = "section") {
             PreferenceSection(title = stringResource(R.string.pref_subtitles_section_downloads)) {
 
               PreferenceCard {
@@ -712,7 +712,7 @@ data object SubtitlesPreferencesScreen : Screen {
                     }
                     HorizontalDivider()
                   }
-                  item { Spacer(Modifier.height(MaterialTheme.spacing.larger)) }
+                  item(contentType = "spacer") { Spacer(Modifier.height(MaterialTheme.spacing.larger)) }
                 }
               }
 
@@ -908,7 +908,7 @@ fun MultiChoicePreference(
               onToggle = { toggle(entry.key) },
             )
           }
-          item { Spacer(Modifier.height(MaterialTheme.spacing.larger)) }
+          item(contentType = "spacer") { Spacer(Modifier.height(MaterialTheme.spacing.larger)) }
         }
       }
     }

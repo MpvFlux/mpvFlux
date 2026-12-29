@@ -18,7 +18,9 @@ import app.marlboroadvance.mpvex.utils.media.MediaUtils
  * haptic feedback.
  */
 @Composable
-fun SelectionHaptics(selectedCount: Int) {
+fun SelectionHaptics(selectionManager: SelectionManager<*, *>) {
+  // Read here rather than by the caller, so a tap doesn't re-run the whole screen.
+  val selectedCount = selectionManager.selectedCount
   val haptics = LocalHapticFeedback.current
   val previous = remember { mutableIntStateOf(selectedCount) }
   SideEffect(selectedCount) {

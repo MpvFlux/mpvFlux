@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.utils.media
 
+import androidx.compose.ui.text.font.FontFamily
+import android.graphics.Typeface
 import android.annotation.SuppressLint
 import android.content.Context
 import android.net.Uri
@@ -110,4 +112,12 @@ suspend fun loadCustomFontEntries(context: Context): List<CustomFontEntry> =
     }
 
     entries.sortedBy { it.familyName }
+  }
+
+/** The custom fonts ready to draw with, by family name; null when a font file can't be used. */
+suspend fun loadCustomFontFamilies(context: Context): Map<String, FontFamily?> =
+  withContext(Dispatchers.IO) {
+    loadCustomFontEntries(context).associate { entry ->
+      entry.familyName to runCatching { FontFamily(Typeface.createFromFile(entry.file)) }.getOrNull()
+    }
   }

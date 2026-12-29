@@ -22,7 +22,7 @@ private val SquirclePressedShape = RoundedCornerShape(percent = 20)
  * [playPausedCorner] and [playPlayingCorner].
  *
  * [Expressive] replaces the Previous, Play/Pause and Next shapes with Material cookie shapes
- * (see playerPlayShape and playerTransportShape), so its corner values are not used.
+ * (see rememberPlayerPlayShape and playerTransportShape), so its corner values are not used.
  */
 enum class PlayerControlShape(
   @StringRes val titleRes: Int,

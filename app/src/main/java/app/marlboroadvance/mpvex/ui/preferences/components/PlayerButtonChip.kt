@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.preferences.components
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.ColumnScope
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import app.marlboroadvance.mpvex.ui.theme.Alpha
@@ -53,11 +54,12 @@ fun PlayerButtonChip(
   onClick: (() -> Unit)? = null,
   badgeIcon: ImageVector? = null,
   badgeColor: Color? = null,
-  elevation: Dp = 0.dp,
+  // Shadow while the tile is dragged. A lambda, so the animation is read while drawing.
+  elevation: () -> Dp = { 0.dp },
   compact: Boolean = false,
 ) {
   val label = getPlayerButtonLabel(button) // Kept for accessibility
-  val shape = MaterialTheme.shapes.large
+  val tileShape = MaterialTheme.shapes.large
   // Compact chips are used in the layout overview, where no badge is shown.
   val outerPadding = if (compact) 0.dp else MaterialTheme.spacing.smaller
   val minSize = if (compact) ComponentSize.containerLarge else ComponentSize.containerHero
@@ -74,7 +76,10 @@ fun PlayerButtonChip(
       Stroke.thin,
       MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (enabled) 1f else Alpha.disabledOutline),
     )
-    val cardElevation = CardDefaults.cardElevation(defaultElevation = elevation)
+    val cardModifier = Modifier.graphicsLayer {
+      shadowElevation = elevation().toPx()
+      this.shape = tileShape
+    }
     val container =
       if (enabled) {
         MaterialTheme.colorScheme.surfaceContainerHighest
@@ -144,14 +149,14 @@ fun PlayerButtonChip(
     // Without a click action the tile is only a picture of the button: it is not a control, so a
     // screen reader reads it as part of the row around it.
     if (onClick == null) {
-      Card(shape = shape, border = border, elevation = cardElevation, colors = colors, content = face)
+      Card(modifier = cardModifier, shape = tileShape, border = border, colors = colors, content = face)
     } else {
       Card(
         onClick = onClick,
+        modifier = cardModifier,
         enabled = enabled,
-        shape = shape,
+        shape = tileShape,
         border = border,
-        elevation = cardElevation,
         colors = colors,
         content = face,
       )

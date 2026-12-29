@@ -2,13 +2,17 @@
 
 package app.marlboroadvance.mpvex.ui.player.controls.components
 
+import kotlin.math.ceil
+import kotlinx.coroutines.delay
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -61,7 +65,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,7 +89,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.launch
 
 @Composable
 fun SeekbarWithTimers(
@@ -108,7 +110,9 @@ fun SeekbarWithTimers(
     val clickEvent = LocalPlayerButtonsClickEvent.current
     val haptics = LocalHapticFeedback.current
     var isUserInteracting by remember { mutableStateOf(false) }
-    var userPosition by remember { mutableFloatStateOf(0f) }
+    // Changes on every pointer event. Composition only reads what is derived from it below.
+    val userPosition = remember { mutableFloatStateOf(0f) }
+    val dragSecond by remember { computedStateOf { userPosition.floatValue.toInt() } }
     // Where the current drag started, for the "+0:45" in the bubble.
     var dragStartPosition by remember { mutableFloatStateOf(0f) }
 
@@ -127,10 +131,14 @@ fun SeekbarWithTimers(
         if (atEnd) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
     }
     // A light tick when a drag crosses into another chapter.
-    val dragChapter = if (isUserInteracting && chapters.size > 1) {
-        chapters.indexOfLast { it.start <= userPosition }
-    } else {
-        -1
+    val dragChapter by remember(chapters) {
+        derivedStateOf {
+            if (isUserInteracting && chapters.size > 1) {
+                chapters.indexOfLast { it.start <= userPosition.floatValue }
+            } else {
+                -1
+            }
+        }
     }
     var lastDragChapter by remember { mutableStateOf(-1) }
     SideEffect(dragChapter) {
@@ -140,23 +148,27 @@ fun SeekbarWithTimers(
         lastDragChapter = dragChapter
     }
 
-    val scope = rememberCoroutineScope()
-    val animatedPosition = remember { Animatable(positionFlow.value) }
+    val glidePosition = remember { mutableFloatStateOf(positionFlow.value) }
+    // Only read by the glide below, so a new size doesn't recompose anything.
+    val barWidthPx = remember { mutableIntStateOf(0) }
 
-    // Position now arrives at ~1 Hz (whole-second ticks) to save battery. Bridge the gap
-    // with a 1s linear tween so the thumb glides at playback rate between ticks. Large
-    // deltas (user seeks, playlist/file changes) snap instantly instead of slow-crawling
-    // across the bar.
+    // Position now arrives at ~1 Hz (whole-second ticks) to save battery. Bridge the gap over
+    // 1 s so the thumb glides at playback rate between ticks, but only redraw when the thumb has
+    // moved half a pixel, and at most 30 times a second. On a long video a whole second is less
+    // than that, so it takes a single redraw instead of one per display frame. Large deltas
+    // (user seeks, playlist/file changes) snap instantly instead of slow-crawling across the bar.
     LaunchedEffect(position, isUserInteracting) {
-        if (!isUserInteracting && position != animatedPosition.value) {
-            if (kotlin.math.abs(position - animatedPosition.value) > 2f) {
-                animatedPosition.snapTo(position)
-            } else {
-                animatedPosition.animateTo(
-                    targetValue = position,
-                    animationSpec = tween(durationMillis = 1000, easing = LinearEasing),
-                )
-            }
+        val start = glidePosition.floatValue
+        val delta = position - start
+        if (isUserInteracting || delta == 0f) return@LaunchedEffect
+        val length = durationFlow.value
+        val steps = when {
+            abs(delta) > 2f || length <= 0f -> 1
+            else -> ceil(abs(delta) / length * barWidthPx.intValue * 2f).toInt().coerceIn(1, 30)
+        }
+        for (step in 1..steps) {
+            glidePosition.floatValue = if (step == steps) position else start + delta * step / steps
+            if (step < steps) delay(1000L / steps)
         }
     }
 
@@ -166,7 +178,7 @@ fun SeekbarWithTimers(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
     ) {
         VideoTimer(
-            value = if (isUserInteracting) userPosition else position,
+            value = if (isUserInteracting) dragSecond.toFloat() else position,
             isInverted = timersInverted.first,
             // Only tappable when it has a job; otherwise plain text with no ripple.
             onClick = positionTimerOnClick?.let { handler ->
@@ -183,20 +195,20 @@ fun SeekbarWithTimers(
         Box(
             // The whole 48dp row height is the touch area: the Slider itself handles
             // taps and drags, with no extra gesture layer underneath.
-            modifier = Modifier.weight(1f).height(MaterialTheme.spacing.extraLarge),
+            modifier = Modifier.weight(1f).height(MaterialTheme.spacing.extraLarge).onSizeChanged { barWidthPx.intValue = it.width },
             contentAlignment = Alignment.Center,
         ) {
-            // animatedPosition changes on every frame of the 1 s glide between position ticks.
+            // glidePosition can change up to 30 times a second between position ticks.
             // Reading it here re-ran this whole composable (timers, gesture modifiers and all)
-            // at the display refresh rate while the controls were visible. It's now read only
+            // on every step while the controls were visible. It's now read only
             // inside AnimatedSeekbar, so just the seekbar itself recomposes per frame.
             AnimatedSeekbar(
-                position = { if (isUserInteracting) userPosition else animatedPosition.value },
+                position = { if (isUserInteracting) userPosition.floatValue else glidePosition.floatValue },
                 duration = duration,
                 chapters = chapters,
                 seekbarStyle = seekbarStyle,
-                onSeek = { newPos -> if (!isUserInteracting) isUserInteracting = true; userPosition = newPos; onValueChange(newPos) },
-                onSeekFinished = { scope.launch { animatedPosition.snapTo(userPosition) }; isUserInteracting = false; onValueChangeFinished() },
+                onSeek = { newPos -> if (!isUserInteracting) isUserInteracting = true; userPosition.floatValue = newPos; onValueChange(newPos) },
+                onSeekFinished = { glidePosition.floatValue = userPosition.floatValue; isUserInteracting = false; onValueChangeFinished() },
                 loopStart = loopStart,
                 loopEnd = loopEnd,
                 onFineScrubRate = { fineScrubRate = it },
@@ -212,7 +224,7 @@ fun SeekbarWithTimers(
             ) {
                 @OptIn(ExperimentalAnimationApi::class)
                 SeekBubble(
-                    position = userPosition,
+                    position = { userPosition.floatValue },
                     duration = duration,
                     startPosition = dragStartPosition,
                     chapters = chapters,
@@ -830,7 +842,8 @@ fun SeekbarStylePreview(style: SeekbarStyle, modifier: Modifier = Modifier, show
  */
 @Composable
 internal fun SeekBubble(
-    position: Float,
+    // A lambda: it changes on every pointer event, and only the layout block reads it directly.
+    position: () -> Float,
     duration: Float,
     startPosition: Float,
     chapters: ImmutableList<Segment>,
@@ -841,16 +854,27 @@ internal fun SeekBubble(
     /** Below 1 while a fine scrub is active; shows a "Fine 0.5x" hint. */
     fineScrubRate: Float = 1f,
 ) {
-    val fraction = if (duration > 0f) (position / duration).coerceIn(0f, 1f) else 0f
-    val chapterName = chapters.lastOrNull { it.start <= position }?.name?.takeIf { it.isNotBlank() && chapters.size > 1 }
-    val delta = position - startPosition
-    val deltaText = (if (delta >= 0) "+" else "-") + Utils.prettyTime(kotlin.math.abs(delta).toInt())
+    val currentPosition by rememberUpdatedState(position)
+    // The texts change about once per second of video, not with every finger movement.
+    val timeText by remember(chapters) {
+        derivedStateOf {
+            val chapterName = chapters.lastOrNull { it.start <= currentPosition() }?.name?.takeIf { it.isNotBlank() && chapters.size > 1 }
+            Utils.prettyTime(currentPosition().toInt()) + (chapterName?.let { " · $it" } ?: "")
+        }
+    }
+    val deltaText by remember(startPosition) {
+        derivedStateOf {
+            val delta = currentPosition() - startPosition
+            (if (delta >= 0) "+" else "-") + Utils.prettyTime(kotlin.math.abs(delta).toInt())
+        }
+    }
     // The outer Box is the full-width positioning layer; the Surface inside is the pill.
     Box(
         modifier = modifier.semantics(mergeDescendants = true) {}.layout { measurable, constraints ->
             val placeable = measurable.measure(constraints.copy(minWidth = 0))
             val slot = thumbSlotWidth.roundToPx()
             val trackWidth = (constraints.maxWidth - slot).coerceAtLeast(0)
+            val fraction = if (duration > 0f) (currentPosition() / duration).coerceIn(0f, 1f) else 0f
             val centerX = slot / 2 + (trackWidth * fraction).toInt()
             val x = (centerX - placeable.width / 2).coerceIn(0, (constraints.maxWidth - placeable.width).coerceAtLeast(0))
             layout(constraints.maxWidth, placeable.height) { placeable.place(x, 0) }
@@ -868,7 +892,7 @@ internal fun SeekBubble(
             ) {
                 // Label for the value, body for the secondary text.
                 Text(
-                    text = Utils.prettyTime(position.toInt()) + (chapterName?.let { " · $it" } ?: ""),
+                    text = timeText,
                     style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

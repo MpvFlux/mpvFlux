@@ -249,16 +249,16 @@ private fun FrameNavigationContent(
     } else {
       videoProgress
     }
-  val animatedProgress by animateFloatAsState(
+  // Kept as a State: only the effect below reads it, so the sheet doesn't recompose per frame.
+  val animatedProgress = animateFloatAsState(
     targetValue = seekbarProgress,
     // The thumb stays under the finger; only playback updates are smoothed.
     animationSpec = if (isSeeking) snap() else spring(),
     label = "seekbar",
   )
   val sliderState = remember { SliderState(value = 0f, trackRange = 0f..1f) }
-  val currentAnimatedProgress by rememberUpdatedState(animatedProgress)
-  LaunchedEffect(Unit) {
-    snapshotFlow { currentAnimatedProgress.coerceIn(0f, 1f) }
+  LaunchedEffect(animatedProgress) {
+    snapshotFlow { animatedProgress.value.coerceIn(0f, 1f) }
       .collect { if (sliderState.value != it) sliderState.value = it }
   }
 

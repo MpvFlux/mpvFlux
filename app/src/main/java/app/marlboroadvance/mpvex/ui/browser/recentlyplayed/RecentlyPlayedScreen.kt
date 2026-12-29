@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.recentlyplayed
 
+import app.marlboroadvance.mpvex.ui.browser.cards.rememberBrowserCardDimens
 import app.marlboroadvance.mpvex.ui.utils.horizontalContentInsets
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -145,7 +146,7 @@ data object RecentlyPlayedScreen : Screen {
     DisposableEffect(Unit) {
       onDispose { NavigationBarState.updateBottomBarVisibility(true) }
     }
-    SelectionHaptics(selectionManager.selectedCount)
+    SelectionHaptics(selectionManager)
 
     val unlimitedNameLines by appearancePreferences.unlimitedNameLines.collectAsState()
     val showThumbnails by browserPreferences.showVideoThumbnails.collectAsState()
@@ -424,6 +425,8 @@ private fun RecentItemsContent(
   }
 
   val hasEnoughItems = recentItems.size > 20
+  // Worked out once for the list instead of in every row.
+  val cardDimens = rememberBrowserCardDimens()
 
   PullRefreshBox(
     isRefreshing = remember { mutableStateOf(false) },
@@ -492,6 +495,7 @@ private fun RecentItemsContent(
                     hasNext = recentItems.getOrNull(index + 1) is RecentlyPlayedItem.VideoItem,
                   ),
                   inSelectionMode = selectionManager.isInSelectionMode,
+                  dimens = cardDimens,
                 )
               }
 
@@ -524,6 +528,7 @@ private fun RecentItemsContent(
                     null
                   },
                   inSelectionMode = selectionManager.isInSelectionMode,
+                  dimens = cardDimens,
                   customIcon = ImageVector.vectorResource(R.drawable.ic_sym_playlist_play),
                 )
               }

@@ -57,7 +57,7 @@ data object AppearancePreferencesScreen : Screen {
                     contentPadding = preferenceListContentPadding(padding),
                 ) {
                     // Theme: mode, palette, AMOLED.
-                    item {
+                    item(contentType = "section") {
                       PreferenceSection(
                             title = stringResource(R.string.pref_appearance_category_theme),
                             startInset = PreferenceHeaderStartInsetNoIcon,
@@ -102,7 +102,7 @@ data object AppearancePreferencesScreen : Screen {
                     }
 
                     // Display: how text and names are shown across the app.
-                    item {
+                    item(contentType = "section") {
                       PreferenceSection(
                             title = stringResource(R.string.pref_appearance_section_display),
                             startInset = PreferenceHeaderStartInsetNoIcon,

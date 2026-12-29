@@ -197,7 +197,7 @@ data object FoldersPreferencesScreen : Screen {
           LazyColumn(
             modifier = Modifier.weight(1f).readableContentWidth(),
           ) {
-            item {
+            item(contentType = "card") {
               PreferenceCard {
                 blacklistedFoldersList.forEach { folderPath ->
                   BlacklistedFolderItem(

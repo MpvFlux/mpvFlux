@@ -197,19 +197,19 @@ data object AboutScreen : Screen {
         ),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
       ) {
-        item { HeroSection() }
+        item(contentType = "hero_section") { HeroSection() }
 
-        item { SectionHeader(text = stringResource(R.string.about_core_highlights)) }
-        item { HighlightsGrid() }
+        item(contentType = "header") { SectionHeader(text = stringResource(R.string.about_core_highlights)) }
+        item(contentType = "highlights_grid") { HighlightsGrid() }
 
-        item { SectionHeader(text = stringResource(R.string.about_community)) }
-        item { LinksCard(links = links) }
+        item(contentType = "header") { SectionHeader(text = stringResource(R.string.about_community)) }
+        item(contentType = "links_card") { LinksCard(links = links) }
 
-        item { SectionHeader(text = stringResource(R.string.about_system_info)) }
-        item { SystemGrid(metrics = metrics, onCopy = onCopyMetric) }
-        item { MetricTile(metric = libPlacebo, onCopy = onCopyMetric, modifier = Modifier.fillMaxWidth()) }
+        item(contentType = "header") { SectionHeader(text = stringResource(R.string.about_system_info)) }
+        item(contentType = "system_grid") { SystemGrid(metrics = metrics, onCopy = onCopyMetric) }
+        item(contentType = "metric_tile") { MetricTile(metric = libPlacebo, onCopy = onCopyMetric, modifier = Modifier.fillMaxWidth()) }
 
-        item {
+        item(contentType = "spacer") {
           Spacer(modifier = Modifier.height(MaterialTheme.spacing.extraSmall))
           FilledTonalButton(
             onClick = {
@@ -232,7 +232,7 @@ data object AboutScreen : Screen {
             )
           }
         }
-        item {
+        item(contentType = "message") {
           Text(
             text = stringResource(R.string.about_forked_from),
             style = MaterialTheme.typography.labelMedium,

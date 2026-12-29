@@ -60,9 +60,9 @@ data object AudioPreferencesScreen : Screen {
           modifier = Modifier.fillMaxSize().readableContentWidth(),
           contentPadding = preferenceListContentPadding(padding)
         ) {
-          item { Spacer(Modifier.height(MaterialTheme.spacing.small)) }
+          item(contentType = "spacer") { Spacer(Modifier.height(MaterialTheme.spacing.small)) }
 
-          item {
+          item(contentType = "card") {
             PreferenceCard {
               val preferredLanguages by preferences.preferredLanguages.collectAsState()
               LanguagePickerPreference(
@@ -168,8 +168,8 @@ data object AudioPreferencesScreen : Screen {
             }
           }
 
-          item { Spacer(Modifier.height(MaterialTheme.spacing.smaller)) }
-          item {
+          item(contentType = "spacer") { Spacer(Modifier.height(MaterialTheme.spacing.smaller)) }
+          item(contentType = "card") {
             PreferenceCard {
               val context = LocalContext.current
               val audioTreeValue by browserPreferences.audioOutputTreeUri.collectAsState()

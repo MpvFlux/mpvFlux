@@ -1,5 +1,9 @@
 package app.marlboroadvance.mpvex.ui.player.controls
 
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.contentDescription
@@ -210,23 +214,21 @@ fun PlayerControls(
   // so they only recompose the content that actually needs them.
 
   val playbackSpeed by MPVLib.propFloat["speed"].collectAsStateWithLifecycle()
-  val doubleTapSeekAmount by viewModel.doubleTapSeekAmount.collectAsStateWithLifecycle()
   val showDoubleTapOvals by playerPreferences.showDoubleTapOvals.collectAsState()
   val showSeekTime by playerPreferences.showSeekTimeWhileSeeking.collectAsState()
+  // These two change with every seekbar movement and button tap. Only the auto-hide timer below
+  // needs them, so they are never read in composition: that would re-run all the controls.
   var isSeeking by remember { mutableStateOf(false) }
   // Last second sent while dragging the seekbar. Not state: nothing on screen depends on it.
   val lastScrubSecond = remember { intArrayOf(-1) }
   var resetControlsTimestamp by remember { mutableLongStateOf(0L) }
-  val seekText by viewModel.seekText.collectAsStateWithLifecycle()
   val currentChapter by MPVLib.propInt["chapter"].collectAsStateWithLifecycle()
-  val isSpeedNonOne by remember(playbackSpeed) {
-    derivedStateOf { abs((playbackSpeed ?: 1f) - 1f) > 0.001f }
-  }
+  val isSpeedNonOne = abs((playbackSpeed ?: 1f) - 1f) > 0.001f
   val playerTimeToDisappear by playerPreferences.playerTimeToDisappear.collectAsState()
   val chapters by viewModel.chapters.collectAsStateWithLifecycle(persistentListOf())
   // chapters flows as a plain List, so toImmutableList() copies. Hoist one copy and
   // share it across the seekbar block and PlayerSheets instead of re-copying on every
-  // controls-root recomposition (which fires on each scrub delta via resetControlsTimestamp).
+  // controls-root recomposition.
   val chaptersImm = remember(chapters) { chapters.toImmutableList() }
   // The seekbar also marks TheIntroDB times; the chapter menus keep only the file's chapters.
   val onlineSkipTimes by viewModel.onlineSkipTimes.collectAsStateWithLifecycle()
@@ -307,13 +309,14 @@ fun PlayerControls(
   LaunchedEffect(
     controlsShown,
     paused,
-    isSeeking,
-    resetControlsTimestamp,
     areControlsLocked,
+    playerTimeToDisappear,
   ) {
-    // Read the timestamp to ensure it's considered "used" and correctly triggers re-execution
-    if (resetControlsTimestamp >= 0 && controlsShown && paused == false && !isSeeking) {
-      val delayTime = if (areControlsLocked) 3000L else playerTimeToDisappear.toLong()
+    if (!controlsShown || paused != false) return@LaunchedEffect
+    val delayTime = if (areControlsLocked) 3000L else playerTimeToDisappear.toLong()
+    // Every tap or seekbar movement restarts the wait; it doesn't run during a seekbar drag.
+    snapshotFlow { isSeeking to resetControlsTimestamp }.collectLatest { (seeking, _) ->
+      if (seeking) return@collectLatest
       // Longer, or never, for people who ask Android for more time to act or use TalkBack.
       delay(
         accessibilityManager?.calculateRecommendedTimeoutMillis(
@@ -347,11 +350,9 @@ fun PlayerControls(
     viewModel = viewModel,
   )
 
-  DoubleTapToSeekOvals(
-    amount = doubleTapSeekAmount,
-    text = seekText,
+  DoubleTapSeekSection(
+    viewModel = viewModel,
     showOvals = showDoubleTapOvals,
-    showSeekIcon = showSeekTime,
     showSeekTime = showSeekTime,
     interactionSource = interactionSource,
   )
@@ -401,6 +402,22 @@ fun PlayerControls(
         // Two-pass scrim: a vertical top/bottom darkening for control legibility, plus a
         // soft radial "focus light" centered behind the play button (One UI focal emphasis).
         val scrimColor = MaterialTheme.colorScheme.scrim
+        val edgeScrim = remember(scrimColor) {
+          Brush.verticalGradient(
+            0.0f to scrimColor.copy(alpha = PlayerChrome.EdgeScrimAlpha),
+            0.15f to Color.Transparent,
+            0.85f to Color.Transparent,
+            1.0f to scrimColor.copy(alpha = PlayerChrome.EdgeScrimAlpha),
+          )
+        }
+        val vignette = remember(scrimColor) {
+          Brush.radialGradient(
+            colors = listOf(
+              scrimColor.copy(alpha = PlayerChrome.VignetteAlpha),
+              Color.Transparent,
+            ),
+          )
+        }
         Box(
           modifier = Modifier
             .fillMaxSize()
@@ -409,26 +426,12 @@ fun PlayerControls(
           Box(
             modifier = Modifier
               .fillMaxSize()
-              .background(
-                Brush.verticalGradient(
-                  0.0f to scrimColor.copy(alpha = PlayerChrome.EdgeScrimAlpha),
-                  0.15f to Color.Transparent,
-                  0.85f to Color.Transparent,
-                  1.0f to scrimColor.copy(alpha = PlayerChrome.EdgeScrimAlpha),
-                )
-              )
+              .background(edgeScrim)
           )
           Box(
             modifier = Modifier
               .fillMaxSize()
-              .background(
-                Brush.radialGradient(
-                  colors = listOf(
-                    scrimColor.copy(alpha = PlayerChrome.VignetteAlpha),
-                    Color.Transparent,
-                  ),
-                )
-              )
+              .background(vignette)
           )
         }
 
@@ -448,14 +451,10 @@ fun PlayerControls(
           val isVolumeSliderShown by viewModel.isVolumeSliderShown.collectAsStateWithLifecycle()
           val swapVolumeAndBrightness by playerPreferences.swapVolumeAndBrightness.collectAsState()
 
-          val videoZoom by viewModel.videoZoom.collectAsStateWithLifecycle()
-
           val rawMediaTitle by MPVLib.propString["media-title"].collectAsStateWithLifecycle()
-          val mediaTitle by remember(rawMediaTitle, activity) {
-            derivedStateOf {
-              rawMediaTitle?.takeIf { it.isNotBlank() }
-                ?: activity.getTitleForControls()
-            }
+          val mediaTitle = remember(rawMediaTitle, activity) {
+            rawMediaTitle?.takeIf { it.isNotBlank() }
+              ?: activity.getTitleForControls()
           }
 
           val areSlidersShown = isBrightnessSliderShown || isVolumeSliderShown
@@ -501,7 +500,6 @@ fun PlayerControls(
           PlayerUpdatesSection(
             viewModel = viewModel,
             playerPreferences = playerPreferences,
-            videoZoom = videoZoom,
             playlistMode = playlistMode,
             modifier = Modifier.constrainAs(playerUpdates) {
               linkTo(parent.start, parent.end)
@@ -653,9 +651,9 @@ fun PlayerControls(
 
               // ── Play / Pause — M3 Expressive shape-morph hero ───────────
               // The container shape itself is the toggle animation and follows the button
-              // shape setting (see playerPlayShape). A press also shrinks the button through
+              // shape setting (see rememberPlayerPlayShape). A press also shrinks the button through
               // `heroScale`; reduceMotion holds the press effects flat.
-              val heroShape = playerPlayShape(isPlaying = isPlaying, pressed = playPressed && !reduceMotion)
+              val heroShape = rememberPlayerPlayShape(isPlaying = isPlaying, pressed = playPressed && !reduceMotion)
 
               // Bold solid-`primary` morphing button — the unmistakable focal. No
               // glass, no rim, no shadow: the saturated fill carries the depth and
@@ -675,13 +673,18 @@ fun PlayerControls(
                     val beatScale = heroScale * (1f + 0.04f * toggleBeat.value)
                     scaleX = beatScale
                     scaleY = beatScale
+                    // Read here, so the morph only redraws this button instead of
+                    // recomposing the whole transport row on every frame.
+                    shape = heroShape()
+                    clip = true
                   }
                   .size(64.dp)
                   .semantics {
                     contentDescription = playPauseLabel
                     if (isBuffering) stateDescription = bufferingLabel
                   },
-                shape             = heroShape,
+                // The layer above does the shaping.
+                shape             = RectangleShape,
                 colors            = IconButtonDefaults.filledIconButtonColors(
                   containerColor = if (hideBackground) Color.Transparent else primaryColor,
                   contentColor   = if (hideBackground) primaryColor else onPrimaryColor,
@@ -832,7 +835,7 @@ fun PlayerControls(
               top.linkTo(parent.top, topMargin(spacing.small))
               if (isClockBatteryEnabled) end.linkTo(clockBattery.start, spacing.smaller) else end.linkTo(parent.end, endMargin(spacing.large))
             },
-          ) { TopRightPlayerControlsLandscape(buttons = topRightButtons, chapters = chapters, currentChapter = currentChapter, isSpeedNonOne = isSpeedNonOne, currentZoom = videoZoom, mediaTitle = mediaTitle, hideBackground = hideBackground, decoder = decoder, playbackSpeed = playbackSpeed ?: 1f, onBackPress = onBackPress, onOpenSheet = onOpenSheet, viewModel = viewModel, activity = activity) }
+          ) { TopRightPlayerControlsLandscape(buttons = topRightButtons, chapters = chapters, currentChapter = currentChapter, isSpeedNonOne = isSpeedNonOne, mediaTitle = mediaTitle, hideBackground = hideBackground, decoder = decoder, playbackSpeed = playbackSpeed ?: 1f, onBackPress = onBackPress, onOpenSheet = onOpenSheet, viewModel = viewModel, activity = activity) }
 
           // Landscape: the end of the top row. Portrait: the free space above the title row.
           AnimatedVisibility(
@@ -853,8 +856,8 @@ fun PlayerControls(
             exit = if (!reduceMotion) slideOutHorizontally(playerControlsExitAnimationSpec()) { it } + fadeOut(playerControlsExitAnimationSpec()) else fadeOut(playerControlsExitAnimationSpec()),
             modifier = Modifier.constrainAs(bottomRightControls) { if (isCompactLayout) { bottom.linkTo(parent.bottom, spacing.extraLarge); start.linkTo(parent.start, startMargin(spacing.large)); end.linkTo(parent.end, endMargin(spacing.large)); width = Dimension.fillToConstraints } else { if (controlsBelowSeekbar) bottom.linkTo(parent.bottom, spacing.medium) else bottom.linkTo(seekbar.top, spacing.small); end.linkTo(parent.end, endMargin(spacing.large)) } }.reportClearanceFromBottom { bottomRowClearancePx = it },
           ) {
-            if (isCompactLayout) BottomPlayerControlsPortrait(buttons = portraitBottomButtons, chapters = chapters, currentChapter = currentChapter, isSpeedNonOne = isSpeedNonOne, currentZoom = videoZoom, mediaTitle = mediaTitle, hideBackground = hideBackground, decoder = decoder, playbackSpeed = playbackSpeed ?: 1f, onBackPress = onBackPress, onOpenSheet = onOpenSheet, viewModel = viewModel, activity = activity)
-            else BottomRightPlayerControlsLandscape(buttons = bottomRightButtons, chapters = chapters, currentChapter = currentChapter, isSpeedNonOne = isSpeedNonOne, currentZoom = videoZoom, mediaTitle = mediaTitle, hideBackground = hideBackground, decoder = decoder, playbackSpeed = playbackSpeed ?: 1f, onBackPress = onBackPress, onOpenSheet = onOpenSheet, viewModel = viewModel, activity = activity)
+            if (isCompactLayout) BottomPlayerControlsPortrait(buttons = portraitBottomButtons, chapters = chapters, currentChapter = currentChapter, isSpeedNonOne = isSpeedNonOne, mediaTitle = mediaTitle, hideBackground = hideBackground, decoder = decoder, playbackSpeed = playbackSpeed ?: 1f, onBackPress = onBackPress, onOpenSheet = onOpenSheet, viewModel = viewModel, activity = activity)
+            else BottomRightPlayerControlsLandscape(buttons = bottomRightButtons, chapters = chapters, currentChapter = currentChapter, isSpeedNonOne = isSpeedNonOne, mediaTitle = mediaTitle, hideBackground = hideBackground, decoder = decoder, playbackSpeed = playbackSpeed ?: 1f, onBackPress = onBackPress, onOpenSheet = onOpenSheet, viewModel = viewModel, activity = activity)
           }
 
           AnimatedVisibility(
@@ -862,7 +865,7 @@ fun PlayerControls(
             enter = if (!reduceMotion) slideInHorizontally(playerControlsEnterAnimationSpec()) { -it } + fadeIn(playerControlsEnterAnimationSpec()) else fadeIn(playerControlsEnterAnimationSpec()),
             exit = if (!reduceMotion) slideOutHorizontally(playerControlsExitAnimationSpec()) { -it } + fadeOut(playerControlsExitAnimationSpec()) else fadeOut(playerControlsExitAnimationSpec()),
             modifier = Modifier.constrainAs(bottomLeftControls) { if (controlsBelowSeekbar) bottom.linkTo(parent.bottom, spacing.medium) else bottom.linkTo(seekbar.top, spacing.small); start.linkTo(parent.start, startMargin(spacing.large)); width = Dimension.fillToConstraints; end.linkTo(bottomRightControls.start, spacing.small) },
-          ) { BottomLeftPlayerControlsLandscape(buttons = bottomLeftButtons, chapters = chapters, currentChapter = currentChapter, isSpeedNonOne = isSpeedNonOne, currentZoom = videoZoom, mediaTitle = mediaTitle, hideBackground = hideBackground, decoder = decoder, playbackSpeed = playbackSpeed ?: 1f, onBackPress = onBackPress, onOpenSheet = onOpenSheet, viewModel = viewModel, activity = activity) }
+          ) { BottomLeftPlayerControlsLandscape(buttons = bottomLeftButtons, chapters = chapters, currentChapter = currentChapter, isSpeedNonOne = isSpeedNonOne, mediaTitle = mediaTitle, hideBackground = hideBackground, decoder = decoder, playbackSpeed = playbackSpeed ?: 1f, onBackPress = onBackPress, onOpenSheet = onOpenSheet, viewModel = viewModel, activity = activity) }
         }
 
         // Independent overlay: intentionally remains tappable when normal controls are
@@ -910,6 +913,26 @@ fun PlayerControls(
 // ConstraintLayout changes.
 // ---------------------------------------------------------------------------
 
+/** Double-tap seek overlay. Collects the amount and text itself, so each tap only re-runs this. */
+@Composable
+private fun DoubleTapSeekSection(
+  viewModel: PlayerViewModel,
+  showOvals: Boolean,
+  showSeekTime: Boolean,
+  interactionSource: MutableInteractionSource,
+) {
+  val amount by viewModel.doubleTapSeekAmount.collectAsStateWithLifecycle()
+  val text by viewModel.seekText.collectAsStateWithLifecycle()
+  DoubleTapToSeekOvals(
+    amount = amount,
+    text = text,
+    showOvals = showOvals,
+    showSeekIcon = showSeekTime,
+    showSeekTime = showSeekTime,
+    interactionSource = interactionSource,
+  )
+}
+
 @Composable
 private fun BrightnessSliderSection(
   viewModel: PlayerViewModel,
@@ -919,11 +942,13 @@ private fun BrightnessSliderSection(
   modifier: Modifier = Modifier,
 ) {
   val brightness by viewModel.currentBrightness.collectAsStateWithLifecycle()
-  val brightnessSliderTimestamp by viewModel.brightnessSliderTimestamp.collectAsStateWithLifecycle()
-  LaunchedEffect(brightnessSliderTimestamp) {
-    if (isVisible && brightnessSliderTimestamp > 0) {
-      delay(1000L)
-      viewModel.isBrightnessSliderShown.update { false }
+  // Each swipe step sends a new timestamp, which restarts the hide timer.
+  LaunchedEffect(viewModel) {
+    viewModel.brightnessSliderTimestamp.collectLatest { timestamp ->
+      if (timestamp > 0) {
+        delay(1000L)
+        viewModel.isBrightnessSliderShown.update { false }
+      }
     }
   }
   AnimatedVisibility(
@@ -960,13 +985,15 @@ private fun VolumeSliderSection(
 ) {
   val volume by viewModel.currentVolume.collectAsStateWithLifecycle()
   val mpvVolume by MPVLib.propInt["volume"].collectAsStateWithLifecycle()
-  val volumeSliderTimestamp by viewModel.volumeSliderTimestamp.collectAsStateWithLifecycle()
   val boostCap by audioPreferences.volumeBoostCap.collectAsState()
   val displayVolumeAsPercentage by playerPreferences.displayVolumeAsPercentage.collectAsState()
-  LaunchedEffect(volumeSliderTimestamp) {
-    if (isVisible && volumeSliderTimestamp > 0) {
-      delay(1000L)
-      viewModel.isVolumeSliderShown.update { false }
+  // Each swipe step sends a new timestamp, which restarts the hide timer.
+  LaunchedEffect(viewModel) {
+    viewModel.volumeSliderTimestamp.collectLatest { timestamp ->
+      if (timestamp > 0) {
+        delay(1000L)
+        viewModel.isVolumeSliderShown.update { false }
+      }
     }
   }
   AnimatedVisibility(
@@ -1002,11 +1029,17 @@ private fun VolumeSliderSection(
   }
 }
 
+/** Zoom message. Collects the zoom itself, so a pinch only recomposes this text. */
+@Composable
+private fun ZoomPlayerUpdate(viewModel: PlayerViewModel) {
+  val videoZoom by viewModel.videoZoom.collectAsStateWithLifecycle()
+  TextPlayerUpdate(stringResource(R.string.player_update_zoom, (videoZoom * 100).toInt()))
+}
+
 @Composable
 private fun PlayerUpdatesSection(
   viewModel: PlayerViewModel,
   playerPreferences: PlayerPreferences,
-  videoZoom: Float,
   playlistMode: Boolean,
   modifier: Modifier = Modifier,
 ) {
@@ -1015,15 +1048,20 @@ private fun PlayerUpdatesSection(
   val aspectRatio by viewModel.videoAspect.collectAsStateWithLifecycle()
   val currentAspectRatio by viewModel.currentAspectRatio.collectAsStateWithLifecycle()
 
-  LaunchedEffect(currentPlayerUpdate, aspectRatio, videoZoom) {
-    if (currentPlayerUpdate is PlayerUpdates.MultipleSpeed ||
-      currentPlayerUpdate is PlayerUpdates.DynamicSpeedControl ||
-      currentPlayerUpdate is PlayerUpdates.None
-    ) {
-      return@LaunchedEffect
-    }
-    delay(2000)
-    viewModel.playerUpdate.update { PlayerUpdates.None }
+  // One long-lived effect: any change of message, aspect ratio or zoom restarts the hide timer
+  // without recomposing this section (a pinch changes the zoom on every finger movement).
+  LaunchedEffect(viewModel) {
+    combine(viewModel.playerUpdate, viewModel.videoAspect, viewModel.videoZoom) { update, _, _ -> update }
+      .collectLatest { update ->
+        if (update is PlayerUpdates.MultipleSpeed ||
+          update is PlayerUpdates.DynamicSpeedControl ||
+          update is PlayerUpdates.None
+        ) {
+          return@collectLatest
+        }
+        delay(2000)
+        viewModel.playerUpdate.update { PlayerUpdates.None }
+      }
   }
 
   AnimatedVisibility(
@@ -1086,7 +1124,7 @@ private fun PlayerUpdatesSection(
         TextPlayerUpdate(displayText)
       }
       is PlayerUpdates.ShowText -> TextPlayerUpdate((currentPlayerUpdate as PlayerUpdates.ShowText).value)
-      is PlayerUpdates.VideoZoom -> TextPlayerUpdate(stringResource(R.string.player_update_zoom, (videoZoom * 100).toInt()))
+      is PlayerUpdates.VideoZoom -> ZoomPlayerUpdate(viewModel)
       is PlayerUpdates.HorizontalSeek -> {
         val seekUpdate = currentPlayerUpdate as PlayerUpdates.HorizontalSeek
         TextPlayerUpdate("${seekUpdate.currentTime} [ ${seekUpdate.seekDelta} ]")

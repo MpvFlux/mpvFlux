@@ -74,7 +74,7 @@ data object GesturePreferencesScreen : Screen {
           modifier = Modifier.fillMaxSize().readableContentWidth(),
           contentPadding = preferenceListContentPadding(padding)
         ) {
-          item {
+          item(contentType = "section") {
             PreferenceSection(title = stringResource(R.string.pref_player_gestures)) {
 
               PreferenceCard {
@@ -227,7 +227,7 @@ data object GesturePreferencesScreen : Screen {
             }
           }
 
-          item {
+          item(contentType = "section") {
             PreferenceSection(title = stringResource(R.string.pref_gesture_double_tap_title)) {
 
               PreferenceCard {
@@ -407,7 +407,7 @@ data object GesturePreferencesScreen : Screen {
             }
           }
           
-          item {
+          item(contentType = "section") {
             PreferenceSection(title = stringResource(R.string.pref_gesture_media_title)) {
 
               PreferenceCard {

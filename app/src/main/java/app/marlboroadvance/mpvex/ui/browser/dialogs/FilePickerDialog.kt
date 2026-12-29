@@ -304,7 +304,7 @@ fun FilePickerDialog(
               }
             }
             if (storageVolumes.isEmpty()) {
-              item {
+              item(contentType = "message") {
                  Text(stringResource(R.string.no_storage_devices_found), modifier = Modifier.padding(MaterialTheme.spacing.medium))
               }
             }
@@ -340,7 +340,7 @@ fun FilePickerDialog(
                 )
             }
             if (folders.isEmpty() && files.isEmpty()) {
-              item {
+              item(contentType = "message") {
                  Text(stringResource(R.string.no_folders_or_supported_files), modifier = Modifier.padding(MaterialTheme.spacing.medium))
               }
             }

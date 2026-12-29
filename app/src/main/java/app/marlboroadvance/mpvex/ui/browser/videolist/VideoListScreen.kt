@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.browser.videolist
 
+import androidx.compose.runtime.computedStateOf
+import app.marlboroadvance.mpvex.ui.browser.cards.rememberBrowserCardDimens
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.animation.AnimatedContent
@@ -98,7 +100,6 @@ import app.marlboroadvance.mpvex.ui.browser.dialogs.LoadingDialog
 import app.marlboroadvance.mpvex.ui.browser.dialogs.RenameSheet
 import app.marlboroadvance.mpvex.ui.browser.sheets.SortBottomSheet
 import app.marlboroadvance.mpvex.ui.browser.dialogs.VisibilityToggle
-import app.marlboroadvance.mpvex.ui.browser.fab.FabScrollHelper
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionManager
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionSummary
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
@@ -297,16 +298,13 @@ data class VideoListScreen(
 
     val displayFolderName = videosWithPlaybackInfo.firstOrNull()?.video?.bucketDisplayName ?: folderName
 
-    // FAB visibility state
-    val isFabVisible = remember { mutableStateOf(true) }
-
     // Selection toolbar state. It collapses to just the Delete FAB while scrolling down.
     val showFloatingBottomBar = selectionManager.isInSelectionMode
     var toolbarExpanded by rememberSaveable { mutableStateOf(true) }
     SideEffect(selectionManager.isInSelectionMode) {
       if (selectionManager.isInSelectionMode) toolbarExpanded = true
     }
-    SelectionHaptics(selectionManager.selectedCount)
+    SelectionHaptics(selectionManager)
 
     DisposableEffect(lifecycleOwner) {
       val observer =
@@ -379,7 +377,7 @@ data class VideoListScreen(
         )
       }
     // Pull to refresh waits until the bar is fully expanded, or it would take the drag that reopens it.
-    val isBarExpanded by remember(scrollBehavior) { derivedStateOf { scrollBehavior.state.collapsedFraction == 0f } }
+    val isBarExpanded by remember(scrollBehavior) { computedStateOf { scrollBehavior.state.collapsedFraction == 0f } }
 
     Scaffold(
       modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -494,7 +492,6 @@ data class VideoListScreen(
           onVideoLongClick = remember(selectionManager) {
             { video -> selectionManager.toggle(video) }
           },
-          isFabVisible = isFabVisible,
           modifier =
             if (searchActive) {
               Modifier.padding(padding).consumeWindowInsets(padding).imePadding()
@@ -572,7 +569,7 @@ data class VideoListScreen(
           )
         } else {
           // The video left the selection; without this the sheet would open on the next one selected.
-          LaunchedEffect(Unit) { linkShowOpen.value = false }
+          SideEffect(Unit) { linkShowOpen.value = false }
         }
       }
 
@@ -583,7 +580,8 @@ data class VideoListScreen(
 
       CopyOrMoveSheet(
         isOpen = copyOrMoveOpen.value,
-        itemCount = selectionManager.selectedCount,
+        // Only read while the sheet is open, so taps in the list don't re-run this block for it.
+        itemCount = if (copyOrMoveOpen.value) selectionManager.selectedCount else 0,
         onDismiss = { copyOrMoveOpen.value = false },
         onCopy = {
           operationType.value = CopyPasteOps.OperationType.Copy
@@ -793,7 +791,7 @@ private fun VideoListDialogs(
   // Add to Playlist Dialog
   AddToPlaylistSheet(
     isOpen = addToPlaylistDialogOpen.value,
-    videos = selectionManager.getSelectedItems(),
+    videos = if (addToPlaylistDialogOpen.value) selectionManager.getSelectedItems() else emptyList(),
     onDismiss = { addToPlaylistDialogOpen.value = false },
     onSuccess = {
       selectionManager.clear()
@@ -823,7 +821,6 @@ private fun VideoListContent(
   selectionManager: SelectionManager<Video, Long>,
   onVideoClick: (Video) -> Unit,
   onVideoLongClick: (Video) -> Unit,
-  isFabVisible: androidx.compose.runtime.MutableState<Boolean>,
   modifier: Modifier = Modifier,
   showFloatingBottomBar: Boolean = false,
   startThumbnails: Boolean = true,
@@ -928,9 +925,10 @@ private fun VideoListContent(
       // Rows glide while the filter changes; standard motion, so the list doesn't bounce.
       val rowFadeSpec = remember { MotionScheme.standard().defaultEffectsSpec<Float>() }
       val rowPlacementSpec = remember { MotionScheme.standard().defaultSpatialSpec<IntOffset>() }
-      FabScrollHelper.trackScrollForFabVisibility(listState = listState, gridState = null, isFabVisible = isFabVisible, expanded = false, onExpandedChange = {})
-      val isAtTop by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 } }
+      val isAtTop by remember { computedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 } }
       val hasEnoughItems = videosWithInfo.size > 20
+      // Worked out once for the list instead of in every row.
+      val cardDimens = rememberBrowserCardDimens()
 
       // Same fade-through as the Home folder list.
       AnimatedContent(
@@ -1023,6 +1021,7 @@ private fun VideoListContent(
                       hasNext = index < videosWithInfo.lastIndex,
                     ),
                     inSelectionMode = selectionManager.isInSelectionMode,
+                    dimens = cardDimens,
                   )
                 }
               }

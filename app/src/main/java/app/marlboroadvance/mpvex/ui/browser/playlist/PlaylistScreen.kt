@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.playlist
 
+import app.marlboroadvance.mpvex.ui.browser.cards.rememberBrowserCardDimens
 import app.marlboroadvance.mpvex.ui.utils.horizontalContentInsets
 import androidx.compose.ui.res.vectorResource
 import android.content.Context
@@ -142,6 +143,8 @@ data object PlaylistScreen : Screen {
 
     BackHandler(enabled = selectionManager.isInSelectionMode) { selectionManager.clear() }
 
+    // Worked out once for the list instead of in every row.
+    val cardDimens = rememberBrowserCardDimens()
     val listState = rememberLazyListState()
     ScrollToTopOnReselect(listState)
     // Fills the bar once the list is scrolled under it.
@@ -223,6 +226,7 @@ data object PlaylistScreen : Screen {
                 },
                 onLongClick = { selectionManager.toggle(item) },
                 inSelectionMode = selectionManager.isInSelectionMode,
+                dimens = cardDimens,
               )
             }
           }

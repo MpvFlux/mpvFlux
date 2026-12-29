@@ -1233,10 +1233,12 @@ class PlayerViewModel(
         screenBrightness = coercedBrightness
       }
     currentBrightness.value = coercedBrightness
+  }
 
-    // Save brightness to preferences if enabled
+  /** Remembers the current brightness, if enabled. Called once per swipe, not on every step. */
+  fun saveBrightness() {
     if (playerPreferences.rememberBrightness.get()) {
-      playerPreferences.defaultBrightness.set(coercedBrightness)
+      playerPreferences.defaultBrightness.set(currentBrightness.value)
     }
   }
 

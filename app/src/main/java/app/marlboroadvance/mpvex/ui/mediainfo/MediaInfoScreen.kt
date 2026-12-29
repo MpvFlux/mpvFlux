@@ -5,6 +5,8 @@
 
 package app.marlboroadvance.mpvex.ui.mediainfo
 
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.foundation.layout.windowInsetsPadding
 import app.marlboroadvance.mpvex.ui.utils.horizontalContentInsets
 import androidx.compose.ui.res.vectorResource
@@ -440,16 +442,18 @@ private fun SkeletonBlock(modifier: Modifier, shape: Shape, progress: State<Floa
   Box(
     modifier
       .clip(shape)
-      .drawBehind {
+      // The gradient is made once per size; each frame only moves it.
+      .drawWithCache {
         val width = size.width
-        val shift = (progress.value * 2f - 0.5f) * width
-        drawRect(
-          Brush.linearGradient(
-            colors = listOf(base, highlight, base),
-            start = Offset(shift - width, 0f),
-            end = Offset(shift, 0f),
-          ),
+        val brush = Brush.linearGradient(
+          colors = listOf(base, highlight, base),
+          start = Offset.Zero,
+          end = Offset(width, 0f),
         )
+        onDrawBehind {
+          val shift = (progress.value * 2f - 1.5f) * width
+          translate(left = shift) { drawRect(brush, topLeft = Offset(-shift, 0f)) }
+        }
       },
   )
 }

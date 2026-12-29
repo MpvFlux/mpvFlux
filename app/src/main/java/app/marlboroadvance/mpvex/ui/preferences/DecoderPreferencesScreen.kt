@@ -67,7 +67,7 @@ data object DecoderPreferencesScreen : Screen {
           modifier = Modifier.fillMaxSize().readableContentWidth(),
           contentPadding = preferenceListContentPadding(padding)
         ) {
-          item {
+          item(contentType = "section") {
             PreferenceSection(title = stringResource(R.string.pref_decoder_section_decoding)) {
 
               PreferenceCard {
@@ -110,7 +110,7 @@ data object DecoderPreferencesScreen : Screen {
             }
           }
 
-          item {
+          item(contentType = "section") {
             PreferenceSection(title = stringResource(R.string.pref_decoder_section_rendering)) {
 
               PreferenceCard {
@@ -200,7 +200,7 @@ data object DecoderPreferencesScreen : Screen {
           }
 
           // Which formats this phone decodes in hardware: opens its own screen.
-          item {
+          item(contentType = "section") {
             PreferenceSection(title = stringResource(R.string.codec_support_section)) {
               PreferenceCard {
                 app.marlboroadvance.mpvex.ui.preferences.components.DeviceCodecSupportRow(

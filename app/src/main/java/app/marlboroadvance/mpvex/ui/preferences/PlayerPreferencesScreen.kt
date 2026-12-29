@@ -48,7 +48,7 @@ data object PlayerPreferencesScreen : Screen {
           // ---------------------------------------------------------------
           // Orientation & Display
           // ---------------------------------------------------------------
-          item {
+          item(contentType = "section") {
             PreferenceSection(title = stringResource(R.string.pref_section_orientation_display)) {
 
               PreferenceCard {
@@ -127,7 +127,7 @@ data object PlayerPreferencesScreen : Screen {
           // ---------------------------------------------------------------
           // Playback & Resume
           // ---------------------------------------------------------------
-          item {
+          item(contentType = "section") {
             PreferenceSection(title = stringResource(R.string.pref_section_playback_resume)) {
 
               PreferenceCard {
@@ -169,7 +169,7 @@ data object PlayerPreferencesScreen : Screen {
           // ---------------------------------------------------------------
           // Playlist & Autoplay
           // ---------------------------------------------------------------
-          item {
+          item(contentType = "section") {
             PreferenceSection(title = stringResource(R.string.pref_section_playlist_autoplay)) {
 
               PreferenceCard {
@@ -217,7 +217,7 @@ data object PlayerPreferencesScreen : Screen {
           // ---------------------------------------------------------------
           // Seeking
           // ---------------------------------------------------------------
-          item {
+          item(contentType = "section") {
             PreferenceSection(title = stringResource(R.string.pref_player_seeking_title)) {
 
               PreferenceCard {
@@ -286,7 +286,7 @@ data object PlayerPreferencesScreen : Screen {
           // ---------------------------------------------------------------
           // Picture-in-Picture
           // ---------------------------------------------------------------
-          item {
+          item(contentType = "section") {
             PreferenceSection(title = stringResource(R.string.pref_section_pip)) {
 
               PreferenceCard {

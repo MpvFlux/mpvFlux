@@ -142,7 +142,6 @@ fun RenderPlayerButton(
   chapters: List<Segment>,
   currentChapter: Int?,
   isSpeedNonOne: Boolean,
-  currentZoom: Float,
   mediaTitle: String?,
   hideBackground: Boolean,
   decoder: app.marlboroadvance.mpvex.ui.player.Decoder,
@@ -598,6 +597,8 @@ fun RenderPlayerButton(
     }
 
     PlayerButton.VIDEO_ZOOM -> {
+      // Collected by this button alone, so a pinch doesn't re-run the rest of the controls.
+      val currentZoom by viewModel.videoZoom.collectAsStateWithLifecycle()
       PlayerValueChip(
         icon           = button.icon,
         text           = remember(currentZoom, locale) { String.format(locale, "%.0f%%", currentZoom * 100) },

@@ -8,12 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,7 +18,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -39,7 +34,6 @@ import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.ui.player.controls.components.panels.SubtitlesBorderStyle
 import app.marlboroadvance.mpvex.ui.theme.RobotoFontFamily
 import app.marlboroadvance.mpvex.ui.theme.spacing
-import app.marlboroadvance.mpvex.utils.media.loadCustomFontEntries
 import `is`.xyz.mpv.MPVLib
 import org.koin.compose.koinInject
 
@@ -52,11 +46,10 @@ private const val SHADOW_OFFSET_FACTOR = 0.3f
 /**
  * Live approximation of the subtitle style (font, size, colors, border, shadow).
  * Reads the same mpv properties and preferences the settings controls write to, so
- * it updates as the user adjusts them.
+ * it updates as the user adjusts them. [fontFamilies] holds the custom fonts by family name.
  */
 @Composable
-fun SubtitlePreview(modifier: Modifier = Modifier) {
-  val context = LocalContext.current
+fun SubtitlePreview(fontFamilies: Map<String, FontFamily?>, modifier: Modifier = Modifier) {
   val density = LocalDensity.current
   val preferences = koinInject<SubtitlesPreferences>()
 
@@ -71,15 +64,6 @@ fun SubtitlePreview(modifier: Modifier = Modifier) {
   val textColor by preferences.textColor.collectAsState()
   val borderColor by preferences.borderColor.collectAsState()
   val backgroundColor by preferences.backgroundColor.collectAsState()
-
-  var fontFamilies by remember { mutableStateOf<Map<String, FontFamily>>(emptyMap()) }
-  LaunchedEffect(Unit) {
-    val map = mutableMapOf<String, FontFamily>()
-    for (entry in loadCustomFontEntries(context)) {
-      val _ = runCatching { map[entry.familyName] = FontFamily(android.graphics.Typeface.createFromFile(entry.file)) }
-    }
-    fontFamilies = map
-  }
 
   val isOpaqueBox =
     (mpvBorderStyle ?: preferences.borderStyle.get().value) == SubtitlesBorderStyle.OpaqueBox.value

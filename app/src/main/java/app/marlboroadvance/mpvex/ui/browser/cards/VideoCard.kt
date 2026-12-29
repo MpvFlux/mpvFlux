@@ -43,7 +43,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -168,11 +167,7 @@ fun VideoCard(
     VideoCardGroupPosition.Last -> 2 to 3
   }
   val shapes = ListItemDefaults.segmentedShapes(index = groupIndex, count = groupCount)
-  // Thumbnail width: a share of the screen, kept within the limits for this screen size.
-  val screenWidthDp = LocalConfiguration.current.screenWidthDp
-  val thumbnailWidth = remember(dimens, screenWidthDp) {
-    (screenWidthDp.dp * dimens.thumbnailFraction).coerceIn(dimens.thumbnailMinWidth, dimens.thumbnailMaxWidth)
-  }
+  val thumbnailWidth = dimens.thumbnailWidth
 
   val context = LocalContext.current
   val date = if (settings.showDateChip && video.dateModified > 0) {
@@ -327,6 +322,17 @@ fun VideoCard(
 
 /** Loads faster than this show no spinner and no fade-in. */
 private const val SpinnerDelayMs = 150L
+
+/** Turns true [SpinnerDelayMs] after it enters the composition or [key] changes. */
+@Composable
+private fun rememberSpinnerDue(key: String): Boolean {
+  var due by remember(key) { mutableStateOf(false) }
+  LaunchedEffect(key) {
+    delay(SpinnerDelayMs)
+    due = true
+  }
+  return due
+}
 
 private val SelectionRingWidth = 2.dp
 
@@ -548,16 +554,9 @@ fun VideoThumbnail(
 
       // A load that finishes within SpinnerDelayMs (a disk-cache hit) shows no spinner and no
       // fade: the bitmap simply appears. Only slow loads (generation) get the spinner and fade.
-      var spinnerDue by remember(thumbnailKey) { mutableStateOf(false) }
       var instantReveal by remember(thumbnailKey) { mutableStateOf(thumbnail != null) }
-      LaunchedEffect(thumbnailKey, isLoading) {
-        if (isLoading) {
-          delay(SpinnerDelayMs)
-          spinnerDue = true
-        } else {
-          spinnerDue = false
-        }
-      }
+      // Rows whose bitmap is already in memory never start the timer.
+      val spinnerDue = isLoading && rememberSpinnerDue(thumbnailKey)
 
       // Step 3.2 — Animate alpha on the Image
       val imageAlpha by animateFloatAsState(

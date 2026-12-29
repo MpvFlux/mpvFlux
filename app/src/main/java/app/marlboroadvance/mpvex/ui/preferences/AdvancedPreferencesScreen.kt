@@ -162,7 +162,7 @@ data object AdvancedPreferencesScreen : Screen {
           modifier = Modifier.fillMaxSize().readableContentWidth(),
           contentPadding = preferenceListContentPadding(padding)
         ) {
-          item {
+          item(contentType = "section") {
             PreferenceSection(title = stringResource(R.string.pref_section_backup_restore)) {
               PreferenceCard {
                 PreferenceItem(
@@ -181,7 +181,7 @@ data object AdvancedPreferencesScreen : Screen {
             }
           }
           
-          item {
+          item(contentType = "section") {
             PreferenceSection(title = stringResource(R.string.pref_section_mpv_configuration)) {
               PreferenceCard {
                 var mpvConf by remember { mutableStateOf(preferences.mpvConf.get()) }
@@ -229,7 +229,7 @@ data object AdvancedPreferencesScreen : Screen {
             }
           }
           
-          item {
+          item(contentType = "section") {
             PreferenceSection(title = stringResource(R.string.pref_section_history)) {
               PreferenceCard {
                 val mpvexDatabase = koinInject<MpvExDatabase>()
@@ -275,7 +275,7 @@ data object AdvancedPreferencesScreen : Screen {
             }
           }
           
-          item {
+          item(contentType = "section") {
             PreferenceSection(title = stringResource(R.string.pref_section_logging)) {
               PreferenceCard {
                 val activity = LocalActivity.current!!

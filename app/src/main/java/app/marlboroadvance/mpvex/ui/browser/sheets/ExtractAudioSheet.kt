@@ -2,6 +2,7 @@
 
 package app.marlboroadvance.mpvex.ui.browser.sheets
 
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.res.vectorResource
 import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
@@ -145,7 +146,7 @@ fun ExtractAudioHost(
   val state by AudioExtractionManager.state.collectAsStateWithLifecycle()
 
   // Delete a file left behind if the app was killed during an earlier extraction.
-  LaunchedEffect(Unit) { AudioExtractionManager.recoverInterrupted(context) }
+  SideEffect(Unit) { AudioExtractionManager.recoverInterrupted(context) }
 
   if (video == null && state is State.Idle) return
 

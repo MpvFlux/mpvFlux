@@ -206,7 +206,7 @@ data object PreferencesScreen : Screen {
                 modifier = Modifier.fillMaxSize().readableContentWidth(),
                 contentPadding = preferenceListContentPadding(padding)
             ) {
-                item {
+                item(contentType = "search_bar") {
                     SearchBar(
                         state = searchBarState,
                         inputField = searchInputField,
@@ -217,7 +217,7 @@ data object PreferencesScreen : Screen {
                     )
                 }
 
-                    item {
+                    item(contentType = "section") {
                       PreferenceSection(
                           title = stringResource(R.string.pref_section_interface),
                           startInset = PreferenceHeaderStartInsetNoIcon,
@@ -245,7 +245,7 @@ data object PreferencesScreen : Screen {
                       }
                     }
 
-                    item {
+                    item(contentType = "section") {
                       PreferenceSection(
                           title = stringResource(R.string.pref_section_playback),
                           startInset = PreferenceHeaderStartInsetNoIcon,
@@ -300,7 +300,7 @@ data object PreferencesScreen : Screen {
                       }
                     }
 
-                    item {
+                    item(contentType = "section") {
                       PreferenceSection(
                           title = stringResource(R.string.pref_section_library),
                           startInset = PreferenceHeaderStartInsetNoIcon,
@@ -329,7 +329,7 @@ data object PreferencesScreen : Screen {
                       }
                     }
 
-                    item {
+                    item(contentType = "section") {
                       PreferenceSection(
                           title = stringResource(R.string.pref_section_system),
                           startInset = PreferenceHeaderStartInsetNoIcon,

@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import android.text.format.DateUtils
@@ -12,8 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import app.marlboroadvance.mpvex.preferences.PlayerButton
@@ -181,10 +180,12 @@ val scope = rememberCoroutineScope()
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.primary
       )
-      LazyRow(
+      // Six fixed chips, so a plain row costs less than a lazy one.
+      Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
       ) {
-        items(6, key = { it }, contentType = { "page" }) { page ->
+        repeat(6) { page ->
           FilterChip(
             label = {
               Text(

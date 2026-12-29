@@ -42,5 +42,7 @@ operator fun <T> Preference<Set<T>>.minusAssign(item: T) {
 @Composable
 fun <T> Preference<T>.collectAsState(): State<T> {
   val flow = remember(this) { changes() }
-  return flow.collectAsStateWithLifecycle(initialValue = get())
+  // Read once: some preferences decode JSON, and the flow emits the current value when it starts.
+  val initial = remember(this) { get() }
+  return flow.collectAsStateWithLifecycle(initialValue = initial)
 }

@@ -50,7 +50,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,9 +67,9 @@ import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 internal fun MediaInfoReport(sections: List<ReportSection>, copyActions: CopyActions) {
   var query by rememberSaveable { mutableStateOf("") }
   // Section names that are open. "General" starts open; the rest start collapsed.
-  val expanded =
-    rememberSaveable(sections, saver = expandedSaver()) {
-      sections.take(1).map { it.name }.toMutableStateList()
+  var expanded by
+    rememberSaveable(sections, stateSaver = ExpandedSaver) {
+      mutableStateOf(sections.take(1).map { it.name }.toSet())
     }
 
   val trimmedQuery = query.trim()
@@ -132,8 +131,7 @@ internal fun MediaInfoReport(sections: List<ReportSection>, copyActions: CopyAct
         Box(Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.smaller), contentAlignment = Alignment.CenterEnd) {
           TextButton(
             onClick = {
-              expanded.clear()
-              if (!allExpanded) expanded.addAll(sections.map { it.name })
+              expanded = if (allExpanded) emptySet() else sections.mapTo(HashSet()) { it.name }
             },
             shapes = ButtonDefaults.shapes(),
           ) {
@@ -169,7 +167,7 @@ internal fun MediaInfoReport(sections: List<ReportSection>, copyActions: CopyAct
         isExpanded = searching || section.name in expanded,
         onToggle = {
           if (!searching) {
-            if (section.name in expanded) expanded.remove(section.name) else expanded.add(section.name)
+            expanded = if (section.name in expanded) expanded - section.name else expanded + section.name
           }
         },
         copyActions = copyActions,
@@ -283,8 +281,8 @@ private fun ReportRow(field: InfoField, copyActions: CopyActions) {
 }
 
 /** Saves the open section names across rotation and process death. */
-private fun expandedSaver() =
-  androidx.compose.runtime.saveable.listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<String>, String>(
+private val ExpandedSaver =
+  androidx.compose.runtime.saveable.listSaver<Set<String>, String>(
     save = { it.toList() },
-    restore = { it.toMutableStateList() },
+    restore = { it.toSet() },
   )

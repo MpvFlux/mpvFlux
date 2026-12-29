@@ -2,6 +2,11 @@
 
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.IntState
 import app.marlboroadvance.mpvex.ui.player.controls.PlayerChrome
 import android.graphics.Bitmap
 import android.net.Uri
@@ -76,9 +81,7 @@ import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.domain.media.model.Video
 import app.marlboroadvance.mpvex.domain.thumbnail.ThumbnailRepository
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
@@ -184,7 +187,7 @@ private enum class PlaylistFilter(val labelRes: Int) {
 @Suppress("UNUSED_PARAMETER")
 @Composable
 fun PlaylistSheet(
-  playlist: ImmutableList<PlaylistItem>,
+  playlist: List<PlaylistItem>,
   onDismissRequest: () -> Unit,
   onItemClick: (PlaylistItem) -> Unit,
   playerPreferences: app.marlboroadvance.mpvex.preferences.PlayerPreferences,
@@ -227,13 +230,13 @@ fun PlaylistSheet(
 
 @Composable
 private fun PlaylistContent(
-  playlist: ImmutableList<PlaylistItem>,
+  playlist: List<PlaylistItem>,
   onItemClick: (PlaylistItem) -> Unit,
   skipThumbnails: Boolean,
   loadingItemIndex: Int,
   modifier: Modifier = Modifier,
 ) {
-  val thumbnailRepository = koinInject<ThumbnailRepository>()
+  val thumbnails = rememberThumbnailSource(koinInject<ThumbnailRepository>())
   val current = remember(playlist) { playlist.firstOrNull { it.isPlaying } }
   var filter by rememberSaveable { mutableStateOf(PlaylistFilter.All) }
 
@@ -273,7 +276,7 @@ private fun PlaylistContent(
     if (current != null) {
       NowPlayingCard(
         item = current,
-        thumbnailRepository = thumbnailRepository,
+        thumbnails = thumbnails,
         skipThumbnail = skipThumbnails,
         onClick = { onItemClick(current) },
       )
@@ -297,7 +300,7 @@ private fun PlaylistContent(
           PlaylistRow(
             item = item,
             position = rowPosition(index, visible.size),
-            thumbnailRepository = thumbnailRepository,
+            thumbnails = thumbnails,
             skipThumbnail = skipThumbnails,
             isLoading = item.index == loadingItemIndex,
             onClick = { onItemClick(item) },
@@ -314,13 +317,13 @@ private fun PlaylistContent(
  */
 @Composable
 private fun CompactPlaylistContent(
-  playlist: ImmutableList<PlaylistItem>,
+  playlist: List<PlaylistItem>,
   onItemClick: (PlaylistItem) -> Unit,
   skipThumbnails: Boolean,
   loadingItemIndex: Int,
   modifier: Modifier = Modifier,
 ) {
-  val thumbnailRepository = koinInject<ThumbnailRepository>()
+  val thumbnails = rememberThumbnailSource(koinInject<ThumbnailRepository>())
   var filter by rememberSaveable { mutableStateOf(PlaylistFilter.All) }
   val currentIndex = remember(playlist) { playlist.firstOrNull { it.isPlaying }?.index }
 
@@ -371,7 +374,7 @@ private fun CompactPlaylistContent(
         PlaylistRow(
           item = item,
           position = rowPosition(index, visible.size),
-          thumbnailRepository = thumbnailRepository,
+          thumbnails = thumbnails,
           skipThumbnail = skipThumbnails,
           isLoading = item.index == loadingItemIndex,
           onClick = { onItemClick(item) },
@@ -441,11 +444,11 @@ private fun PlaylistHeader(count: Int) {
 @Composable
 private fun NowPlayingCard(
   item: PlaylistItem,
-  thumbnailRepository: ThumbnailRepository,
+  thumbnails: ThumbnailSource,
   skipThumbnail: Boolean,
   onClick: () -> Unit,
 ) {
-  val thumbnail = rememberPlaylistThumbnail(item, thumbnailRepository, skipThumbnail)
+  val thumbnail = rememberPlaylistThumbnail(item, thumbnails, skipThumbnail)
   val haptics = LocalHapticFeedback.current
   val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
   SegmentedListItem(
@@ -493,14 +496,14 @@ private fun NowPlayingCard(
 private fun PlaylistRow(
   item: PlaylistItem,
   position: RowPosition,
-  thumbnailRepository: ThumbnailRepository,
+  thumbnails: ThumbnailSource,
   skipThumbnail: Boolean,
   isLoading: Boolean,
   onClick: () -> Unit,
   thumbnailWidth: Dp = PlaylistDimens.RowThumbnailWidth,
   isCurrent: Boolean = false,
 ) {
-  val thumbnail = rememberPlaylistThumbnail(item, thumbnailRepository, skipThumbnail)
+  val thumbnail = rememberPlaylistThumbnail(item, thumbnails, skipThumbnail)
   val haptics = LocalHapticFeedback.current
   val titleColor = when {
     isCurrent -> MaterialTheme.colorScheme.onSecondaryContainer
@@ -609,7 +612,7 @@ private fun Thumbnail(
     val bitmap = thumbnail.bitmap
     if (bitmap != null) {
       Image(
-        bitmap = bitmap.asImageBitmap(),
+        bitmap = remember(bitmap) { bitmap.asImageBitmap() },
         contentDescription = null,
         modifier = Modifier
           .fillMaxSize()
@@ -683,6 +686,26 @@ private fun EmptyState(filter: PlaylistFilter) {
 // Helpers
 // ---------------------------------------------------------------------------
 
+/** The shared thumbnail cache, plus a counter per thumbnail that goes up when it is (re)generated. */
+@Stable
+private class ThumbnailSource(val repository: ThumbnailRepository) {
+  private val versions = HashMap<String, MutableIntState>()
+
+  fun version(key: String): IntState = versions.getOrPut(key) { mutableIntStateOf(0) }
+
+  fun onReady(key: String) {
+    versions[key]?.let { it.intValue++ }
+  }
+}
+
+/** Listens for finished thumbnails once for the whole list; a row only reacts to its own. */
+@Composable
+private fun rememberThumbnailSource(repository: ThumbnailRepository): ThumbnailSource {
+  val source = remember(repository) { ThumbnailSource(repository) }
+  LaunchedEffect(source) { repository.thumbnailReadyKeys.collect(source::onReady) }
+  return source
+}
+
 /**
  * Loads the thumbnail for a playlist item from the shared cache (the same one the browser
  * uses), generating it only if it isn't cached yet.
@@ -690,21 +713,21 @@ private fun EmptyState(filter: PlaylistFilter) {
 @Composable
 private fun rememberPlaylistThumbnail(
   item: PlaylistItem,
-  thumbnailRepository: ThumbnailRepository,
+  thumbnails: ThumbnailSource,
   skipThumbnail: Boolean,
 ): PlaylistThumbnail {
   // Until the file is looked up, only the tonal background shows, so the icon doesn't flash.
   val video = rememberPlaylistVideo(item) ?: return PlaylistThumbnail(bitmap = null, isReady = skipThumbnail)
+  val thumbnailRepository = thumbnails.repository
   val density = LocalDensity.current
   val widthPx = with(density) { PlaylistDimens.ThumbnailRequestWidth.roundToPx() }
   val heightPx = with(density) { PlaylistDimens.ThumbnailRequestHeight.roundToPx() }
   val key = remember(video.id, video.path) { thumbnailRepository.thumbnailKey(video) }
   var thumbnail by remember(key) { mutableStateOf(thumbnailRepository.getThumbnailFromMemory(video)) }
 
-  LaunchedEffect(key) {
-    thumbnailRepository.thumbnailReadyKeys.filter { it == key }.collect {
-      thumbnail = thumbnailRepository.getThumbnailFromMemory(video)
-    }
+  val version = remember(thumbnails, key) { thumbnails.version(key) }.intValue
+  SideEffect(key, version) {
+    if (version > 0) thumbnail = thumbnailRepository.getThumbnailFromMemory(video)
   }
   LaunchedEffect(key, skipThumbnail) {
     if (skipThumbnail) {

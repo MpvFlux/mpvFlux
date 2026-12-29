@@ -202,7 +202,7 @@ data class ControlLayoutEditorScreen(
               horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
               modifier = Modifier.fillMaxSize()
           ) {
-              item(span = { GridItemSpan(maxLineSpan) }) {
+              item(span = { GridItemSpan(maxLineSpan) }, contentType = "message") {
                 Text(
                         text = stringResource(R.string.control_layout_reorder_hint),
                         style = MaterialTheme.typography.bodyMedium,
@@ -212,7 +212,7 @@ data class ControlLayoutEditorScreen(
               }
 
               if (selectedButtons.isEmpty()) {
-                   item(span = { GridItemSpan(maxLineSpan) }) {
+                   item(span = { GridItemSpan(maxLineSpan) }, contentType = "empty") {
                        Surface(
                            modifier = Modifier.fillMaxWidth().height(ComponentSize.previewHeight),
                            shape = MaterialTheme.shapes.extraLarge,
@@ -255,7 +255,7 @@ data class ControlLayoutEditorScreen(
                   ) { index ->
                       val button = selectedButtons[index]
                       ReorderableItem(reorderableState, key = button) { isDragging ->
-                         val elevation by animateDpAsState(
+                         val elevation = animateDpAsState(
                              targetValue = if (isDragging) Elevation.dragged else 0.dp,
                              animationSpec = spring(stiffness = Spring.StiffnessLow),
                              label = "drag_elevation"
@@ -275,18 +275,18 @@ data class ControlLayoutEditorScreen(
                                   onClick = { selectedButtons = selectedButtons - button },
                                   badgeIcon = ImageVector.vectorResource(R.drawable.ic_sym_do_not_disturb_on_fill),
                                   badgeColor = MaterialTheme.colorScheme.error,
-                                  elevation = elevation,
+                                  elevation = { elevation.value },
                               )
                          }
                       }
                   }
               }
 
-              item(span = { GridItemSpan(maxLineSpan) }) {
+              item(span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
                   PreferenceSectionHeader(title = stringResource(R.string.available_palette), modifier = Modifier.padding(start = MaterialTheme.spacing.extraSmall))
               }
 
-              item(span = { GridItemSpan(maxLineSpan) }) {
+              item(span = { GridItemSpan(maxLineSpan) }, contentType = "card") {
                    Card(
                        modifier = Modifier.fillMaxWidth(),
                        shape = MaterialTheme.shapes.extraLarge,
@@ -318,7 +318,7 @@ data class ControlLayoutEditorScreen(
                    }
               }
               
-              item(span = { GridItemSpan(maxLineSpan) }) {
+              item(span = { GridItemSpan(maxLineSpan) }, contentType = "icons_legend") {
                   IconsLegend()
               }
           }
