@@ -199,7 +199,9 @@
   <string name="link_show_name_label">Nombre de la serie</string>
   <string name="link_show_search">Buscar</string>
   <string name="link_show_current">Vinculado a %1$s</string>
-  <string name="link_show_matched">Encontrada automáticamente: %1$s</string>
+  <string name="link_show_linked">Vinculado a</string>
+  <string name="link_show_matched">Encontrada automáticamente</string>
+  <string name="link_show_results">Resultados</string>
   <string name="link_show_remove">Quitar vínculo</string>
   <string name="link_show_removed">Vínculo eliminado</string>
   <string name="link_show_error">No se pudo buscar en TVmaze. Comprueba tu conexión</string>

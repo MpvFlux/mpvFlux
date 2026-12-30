@@ -183,7 +183,9 @@
   <string name="link_show_name_label">اسم المسلسل</string>
   <string name="link_show_search">بحث</string>
   <string name="link_show_current">مرتبط بـ %1$s</string>
-  <string name="link_show_matched">تم العثور عليه تلقائيًا: %1$s</string>
+  <string name="link_show_linked">مرتبط بـ</string>
+  <string name="link_show_matched">تم العثور عليه تلقائيًا</string>
+  <string name="link_show_results">النتائج</string>
   <string name="link_show_remove">إزالة الربط</string>
   <string name="link_show_removed">تمت إزالة الربط</string>
   <string name="link_show_error">تعذّر البحث في TVmaze. تحقق من اتصالك</string>

@@ -192,7 +192,9 @@
   <string name="link_show_name_label">Show name</string>
   <string name="link_show_search">Search</string>
   <string name="link_show_current">Linked to %1$s</string>
-  <string name="link_show_matched">Found automatically: %1$s</string>
+  <string name="link_show_linked">Linked to</string>
+  <string name="link_show_matched">Found automatically</string>
+  <string name="link_show_results">Results</string>
   <string name="link_show_remove">Remove link</string>
   <string name="link_show_removed">Link removed</string>
   <string name="link_show_error">Couldn\'t search TVmaze. Check your connection</string>
