@@ -358,7 +358,9 @@ class FolderIndexRepository(
         FolderState.MISSING
       } else {
         Files.newDirectoryStream(directory).use { entries ->
-          if (entries.any { isVideoName(it.fileName.toString()) }) FolderState.HAS_VIDEOS else FolderState.NO_VIDEOS
+          val hasVideo =
+            entries.any { isVideoName(it.fileName.toString()) && !UnfinishedVideos.isUnfinished(it.toFile()) }
+          if (hasVideo) FolderState.HAS_VIDEOS else FolderState.NO_VIDEOS
         }
       }
     } catch (_: NoSuchFileException) {

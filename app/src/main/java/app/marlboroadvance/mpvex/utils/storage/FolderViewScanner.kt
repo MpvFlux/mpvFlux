@@ -95,6 +95,7 @@ object FolderViewScanner {
         // MediaStore never lists those.
         if (FileFilterUtils.showHidden) scanDirectoryRecursive(primaryStorage, allFolders, maxDepth = 20)
         completeRoots += primaryStorage.absolutePath
+        UnfinishedVideos.save()
         ScanResult(allFolders, completeRoots, rows)
     }
 
@@ -126,6 +127,7 @@ object FolderViewScanner {
                 scanDirectoryRecursive(directory, folders, maxDepth = 1)
             }
         }
+        UnfinishedVideos.save()
         ScanResult(folders, previous.completeRoots, rows, checked)
     }
 
@@ -189,7 +191,8 @@ object FolderViewScanner {
                     val folderPath = entry.key
                     val stats = FolderStats()
                     for (row in rowsByFolder.getValue(folderPath)) {
-                        if (!File(row.path).exists()) continue
+                        val file = File(row.path)
+                        if (!file.exists() || UnfinishedVideos.isUnfinished(file)) continue
                         stats.count += 1
                         stats.size += row.size
                         stats.duration += row.duration
@@ -288,7 +291,9 @@ object FolderViewScanner {
                         }
                         file.isFile && !FileFilterUtils.shouldSkipFile(file) -> {
                             val extension = file.extension.lowercase(Locale.getDefault())
-                            if (FileTypeUtils.VIDEO_EXTENSIONS.contains(extension)) {
+                            if (FileTypeUtils.VIDEO_EXTENSIONS.contains(extension) &&
+                                !UnfinishedVideos.isUnfinished(file)
+                            ) {
                                 videoFiles.add(file)
                             }
                         }

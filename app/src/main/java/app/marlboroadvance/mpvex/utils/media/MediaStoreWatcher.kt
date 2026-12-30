@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.database.ContentObserver
+import android.media.MediaScannerConnection
 import android.os.Build
 import android.os.Environment
 import android.os.Handler
@@ -12,7 +13,22 @@ import android.os.Looper
 import android.provider.MediaStore
 import android.util.Log
 import androidx.core.content.ContextCompat
+import app.marlboroadvance.mpvex.utils.storage.FolderIndexRepository
 import app.marlboroadvance.mpvex.utils.storage.StorageVolumeUtils
+import app.marlboroadvance.mpvex.utils.storage.UnfinishedVideos
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.resume
 
 /**
  * Live "new video" detection that replaces the old manifest MediaScanReceiver.
@@ -29,14 +45,20 @@ import app.marlboroadvance.mpvex.utils.storage.StorageVolumeUtils
  *   MediaStore doesn't index never changes its table.
  * - Nothing is registered while the app is in the background or the player is open, so
  *   downloads finishing during playback don't make hidden lists reload.
+ * - While unfinished downloads are hidden, they are checked every [UNFINISHED_CHECK_MS] so each one
+ *   shows up once it is complete, even if the app that downloaded it doesn't tell MediaStore.
  * - On start, each volume's MediaStore version and generation are compared with what the folder
  *   index was last synchronized against ([MediaSyncState]), so lists only refresh when needed.
  */
 object MediaStoreWatcher {
   private const val TAG = "MediaStoreWatcher"
   private const val DEBOUNCE_MS = 1_000L
+  private const val UNFINISHED_CHECK_MS = 5_000L
+  private const val MEDIA_SCAN_TIMEOUT_MS = 5_000L
 
   private val handler = Handler(Looper.getMainLooper())
+  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+  private var unfinishedCheck: Job? = null
   // True when more than MediaStore rows may have changed since the last notification.
   private var fullScanNeeded = false
   private val notifyRunnable =
@@ -56,6 +78,7 @@ object MediaStoreWatcher {
 
     watchMediaStore(appContext)
     watchVolumes(appContext)
+    watchUnfinished(appContext)
 
     // Checked after registering, so a change can't slip in between.
     if (needsRefresh(appContext)) {
@@ -67,6 +90,8 @@ object MediaStoreWatcher {
     if (observer == null && volumeReceiver == null) return
     val appContext = context.applicationContext
     handler.removeCallbacks(notifyRunnable)
+    unfinishedCheck?.cancel()
+    unfinishedCheck = null
     observer?.let { val _ = runCatching { appContext.contentResolver.unregisterContentObserver(it) } }
     observer = null
     volumeReceiver?.let { val _ = runCatching { appContext.unregisterReceiver(it) } }
@@ -91,6 +116,44 @@ object MediaStoreWatcher {
       observer = newObserver
     }.onFailure { e ->
       Log.w(TAG, "Could not watch MediaStore", e)
+    }
+  }
+
+  private fun watchUnfinished(appContext: Context) {
+    unfinishedCheck?.cancel()
+    unfinishedCheck =
+      scope.launch {
+        UnfinishedVideos.hasHidden.collectLatest { hasHidden ->
+          while (hasHidden) {
+            // Not cancelled halfway: a finished video is only reported once.
+            withContext(NonCancellable) { showFinished(appContext) }
+            delay(UNFINISHED_CHECK_MS)
+          }
+        }
+      }
+  }
+
+  private suspend fun showFinished(appContext: Context) {
+    try {
+      val finished = UnfinishedVideos.takeFinished()
+      if (finished.isEmpty()) return
+      // MediaStore may have read the file while it was incomplete, without a duration.
+      val _ = withTimeoutOrNull(MEDIA_SCAN_TIMEOUT_MS) { scanFiles(appContext, finished.map { it.path }) }
+      val folders = finished.mapNotNullTo(HashSet()) { it.parent }
+      FolderIndexRepository.get().refreshAffected(folders)
+      MediaLibraryEvents.notifyChanged(folders)
+    } catch (e: Exception) {
+      Log.w(TAG, "Could not check the unfinished videos", e)
+    }
+  }
+
+  private suspend fun scanFiles(
+    appContext: Context,
+    paths: List<String>,
+  ) = suspendCancellableCoroutine<Unit> { continuation ->
+    val remaining = AtomicInteger(paths.size)
+    MediaScannerConnection.scanFile(appContext, paths.toTypedArray(), null) { _, _ ->
+      if (remaining.decrementAndGet() == 0 && continuation.isActive) continuation.resume(Unit)
     }
   }
 

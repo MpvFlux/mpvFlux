@@ -69,6 +69,7 @@ import app.marlboroadvance.mpvex.utils.media.HttpUtils
 import app.marlboroadvance.mpvex.utils.media.SubtitleOps
 import app.marlboroadvance.mpvex.utils.perf.PerfTrace
 import app.marlboroadvance.mpvex.utils.storage.FileTypeUtils
+import app.marlboroadvance.mpvex.utils.storage.UnfinishedVideos
 import app.marlboroadvance.mpvex.utils.storage.FileFilterUtils
 import com.github.k1rakishou.fsaf.FileManager
 import `is`.xyz.mpv.MPVLib
@@ -2977,7 +2978,8 @@ class PlayerActivity :
         val files = parentFolder.listFiles { file ->
           file.isFile &&
             FileTypeUtils.isVideoFile(file) &&
-            !FileFilterUtils.shouldSkipFile(file)
+            !FileFilterUtils.shouldSkipFile(file) &&
+            (file == currentFile || !UnfinishedVideos.isUnfinished(file))
         } ?: return@runCatching
 
         val launchSource = intent.getStringExtra("launch_source") ?: ""

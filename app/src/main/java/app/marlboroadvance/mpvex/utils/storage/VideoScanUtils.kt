@@ -30,7 +30,8 @@ object VideoScanUtils {
     
     /**
      * Get all videos in a specific folder
-     * MediaStore first, filesystem fallback for external devices
+     * MediaStore first, filesystem fallback for external devices.
+     * Videos that haven't finished downloading are left out.
      */
     suspend fun getVideosInFolder(
         context: Context,
@@ -100,7 +101,7 @@ object VideoScanUtils {
                     
                     // Only direct children
                     if (file.parent != folderPath) continue
-                    if (!file.exists()) continue
+                    if (!file.exists() || UnfinishedVideos.isUnfinished(file)) continue
                     
                     val id = cursor.getLong(idColumn)
                     val displayName = cursor.getString(nameColumn)
@@ -166,7 +167,8 @@ object VideoScanUtils {
                 file.isFile &&
                     !FileFilterUtils.shouldSkipFile(file) &&
                     FileTypeUtils.VIDEO_EXTENSIONS.contains(file.extension.lowercase(Locale.getDefault())) &&
-                    !videosMap.containsKey(file.absolutePath)
+                    !videosMap.containsKey(file.absolutePath) &&
+                    !UnfinishedVideos.isUnfinished(file)
             }.orEmpty()
             if (videoFiles.isEmpty()) return
 
