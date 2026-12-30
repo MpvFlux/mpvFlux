@@ -226,6 +226,7 @@ object ExtractedAudioScreen {
         },
         currentName = file.baseName,
         titleRes = R.string.rename_title_file,
+        icon = R.drawable.ic_sym_music_note,
         // As written on disk: the lower-cased [AudioFile.extension] would rename "Song.MP3".
         extension = file.name.removePrefix(file.baseName).takeIf { it.isNotEmpty() },
         existingNames = remember(state.files) { state.files.mapTo(HashSet()) { it.name } },
@@ -243,6 +244,7 @@ object ExtractedAudioScreen {
         titleRes = R.plurals.delete_title_file,
         itemCount = 1,
         itemNames = listOf(file.name),
+        itemIcon = R.drawable.ic_sym_music_note,
       )
     }
   }

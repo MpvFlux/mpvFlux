@@ -1,84 +1,84 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.semantics.Role
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import android.app.Application
 import android.os.storage.StorageManager
-import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
-import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
-import app.marlboroadvance.mpvex.ui.browser.dialogs.SheetActionRow
-import app.marlboroadvance.mpvex.ui.browser.dialogs.rememberSheetCloser
 import app.marlboroadvance.mpvex.domain.media.model.VideoFolder
 import app.marlboroadvance.mpvex.preferences.FoldersPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
+import app.marlboroadvance.mpvex.presentation.components.SheetBadge
+import app.marlboroadvance.mpvex.presentation.components.SheetPrimaryBadge
+import app.marlboroadvance.mpvex.presentation.components.SheetRow
+import app.marlboroadvance.mpvex.presentation.components.SheetRowAction
+import app.marlboroadvance.mpvex.presentation.components.SheetTitleBar
+import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
+import app.marlboroadvance.mpvex.presentation.components.sheetRowSpacing
+import app.marlboroadvance.mpvex.ui.browser.cards.SelectableListRow
 import app.marlboroadvance.mpvex.ui.browser.components.BrowserTopBar
+import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
+import app.marlboroadvance.mpvex.ui.browser.dialogs.SheetActionRow
+import app.marlboroadvance.mpvex.ui.browser.dialogs.rememberSheetCloser
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionState
 import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
 import app.marlboroadvance.mpvex.ui.preferences.components.SwitchPreference
-import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.utils.media.MediaLibraryEvents
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
 import org.koin.compose.koinInject
-import app.marlboroadvance.mpvex.ui.browser.cards.SelectableListRow
 
 @Serializable
 data object FoldersPreferencesScreen : Screen {
@@ -399,21 +399,18 @@ private fun AddFolderBottomSheet(
     Column(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(horizontal = MaterialTheme.spacing.large, vertical = MaterialTheme.spacing.smaller)
-        .navigationBarsPadding(),
+        .padding(horizontal = MaterialTheme.spacing.medium)
+        .padding(bottom = MaterialTheme.spacing.larger),
     ) {
-      Text(
-        text = if (selectionState.isInSelectionMode) {
-          stringResource(R.string.selected_items, selectionState.selectedCount, availableFolders.size)
+      SheetTitleBar(
+        title = stringResource(R.string.pref_folders_select_folders),
+        subtitle = if (isLoading || availableFolders.isEmpty()) {
+          null
         } else {
-          stringResource(R.string.pref_folders_select_folders)
+          stringResource(R.string.selected_items, selectionState.selectedCount, availableFolders.size)
         },
-        style = MaterialTheme.typography.headlineSmallEmphasized,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
+        subtitleIcon = R.drawable.ic_sym_folder_fill,
       )
-
-      Spacer(modifier = Modifier.height(MaterialTheme.spacing.large))
 
       if (isLoading) {
         Box(
@@ -440,56 +437,28 @@ private fun AddFolderBottomSheet(
           modifier = Modifier
             .fillMaxWidth()
             .weight(1f, fill = false)
-            .height(ComponentSize.sheetListHeightTall),
-          verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)
+            .height(ComponentSize.sheetListHeightTall)
+            .clip(MaterialTheme.shapes.large),
+          verticalArrangement = sheetRowSpacing,
         ) {
-          items(availableFolders, key = { it.path }, contentType = { "folder" }) { folder ->
-            Surface(
-                shape = MaterialTheme.shapes.large,
-                color = if (selectionState.isSelected(folder.path)) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
-            ) {
-                Row(
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .toggleable(
-                      value = selectionState.isSelected(folder.path),
-                      role = Role.Checkbox,
-                      onValueChange = { selectionState = selectionState.toggle(folder.path) },
-                    )
-                    .padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.small),
-                  verticalAlignment = Alignment.CenterVertically,
-                ) {
-                  Checkbox(
-                    checked = selectionState.isSelected(folder.path),
-                    onCheckedChange = null,
-                    colors = if (selectionState.isSelected(folder.path)) {
-                      CheckboxDefaults.colors(
-                        checkedColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        checkmarkColor = MaterialTheme.colorScheme.secondaryContainer,
-                      )
-                    } else {
-                      CheckboxDefaults.colors()
-                    },
-                  )
-                  Column(modifier = Modifier.padding(start = MaterialTheme.spacing.small)) {
-                    Text(
-                      text = folder.name,
-                      style = MaterialTheme.typography.bodyLarge
-                    )
-                    Text(
-                      text = rememberDisplayPath(folder.path),
-                      style = MaterialTheme.typography.bodySmall,
-                      color = if (selectionState.isSelected(folder.path)) {
-                        MaterialTheme.colorScheme.onSecondaryContainer
-                      } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                      },
-                      maxLines = 1,
-                      overflow = TextOverflow.Ellipsis
-                    )
-                  }
+          itemsIndexed(availableFolders, key = { _, it -> it.path }, contentType = { _, _ -> "folder" }) { index, folder ->
+            val isSelected = selectionState.isSelected(folder.path)
+            SheetRow(
+              title = folder.name,
+              supporting = rememberDisplayPath(folder.path),
+              supportingStyle = MaterialTheme.typography.bodySmall,
+              supportingMaxLines = 1,
+              index = index,
+              count = availableFolders.size,
+              leading = {
+                if (isSelected) {
+                  SheetPrimaryBadge(R.drawable.ic_sym_folder_fill)
+                } else {
+                  SheetBadge(R.drawable.ic_sym_folder_fill)
                 }
-            }
+              },
+              action = SheetRowAction.Check(checked = isSelected) { selectionState = selectionState.toggle(folder.path) },
+            )
           }
         }
       }
@@ -502,7 +471,6 @@ private fun AddFolderBottomSheet(
           closeThen { onAddFolders(selected) }
         },
         confirmEnabled = selectionState.isInSelectionMode && !isLoading,
-        modifier = Modifier.padding(top = MaterialTheme.spacing.medium),
       )
     }
   }

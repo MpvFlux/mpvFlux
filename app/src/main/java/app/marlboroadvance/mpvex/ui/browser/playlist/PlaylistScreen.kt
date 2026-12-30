@@ -275,7 +275,8 @@ data object PlaylistScreen : Screen {
           onConfirm = { selectionManager.deleteSelected() },
           titleRes = R.plurals.delete_title_playlist,
           itemCount = selectedForDelete.size,
-          itemNames = selectedForDelete.map { it.playlist.name }
+          itemNames = selectedForDelete.map { it.playlist.name },
+          itemIcon = R.drawable.ic_sym_playlist_play,
         )
       }
 
@@ -286,6 +287,7 @@ data object PlaylistScreen : Screen {
           currentName = selectionManager.getSelectedItems().firstOrNull()?.playlist?.name ?: "",
           onConfirm = { selectionManager.renameSelected(it) },
           titleRes = R.string.rename_playlist,
+          icon = R.drawable.ic_sym_playlist_play,
           existingNames = remember(playlistsWithCount) { playlistsWithCount.mapTo(HashSet()) { it.playlist.name } },
         )
       }

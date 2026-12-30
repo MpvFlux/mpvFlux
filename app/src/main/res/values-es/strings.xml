@@ -413,9 +413,6 @@
   <string name="player_sheets_filters_warning">Es posible que algunos filtros no funcionen con el controlador de video actual</string>
   <string name="player_sheets_speed_slider_label">Velocidad</string>
   <string name="player_sheets_speed_make_default">Establecer como velocidad predeterminada</string>
-  <string name="player_sheets_decoder_formatted" formatted="false">%s (%s)</string>
-  <string name="numeric_chooser_value_too_big">El valor es demasiado grande</string>
-  <string name="numeric_chooser_value_too_small">El valor es demasiado pequeño</string>
   <string name="player_sheets_more_title">Más</string>
   <string name="player_sheets_stats_page_title">Página de estadísticas predeterminada</string>
   <string name="player_sheets_stats_page_chip">Página %d</string>
@@ -876,10 +873,6 @@
   <string name="cd_clear_ab_loop">Borrar bucle A-B</string>
   <string name="cd_decrease_speed">Reducir velocidad</string>
   <string name="cd_increase_speed">Aumentar velocidad</string>
-  <string name="cd_increase_value">Aumentar valor</string>
-  <string name="cd_decrease_value">Disminuir valor</string>
-  <string name="cd_expand">Expandir</string>
-  <string name="cd_collapse">Contraer</string>
   <string name="cd_seek_back_10">Retroceder 10 segundos</string>
   <string name="cd_seek_forward_10">Avanzar 10 segundos</string>
   <string name="cd_reorder">Reordenar</string>
@@ -905,11 +898,8 @@
   <string name="copy_op_file_progress">Archivo %1$d de %2$d</string>
   <string name="dismiss">Descartar</string>
   <string name="copy_op_cancelled">Operación cancelada</string>
-  <string name="copy_op_completed">¡Operación completada correctamente!</string>
   <string name="delete_sheet_title_files">Eliminar archivos</string>
   <string name="delete_sheet_title_history">Quitar del historial</string>
-  <string name="delete_sheet_warning_files">Esto eliminará permanentemente los archivos de video originales del almacenamiento de tu dispositivo. Esta acción no se puede deshacer.</string>
-  <string name="delete_sheet_warning_history">Esto quitará los elementos seleccionados de tu lista de reproducción reciente. Los archivos de video originales no se eliminarán.</string>
   <string name="delete_sheet_also_delete_files">Eliminar también los archivos originales</string>
   <string name="create_new_playlist">Crear nueva lista de reproducción</string>
   <string name="existing_playlists">Listas de reproducción existentes</string>
@@ -1046,30 +1036,18 @@
   <string name="now_playing">EN REPRODUCCIÓN</string>
   <string name="filter_presets_ui">Filtros predefinidos</string>
   <string name="aspect_ratio">Relación de aspecto</string>
-  <string name="presets">Ajustes predefinidos</string>
-  <string name="add_custom_ratio">Agregar relación personalizada (p. ej., 16:9)</string>
   <string name="failed_create_screenshot">No se pudo crear la captura de pantalla</string>
   <string name="failed_save_snapshot">No se pudo guardar la captura: %1$s</string>
   <string name="quick_presets">Ajustes rápidos predefinidos</string>
   <string name="audio_channels">Canales</string>
-  <string name="show_verified_only">Mostrar solo verificados</string>
   <string name="verified_sync">Sincronización verificada</string>
   <string name="season">Temporada</string>
-  <string name="episode_short">Ep.</string>
   <string name="season_number">Temporada %1$d</string>
-  <string name="season_number_short">T%1$d</string>
-  <string name="episode_number">Ep. %1$d</string>
-  <string name="episode_number_short">E%1$d</string>
-  <string name="subtitle_verified_matches">Coincidencias verificadas (%1$d)</string>
-  <string name="subtitle_verified_matches_and_others">Coincidencias verificadas (%1$d) y otras</string>
   <string name="subtitle_online_results">Resultados en línea (%1$d)</string>
   <string name="subtitle_perfect_sync">Sincronización perfecta</string>
   <string name="decrease_zoom">Reducir zoom</string>
   <string name="increase_zoom">Aumentar zoom</string>
   <string name="pan_and_zoom">Desplazamiento y zoom</string>
-  <string name="copy_op_overall_progress">Progreso total</string>
-  <string name="copy_op_total_files">Total de archivos</string>
-  <string name="copy_op_total_size">Tamaño total</string>
   <string name="about_metric_android">Android</string>
   <string name="about_metric_device">Dispositivo</string>
   <string name="about_metric_hardware">Hardware</string>
@@ -1102,8 +1080,8 @@
   <string name="view_toggle_framerate">Frecuencia de fotogramas</string>
   <string name="view_toggle_decoder">Decodificador</string>
   <string name="view_toggle_progress_bar">Barra de progreso</string>
-  <string name="track_header_embedded">INTEGRADAS</string>
-  <string name="track_header_external">EXTERNAS</string>
+  <string name="track_header_embedded">Integradas</string>
+  <string name="track_header_external">Externas</string>
   <string name="track_action_style">Estilo</string>
   <string name="track_action_sync">Sincronización</string>
   <string name="track_action_add_track">Agregar pista</string>
@@ -1111,10 +1089,6 @@
   <plurals name="delete_sheet_selected_count">
     <item quantity="one">%1$d elemento seleccionado</item>
     <item quantity="other">%1$d elementos seleccionados</item>
-  </plurals>
-  <plurals name="delete_dialog_warning">
-    <item quantity="one">Esta acción no se puede deshacer. El elemento seleccionado se eliminará permanentemente.</item>
-    <item quantity="other">Esta acción no se puede deshacer. Los elementos seleccionados se eliminarán permanentemente.</item>
   </plurals>
   <plurals name="add_to_playlist_adding">
     <item quantity="one">Agregando %1$d video</item>
@@ -1223,7 +1197,6 @@
   <string name="extract_audio_no_tracks">Este video no tiene pistas de audio.</string>
   <string name="extract_audio_track">Pista de audio</string>
   <string name="extract_audio_track_number">Pista %1$d</string>
-  <string name="extract_audio_output">Archivo</string>
   <string name="extract_audio_format_unsupported">No se puede extraer el audio %1$s. Solo se puede guardar audio AAC, Opus y MP3.</string>
   <string name="extract_audio_needs_android_10">El audio %1$s requiere Android 10 o una versión posterior</string>
   <string name="extract_audio_extracting">Extrayendo audio</string>
@@ -1241,13 +1214,11 @@
   <string name="extract_audio_stopped_title">Extracción detenida</string>
   <string name="extract_audio_stopped_message">No se guardó ningún archivo. Se eliminó el audio parcial.</string>
   <string name="extract_audio_paused">En pausa</string>
-  <string name="extract_audio_paused_at">En pausa al %1$d%%</string>
   <string name="extract_audio_info_size">Tamaño</string>
   <string name="extract_audio_info_duration">Duración</string>
   <string name="extract_audio_info_format">Formato</string>
   <string name="extract_audio_info_channels">Canales</string>
   <string name="extract_audio_info_language">Idioma</string>
-  <string name="extract_audio_info_source">Video de origen</string>
   <string name="extract_audio_info_folder">Guardado en</string>
   <string name="change">Cambiar</string>
   <string name="generic_open">Abrir</string>
@@ -1337,7 +1308,6 @@
     <item quantity="other">%1$d carpetas ocultas</item>
   </plurals>
   <!-- Player: long-press discoverability -->
-  <string name="player_sheets_more_quick_access">Acceso rápido</string>
   <string name="player_hint_long_press_aspect_ratio">Consejo: mantén presionado para ver todas las relaciones de aspecto</string>
   <string name="player_hint_long_press_frame_navigation">Consejo: mantén presionado para navegar por fotogramas</string>
   <!-- Player: on-screen messages -->
@@ -1427,7 +1397,6 @@
   <string name="copy_op_copying_files">Copiando archivos</string>
   <string name="copy_op_moving_files">Moviendo archivos</string>
   <!-- Folder picker title. %1$s is the action, e.g. "Move to". -->
-  <string name="folder_picker_title_format">%1$s:</string>
   <!-- Playlist row subtitle. %1$s is the video count label, %2$s the last-updated date. -->
   <string name="playlist_row_subtitle">%1$s • %2$s</string>
   <!-- Player toasts. %1$s is a file name or an error message. -->
@@ -1581,4 +1550,22 @@
   <string name="audio_extract_elapsed_seconds">%1$d s</string>
   <string name="audio_extract_elapsed_minutes_seconds">%1$d min %2$d s</string>
   <string name="extract_audio_info_time">Tiempo empleado</string>
+  <string name="delete_cannot_undo">Esta acción no se puede deshacer</string>
+  <string name="delete_sheet_files_kept">Los videos se quedan en tu teléfono</string>
+  <string name="delete_sheet_files_deleted">Los videos se eliminarán de tu teléfono. Esta acción no se puede deshacer.</string>
+  <string name="clear_text">Borrar texto</string>
+  <string name="copy_op_files_copied">Archivos copiados</string>
+  <string name="copy_op_files_moved">Archivos movidos</string>
+  <plurals name="copy_op_summary">
+    <item quantity="one">%1$d archivo · %2$s</item>
+    <item quantity="many">%1$d archivos · %2$s</item>
+    <item quantity="other">%1$d archivos · %2$s</item>
+  </plurals>
+  <string name="decoder_auto_summary">Hardware cuando el teléfono lo admite</string>
+  <string name="frame_navigation_take_snapshot">Tomar captura</string>
+  <string name="sub_phone_font_short_summary">Solo SRT y VTT</string>
+  <string name="subtitle_verified">Verificados</string>
+  <string name="episode_number_full">Episodio %1$d</string>
+  <string name="search_subtitles">Buscar subtítulos</string>
+  <string name="episode">Episodio</string>
 </resources>

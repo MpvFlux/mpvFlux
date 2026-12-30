@@ -3,6 +3,7 @@ package app.marlboroadvance.mpvex.presentation.components
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +29,7 @@ fun RepeatingIconButton(
   maxDelayMillis: Long = 300,
   minDelayMillis: Long = 20,
   delayDecayFactor: Float = .25f,
+  colors: IconButtonColors = IconButtonDefaults.filledTonalIconButtonColors(),
   content: @Composable () -> Unit,
 ) {
   val currentClickListener by rememberUpdatedState(onClick)
@@ -42,6 +44,7 @@ fun RepeatingIconButton(
     shapes = IconButtonDefaults.shapes(),
     modifier = modifier,
     enabled = enabled,
+    colors = colors,
     interactionSource = interactionSource,
     content = content,
   )

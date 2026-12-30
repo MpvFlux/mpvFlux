@@ -384,9 +384,6 @@
   <string name="player_sheets_filters_warning">قد لا تعمل بعض المرشّحات مع برنامج تشغيل الفيديو (driver) الحالي في جهازك</string>
   <string name="player_sheets_speed_slider_label">السرعة</string>
   <string name="player_sheets_speed_make_default">جعلها السرعة الافتراضية</string>
-  <string name="player_sheets_decoder_formatted" formatted="false">%s (%s)</string>
-  <string name="numeric_chooser_value_too_big">القيمة كبيرة جداً</string>
-  <string name="numeric_chooser_value_too_small">القيمة صغيرة جداً</string>
   <string name="player_sheets_more_title">المزيد</string>
   <string name="player_sheets_stats_page_title">صفحة الإحصاءات الافتراضية</string>
   <string name="player_sheets_stats_page_chip">الصفحة %d</string>
@@ -832,10 +829,6 @@
   <string name="cd_clear_ab_loop">مسح حلقة A-B</string>
   <string name="cd_decrease_speed">خفض السرعة</string>
   <string name="cd_increase_speed">زيادة السرعة</string>
-  <string name="cd_increase_value">زيادة القيمة</string>
-  <string name="cd_decrease_value">إنقاص القيمة</string>
-  <string name="cd_expand">توسيع</string>
-  <string name="cd_collapse">طي</string>
   <string name="cd_seek_back_10">الرجوع 10 ثوانٍ</string>
   <string name="cd_seek_forward_10">التقدم 10 ثوانٍ</string>
   <string name="cd_reorder">إعادة الترتيب</string>
@@ -853,11 +846,8 @@
   <string name="copy_op_file_progress">الملف %1$d من %2$d</string>
   <string name="dismiss">تجاهل</string>
   <string name="copy_op_cancelled">أُلغيت العملية</string>
-  <string name="copy_op_completed">اكتملت العملية بنجاح!</string>
   <string name="delete_sheet_title_files">حذف الملفات</string>
   <string name="delete_sheet_title_history">إزالة من السجل</string>
-  <string name="delete_sheet_warning_files">سيؤدي هذا إلى حذف ملفات الفيديو الأصلية نهائياً من تخزين جهازك. لا يمكن التراجع عن هذا الإجراء.</string>
-  <string name="delete_sheet_warning_history">سيؤدي هذا إلى إزالة العناصر المحدّدة من قائمة المشغّلة مؤخراً. ولن تُحذف ملفات الفيديو الأصلية.</string>
   <string name="delete_sheet_also_delete_files">حذف الملفات الأصلية أيضاً</string>
   <string name="create_new_playlist">إنشاء قائمة تشغيل جديدة</string>
   <string name="existing_playlists">قوائم التشغيل الحالية</string>
@@ -979,30 +969,18 @@
   <string name="now_playing">قيد التشغيل الآن</string>
   <string name="filter_presets_ui">إعدادات المرشّحات المسبقة</string>
   <string name="aspect_ratio">نسبة العرض إلى الارتفاع</string>
-  <string name="presets">الإعدادات المسبقة</string>
-  <string name="add_custom_ratio">إضافة نسبة مخصّصة (مثال: 16:9)</string>
   <string name="failed_create_screenshot">تعذّر إنشاء لقطة الشاشة</string>
   <string name="failed_save_snapshot">تعذّر حفظ اللقطة: %1$s</string>
   <string name="quick_presets">إعدادات مسبقة سريعة</string>
   <string name="audio_channels">القنوات</string>
-  <string name="show_verified_only">عرض الموثَّق فقط</string>
   <string name="verified_sync">مزامنة موثَّقة</string>
   <string name="season">الموسم</string>
-  <string name="episode_short">الحلقة</string>
   <string name="season_number">الموسم %1$d</string>
-  <string name="season_number_short">م%1$d</string>
-  <string name="episode_number">الحلقة %1$d</string>
-  <string name="episode_number_short">ح%1$d</string>
-  <string name="subtitle_verified_matches">نتائج موثَّقة (%1$d)</string>
-  <string name="subtitle_verified_matches_and_others">نتائج موثَّقة (%1$d) وأخرى</string>
-  <string name="subtitle_online_results">نتائج من الإنترنت (%1$d)</string>
-  <string name="subtitle_perfect_sync">مزامنة تامة</string>
+  <string name="subtitle_online_results">النتائج عبر الإنترنت (%1$d)</string>
+  <string name="subtitle_perfect_sync">مزامنة مثالية</string>
   <string name="decrease_zoom">تصغير</string>
   <string name="increase_zoom">تكبير</string>
   <string name="pan_and_zoom">التحريك والتكبير</string>
-  <string name="copy_op_overall_progress">التقدم الإجمالي</string>
-  <string name="copy_op_total_files">إجمالي الملفات</string>
-  <string name="copy_op_total_size">الحجم الإجمالي</string>
   <string name="about_metric_android">أندرويد</string>
   <string name="about_metric_device">الجهاز</string>
   <string name="about_metric_hardware">العتاد</string>
@@ -1047,14 +1025,6 @@
     <item quantity="few">تم تحديد %1$d عناصر</item>
     <item quantity="many">تم تحديد %1$d عنصراً</item>
     <item quantity="other">تم تحديد %1$d عنصر</item>
-  </plurals>
-  <plurals name="delete_dialog_warning">
-    <item quantity="zero">لا يمكن التراجع عن هذا الإجراء. ستُحذف العناصر المحدّدة نهائياً.</item>
-    <item quantity="one">لا يمكن التراجع عن هذا الإجراء. سيُحذف العنصر المحدّد نهائياً.</item>
-    <item quantity="two">لا يمكن التراجع عن هذا الإجراء. سيُحذف العنصران المحدّدان نهائياً.</item>
-    <item quantity="few">لا يمكن التراجع عن هذا الإجراء. ستُحذف العناصر المحدّدة نهائياً.</item>
-    <item quantity="many">لا يمكن التراجع عن هذا الإجراء. ستُحذف العناصر المحدّدة نهائياً.</item>
-    <item quantity="other">لا يمكن التراجع عن هذا الإجراء. ستُحذف العناصر المحدّدة نهائياً.</item>
   </plurals>
   <plurals name="add_to_playlist_adding">
     <item quantity="zero">جارٍ إضافة %1$d فيديو</item>
@@ -1185,7 +1155,6 @@
   <string name="extract_audio_no_tracks">لا يحتوي هذا الفيديو على مسار صوتي.</string>
   <string name="extract_audio_track">المسار الصوتي</string>
   <string name="extract_audio_track_number">المسار %1$d</string>
-  <string name="extract_audio_output">الملف</string>
   <string name="extract_audio_format_unsupported">يتعذّر استخراج الصوت بصيغة %1$s. لا يمكن حفظ سوى الصوت بصيغ AAC وOpus وMP3.</string>
   <string name="extract_audio_needs_android_10">يتطلب الصوت بصيغة %1$s أندرويد 10 أو أحدث</string>
   <string name="extract_audio_extracting">جارٍ استخراج الصوت</string>
@@ -1287,7 +1256,6 @@
     <item quantity="many">تم إخفاء %1$d مجلداً</item>
     <item quantity="other">تم إخفاء %1$d مجلد</item>
   </plurals>
-  <string name="player_sheets_more_quick_access">وصول سريع</string>
   <string name="player_hint_long_press_aspect_ratio">نصيحة: اضغط مطوّلاً لعرض جميع نسب العرض إلى الارتفاع</string>
   <string name="player_hint_long_press_frame_navigation">نصيحة: اضغط مطوّلاً للتنقل بين الإطارات</string>
   <string name="player_update_zoom">التكبير: %1$d%%</string>
@@ -1425,13 +1393,11 @@
   <string name="extract_audio_stopped_title">توقف الاستخراج</string>
   <string name="extract_audio_stopped_message">لم يُحفظ أي ملف. تم حذف الصوت الجزئي.</string>
   <string name="extract_audio_paused">متوقف مؤقتاً</string>
-  <string name="extract_audio_paused_at">متوقف مؤقتاً عند %1$d%%</string>
   <string name="extract_audio_info_size">الحجم</string>
   <string name="extract_audio_info_duration">المدة</string>
   <string name="extract_audio_info_format">التنسيق</string>
   <string name="extract_audio_info_channels">القنوات</string>
   <string name="extract_audio_info_language">اللغة</string>
-  <string name="extract_audio_info_source">الفيديو المصدر</string>
   <string name="extract_audio_info_folder">حُفظ في</string>
   <string name="audio_extract_elapsed_under_second">&lt;1 ث</string>
   <string name="audio_extract_elapsed_seconds">%1$d ث</string>
@@ -1513,7 +1479,6 @@
   </plurals>
   <string name="copy_op_copying_files">جارٍ نسخ الملفات</string>
   <string name="copy_op_moving_files">جارٍ نقل الملفات</string>
-  <string name="folder_picker_title_format">%1$s:</string>
   <string name="playlist_row_subtitle">%1$s • %2$s</string>
   <string name="toast_audio_invalid_uri">تعذّر تحميل الملف الصوتي: عنوان URI غير صالح</string>
   <string name="toast_audio_added">تمت إضافة المسار الصوتي</string>
@@ -1680,4 +1645,25 @@
   <string name="subtitle_error_no_balance">لم تتبق طلبات في مفتاح Wyzie الخاص بك.</string>
   <string name="subtitle_error_key_paused">علّق Wyzie مفتاح API الخاص بك.</string>
   <string name="pref_advanced_clear_folder">مسح المجلد</string>
+  <string name="delete_cannot_undo">لا يمكن التراجع عن هذا الإجراء</string>
+  <string name="delete_sheet_files_kept">تبقى مقاطع الفيديو على هاتفك</string>
+  <string name="delete_sheet_files_deleted">ستُحذف مقاطع الفيديو من هاتفك. لا يمكن التراجع عن هذا الإجراء.</string>
+  <string name="clear_text">مسح النص</string>
+  <string name="copy_op_files_copied">تم نسخ الملفات</string>
+  <string name="copy_op_files_moved">تم نقل الملفات</string>
+  <plurals name="copy_op_summary">
+    <item quantity="zero">%1$d ملف · %2$s</item>
+    <item quantity="one">ملف واحد · %2$s</item>
+    <item quantity="two">ملفان · %2$s</item>
+    <item quantity="few">%1$d ملفات · %2$s</item>
+    <item quantity="many">%1$d ملفًا · %2$s</item>
+    <item quantity="other">%1$d ملف · %2$s</item>
+  </plurals>
+  <string name="decoder_auto_summary">عتاد عندما يدعمه الهاتف</string>
+  <string name="frame_navigation_take_snapshot">التقاط لقطة</string>
+  <string name="sub_phone_font_short_summary">ملفات SRT وVTT فقط</string>
+  <string name="subtitle_verified">موثَّقة</string>
+  <string name="episode_number_full">الحلقة %1$d</string>
+  <string name="search_subtitles">البحث عن ترجمات</string>
+  <string name="episode">الحلقة</string>
 </resources>

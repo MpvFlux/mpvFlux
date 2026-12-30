@@ -1,29 +1,29 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.role
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,13 +31,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
+import app.marlboroadvance.mpvex.presentation.components.SheetChip
+import app.marlboroadvance.mpvex.presentation.components.SheetSectionLabel
+import app.marlboroadvance.mpvex.presentation.components.SheetTileGrid
+import app.marlboroadvance.mpvex.presentation.components.sheetRowColor
+import app.marlboroadvance.mpvex.presentation.components.sheetTextFieldColors
+import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 
 data class AspectRatio(
@@ -46,9 +60,12 @@ data class AspectRatio(
   val isCustom: Boolean = false,
 )
 
+/** The video's own ratio. */
+private const val DEFAULT_RATIO = -1.0
+
 private val presetRatios =
   listOf(
-    AspectRatio("Default", -1.0),
+    AspectRatio("Default", DEFAULT_RATIO),
     AspectRatio("4:3", 4.0 / 3.0),
     AspectRatio("16:9", 16.0 / 9.0),
     AspectRatio("16:10", 16.0 / 10.0),
@@ -58,6 +75,24 @@ private val presetRatios =
     AspectRatio("2.35:1", 2.35),
     AspectRatio("2.39:1", 2.39),
   )
+
+/** Name of the ratio in use: a preset, one of [customRatios], or the plain number. */
+@Composable
+internal fun aspectRatioLabel(currentRatio: Double?, customRatios: List<AspectRatio>): String {
+  val match = (presetRatios + customRatios).firstOrNull { it.isSelected(currentRatio) }
+  return when {
+    match != null -> match.displayLabel()
+    currentRatio == null || currentRatio < 0 -> stringResource(R.string.theme_default)
+    else -> "%.2f:1".format(currentRatio)
+  }
+}
+
+private fun AspectRatio.isSelected(currentRatio: Double?): Boolean =
+  currentRatio?.let { abs(it - ratio) < 0.01 } ?: (ratio == DEFAULT_RATIO)
+
+@Composable
+private fun AspectRatio.displayLabel(): String =
+  if (ratio == DEFAULT_RATIO) stringResource(R.string.theme_default) else label
 
 @Composable
 fun AspectRatioSheet(
@@ -73,97 +108,105 @@ fun AspectRatioSheet(
     title = stringResource(R.string.aspect_ratio),
     onDismissRequest = onDismissRequest,
     dimBackground = false,
+    modifier = modifier,
   ) {
-    Column(
-      modifier =
-        modifier
-          .verticalScroll(rememberScrollState())
-          .padding(vertical = MaterialTheme.spacing.medium),
-    ) {
-      // A side sheet shows the title in its header.
-      if (!LocalSheetShowsClose.current) {
-        Text(
-          text = stringResource(R.string.aspect_ratio),
-          style = MaterialTheme.typography.headlineSmall,
-          modifier =
-            Modifier
-              .padding(horizontal = MaterialTheme.spacing.medium)
-              .padding(bottom = MaterialTheme.spacing.small),
-        )
-      }
-
-      // Preset ratios
-      Text(
-        text = stringResource(R.string.presets),
-        style = MaterialTheme.typography.titleSmall,
-        modifier =
-          Modifier
-            .padding(horizontal = MaterialTheme.spacing.medium)
-            .padding(top = MaterialTheme.spacing.small),
+    SheetTileGrid(
+      count = presetRatios.size,
+      columns = 3,
+      modifier = Modifier.selectableGroup(),
+    ) { index, shape, tileModifier ->
+      val ratio = presetRatios[index]
+      RatioTile(
+        ratio = ratio,
+        selected = ratio.isSelected(currentRatio),
+        shape = shape,
+        onClick = { onSelectRatio(ratio.ratio) },
+        modifier = tileModifier,
       )
+    }
 
-      // A few fixed chips, so a plain row costs less than a lazy one.
-      Row(
-        modifier = Modifier
-          .padding(horizontal = MaterialTheme.spacing.medium)
-          .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+    SheetSectionLabel(stringResource(R.string.pref_gesture_double_tap_custom))
+    if (customRatios.isNotEmpty()) {
+      FlowRow(
+        modifier = Modifier.padding(bottom = MaterialTheme.spacing.smaller),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
       ) {
-        presetRatios.forEach { ratio ->
-          FilterChip(
-            selected = currentRatio?.let { abs(it - ratio.ratio) < 0.01 } ?: (ratio.ratio == -1.0),
+        customRatios.forEach { ratio ->
+          SheetChip(
+            label = ratio.label,
+            selected = ratio.isSelected(currentRatio),
             onClick = { onSelectRatio(ratio.ratio) },
-            label = { Text(ratio.label) },
-            leadingIcon = null,
+            trailingIcon = {
+              // IconButton keeps a 48dp touch target, so these chips are a little taller.
+              IconButton(onClick = { onDeleteCustomRatio(ratio) }, shapes = IconButtonDefaults.shapes()) {
+                Icon(
+                  ImageVector.vectorResource(R.drawable.ic_sym_close),
+                  contentDescription = stringResource(R.string.cd_delete_item, ratio.label),
+                  modifier = Modifier.size(FilterChipDefaults.IconSize),
+                )
+              }
+            },
           )
         }
       }
+    }
+    AddCustomRatioRow(onAdd = onAddCustomRatio)
+  }
+}
 
-      // Custom ratios
-      if (customRatios.isNotEmpty()) {
-        Text(
-          text = stringResource(R.string.pref_gesture_double_tap_custom),
-          style = MaterialTheme.typography.titleSmall,
-          modifier =
-            Modifier
-              .padding(horizontal = MaterialTheme.spacing.medium)
-              .padding(top = MaterialTheme.spacing.medium),
+/** Preset with a small drawing of its shape. */
+@Composable
+private fun RatioTile(
+  ratio: AspectRatio,
+  selected: Boolean,
+  shape: Shape,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Surface(
+    selected = selected,
+    onClick = onClick,
+    shape = shape,
+    color = if (selected) MaterialTheme.colorScheme.secondaryContainer else sheetRowColor(),
+    contentColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+    modifier = modifier.semantics { role = Role.RadioButton },
+  ) {
+    Column(
+      modifier = Modifier.padding(MaterialTheme.spacing.small),
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+    ) {
+      val color = LocalContentColor.current
+      Canvas(modifier = Modifier.size(width = RatioDrawingWidth, height = RatioDrawingHeight)) {
+        val isDefault = ratio.ratio == DEFAULT_RATIO
+        val shownRatio = if (isDefault) size.width / size.height else ratio.ratio.toFloat()
+        val stroke = 2.dp.toPx()
+        // The largest frame of this ratio that fits.
+        val width = minOf(size.width, size.height * shownRatio) - stroke
+        val height = width / shownRatio
+        drawRoundRect(
+          color = color,
+          topLeft = Offset((size.width - width) / 2, (size.height - height) / 2),
+          size = Size(width, height),
+          cornerRadius = CornerRadius(3.dp.toPx()),
+          style = Stroke(
+            width = stroke,
+            pathEffect = if (isDefault) PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx())) else null,
+          ),
         )
-
-        LazyRow(
-          modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium),
-          horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
-        ) {
-          items(customRatios, key = { it.label }, contentType = { "ratio" }) { ratio ->
-            FilterChip(
-              selected = currentRatio?.let { abs(it - ratio.ratio) < 0.01 } ?: false,
-              onClick = { onSelectRatio(ratio.ratio) },
-              label = { Text(ratio.label) },
-              leadingIcon = null,
-              trailingIcon = {
-                // IconButton keeps a 48dp touch target, so custom chips are taller than presets.
-                IconButton(onClick = { onDeleteCustomRatio(ratio) }, shapes = IconButtonDefaults.shapes()) {
-                  Icon(
-                    ImageVector.vectorResource(R.drawable.ic_sym_close),
-                    contentDescription = stringResource(R.string.cd_delete_item, ratio.label),
-                    modifier = Modifier.size(FilterChipDefaults.IconSize),
-                  )
-                }
-              },
-              modifier = Modifier.animateItem(),
-            )
-          }
-        }
       }
-
-      // Add custom ratio
-      AddCustomRatioRow(
-        onAdd = onAddCustomRatio,
-        modifier = Modifier.padding(top = MaterialTheme.spacing.medium),
+      Text(
+        text = ratio.displayLabel(),
+        style = MaterialTheme.typography.labelLarge,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
       )
     }
   }
 }
+
+private val RatioDrawingWidth = 32.dp
+private val RatioDrawingHeight = 24.dp
 
 @Composable
 private fun AddCustomRatioRow(
@@ -176,25 +219,26 @@ private fun AddCustomRatioRow(
   val invalidRatioError = stringResource(R.string.aspect_ratio_invalid)
   val keyboardController = LocalSoftwareKeyboardController.current
 
-  Column(
-    modifier =
-      modifier
-        .fillMaxWidth()
-        .padding(horizontal = MaterialTheme.spacing.medium),
-  ) {
-    Text(
-      text = stringResource(R.string.add_custom_ratio),
-      style = MaterialTheme.typography.titleSmall,
-      modifier = Modifier.padding(bottom = MaterialTheme.spacing.small),
-    )
+  fun add() {
+    val result = calculateRatio(widthText, heightText)
+    if (result != null) {
+      onAdd("$widthText:$heightText", result)
+      widthText = ""
+      heightText = ""
+      keyboardController?.hide()
+    } else {
+      errorMessage = invalidRatioError
+    }
+  }
 
+  Column(modifier = modifier.fillMaxWidth()) {
     Row(
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
       modifier = Modifier.fillMaxWidth(),
     ) {
       // Width input
-      OutlinedTextField(
+      TextField(
         value = widthText,
         onValueChange = {
           widthText = it.filter { char -> char.isDigit() || char == '.' }
@@ -209,18 +253,18 @@ private fun AddCustomRatioRow(
           ),
         modifier = Modifier.weight(1f),
         singleLine = true,
+        shape = MaterialTheme.shapes.large,
+        colors = sheetTextFieldColors(),
       )
 
       // Colon separator
       Text(
         text = ":",
-        style = MaterialTheme.typography.headlineMedium,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall),
+        style = MaterialTheme.typography.titleLarge,
       )
 
       // Height input
-      OutlinedTextField(
+      TextField(
         value = heightText,
         onValueChange = {
           heightText = it.filter { char -> char.isDigit() || char == '.' }
@@ -233,38 +277,18 @@ private fun AddCustomRatioRow(
             keyboardType = KeyboardType.Decimal,
             imeAction = ImeAction.Done,
           ),
-        keyboardActions =
-          KeyboardActions(
-            onDone = {
-              val result = calculateRatio(widthText, heightText)
-              if (result != null) {
-                onAdd("$widthText:$heightText", result)
-                widthText = ""
-                heightText = ""
-                keyboardController?.hide()
-              } else {
-                errorMessage = invalidRatioError
-              }
-            },
-          ),
+        keyboardActions = KeyboardActions(onDone = { add() }),
         modifier = Modifier.weight(1f),
         singleLine = true,
+        shape = MaterialTheme.shapes.large,
+        colors = sheetTextFieldColors(),
       )
 
       // Add button
-      FilledTonalIconButton(
-        onClick = {
-          val result = calculateRatio(widthText, heightText)
-          if (result != null) {
-            onAdd("$widthText:$heightText", result)
-            widthText = ""
-            heightText = ""
-            keyboardController?.hide()
-          } else {
-            errorMessage = invalidRatioError
-          }
-        },
+      FilledIconButton(
+        onClick = { add() },
         shapes = IconButtonDefaults.shapes(),
+        modifier = Modifier.size(ComponentSize.containerLarge),
       ) {
         Icon(ImageVector.vectorResource(R.drawable.ic_sym_add_fill), contentDescription = stringResource(R.string.add))
       }

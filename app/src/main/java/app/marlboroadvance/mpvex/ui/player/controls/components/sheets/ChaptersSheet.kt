@@ -1,6 +1,13 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
+import `is`.xyz.mpv.Utils
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -8,12 +15,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.marlboroadvance.mpvex.R
+import app.marlboroadvance.mpvex.presentation.components.SheetPrimaryBadge
+import app.marlboroadvance.mpvex.presentation.components.sheetButtonColor
+import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import dev.vivvvek.seeker.Segment
-import `is`.xyz.mpv.Utils
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -49,22 +59,18 @@ fun ChaptersSheet(
     header = {
       SheetHeader(
         title = stringResource(R.string.player_sheets_chapters_title),
-        // Same look as the audio sheet's channel badge, but not tappable.
-        trailing = {
-          SheetStatusBadge(
-            text = pluralStringResource(R.plurals.player_chapter_count, chapters.size, chapters.size),
-          )
-        },
+        subtitle = pluralStringResource(R.plurals.player_chapter_count, chapters.size, chapters.size),
+        subtitleIcon = R.drawable.ic_sym_bookmark_fill,
       )
     },
     track = { index, chapter ->
       val startTime = remember(chapter) { Utils.prettyTime(chapter.start.toInt()) }
-      val metadata = remember(chapter) { listOf(TrackMetadata(startTime)) }
+      val isSelected = (pendingChapter ?: currentChapter) == chapter
 
       TrackSelectableBar(
-        id = index + 1,
         title = chapter.name,
-        isSelected = (pendingChapter ?: currentChapter) == chapter,
+        isSelected = isSelected,
+        showCheck = false,
         onClick = {
           if (pendingChapter == null) {
             pendingChapter = chapter
@@ -76,10 +82,29 @@ fun ChaptersSheet(
             }
           }
         },
-        metadata = metadata,
+        leading = {
+          if (isSelected) SheetPrimaryBadge(R.drawable.ic_sym_play_arrow_fill) else NumberBadge(index + 1)
+        },
+        trailing = {
+          Text(text = startTime, style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"))
+        },
         position = rowPosition(index, chapters.size),
       )
     },
     modifier = modifier,
   )
+}
+
+@Composable
+private fun NumberBadge(number: Int) {
+  Surface(
+    shape = CircleShape,
+    color = sheetButtonColor(),
+    contentColor = MaterialTheme.colorScheme.onSurface,
+    modifier = Modifier.size(ComponentSize.container),
+  ) {
+    Box(contentAlignment = Alignment.Center) {
+      Text(text = number.toString(), style = MaterialTheme.typography.labelLarge)
+    }
+  }
 }

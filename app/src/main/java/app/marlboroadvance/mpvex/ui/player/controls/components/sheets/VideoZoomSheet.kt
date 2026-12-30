@@ -1,28 +1,11 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.semantics.contentDescription
+import `is`.xyz.mpv.MPVLib
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,21 +13,27 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
-import app.marlboroadvance.mpvex.presentation.components.SliderItem
-import app.marlboroadvance.mpvex.ui.theme.ComponentSize
-import app.marlboroadvance.mpvex.ui.theme.IconSize
+import app.marlboroadvance.mpvex.presentation.components.SheetBadge
+import app.marlboroadvance.mpvex.presentation.components.SheetButtonPair
+import app.marlboroadvance.mpvex.presentation.components.SheetPrimaryButton
+import app.marlboroadvance.mpvex.presentation.components.SheetRow
+import app.marlboroadvance.mpvex.presentation.components.SheetRowAction
+import app.marlboroadvance.mpvex.presentation.components.SheetSecondaryButton
+import app.marlboroadvance.mpvex.presentation.components.SheetStepperCard
 import app.marlboroadvance.mpvex.ui.theme.spacing
-import `is`.xyz.mpv.MPVLib
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
+
+private const val MIN_ZOOM = -1f
+private const val MAX_ZOOM = 3f
+private const val ZOOM_STEP = 0.01f
 
 @Composable
 fun VideoZoomSheet(
@@ -75,6 +64,7 @@ fun VideoZoomSheet(
     title = stringResource(R.string.player_sheets_zoom_slider_label),
     onDismissRequest = onDismissRequest,
     dimBackground = false,
+    modifier = modifier,
   ) {
     ZoomVideoSheet(
       zoom = zoom,
@@ -99,7 +89,6 @@ fun VideoZoomSheet(
           onResetVideoPan()
         }
       },
-      modifier = modifier,
     )
   }
 }
@@ -113,117 +102,51 @@ private fun ZoomVideoSheet(
   onSetAsDefault: () -> Unit,
   onReset: () -> Unit,
   onPanAndZoomToggle: (Boolean) -> Unit,
-  modifier: Modifier = Modifier,
 ) {
-  val isDefault = zoom == defaultZoom
-  val isZero = zoom == 0f
+  val label = stringResource(R.string.player_sheets_zoom_slider_label)
+  val sliderState = remember { SliderState(value = zoom, trackRange = MIN_ZOOM..MAX_ZOOM) }
+  sliderState.value = zoom.coerceIn(MIN_ZOOM, MAX_ZOOM)
 
-  Column(
-    modifier =
-      modifier
-        .fillMaxWidth()
-        .verticalScroll(rememberScrollState())
-        .padding(vertical = MaterialTheme.spacing.medium),
-    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+  SheetStepperCard(
+    value = "%.2fx".format(zoom),
+    decreaseLabel = stringResource(R.string.decrease_zoom),
+    increaseLabel = stringResource(R.string.increase_zoom),
+    onDecrease = { onZoomChange((zoom - ZOOM_STEP).coerceAtLeast(MIN_ZOOM)) },
+    onIncrease = { onZoomChange((zoom + ZOOM_STEP).coerceAtMost(MAX_ZOOM)) },
   ) {
-    // Zoom slider with +/- buttons
-    Row(
-      modifier =
-        Modifier
-          .fillMaxWidth()
-          .padding(horizontal = MaterialTheme.spacing.medium),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-    ) {
-      FilledTonalIconButton(
-        onClick = {
-          val newZoom = (zoom - 0.01f).coerceAtLeast(-1f)
-          onZoomChange(newZoom)
-        },
-        modifier = Modifier.size(ComponentSize.containerLarge),
-        shapes = IconButtonDefaults.shapes(),
-      ) {
-        Icon(ImageVector.vectorResource(R.drawable.ic_sym_remove_fill), contentDescription = stringResource(R.string.decrease_zoom), modifier = Modifier.size(IconSize.small))
-      }
-
-      SliderItem(
-        label = stringResource(id = R.string.player_sheets_zoom_slider_label),
-        value = zoom,
-        valueText = "%.2fx".format(zoom),
-        onChange = onZoomChange,
-        max = 3f,
-        min = -1f,
-        modifier = Modifier.weight(1f),
-      )
-
-      FilledTonalIconButton(
-        onClick = {
-          val newZoom = (zoom + 0.01f).coerceAtMost(3f)
-          onZoomChange(newZoom)
-        },
-        modifier = Modifier.size(ComponentSize.containerLarge),
-        shapes = IconButtonDefaults.shapes(),
-      ) {
-        Icon(ImageVector.vectorResource(R.drawable.ic_sym_add_fill), contentDescription = stringResource(R.string.increase_zoom), modifier = Modifier.size(IconSize.small))
-      }
-    }
-
-    HorizontalDivider(
-      modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium),
-      color = MaterialTheme.colorScheme.outlineVariant,
+    Slider(
+      state = sliderState,
+      onValueChange = onZoomChange,
+      modifier = Modifier.semantics { contentDescription = label },
     )
-
-    // Pan & Zoom toggle + action buttons
-    Column(
-      modifier =
-        Modifier
-          .fillMaxWidth()
-          .padding(horizontal = MaterialTheme.spacing.medium),
-      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-    ) {
-      // Pan & Zoom toggle
-      // The whole row toggles, label included.
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .toggleable(value = panAndZoomEnabled, role = Role.Switch, onValueChange = onPanAndZoomToggle),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Switch(
-          checked = panAndZoomEnabled,
-          onCheckedChange = null,
-        )
-        Spacer(modifier = Modifier.width(MaterialTheme.spacing.smaller))
-        Text(
-          text = stringResource(R.string.pan_and_zoom),
-          style = MaterialTheme.typography.bodyMedium,
-          color = if (panAndZoomEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
-
-      // Action buttons
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-      ) {
-        Button(
-          onClick = onSetAsDefault,
-          enabled = !isDefault,
-          modifier = Modifier.weight(1f),
-          shapes = ButtonDefaults.shapes(),
-        ) {
-          Text(stringResource(R.string.set_as_default), style = MaterialTheme.typography.labelMedium)
-        }
-
-        OutlinedButton(
-          onClick = onReset,
-          enabled = !isZero,
-          modifier = Modifier.weight(1f),
-          shapes = ButtonDefaults.shapes(),
-        ) {
-          Text(stringResource(R.string.generic_reset), style = MaterialTheme.typography.labelMedium)
-        }
-      }
-    }
   }
+
+  SheetRow(
+    title = stringResource(R.string.pan_and_zoom),
+    titleStyle = MaterialTheme.typography.bodyLarge,
+    modifier = Modifier.padding(top = MaterialTheme.spacing.small),
+    leading = { SheetBadge(R.drawable.ic_sym_open_in_full) },
+    action = SheetRowAction.Toggle(panAndZoomEnabled, onPanAndZoomToggle),
+  )
+
+  SheetButtonPair(
+    modifier = Modifier.padding(top = MaterialTheme.spacing.medium),
+    start = {
+      SheetSecondaryButton(
+        text = stringResource(R.string.generic_reset),
+        icon = R.drawable.ic_sym_restart_alt_fill,
+        onClick = onReset,
+        enabled = zoom != 0f,
+        modifier = it,
+      )
+    },
+    end = {
+      SheetPrimaryButton(
+        text = stringResource(R.string.set_as_default),
+        onClick = onSetAsDefault,
+        enabled = zoom != defaultZoom,
+        modifier = it,
+      )
+    },
+  )
 }

@@ -2,53 +2,29 @@
 
 package app.marlboroadvance.mpvex.ui.browser.sheets
 
-import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.res.vectorResource
-import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
-import app.marlboroadvance.mpvex.ui.theme.ComponentSize
-import app.marlboroadvance.mpvex.ui.theme.IconSize
-import app.marlboroadvance.mpvex.ui.theme.spacing
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,28 +33,45 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.vectorResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.domain.media.model.Video
 import app.marlboroadvance.mpvex.preferences.BrowserPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
+import app.marlboroadvance.mpvex.presentation.components.SheetBadge
+import app.marlboroadvance.mpvex.presentation.components.SheetCard
+import app.marlboroadvance.mpvex.presentation.components.SheetContent
+import app.marlboroadvance.mpvex.presentation.components.SheetGroup
+import app.marlboroadvance.mpvex.presentation.components.SheetMessage
+import app.marlboroadvance.mpvex.presentation.components.SheetPrimaryBadge
+import app.marlboroadvance.mpvex.presentation.components.SheetProgressCard
+import app.marlboroadvance.mpvex.presentation.components.SheetRow
+import app.marlboroadvance.mpvex.presentation.components.SheetRowAction
+import app.marlboroadvance.mpvex.presentation.components.SheetSecondaryButton
+import app.marlboroadvance.mpvex.presentation.components.SheetSectionLabel
+import app.marlboroadvance.mpvex.presentation.components.SheetSmallButton
+import app.marlboroadvance.mpvex.presentation.components.SheetStatTile
+import app.marlboroadvance.mpvex.presentation.components.SheetTileGrid
+import app.marlboroadvance.mpvex.presentation.components.SheetTitleBar
+import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
+import app.marlboroadvance.mpvex.ui.browser.dialogs.SheetActionRow
+import app.marlboroadvance.mpvex.ui.theme.ComponentSize
+import app.marlboroadvance.mpvex.ui.theme.spacing
 import app.marlboroadvance.mpvex.utils.media.AudioExtractionManager
 import app.marlboroadvance.mpvex.utils.media.AudioExtractionManager.State
 import app.marlboroadvance.mpvex.utils.media.AudioExtractor
 import app.marlboroadvance.mpvex.utils.media.MediaUtils
 import app.marlboroadvance.mpvex.utils.storage.AudioFolderStore
 import app.marlboroadvance.mpvex.utils.storage.VideoScanUtils
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
-import java.util.Locale
 
 /**
  * Opens the system folder picker (starting at Music) and stores the chosen folder as the
@@ -192,13 +185,7 @@ private fun ExtractAudioSheet(
     },
     sheetState = sheetState,
   ) {
-    Column(
-      modifier = Modifier
-        .fillMaxWidth()
-        .verticalScroll(rememberScrollState())
-        .navigationBarsPadding()
-        .padding(start = MaterialTheme.spacing.large, end = MaterialTheme.spacing.large, bottom = MaterialTheme.spacing.medium),
-    ) {
+    SheetContent {
       when (state) {
         is State.Running ->
           if (state.paused) {
@@ -223,66 +210,37 @@ private fun ExtractAudioSheet(
 /** Shown inside the sheet while the extraction is paused, waiting for "Keep going" or "Stop". */
 @Composable
 private fun StopConfirmContent(state: State.Running, onKeepGoing: () -> Unit, onStop: () -> Unit) {
-  Row(verticalAlignment = Alignment.CenterVertically) {
-    Box(
-      modifier = Modifier
-        .size(ComponentSize.containerLarge)
-        .clip(CircleShape)
-        .background(MaterialTheme.colorScheme.errorContainer),
-      contentAlignment = Alignment.Center,
-    ) {
-      Icon(ImageVector.vectorResource(R.drawable.ic_sym_warning_fill), contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
-    }
-    Spacer(Modifier.width(MaterialTheme.spacing.medium))
-    Column(Modifier.weight(1f)) {
-      Text(stringResource(R.string.extract_audio_stop_title), style = MaterialTheme.typography.titleLarge)
-      Text(
-        text = state.videoName,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
-    }
-  }
-  Text(
-    text = stringResource(R.string.extract_audio_stop_message),
-    style = MaterialTheme.typography.bodyMedium,
-    modifier = Modifier.padding(top = MaterialTheme.spacing.medium),
+  SheetTitleBar(
+    title = stringResource(R.string.extract_audio_stop_title),
+    subtitle = stringResource(R.string.extract_audio_stop_message),
+    subtitleMaxLines = Int.MAX_VALUE,
+    leading = { ErrorBadge(R.drawable.ic_sym_warning_fill) },
   )
-  // The wave is held still so the bar reads as paused.
-  if (state.progress >= 0f) {
-    LinearWavyProgressIndicator(
-      progress = { state.progress },
-      modifier = Modifier.fillMaxWidth().padding(top = MaterialTheme.spacing.medium),
-      waveSpeed = 0.dp,
-    )
-  }
-  Text(
-    text = if (state.progress >= 0f) {
-      stringResource(R.string.extract_audio_paused_at, (state.progress * 100).toInt())
-    } else {
-      stringResource(R.string.extract_audio_paused)
-    },
-    style = MaterialTheme.typography.labelLarge,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-    modifier = Modifier.padding(top = MaterialTheme.spacing.smaller),
+  SheetProgressCard(
+    title = state.videoName,
+    detail = stringResource(R.string.extract_audio_paused),
+    // The bar needs a value to stand still.
+    progress = state.progress.coerceAtLeast(0f),
+    paused = true,
   )
-  Spacer(Modifier.height(MaterialTheme.spacing.large))
-  Row(
-    modifier = Modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller, Alignment.End),
-  ) {
-    TextButton(onClick = onKeepGoing, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.extract_audio_keep_going)) }
-    Button(
-      onClick = onStop,
-      colors = ButtonDefaults.buttonColors(
-        containerColor = MaterialTheme.colorScheme.errorContainer,
-        contentColor = MaterialTheme.colorScheme.onErrorContainer,
-      ),
-      shapes = ButtonDefaults.shapes(),
-    ) { Text(stringResource(R.string.extract_audio_stop)) }
-  }
+  SheetActionRow(
+    cancelLabel = stringResource(R.string.extract_audio_keep_going),
+    onCancel = onKeepGoing,
+    confirmLabel = stringResource(R.string.extract_audio_stop),
+    destructive = true,
+    onConfirm = onStop,
+  )
+}
+
+/** Red header badge for a warning or an error. */
+@Composable
+private fun ErrorBadge(@DrawableRes icon: Int) {
+  SheetBadge(
+    icon = icon,
+    containerColor = MaterialTheme.colorScheme.errorContainer,
+    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+    size = ComponentSize.containerLarge,
+  )
 }
 
 @Composable
@@ -321,117 +279,88 @@ private fun PickContent(
   val tracks = (probe as? ProbeResult.Ready)?.tracks.orEmpty()
   val outputBaseName = selected?.let { outputBaseName(baseName, it, tracks.size) }
 
-  Text(
-    text = stringResource(R.string.extract_audio),
-    style = MaterialTheme.typography.titleLarge,
+  SheetTitleBar(
+    title = stringResource(R.string.extract_audio),
+    subtitle = video.displayName,
+    subtitleIcon = R.drawable.ic_sym_movie_fill,
+    subtitleMaxLines = 2,
   )
-  Text(
-    text = video.displayName,
-    style = MaterialTheme.typography.bodyMedium,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-    maxLines = 2,
-    overflow = TextOverflow.Ellipsis,
-    modifier = Modifier.padding(top = MaterialTheme.spacing.extraSmall),
-  )
-
-  // Save to
-  SectionLabel(stringResource(R.string.extract_audio_save_to))
-  Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-    Icon(
-      ImageVector.vectorResource(R.drawable.ic_sym_folder_fill),
-      contentDescription = null,
-      tint = MaterialTheme.colorScheme.primary,
-    )
-    Spacer(Modifier.width(MaterialTheme.spacing.small))
-    Column(Modifier.weight(1f)) {
-      Text(
-        text = folderName ?: stringResource(R.string.extract_audio_no_folder),
-        style = MaterialTheme.typography.bodyLarge,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-      )
-      if (!folderOk && treeUri != null) {
-        Text(
-          text = stringResource(R.string.extract_audio_folder_access_lost),
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.error,
-        )
-      }
-    }
-    TextButton(onClick = pickFolder, shapes = ButtonDefaults.shapes()) {
-      Text(stringResource(if (folderOk) R.string.change else R.string.extract_audio_choose_folder))
-    }
-  }
 
   // Audio track
   when (val p = probe) {
     ProbeResult.Loading -> Row(
       verticalAlignment = Alignment.CenterVertically,
-      modifier = Modifier.padding(top = MaterialTheme.spacing.large),
+      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
-      LoadingIndicator(modifier = Modifier.size(IconSize.extraLarge))
-      Spacer(Modifier.width(MaterialTheme.spacing.small))
+      LoadingIndicator(modifier = Modifier.size(ComponentSize.container))
       Text(stringResource(R.string.extract_audio_reading_tracks), style = MaterialTheme.typography.bodyMedium)
     }
 
-    ProbeResult.Failed -> ErrorLine(stringResource(R.string.extract_audio_read_failed))
+    ProbeResult.Failed -> SheetMessage(stringResource(R.string.extract_audio_read_failed), isError = true)
 
-    is ProbeResult.Ready -> when {
-      p.tracks.isEmpty() -> ErrorLine(stringResource(R.string.extract_audio_no_tracks))
-      p.tracks.size == 1 -> {
-        val track = p.tracks.first()
-        SectionLabel(stringResource(R.string.extract_audio_track))
-        TrackText(track, context)
-      }
-      else -> {
-        SectionLabel(stringResource(R.string.extract_audio_track))
-        Column(Modifier.selectableGroup()) {
-          p.tracks.forEach { track ->
-            Row(
-              verticalAlignment = Alignment.CenterVertically,
-              modifier = Modifier
-                .fillMaxWidth()
-                .selectable(
-                  selected = selected == track,
-                  enabled = track.isSupported,
-                  role = Role.RadioButton,
-                  onClick = { selected = track },
-                )
-                .heightIn(min = ComponentSize.containerLarge)
-                .padding(vertical = MaterialTheme.spacing.extraSmall),
-            ) {
-              RadioButton(selected = selected == track, onClick = null, enabled = track.isSupported)
-              Spacer(Modifier.width(MaterialTheme.spacing.small))
-              TrackText(track, context, Modifier.weight(1f))
-            }
-          }
+    is ProbeResult.Ready -> if (p.tracks.isEmpty()) {
+      SheetMessage(stringResource(R.string.extract_audio_no_tracks), isError = true)
+    } else {
+      SheetSectionLabel(stringResource(R.string.extract_audio_track), first = true)
+      SheetGroup(modifier = Modifier.selectableGroup()) {
+        p.tracks.forEachIndexed { index, track ->
+          TrackRow(
+            track = track,
+            index = index,
+            count = p.tracks.size,
+            // A single track needs no choice.
+            action = if (p.tracks.size > 1) {
+              SheetRowAction.Choice(selected = selected == track) { selected = track }
+            } else {
+              null
+            },
+          )
         }
       }
     }
   }
 
-  // Output file
-  if (selected != null && outputBaseName != null) {
-    SectionLabel(stringResource(R.string.extract_audio_output))
-    Text(
-      text = "${AudioFolderStore.sanitize(outputBaseName)}.${selected!!.output!!.extension}",
-      style = MaterialTheme.typography.bodyLarge,
-      maxLines = 2,
-      overflow = TextOverflow.Ellipsis,
+  // Where the file goes and what it is called
+  val outputName = selected?.output?.let { output ->
+    outputBaseName?.let { "${AudioFolderStore.sanitize(it)}.${output.extension}" }
+  }
+  val outputRows = if (outputName != null) 2 else 1
+  SheetSectionLabel(stringResource(R.string.extract_audio_save_to))
+  SheetGroup {
+    SheetRow(
+      title = folderName ?: stringResource(R.string.extract_audio_no_folder),
+      titleStyle = MaterialTheme.typography.bodyLarge,
+      supporting = if (!folderOk && treeUri != null) stringResource(R.string.extract_audio_folder_access_lost) else null,
+      supportingColor = MaterialTheme.colorScheme.error,
+      index = 0,
+      count = outputRows,
+      leading = { SheetBadge(R.drawable.ic_sym_folder_fill) },
+      trailing = {
+        SheetSmallButton(
+          text = stringResource(if (folderOk) R.string.change else R.string.extract_audio_choose_folder),
+          onClick = pickFolder,
+        )
+      },
     )
+    if (outputName != null) {
+      SheetRow(
+        title = outputName,
+        titleStyle = MaterialTheme.typography.bodyMedium,
+        index = 1,
+        count = outputRows,
+        leading = { SheetBadge(R.drawable.ic_sym_music_note) },
+      )
+    }
   }
 
-  Spacer(Modifier.height(MaterialTheme.spacing.large))
-  Row(
-    modifier = Modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller, Alignment.End),
-  ) {
-    TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.generic_cancel)) }
-    Button(
-      enabled = folderOk && treeUri != null && selected?.isSupported == true,
-      onClick = {
-        val track = selected ?: return@Button
-        val tree = treeUri ?: return@Button
+  SheetActionRow(
+    confirmLabel = stringResource(R.string.extract_audio_action),
+    confirmEnabled = folderOk && treeUri != null && selected?.isSupported == true,
+    onCancel = onDismiss,
+    onConfirm = {
+      val track = selected
+      val tree = treeUri
+      if (track != null && tree != null) {
         AudioExtractionManager.start(
           context = context,
           videoUri = video.uri,
@@ -441,248 +370,117 @@ private fun PickContent(
           treeUri = tree,
           onSuccess = { preferences.showAudioTab.set(true) },
         )
-      },
-      shapes = ButtonDefaults.shapes(),
-    ) {
-      Text(stringResource(R.string.extract_audio_action))
-    }
-  }
+      }
+    },
+  )
 }
 
 @Composable
 private fun RunningContent(state: State.Running, onCancel: () -> Unit) {
-  Text(stringResource(R.string.extract_audio_extracting), style = MaterialTheme.typography.titleLarge)
-  Text(
-    text = state.videoName,
-    style = MaterialTheme.typography.bodyMedium,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-    maxLines = 2,
-    overflow = TextOverflow.Ellipsis,
-    modifier = Modifier.padding(top = MaterialTheme.spacing.extraSmall, bottom = MaterialTheme.spacing.large),
+  SheetTitleBar(title = stringResource(R.string.extract_audio_extracting))
+  SheetProgressCard(title = state.videoName, progress = state.progress.takeIf { it >= 0f })
+  SheetSecondaryButton(
+    text = stringResource(R.string.generic_cancel),
+    onClick = onCancel,
+    modifier = Modifier
+      .fillMaxWidth()
+      .padding(top = MaterialTheme.spacing.medium),
   )
-  if (state.progress >= 0f) {
-    LinearWavyProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth())
-    Text(
-      text = "${(state.progress * 100).toInt()}%",
-      style = MaterialTheme.typography.labelLarge,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      modifier = Modifier.padding(top = MaterialTheme.spacing.smaller),
-    )
-  } else {
-    LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
-  }
-  Spacer(Modifier.height(MaterialTheme.spacing.medium))
-  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-    TextButton(onClick = onCancel, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.generic_cancel)) }
-  }
 }
 
 /** Shown from the moment Stop is confirmed until the partial file is deleted. */
 @Composable
 private fun CancellingContent(state: State.Cancelling) {
-  Text(stringResource(R.string.extract_audio_stopping), style = MaterialTheme.typography.titleLarge)
-  Text(
-    text = state.videoName,
-    style = MaterialTheme.typography.bodyMedium,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-    maxLines = 2,
-    overflow = TextOverflow.Ellipsis,
-    modifier = Modifier.padding(top = MaterialTheme.spacing.extraSmall, bottom = MaterialTheme.spacing.large),
+  SheetTitleBar(title = stringResource(R.string.extract_audio_stopping))
+  SheetProgressCard(title = state.videoName, progress = null)
+  SheetSecondaryButton(
+    text = stringResource(R.string.generic_cancel),
+    onClick = {},
+    enabled = false,
+    modifier = Modifier
+      .fillMaxWidth()
+      .padding(top = MaterialTheme.spacing.medium),
   )
-  LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
-  Spacer(Modifier.height(MaterialTheme.spacing.medium))
-  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-    TextButton(onClick = {}, enabled = false, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.generic_cancel)) }
-  }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DoneContent(state: State.Done, onDismiss: () -> Unit) {
   val context = LocalContext.current
 
-  val sizeLabel = stringResource(R.string.extract_audio_info_size)
-  val durationLabel = stringResource(R.string.extract_audio_info_duration)
-  val timeLabel = stringResource(R.string.extract_audio_info_time)
-  val sourceLabel = stringResource(R.string.extract_audio_info_source)
-  val folderLabel = stringResource(R.string.extract_audio_info_folder)
-
-  // Icons can only be loaded in composition, not inside remember.
-  val sizeIcon = ImageVector.vectorResource(R.drawable.ic_sym_storage_fill)
-  val durationIcon = ImageVector.vectorResource(R.drawable.ic_sym_schedule_fill)
-  val timeIcon = ImageVector.vectorResource(R.drawable.ic_sym_timer_fill)
-  // Three headline numbers, shown side by side.
-  val stats = remember(state) {
-    listOfNotNull(
-      state.sizeBytes.takeIf { it > 0 }
-        ?.let { StatItem(sizeIcon, sizeLabel, VideoScanUtils.formatFileSize(it)) },
-      state.durationUs.takeIf { it > 0 }
-        ?.let { StatItem(durationIcon, durationLabel, formatDuration(it)) },
-      StatItem(timeIcon, timeLabel, formatElapsed(context, state.elapsedMs)),
-    )
-  }
-  // Format details as small chips: "M4A · AAC", "Stereo", "Japanese".
-  val chips = remember(state) {
-    listOfNotNull(
-      "${state.format} · ${state.codec}",
+  SheetTitleBar(
+    title = stringResource(R.string.extract_audio_done),
+    // "M4A · AAC · Stereo · Japanese"
+    subtitle = listOfNotNull(
+      state.format,
+      state.codec,
       state.channels.takeIf { it.isNotEmpty() },
       state.language,
+    ).joinToString(" · "),
+    subtitleMaxLines = 2,
+    leading = { SheetPrimaryBadge(R.drawable.ic_sym_check_fill, size = ComponentSize.containerLarge) },
+  )
+
+  SheetGroup {
+    SheetRow(
+      title = state.fileName,
+      titleStyle = MaterialTheme.typography.bodyMedium,
+      index = 0,
+      count = 2,
+      leading = { SheetBadge(R.drawable.ic_sym_music_note) },
+    )
+    SheetRow(
+      title = state.folderName,
+      titleStyle = MaterialTheme.typography.bodyLarge,
+      supporting = stringResource(R.string.extract_audio_info_folder),
+      index = 1,
+      count = 2,
+      leading = { SheetBadge(R.drawable.ic_sym_folder_fill) },
     )
   }
 
-  Row(verticalAlignment = Alignment.CenterVertically) {
-    Box(
-      modifier = Modifier
-        .size(ComponentSize.containerLarge)
-        .clip(CircleShape)
-        .background(MaterialTheme.colorScheme.primaryContainer),
-      contentAlignment = Alignment.Center,
-    ) {
-      Icon(ImageVector.vectorResource(R.drawable.ic_sym_check_fill), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-    }
-    Spacer(Modifier.width(MaterialTheme.spacing.medium))
-    Column(Modifier.weight(1f)) {
-      Text(stringResource(R.string.extract_audio_done), style = MaterialTheme.typography.titleLarge)
-      Text(
-        text = state.fileName,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
-    }
+  // Three headline numbers, shown side by side.
+  val stats = listOfNotNull(
+    state.sizeBytes.takeIf { it > 0 }
+      ?.let { VideoScanUtils.formatFileSize(it) to R.string.extract_audio_info_size },
+    state.durationUs.takeIf { it > 0 }
+      ?.let { formatDuration(it) to R.string.extract_audio_info_duration },
+    formatElapsed(context, state.elapsedMs) to R.string.extract_audio_info_time,
+  )
+  SheetTileGrid(
+    count = stats.size,
+    columns = stats.size,
+    modifier = Modifier.padding(top = MaterialTheme.spacing.smaller),
+  ) { index, shape, tileModifier ->
+    val (value, label) = stats[index]
+    SheetStatTile(value = value, label = stringResource(label), shape = shape, modifier = tileModifier)
   }
 
-  Row(
-    modifier = Modifier.fillMaxWidth().padding(top = MaterialTheme.spacing.large),
-    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-  ) {
-    stats.forEach { StatTile(it, Modifier.weight(1f)) }
-  }
-
-  FlowRow(
-    modifier = Modifier.fillMaxWidth().padding(top = MaterialTheme.spacing.small),
-    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-  ) {
-    chips.forEach { label ->
-      Text(
-        text = label,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = Modifier
-          .clip(CircleShape)
-          .background(MaterialTheme.colorScheme.secondaryContainer)
-          .padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.extraSmall),
-      )
-    }
-  }
-
-  Column(
-    modifier = Modifier
-      .fillMaxWidth()
-      .padding(top = MaterialTheme.spacing.small)
-      .clip(MaterialTheme.shapes.large)
-      .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-      .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
-    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-  ) {
-    DetailLine(ImageVector.vectorResource(R.drawable.ic_sym_video_file_fill), sourceLabel, state.videoName)
-    DetailLine(ImageVector.vectorResource(R.drawable.ic_sym_folder_fill), folderLabel, state.folderName)
-  }
-
-  Spacer(Modifier.height(MaterialTheme.spacing.large))
-  Row(
-    modifier = Modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller, Alignment.End),
-  ) {
-    TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.close)) }
-    Button(onClick = {
+  SheetActionRow(
+    cancelLabel = stringResource(R.string.close),
+    onCancel = onDismiss,
+    confirmLabel = stringResource(R.string.generic_open),
+    confirmIcon = R.drawable.ic_sym_play_arrow_fill,
+    onConfirm = {
       MediaUtils.playFile(state.fileUri, context, "extract_audio")
       onDismiss()
-    }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.generic_open)) }
-  }
+    },
+  )
 }
 
 /** Result of a stopped extraction. No buttons: the sheet closes with the drag handle or back. */
 @Composable
 private fun CancelledContent(state: State.Cancelled) {
-  Row(verticalAlignment = Alignment.CenterVertically) {
-    Box(
-      modifier = Modifier
-        .size(ComponentSize.containerLarge)
-        .clip(CircleShape)
-        .background(MaterialTheme.colorScheme.secondaryContainer),
-      contentAlignment = Alignment.Center,
-    ) {
-      Icon(ImageVector.vectorResource(R.drawable.ic_sym_close), contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-    }
-    Spacer(Modifier.width(MaterialTheme.spacing.medium))
-    Column(Modifier.weight(1f)) {
-      Text(stringResource(R.string.extract_audio_stopped_title), style = MaterialTheme.typography.titleLarge)
-      Text(
-        text = state.videoName,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
-    }
-  }
-  Text(
-    text = stringResource(R.string.extract_audio_stopped_message),
-    style = MaterialTheme.typography.bodyMedium,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-    modifier = Modifier.padding(top = MaterialTheme.spacing.medium, bottom = MaterialTheme.spacing.smaller),
+  SheetTitleBar(
+    title = stringResource(R.string.extract_audio_stopped_title),
+    subtitle = stringResource(R.string.extract_audio_stopped_message),
+    subtitleMaxLines = Int.MAX_VALUE,
+    leading = { SheetBadge(R.drawable.ic_sym_close, size = ComponentSize.containerLarge) },
   )
-}
-
-private data class StatItem(val icon: ImageVector, val label: String, val value: String)
-
-@Composable
-private fun StatTile(item: StatItem, modifier: Modifier = Modifier) {
-  Column(
-    modifier = modifier
-      .clip(MaterialTheme.shapes.large)
-      .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-      .padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.small),
-  ) {
-    Icon(
-      item.icon,
-      contentDescription = null,
-      tint = MaterialTheme.colorScheme.primary,
-      modifier = Modifier.size(IconSize.small),
-    )
-    Text(
-      text = item.value,
-      style = MaterialTheme.typography.titleMedium,
-      maxLines = 1,
-      overflow = TextOverflow.Ellipsis,
-      modifier = Modifier.padding(top = MaterialTheme.spacing.smaller),
-    )
-    Text(
-      text = item.label,
-      style = MaterialTheme.typography.labelMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      maxLines = 1,
-    )
-  }
-}
-
-@Composable
-private fun DetailLine(icon: ImageVector, label: String, value: String) {
-  Row(verticalAlignment = Alignment.CenterVertically) {
-    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(IconSize.small))
-    Spacer(Modifier.width(MaterialTheme.spacing.small))
-    Column(Modifier.weight(1f)) {
-      Text(
-        text = label,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-      Text(text = value, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-  }
+  SheetRow(
+    title = state.videoName,
+    titleStyle = MaterialTheme.typography.bodyLarge,
+    leading = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_movie_fill), contentDescription = null) },
+  )
 }
 
 /** "3:05" or "1:23:45". */
@@ -706,71 +504,46 @@ private fun formatElapsed(context: Context, ms: Long): String {
 
 @Composable
 private fun ErrorContent(state: State.Error, onDismiss: () -> Unit) {
-  Row(verticalAlignment = Alignment.CenterVertically) {
-    Icon(ImageVector.vectorResource(R.drawable.ic_sym_error_fill), contentDescription = null, tint = MaterialTheme.colorScheme.error)
-    Spacer(Modifier.width(MaterialTheme.spacing.small))
-    Text(stringResource(R.string.extract_audio), style = MaterialTheme.typography.titleLarge)
-  }
-  Text(
-    text = state.message,
-    style = MaterialTheme.typography.bodyMedium,
-    modifier = Modifier.padding(top = MaterialTheme.spacing.small),
+  SheetTitleBar(
+    title = stringResource(R.string.extract_audio),
+    leading = { ErrorBadge(R.drawable.ic_sym_error_fill) },
   )
-  Spacer(Modifier.height(MaterialTheme.spacing.large))
-  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-    TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.close)) }
-  }
-}
-
-@Composable
-private fun SectionLabel(text: String) {
-  HorizontalDivider(modifier = Modifier.padding(top = MaterialTheme.spacing.medium, bottom = MaterialTheme.spacing.small))
-  Text(
-    text = text,
-    style = MaterialTheme.typography.labelLarge,
-    color = MaterialTheme.colorScheme.primary,
-    modifier = Modifier.padding(bottom = MaterialTheme.spacing.smaller),
+  SheetCard { Text(state.message, style = MaterialTheme.typography.bodyLarge) }
+  SheetSecondaryButton(
+    text = stringResource(R.string.close),
+    onClick = onDismiss,
+    modifier = Modifier
+      .fillMaxWidth()
+      .padding(top = MaterialTheme.spacing.medium),
   )
 }
 
+/** An audio track: "Japanese" over "Track 1 · AAC · Stereo". */
 @Composable
-private fun ErrorLine(text: String) {
-  Text(
-    text = text,
-    style = MaterialTheme.typography.bodyMedium,
-    color = MaterialTheme.colorScheme.error,
-    modifier = Modifier.padding(top = MaterialTheme.spacing.large),
-  )
-}
-
-@Composable
-private fun TrackText(track: AudioExtractor.AudioTrack, context: Context, modifier: Modifier = Modifier) {
-  Column(modifier) {
-    Text(
-      text = trackTitle(track, context),
-      style = MaterialTheme.typography.bodyLarge,
-      color = if (track.isSupported) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    track.unsupportedReason?.let { reason ->
-      Text(
-        text = when (reason) {
-          AudioExtractor.UnsupportedReason.NEEDS_ANDROID_10 -> stringResource(R.string.extract_audio_needs_android_10, track.codecLabel)
-          AudioExtractor.UnsupportedReason.FORMAT -> stringResource(R.string.extract_audio_format_unsupported, track.codecLabel)
-        },
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.error,
-      )
-    }
-  }
-}
-
-private fun trackTitle(track: AudioExtractor.AudioTrack, context: Context): String =
-  listOfNotNull(
-    context.getString(R.string.extract_audio_track_number, track.number),
-    track.languageLabel,
+private fun TrackRow(track: AudioExtractor.AudioTrack, index: Int, count: Int, action: SheetRowAction?) {
+  val number = stringResource(R.string.extract_audio_track_number, track.number)
+  val details = listOfNotNull(
+    number.takeIf { track.languageLabel != null },
     track.codecLabel,
     track.channelsLabel.takeIf { it.isNotEmpty() },
   ).joinToString(" · ")
+  val problem = when (track.unsupportedReason) {
+    AudioExtractor.UnsupportedReason.NEEDS_ANDROID_10 ->
+      stringResource(R.string.extract_audio_needs_android_10, track.codecLabel)
+    AudioExtractor.UnsupportedReason.FORMAT ->
+      stringResource(R.string.extract_audio_format_unsupported, track.codecLabel)
+    null -> null
+  }
+  SheetRow(
+    title = track.languageLabel ?: number,
+    supporting = problem ?: details,
+    supportingColor = if (problem != null) MaterialTheme.colorScheme.error else Color.Unspecified,
+    index = index,
+    count = count,
+    enabled = track.isSupported,
+    action = action,
+  )
+}
 
 /** "Video" for a single audio track, "Video (Japanese)" or "Video (track 2)" otherwise. */
 private fun outputBaseName(baseName: String, track: AudioExtractor.AudioTrack, trackCount: Int): String {

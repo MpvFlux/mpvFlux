@@ -571,6 +571,7 @@ data object FolderListScreen : Screen {
           titleRes = R.plurals.delete_title_folder,
           itemCount = selectedForDelete.size,
           itemNames = selectedForDelete.map { it.name },
+          itemIcon = R.drawable.ic_sym_folder_fill,
         )
       }
 
@@ -586,6 +587,7 @@ data object FolderListScreen : Screen {
           currentName = selectionManager.getSelectedItems().firstOrNull()?.name ?: "",
           onConfirm = { selectionManager.renameSelected(it) },
           titleRes = R.string.rename_title_folder,
+          icon = R.drawable.ic_sym_folder_fill,
           existingNames = remember(videoFolders) { videoFolders.mapTo(HashSet()) { it.name } },
         )
       }

@@ -1,23 +1,10 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.graphics.vector.ImageVector
-import app.marlboroadvance.mpvex.ui.browser.components.rememberSheetActionFeedbackState
-import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
-import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackSheetHost
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.rememberBottomSheetState
-import androidx.compose.material3.SheetValue
-import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
-import app.marlboroadvance.mpvex.ui.theme.ComponentSize
-import app.marlboroadvance.mpvex.ui.theme.IconSize
-import app.marlboroadvance.mpvex.ui.theme.spacing
-import androidx.compose.material3.LoadingIndicator
 import android.content.Context
 import android.content.Intent
 import android.graphics.Typeface
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.documentfile.provider.DocumentFile
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -27,6 +14,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,28 +22,28 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
-import app.marlboroadvance.mpvex.repository.wyzie.WyzieEncodings
-import app.marlboroadvance.mpvex.repository.wyzie.WyzieFormats
-import app.marlboroadvance.mpvex.repository.wyzie.WyzieSources
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -64,26 +52,49 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontFamily
+import androidx.documentfile.provider.DocumentFile
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.PreferredLanguage
 import app.marlboroadvance.mpvex.preferences.SubtitlesPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
+import app.marlboroadvance.mpvex.presentation.components.SheetRow
+import app.marlboroadvance.mpvex.presentation.components.SheetRowAction
+import app.marlboroadvance.mpvex.presentation.components.SheetSmallButton
+import app.marlboroadvance.mpvex.presentation.components.SheetTitleBar
+import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
+import app.marlboroadvance.mpvex.presentation.components.sheetRowShapes
+import app.marlboroadvance.mpvex.presentation.components.sheetRowSpacing
+import app.marlboroadvance.mpvex.presentation.components.sheetTextFieldColors
+import app.marlboroadvance.mpvex.repository.wyzie.WyzieEncodings
+import app.marlboroadvance.mpvex.repository.wyzie.WyzieFormats
+import app.marlboroadvance.mpvex.repository.wyzie.WyzieLanguages
+import app.marlboroadvance.mpvex.repository.wyzie.WyzieSources
+import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackSheetHost
+import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
+import app.marlboroadvance.mpvex.ui.browser.components.rememberSheetActionFeedbackState
 import app.marlboroadvance.mpvex.ui.preferences.components.LanguagePickerPreference
+import app.marlboroadvance.mpvex.ui.preferences.components.SwitchPreference
 import app.marlboroadvance.mpvex.ui.preferences.components.WyzieApiKeyPreference
-import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
+import app.marlboroadvance.mpvex.ui.theme.ComponentSize
+import app.marlboroadvance.mpvex.ui.theme.IconSize
+import app.marlboroadvance.mpvex.ui.theme.spacing
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.utils.media.CustomFontEntry
 import app.marlboroadvance.mpvex.utils.media.OpenDocumentTreeContract
 import app.marlboroadvance.mpvex.utils.media.copyFontFromUri
@@ -93,15 +104,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
-import app.marlboroadvance.mpvex.ui.preferences.components.SwitchPreference
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.TextButton
-import android.net.Uri
-import androidx.compose.ui.text.font.FontFamily
-import app.marlboroadvance.mpvex.repository.wyzie.WyzieLanguages
 import org.koin.compose.koinInject
-import androidx.compose.foundation.layout.heightIn
 
 @Serializable
 data object SubtitlesPreferencesScreen : Screen {
@@ -329,7 +332,7 @@ data object SubtitlesPreferencesScreen : Screen {
 
                 // Wyzie Sources
                 MultiChoicePreference(
-                  title = { Text(stringResource(R.string.pref_subtitles_sources), style = MaterialTheme.typography.bodyLarge) },
+                  title = stringResource(R.string.pref_subtitles_sources),
                   summary = {
                     Text(
                       selectionSummary(wyzieSources, WyzieSources.ALL, allLabel),
@@ -346,7 +349,7 @@ data object SubtitlesPreferencesScreen : Screen {
                 val subdlLanguages by preferences.subdlLanguages.collectAsState()
                 val allLanguagesLabel = stringResource(R.string.all_languages)
                 MultiChoicePreference(
-                  title = { Text(stringResource(R.string.pref_subtitles_subdl_languages), style = MaterialTheme.typography.bodyLarge) },
+                  title = stringResource(R.string.pref_subtitles_subdl_languages),
                   summary = {
                     Text(
                       selectionSummary(subdlLanguages, WyzieLanguages.ALL, allLanguagesLabel),
@@ -403,7 +406,7 @@ data object SubtitlesPreferencesScreen : Screen {
 
 
                       MultiChoicePreference(
-                        title = { Text(stringResource(R.string.pref_subtitles_formats), style = MaterialTheme.typography.bodyLarge) },
+                        title = stringResource(R.string.pref_subtitles_formats),
                         summary = {
                           Text(
                             selectionSummary(wyzieFormats, WyzieFormats.ALL, allLabel),
@@ -417,7 +420,7 @@ data object SubtitlesPreferencesScreen : Screen {
 
 
                       MultiChoicePreference(
-                        title = { Text(stringResource(R.string.pref_subtitles_encodings), style = MaterialTheme.typography.bodyLarge) },
+                        title = stringResource(R.string.pref_subtitles_encodings),
                         summary = {
                           Text(
                             selectionSummary(wyzieEncodings, WyzieEncodings.ALL, allLabel),
@@ -605,32 +608,20 @@ data object SubtitlesPreferencesScreen : Screen {
             sheetState = sheetState,
             containerColor = sheetContainerColor(),
           ) {
-            Row(
-              modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.extraSmall),
-              horizontalArrangement = Arrangement.SpaceBetween,
-              verticalAlignment = Alignment.CenterVertically,
-            ) {
-              Text(
-                text = stringResource(R.string.installed_fonts),
-                style = MaterialTheme.typography.titleLargeEmphasized,
-              )
-              FilledTonalButton(
-                onClick = {
-                  fontFilePicker.launch(arrayOf("font/ttf", "font/otf", "application/x-font-ttf", "application/x-font-otf", "*/*"))
-                },
-                shapes = ButtonDefaults.shapes(),
-              ) {
-                Icon(
-                  ImageVector.vectorResource(R.drawable.ic_sym_add_fill),
-                  contentDescription = null,
-                  modifier = Modifier.size(IconSize.small),
+            SheetTitleBar(
+              title = stringResource(R.string.installed_fonts),
+              modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium),
+              trailing = {
+                SheetSmallButton(
+                  text = stringResource(R.string.add_font),
+                  icon = R.drawable.ic_sym_add_fill,
+                  onClick = {
+                    fontFilePicker.launch(arrayOf("font/ttf", "font/otf", "application/x-font-ttf", "application/x-font-otf", "*/*"))
+                  },
+                  colors = ButtonDefaults.buttonColors(),
                 )
-                Spacer(modifier = Modifier.width(MaterialTheme.spacing.smaller))
-                Text(stringResource(R.string.add_font))
-              }
-            }
+              },
+            )
 
             Box(modifier = Modifier.fillMaxWidth()) {
               if (isFontViewerLoading) {
@@ -656,8 +647,15 @@ data object SubtitlesPreferencesScreen : Screen {
                   )
                 }
               } else {
-                LazyColumn {
-                  items(fontViewerEntries, key = { it.first.familyName }, contentType = { "font" }) { (fontEntry, fontFamily) ->
+                LazyColumn(
+                  contentPadding = PaddingValues(
+                    start = MaterialTheme.spacing.medium,
+                    end = MaterialTheme.spacing.medium,
+                    bottom = MaterialTheme.spacing.larger,
+                  ),
+                  verticalArrangement = sheetRowSpacing,
+                ) {
+                  itemsIndexed(fontViewerEntries, key = { _, it -> it.first.familyName }, contentType = { _, _ -> "font" }) { index, (fontEntry, fontFamily) ->
                     val dismissState = rememberSwipeToDismissBoxState()
                     SwipeToDismissBox(
                       state = dismissState,
@@ -665,6 +663,7 @@ data object SubtitlesPreferencesScreen : Screen {
                       onDismiss = { value ->
                         if (value == SwipeToDismissBoxValue.EndToStart) removeFont(fontEntry)
                       },
+                      modifier = Modifier.clip(sheetRowShapes(index, fontViewerEntries.size).shape),
                       backgroundContent = {
                         Box(
                           modifier = Modifier
@@ -681,38 +680,25 @@ data object SubtitlesPreferencesScreen : Screen {
                         }
                       },
                     ) {
-                      Row(
-                        modifier = Modifier
-                          .fillMaxWidth()
-                          .background(sheetContainerColor())
-                          .padding(start = MaterialTheme.spacing.medium, end = MaterialTheme.spacing.extraSmall, top = MaterialTheme.spacing.small, bottom = MaterialTheme.spacing.small),
-                        verticalAlignment = Alignment.CenterVertically,
-                      ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                          Text(
-                            text = fontEntry.familyName,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontFamily = fontFamily,
-                          )
-                          Text(
-                            text = stringResource(R.string.font_preview_sample),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontFamily = fontFamily,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                          )
-                        }
-                        IconButton(onClick = { removeFont(fontEntry) }, shapes = IconButtonDefaults.shapes()) {
-                          Icon(
-                            ImageVector.vectorResource(R.drawable.ic_sym_delete_fill),
-                            contentDescription = stringResource(R.string.delete_font),
-                            tint = MaterialTheme.colorScheme.error,
-                          )
-                        }
-                      }
+                      SheetRow(
+                        title = fontEntry.familyName,
+                        titleStyle = MaterialTheme.typography.titleMedium.copy(fontFamily = fontFamily),
+                        supporting = stringResource(R.string.font_preview_sample),
+                        supportingStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = fontFamily),
+                        supportingMaxLines = 1,
+                        index = index,
+                        count = fontViewerEntries.size,
+                        trailing = {
+                          IconButton(onClick = { removeFont(fontEntry) }, shapes = IconButtonDefaults.shapes()) {
+                            Icon(
+                              ImageVector.vectorResource(R.drawable.ic_sym_delete_fill),
+                              contentDescription = stringResource(R.string.delete_font),
+                            )
+                          }
+                        },
+                      )
                     }
-                    HorizontalDivider()
                   }
-                  item(contentType = "spacer") { Spacer(Modifier.height(MaterialTheme.spacing.larger)) }
                 }
               }
 
@@ -764,7 +750,7 @@ private fun listSubtitleFiles(context: Context, folderUri: String): List<Documen
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MultiChoicePreference(
-  title: @Composable () -> Unit,
+  title: String,
   summary: @Composable () -> Unit,
   values: Map<String, String>,
   selectedValues: Set<String>,
@@ -774,7 +760,7 @@ fun MultiChoicePreference(
   var showSheet by rememberSaveable { mutableStateOf(false) }
 
   Preference(
-    title = title,
+    title = { Text(text = title, style = MaterialTheme.typography.bodyLarge) },
     summary = summary,
     onClick = { showSheet = true }
   )
@@ -815,25 +801,25 @@ fun MultiChoicePreference(
       sheetState = sheetState,
       containerColor = sheetContainerColor(),
     ) {
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.extraSmall),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Box(modifier = Modifier.weight(1f)) { title() }
-        TextButton(onClick = closeSheet, shapes = ButtonDefaults.shapes()) {
-          Text(stringResource(R.string.done))
-        }
-      }
+      SheetTitleBar(
+        title = title,
+        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium),
+        trailing = {
+          SheetSmallButton(
+            text = stringResource(R.string.done),
+            onClick = closeSheet,
+            colors = ButtonDefaults.buttonColors(),
+          )
+        },
+      )
 
-      OutlinedTextField(
+      TextField(
         value = query,
         onValueChange = { query = it },
         modifier = Modifier
           .fillMaxWidth()
-          .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.smaller),
+          .padding(horizontal = MaterialTheme.spacing.medium),
+        colors = sheetTextFieldColors(),
         placeholder = { Text(stringResource(R.string.search)) },
         leadingIcon = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_search_fill), contentDescription = null) },
         trailingIcon = {
@@ -857,7 +843,8 @@ fun MultiChoicePreference(
           modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.smaller),
+            .padding(horizontal = MaterialTheme.spacing.medium)
+            .padding(top = MaterialTheme.spacing.small),
           horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
         ) {
           selectedEntries.forEach { (key, label) ->
@@ -877,13 +864,16 @@ fun MultiChoicePreference(
         }
       }
 
+      // "All" is a group of its own above the others.
       if (hasAllOption) {
-        SelectionRow(
-          label = stringResource(R.string.all),
-          checked = isAll,
-          onToggle = { onValuesChange(setOf("all")) },
+        SheetRow(
+          title = stringResource(R.string.all),
+          titleStyle = MaterialTheme.typography.bodyLarge,
+          modifier = Modifier
+            .padding(horizontal = MaterialTheme.spacing.medium)
+            .padding(top = MaterialTheme.spacing.small),
+          action = SheetRowAction.Check(checked = isAll) { onValuesChange(setOf("all")) },
         )
-        HorizontalDivider()
       }
 
       if (filtered.isEmpty()) {
@@ -900,37 +890,26 @@ fun MultiChoicePreference(
           )
         }
       } else {
-        LazyColumn {
-          items(filtered, key = { it.key }, contentType = { "option" }) { entry ->
-            SelectionRow(
-              label = entry.value,
-              checked = !isAll && selectedValues.contains(entry.key),
-              onToggle = { toggle(entry.key) },
+        LazyColumn(
+          contentPadding = PaddingValues(
+            start = MaterialTheme.spacing.medium,
+            top = MaterialTheme.spacing.small,
+            end = MaterialTheme.spacing.medium,
+            bottom = MaterialTheme.spacing.larger,
+          ),
+          verticalArrangement = sheetRowSpacing,
+        ) {
+          itemsIndexed(filtered, key = { _, it -> it.key }, contentType = { _, _ -> "option" }) { index, entry ->
+            SheetRow(
+              title = entry.value,
+              titleStyle = MaterialTheme.typography.bodyLarge,
+              index = index,
+              count = filtered.size,
+              action = SheetRowAction.Check(checked = !isAll && selectedValues.contains(entry.key)) { toggle(entry.key) },
             )
           }
-          item(contentType = "spacer") { Spacer(Modifier.height(MaterialTheme.spacing.larger)) }
         }
       }
     }
-  }
-}
-
-@Composable
-private fun SelectionRow(
-  label: String,
-  checked: Boolean,
-  onToggle: () -> Unit,
-) {
-  Row(
-    modifier = Modifier
-      .fillMaxWidth()
-      .heightIn(min = ComponentSize.containerLarge)
-      .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
-      .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Checkbox(checked = checked, onCheckedChange = null)
-    Spacer(modifier = Modifier.width(MaterialTheme.spacing.medium))
-    Text(text = label, style = MaterialTheme.typography.bodyLarge)
   }
 }

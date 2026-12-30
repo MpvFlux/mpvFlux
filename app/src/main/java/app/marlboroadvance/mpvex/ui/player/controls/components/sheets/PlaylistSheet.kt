@@ -2,22 +2,14 @@
 
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.MutableIntState
-import androidx.compose.runtime.IntState
-import app.marlboroadvance.mpvex.ui.player.controls.PlayerChrome
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import app.marlboroadvance.mpvex.ui.theme.Spacing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
@@ -34,7 +26,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -42,15 +33,17 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -69,25 +62,29 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.domain.media.model.Video
 import app.marlboroadvance.mpvex.domain.thumbnail.ThumbnailRepository
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import org.koin.compose.koinInject
+import app.marlboroadvance.mpvex.presentation.components.SheetChoiceGroup
+import app.marlboroadvance.mpvex.presentation.components.sheetRowColor
+import app.marlboroadvance.mpvex.presentation.components.sheetRowShapes
+import app.marlboroadvance.mpvex.ui.player.controls.PlayerChrome
+import app.marlboroadvance.mpvex.ui.theme.Spacing
 import java.io.File
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.koin.compose.koinInject
 
 /**
  * Every size, alpha and timing used by the playlist sheet, in one place.
@@ -99,28 +96,25 @@ private object PlaylistDimens {
   // --- Sheet frame --------------------------------------------------------
   val SideSheetMaxWidth = 400.dp
   const val SideSheetWidthFraction = 0.45f
-  val SideSheetTopPadding = Grid.smaller
-  val CompactListItemSpacing = Grid.extraSmall
   val CompactRowThumbnailWidth = 112.dp
 
   // --- Filter row ---------------------------------------------------------
-  val FilterPaddingHorizontal = Grid.small
-  val FilterPaddingVertical = Grid.smaller
+  val FilterPaddingHorizontal = Grid.medium
+  val FilterPaddingBottom = Grid.small
 
   // --- Now playing card ---------------------------------------------------
-  val CardPaddingHorizontal = Grid.small
-  val CardPaddingVertical = 2.dp
-  val CardContentPadding = Grid.smaller
-  val CardThumbnailWidth = 104.dp
+  val CardPaddingHorizontal = Grid.medium
+  val CardPaddingBottom = Grid.small
+  val CardContentPadding = Grid.small
+  val CardThumbnailWidth = 128.dp
 
   // --- List ---------------------------------------------------------------
-  val ListPaddingHorizontal = Grid.small
-  val ListPaddingTop = 2.dp
+  val ListPaddingHorizontal = Grid.medium
   val ListPaddingBottom = Grid.small
   val ListItemSpacing = 2.dp
 
   // --- Episode row --------------------------------------------------------
-  val RowPaddingHorizontal = Grid.smaller
+  val RowPaddingHorizontal = Grid.small
   val RowPaddingVertical = Grid.smaller
   val RowThumbnailWidth = 96.dp
   val RowStatusIconSize = 18.dp
@@ -219,7 +213,6 @@ fun PlaylistSheet(
         isM3UPlaylist,
         loadingItemIndex,
         modifier
-          .padding(top = PlaylistDimens.SideSheetTopPadding)
           .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
       )
     } else {
@@ -267,10 +260,9 @@ private fun PlaylistContent(
     PlaylistFilterRow(
       selected = filter,
       onSelect = { filter = it },
-      modifier = Modifier.padding(
-        horizontal = PlaylistDimens.FilterPaddingHorizontal,
-        vertical = PlaylistDimens.FilterPaddingVertical,
-      ),
+      modifier = Modifier
+        .padding(horizontal = PlaylistDimens.FilterPaddingHorizontal)
+        .padding(bottom = PlaylistDimens.FilterPaddingBottom),
     )
 
     if (current != null) {
@@ -291,7 +283,6 @@ private fun PlaylistContent(
         contentPadding = PaddingValues(
           start = PlaylistDimens.ListPaddingHorizontal,
           end = PlaylistDimens.ListPaddingHorizontal,
-          top = PlaylistDimens.ListPaddingTop,
           bottom = PlaylistDimens.ListPaddingBottom,
         ),
         verticalArrangement = Arrangement.spacedBy(PlaylistDimens.ListItemSpacing),
@@ -358,13 +349,13 @@ private fun CompactPlaylistContent(
         end = PlaylistDimens.ListPaddingHorizontal,
         bottom = PlaylistDimens.ListPaddingBottom,
       ),
-      verticalArrangement = Arrangement.spacedBy(PlaylistDimens.CompactListItemSpacing),
+      verticalArrangement = Arrangement.spacedBy(PlaylistDimens.ListItemSpacing),
     ) {
       item(key = "filter", contentType = "filter") {
         PlaylistFilterRow(
           selected = filter,
           onSelect = { filter = it },
-          modifier = Modifier.padding(vertical = PlaylistDimens.FilterPaddingVertical),
+          modifier = Modifier.padding(bottom = PlaylistDimens.FilterPaddingBottom),
         )
       }
       if (visible.isEmpty()) {
@@ -396,47 +387,21 @@ private fun PlaylistFilterRow(
   onSelect: (PlaylistFilter) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  Row(
-    modifier = modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-  ) {
-    PlaylistFilter.entries.forEachIndexed { index, option ->
-      ToggleButton(
-        checked = selected == option,
-        onCheckedChange = { onSelect(option) },
-        shapes = when (index) {
-          0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-          PlaylistFilter.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-          else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-        },
-        colors = ToggleButtonDefaults.colors(containerColor = sheetTonalContainerColor()),
-        modifier = Modifier
-          .weight(1f)
-          .minimumInteractiveComponentSize()
-          .semantics { role = Role.RadioButton },
-      ) {
-        Text(stringResource(option.labelRes), maxLines = 1)
-      }
-    }
-  }
+  SheetChoiceGroup(
+    options = PlaylistFilter.entries,
+    selected = selected,
+    onSelect = onSelect,
+    modifier = modifier,
+    label = { stringResource(it.labelRes) },
+  )
 }
 
 @Composable
 private fun PlaylistHeader(count: Int) {
   SheetHeader(
     title = stringResource(R.string.playlist_title),
-    trailing = {
-      Surface(shape = MaterialTheme.shapes.small, color = sheetTonalContainerColor()) {
-        Text(
-          text = count.toString(),
-          style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-          modifier = Modifier.padding(
-            horizontal = SheetDimens.CountPillPaddingHorizontal,
-            vertical = SheetDimens.CountPillPaddingVertical,
-          ),
-        )
-      }
-    },
+    subtitle = pluralStringResource(R.plurals.card_video_count, count, count),
+    subtitleIcon = R.drawable.ic_sym_playlist_play,
   )
 }
 
@@ -450,19 +415,17 @@ private fun NowPlayingCard(
 ) {
   val thumbnail = rememberPlaylistThumbnail(item, thumbnails, skipThumbnail)
   val haptics = LocalHapticFeedback.current
-  val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+  val contentColor = MaterialTheme.colorScheme.onSecondaryContainer
   SegmentedListItem(
     onClick = {
       haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
       onClick()
     },
-    shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.extraLarge),
+    shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.large),
     modifier = Modifier
       .fillMaxWidth()
-      .padding(
-        horizontal = PlaylistDimens.CardPaddingHorizontal,
-        vertical = PlaylistDimens.CardPaddingVertical,
-      ),
+      .padding(horizontal = PlaylistDimens.CardPaddingHorizontal)
+      .padding(bottom = PlaylistDimens.CardPaddingBottom),
     leadingContent = {
       Thumbnail(
         thumbnail = thumbnail,
@@ -475,7 +438,7 @@ private fun NowPlayingCard(
     supportingContent = item.detailsContent(),
     verticalAlignment = Alignment.CenterVertically,
     colors = ListItemDefaults.segmentedColors(
-      containerColor = MaterialTheme.colorScheme.primaryContainer,
+      containerColor = MaterialTheme.colorScheme.secondaryContainer,
       contentColor = contentColor,
       overlineContentColor = contentColor,
       supportingContentColor = contentColor,
@@ -484,7 +447,7 @@ private fun NowPlayingCard(
   ) {
     Text(
       text = item.title,
-      style = MaterialTheme.typography.titleSmallEmphasized,
+      style = MaterialTheme.typography.titleMedium,
       maxLines = 2,
       overflow = TextOverflow.Ellipsis,
     )
@@ -515,13 +478,13 @@ private fun PlaylistRow(
   } else {
     MaterialTheme.colorScheme.onSurfaceVariant
   }
-  val shapes = segmentedRowShapes(position)
+  val shapes = sheetRowShapes(position.index, position.count)
   SegmentedListItem(
     onClick = {
       haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
       onClick()
     },
-    shapes = if (isCurrent) shapes.copy(shape = shapes.selectedShape) else shapes,
+    shapes = shapes,
     modifier = Modifier
       .fillMaxWidth()
       .semantics { if (isCurrent) selected = true },
@@ -543,7 +506,6 @@ private fun PlaylistRow(
           Icon(
             imageVector = ImageVector.vectorResource(R.drawable.ic_sym_check_circle_fill),
             contentDescription = stringResource(R.string.playlist_filter_watched),
-            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(PlaylistDimens.RowStatusIconSize),
           )
         }
@@ -558,7 +520,7 @@ private fun PlaylistRow(
     supportingContent = item.detailsContent(),
     verticalAlignment = Alignment.CenterVertically,
     colors = ListItemDefaults.segmentedColors(
-      containerColor = if (isCurrent) MaterialTheme.colorScheme.secondaryContainer else sheetTonalContainerColor(),
+      containerColor = if (isCurrent) MaterialTheme.colorScheme.secondaryContainer else sheetRowColor(),
       contentColor = titleColor,
       overlineContentColor = detailsColor,
       supportingContentColor = detailsColor,

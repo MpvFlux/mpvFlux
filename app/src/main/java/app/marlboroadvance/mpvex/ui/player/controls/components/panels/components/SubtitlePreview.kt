@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.panels.components
 
+import `is`.xyz.mpv.MPVLib
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,15 +27,14 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.SheetDimens
 import androidx.compose.ui.unit.sp
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.SubtitlesPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.ui.player.controls.components.panels.SubtitlesBorderStyle
+import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.SheetDimens
 import app.marlboroadvance.mpvex.ui.theme.RobotoFontFamily
 import app.marlboroadvance.mpvex.ui.theme.spacing
-import `is`.xyz.mpv.MPVLib
 import org.koin.compose.koinInject
 
 // Video-pixel sizes from mpv are much larger than on-screen UI sizes; these keep the
@@ -87,8 +87,7 @@ fun SubtitlePreview(fontFamilies: Map<String, FontFamily?>, modifier: Modifier =
     modifier =
       modifier
         .fillMaxWidth()
-        .padding(horizontal = MaterialTheme.spacing.small)
-        .clip(MaterialTheme.shapes.largeIncreased)
+        .clip(MaterialTheme.shapes.large)
         .background(MaterialTheme.colorScheme.scrim.copy(alpha = SheetDimens.PreviewScrimAlpha))
         .heightIn(min = SheetDimens.PreviewMinHeight)
         .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.medium),

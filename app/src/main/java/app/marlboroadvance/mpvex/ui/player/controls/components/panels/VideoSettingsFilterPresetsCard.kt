@@ -1,43 +1,29 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.panels
 
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.graphics.vector.ImageVector
+import `is`.xyz.mpv.MPVLib
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.DecoderPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
-import app.marlboroadvance.mpvex.presentation.components.ExpandableCard
+import app.marlboroadvance.mpvex.presentation.components.SheetChip
 import app.marlboroadvance.mpvex.ui.player.FilterPreset
-import app.marlboroadvance.mpvex.ui.player.controls.CARDS_MAX_WIDTH
-import app.marlboroadvance.mpvex.ui.player.controls.panelCardsColors
 import app.marlboroadvance.mpvex.ui.theme.spacing
-import `is`.xyz.mpv.MPVLib
 import org.koin.compose.koinInject
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun VideoSettingsFilterPresetsCard(modifier: Modifier = Modifier) {
+fun VideoFilterPresets(modifier: Modifier = Modifier) {
   val decoderPreferences = koinInject<DecoderPreferences>()
-  var isExpanded by remember { mutableStateOf(true) }
 
   // Collect current filter values
   val brightness by decoderPreferences.brightnessFilter.collectAsState()
@@ -59,66 +45,42 @@ fun VideoSettingsFilterPresetsCard(modifier: Modifier = Modifier) {
     brightness == 0 && saturation == 0 && contrast == 0 && gamma == 0 && hue == 0 && sharpness == 0
   }
 
-  ExpandableCard(
-    isExpanded = isExpanded,
-    onExpand = { isExpanded = !isExpanded },
-    title = {
-      Row(
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
-      ) {
-        Icon(ImageVector.vectorResource(R.drawable.ic_sym_auto_awesome_fill), null)
-        Text(stringResource(R.string.filter_presets_ui))
-      }
-    },
-    colors = panelCardsColors(),
-    modifier = modifier.widthIn(max = CARDS_MAX_WIDTH),
-  ) {
-    Column(
-      modifier = Modifier.padding(vertical = MaterialTheme.spacing.smaller),
-      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-    ) {
-      FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-      ) {
-        FilterPreset.entries.forEach { preset ->
-          FilterChip(
-            selected = currentPreset == preset,
-            onClick = {
-              // Apply preset values to all filters
-              decoderPreferences.brightnessFilter.set(preset.brightness)
-              decoderPreferences.saturationFilter.set(preset.saturation)
-              decoderPreferences.contrastFilter.set(preset.contrast)
-              decoderPreferences.gammaFilter.set(preset.gamma)
-              decoderPreferences.hueFilter.set(preset.hue)
-              decoderPreferences.sharpnessFilter.set(preset.sharpness)
+  Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)) {
+      FilterPreset.entries.forEach { preset ->
+        SheetChip(
+          label = stringResource(preset.displayNameRes),
+          selected = currentPreset == preset,
+          onClick = {
+            // Apply preset values to all filters
+            decoderPreferences.brightnessFilter.set(preset.brightness)
+            decoderPreferences.saturationFilter.set(preset.saturation)
+            decoderPreferences.contrastFilter.set(preset.contrast)
+            decoderPreferences.gammaFilter.set(preset.gamma)
+            decoderPreferences.hueFilter.set(preset.hue)
+            decoderPreferences.sharpnessFilter.set(preset.sharpness)
 
-              // Apply to MPV
-              MPVLib.setPropertyInt("brightness", preset.brightness)
-              MPVLib.setPropertyInt("saturation", preset.saturation)
-              MPVLib.setPropertyInt("contrast", preset.contrast)
-              MPVLib.setPropertyInt("gamma", preset.gamma)
-              MPVLib.setPropertyInt("hue", preset.hue)
-              MPVLib.setPropertyInt("sharpen", preset.sharpness)
-            },
-            label = { Text(stringResource(preset.displayNameRes)) },
-            leadingIcon = null,
-          )
-        }
+            // Apply to MPV
+            MPVLib.setPropertyInt("brightness", preset.brightness)
+            MPVLib.setPropertyInt("saturation", preset.saturation)
+            MPVLib.setPropertyInt("contrast", preset.contrast)
+            MPVLib.setPropertyInt("gamma", preset.gamma)
+            MPVLib.setPropertyInt("hue", preset.hue)
+            MPVLib.setPropertyInt("sharpen", preset.sharpness)
+          },
+        )
       }
+    }
 
-      // Show description for selected preset
-      currentPreset?.let { preset ->
-        val presetDescription = stringResource(preset.descriptionRes)
-        if (presetDescription.isNotEmpty()) {
-          Text(
-            text = presetDescription,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = MaterialTheme.spacing.extraSmall),
-          )
-        }
+    // Show description for selected preset
+    currentPreset?.let { preset ->
+      val description = stringResource(preset.descriptionRes)
+      if (description.isNotEmpty()) {
+        Text(
+          text = description,
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
       }
     }
   }

@@ -1,16 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.dialogs
 
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.graphics.vector.ImageVector
 import android.text.format.DateUtils
-import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
-import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
-import app.marlboroadvance.mpvex.ui.theme.IconSize
-import app.marlboroadvance.mpvex.ui.theme.ComponentSize
-import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -20,52 +10,58 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.vectorResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.database.entities.PlaylistEntity
 import app.marlboroadvance.mpvex.database.repository.PlaylistRepository
 import app.marlboroadvance.mpvex.domain.media.model.Video
+import app.marlboroadvance.mpvex.presentation.components.SheetBadge
+import app.marlboroadvance.mpvex.presentation.components.SheetContent
+import app.marlboroadvance.mpvex.presentation.components.SheetPrimaryBadge
+import app.marlboroadvance.mpvex.presentation.components.SheetRow
+import app.marlboroadvance.mpvex.presentation.components.SheetRowAction
+import app.marlboroadvance.mpvex.presentation.components.SheetSectionLabel
+import app.marlboroadvance.mpvex.presentation.components.SheetTitleBar
+import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
+import app.marlboroadvance.mpvex.presentation.components.sheetRowSpacing
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
+import app.marlboroadvance.mpvex.ui.theme.ComponentSize
+import app.marlboroadvance.mpvex.ui.theme.spacing
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -181,59 +177,32 @@ fun AddToPlaylistSheet(
           },
         )
       } else {
-        Column(
-          modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = MaterialTheme.spacing.large)
-            .padding(bottom = MaterialTheme.spacing.larger),
-          verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
-        ) {
-          // Header Section
-          Column(modifier = Modifier.fillMaxWidth()) {
-            Text(
-              text = stringResource(R.string.add_to_playlist),
-              style = MaterialTheme.typography.titleLarge,
-            )
-            Text(
-              text = pluralStringResource(R.plurals.add_to_playlist_adding, videos.size, videos.size),
-              style = MaterialTheme.typography.bodyMedium,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-          }
+        SheetContent {
+          SheetTitleBar(
+            title = stringResource(R.string.add_to_playlist),
+            subtitle = pluralStringResource(R.plurals.add_to_playlist_adding, videos.size, videos.size),
+            subtitleIcon = R.drawable.ic_sym_movie_fill,
+          )
 
-          // Create new playlist button
-          OutlinedButton(
-            onClick = { isCreating = true },
-            modifier = Modifier.fillMaxWidth(),
-            shapes = ButtonDefaults.shapes(),
-          ) {
-            Icon(
-              imageVector = ImageVector.vectorResource(R.drawable.ic_sym_add_fill),
-              contentDescription = null,
-              modifier = Modifier.size(IconSize.small),
-            )
-            Spacer(modifier = Modifier.width(MaterialTheme.spacing.smaller))
-            Text(
-              text = stringResource(R.string.create_new_playlist),
-            )
-          }
+          SheetRow(
+            title = stringResource(R.string.create_new_playlist),
+            leading = { SheetPrimaryBadge(R.drawable.ic_sym_add_fill) },
+            highlighted = true,
+            action = SheetRowAction.Click { isCreating = true },
+          )
 
           // Existing playlists
           val loadedPlaylists = playlists
           if (loadedPlaylists == null) {
             // Nothing yet, so the "no playlists" message doesn't flash while loading.
           } else if (loadedPlaylists.isNotEmpty()) {
-            Text(
-              text = stringResource(R.string.existing_playlists),
-              style = MaterialTheme.typography.labelLarge,
-              color = MaterialTheme.colorScheme.primary,
-            )
+            SheetSectionLabel(stringResource(R.string.existing_playlists))
 
             LazyColumn(
-              modifier = Modifier.heightIn(max = ComponentSize.sheetListHeightTall),
-              verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-              contentPadding = PaddingValues(vertical = MaterialTheme.spacing.extraSmall),
+              modifier = Modifier
+                .heightIn(max = ComponentSize.sheetListHeightTall)
+                .clip(MaterialTheme.shapes.large),
+              verticalArrangement = sheetRowSpacing,
             ) {
               itemsIndexed(loadedPlaylists, key = { _, (playlist, _) -> playlist.id }, contentType = { _, _ -> "playlist" }) { index, (playlist, itemCount) ->
                 PlaylistRow(
@@ -262,43 +231,24 @@ private fun PlaylistRow(
   itemCount: Int,
   onClick: () -> Unit,
 ) {
-  SegmentedListItem(
-    onClick = onClick,
-    shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
-    colors = ListItemDefaults.segmentedColors(
-      containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-      leadingContentColor = MaterialTheme.colorScheme.primary,
+  SheetRow(
+    title = playlist.name,
+    titleMaxLines = 1,
+    supporting = stringResource(
+      R.string.playlist_row_subtitle,
+      pluralStringResource(R.plurals.card_video_count, itemCount, itemCount),
+      DateUtils.formatDateTime(
+        LocalContext.current,
+        playlist.updatedAt,
+        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_ABBREV_MONTH,
+      ),
     ),
-    modifier = Modifier.fillMaxWidth(),
-    leadingContent = {
-      Icon(
-        imageVector = ImageVector.vectorResource(R.drawable.ic_sym_playlist_play),
-        contentDescription = null,
-        modifier = Modifier.size(ComponentSize.container),
-      )
-    },
-    supportingContent = {
-      Text(
-        text = stringResource(
-          R.string.playlist_row_subtitle,
-          pluralStringResource(R.plurals.card_video_count, itemCount, itemCount),
-          DateUtils.formatDateTime(
-            LocalContext.current,
-            playlist.updatedAt,
-            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_ABBREV_MONTH,
-          ),
-        ),
-        style = MaterialTheme.typography.bodySmall,
-      )
-    },
-  ) {
-    Text(
-      text = playlist.name,
-      style = MaterialTheme.typography.titleMedium,
-      maxLines = 1,
-      overflow = TextOverflow.Ellipsis,
-    )
-  }
+    index = index,
+    count = count,
+    leading = { SheetBadge(R.drawable.ic_sym_playlist_play) },
+    trailing = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_add_fill), contentDescription = null) },
+    action = SheetRowAction.Click(onClick = onClick),
+  )
 }
 
 @Composable

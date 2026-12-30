@@ -1,37 +1,34 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.graphics.vector.ImageVector
+import `is`.xyz.mpv.MPVLib
 import android.content.Context
 import android.widget.Toast
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -39,31 +36,39 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
+import app.marlboroadvance.mpvex.presentation.components.SheetBadge
+import app.marlboroadvance.mpvex.presentation.components.SheetCard
+import app.marlboroadvance.mpvex.presentation.components.SheetIconButton
+import app.marlboroadvance.mpvex.presentation.components.SheetRow
+import app.marlboroadvance.mpvex.presentation.components.SheetRowAction
+import app.marlboroadvance.mpvex.presentation.components.sheetConnectedShapes
+import app.marlboroadvance.mpvex.presentation.components.sheetTonalColors
+import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
+import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
-import `is`.xyz.mpv.MPVLib
-import androidx.compose.material3.FilledTonalIconButton
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
-import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @Composable
 fun FrameNavigationSheet(
@@ -136,6 +141,17 @@ fun FrameNavigationSheet(
     title = stringResource(R.string.player_sheets_frame_navigation_title),
     onDismissRequest = onDismissRequest,
     dimBackground = false,
+    modifier = modifier,
+    trailing = {
+      // The side sheet has a close button of its own.
+      if (!LocalSheetShowsClose.current) {
+        SheetIconButton(
+          icon = R.drawable.ic_sym_close,
+          contentDescription = stringResource(R.string.close),
+          onClick = LocalOverlayDismiss.current,
+        )
+      }
+    },
   ) {
     FrameNavigationContent(
       onPreviousFrame = {
@@ -198,24 +214,13 @@ fun FrameNavigationSheet(
           }
         }
       },
-      title = {
-        Column {
-          // A side sheet has the title and close button in its header.
-          if (!LocalSheetShowsClose.current) {
-            FrameNavigationTitle(onClose = LocalOverlayDismiss.current)
-          }
-          IncludeSubsToggle(
-            includeSubs = includeSubtitlesInSnapshot,
-            setIncludeSubs = { checked ->
-              includeSubtitlesInSnapshot = checked
-              coroutineScope.launch {
-                playerPreferences.includeSubtitlesInSnapshot.set(checked)
-              }
-            },
-          )
+      includeSubtitles = includeSubtitlesInSnapshot,
+      onIncludeSubtitlesChange = { checked ->
+        includeSubtitlesInSnapshot = checked
+        coroutineScope.launch {
+          playerPreferences.includeSubtitlesInSnapshot.set(checked)
         }
       },
-      modifier = modifier,
     )
   }
 }
@@ -235,8 +240,8 @@ private fun FrameNavigationContent(
   duration: Float,
   pos: Float,
   onSeekTo: (Int, Boolean) -> Unit,
-  title: @Composable () -> Unit,
-  modifier: Modifier = Modifier,
+  includeSubtitles: Boolean,
+  onIncludeSubtitlesChange: (Boolean) -> Unit,
 ) {
   // Seekbar state management
   var userSliderPosition by remember { mutableFloatStateOf(0f) }
@@ -262,222 +267,140 @@ private fun FrameNavigationContent(
       .collect { if (sliderState.value != it) sliderState.value = it }
   }
 
-  Column(
-    modifier
-      .fillMaxWidth()
-      .verticalScroll(rememberScrollState())
-      .padding(
-        horizontal = MaterialTheme.spacing.medium,
-        vertical = MaterialTheme.spacing.smaller,
-      ),
-    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-  ) {
-    title()
-
-    val sliderLabel = stringResource(R.string.player_sheets_frame_navigation_title)
+  val sliderLabel = stringResource(R.string.player_sheets_frame_navigation_title)
+  SheetCard {
+    FrameInfo(currentFrame, totalFrames, timestamp)
     // Video seeking slider
-    Column(
-      horizontalAlignment = Alignment.CenterHorizontally,
-      modifier = Modifier.fillMaxWidth(),
-    ) {
-      Slider(
-        state = sliderState,
-        onValueChange = { newValue ->
-          if (!isSeeking) isSeeking = true
-          userSliderPosition = newValue.coerceIn(0f, 1f)
-          sliderState.value = userSliderPosition
-          // Optional live-seek for responsiveness
-          val newPosition = (userSliderPosition * duration).toInt()
-          onSeekTo(newPosition, false)
-        },
-        onValueChangeFinished = {
-          // Commit final seek and return control to player updates
-          val finalPosition = (userSliderPosition * duration).toInt()
-          onSeekTo(finalPosition, true)
-          isSeeking = false
-        },
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = sliderLabel },
-      )
-    }
-
-    FrameInfoDisplay(currentFrame, totalFrames, timestamp)
-
-    ControlButtons(
-      onPreviousFrame = onPreviousFrame,
-      onPlayPause = onPlayPause,
-      isPaused = isPaused,
-      onNextFrame = onNextFrame,
-      onSnapshot = onSnapshot,
-      isSnapshotLoading = isSnapshotLoading,
-      isFrameStepping = isFrameStepping,
-      modifier = Modifier.align(Alignment.CenterHorizontally),
+    Slider(
+      state = sliderState,
+      onValueChange = { newValue ->
+        if (!isSeeking) isSeeking = true
+        userSliderPosition = newValue.coerceIn(0f, 1f)
+        sliderState.value = userSliderPosition
+        // Optional live-seek for responsiveness
+        val newPosition = (userSliderPosition * duration).toInt()
+        onSeekTo(newPosition, false)
+      },
+      onValueChangeFinished = {
+        // Commit final seek and return control to player updates
+        val finalPosition = (userSliderPosition * duration).toInt()
+        onSeekTo(finalPosition, true)
+        isSeeking = false
+      },
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(top = MaterialTheme.spacing.small)
+        .semantics { contentDescription = sliderLabel },
     )
   }
-}
 
-@Composable
-private fun FrameInfoDisplay(
-  currentFrame: Int,
-  totalFrames: Int,
-  timestamp: String,
-) {
-  Column(
-    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
-  ) {
-    Row(
-      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Text(
-        text = stringResource(R.string.player_frame_navigation_frame_label),
-        style = MaterialTheme.typography.bodyMediumEmphasized,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-      Text(
-        text =
-          if (totalFrames > 0) {
-            "$currentFrame / $totalFrames"
-          } else {
-            "$currentFrame"
-          },
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurface,
-      )
-    }
-    Row(
-      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Text(
-        text = stringResource(R.string.player_frame_navigation_timestamp_label),
-        style = MaterialTheme.typography.bodyMediumEmphasized,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-      Text(
-        text = timestamp,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurface,
-      )
-    }
-  }
-}
-
-@Composable
-private fun ControlButtons(
-  onPreviousFrame: () -> Unit,
-  onPlayPause: () -> Unit,
-  isPaused: Boolean,
-  onNextFrame: () -> Unit,
-  onSnapshot: () -> Unit,
-  isSnapshotLoading: Boolean,
-  isFrameStepping: Boolean,
-  modifier: Modifier = Modifier,
-) {
   val enabled = !isSnapshotLoading && !isFrameStepping
   Row(
-    modifier = modifier,
-    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-    verticalAlignment = Alignment.CenterVertically,
+    modifier = Modifier
+      .fillMaxWidth()
+      .padding(vertical = MaterialTheme.spacing.small),
+    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
   ) {
     ControlButton(
-      icon = ImageVector.vectorResource(R.drawable.ic_sym_fast_rewind_fill),
+      icon = R.drawable.ic_sym_fast_rewind_fill,
       label = stringResource(R.string.cd_frame_back),
       onClick = onPreviousFrame,
       enabled = enabled,
+      index = 0,
     )
     ControlButton(
-      icon = ImageVector.vectorResource(if (isPaused) R.drawable.ic_sym_play_arrow_fill else R.drawable.ic_sym_pause_fill),
+      icon = if (isPaused) R.drawable.ic_sym_play_arrow_fill else R.drawable.ic_sym_pause_fill,
       label = stringResource(if (isPaused) R.string.cd_play else R.string.cd_pause),
       onClick = onPlayPause,
       enabled = enabled,
+      index = 1,
+      primary = true,
     )
     ControlButton(
-      icon = ImageVector.vectorResource(R.drawable.ic_sym_fast_forward_fill),
+      icon = R.drawable.ic_sym_fast_forward_fill,
       label = stringResource(R.string.cd_frame_forward),
       onClick = onNextFrame,
       enabled = enabled,
+      index = 2,
     )
-    ControlButton(
-      icon = ImageVector.vectorResource(R.drawable.ic_sym_photo_camera_fill),
-      label = stringResource(R.string.cd_take_snapshot),
-      onClick = onSnapshot,
-      enabled = enabled,
-      loading = isSnapshotLoading,
+  }
+
+  SheetRow(
+    title = stringResource(R.string.player_sheets_frame_navigation_include_subtitles),
+    titleStyle = MaterialTheme.typography.bodyLarge,
+    leading = { SheetBadge(R.drawable.ic_sym_subtitles_fill) },
+    action = SheetRowAction.Toggle(includeSubtitles, onIncludeSubtitlesChange),
+  )
+
+  FilledTonalButton(
+    onClick = onSnapshot,
+    enabled = enabled,
+    shapes = ButtonDefaults.shapes(),
+    modifier = Modifier
+      .padding(top = MaterialTheme.spacing.small)
+      .fillMaxWidth()
+      .heightIn(min = ComponentSize.containerLarge),
+  ) {
+    if (isSnapshotLoading) {
+      LoadingIndicator(modifier = Modifier.size(IconSize.medium))
+    } else {
+      Icon(
+        ImageVector.vectorResource(R.drawable.ic_sym_photo_camera_fill),
+        contentDescription = null,
+        modifier = Modifier.size(IconSize.small),
+      )
+    }
+    Spacer(Modifier.width(MaterialTheme.spacing.smaller))
+    Text(stringResource(R.string.frame_navigation_take_snapshot))
+  }
+}
+
+/** Timestamp and frame number on one line. */
+@Composable
+private fun FrameInfo(currentFrame: Int, totalFrames: Int, timestamp: String) {
+  val timestampLabel = stringResource(R.string.player_frame_navigation_timestamp_label)
+  val frameLabel = stringResource(R.string.player_frame_navigation_frame_label)
+  val frame = if (totalFrames > 0) "$currentFrame / $totalFrames" else "$currentFrame"
+  Row(verticalAlignment = Alignment.CenterVertically) {
+    Text(
+      text = timestamp,
+      style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+      modifier = Modifier
+        .weight(1f)
+        .semantics { contentDescription = timestampLabel + timestamp },
+    )
+    Text(
+      text = frame,
+      style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.semantics { contentDescription = frameLabel + frame },
     )
   }
 }
 
 @Composable
-private fun ControlButton(
-  icon: ImageVector,
+private fun RowScope.ControlButton(
+  @DrawableRes icon: Int,
   label: String,
   onClick: () -> Unit,
   enabled: Boolean,
-  loading: Boolean = false,
+  index: Int,
+  primary: Boolean = false,
 ) {
-  FilledTonalIconButton(
+  val shapes = sheetConnectedShapes(index, count = 3)
+  FilledTonalButton(
     onClick = onClick,
-    modifier = Modifier.size(ComponentSize.containerHero),
+    modifier = Modifier
+      .weight(1f)
+      .heightIn(min = ComponentSize.containerHero),
     enabled = enabled,
-    shapes = IconButtonDefaults.shapes(),
+    shapes = ButtonDefaults.shapes(shape = shapes.shape, pressedShape = shapes.pressedShape),
+    colors = if (primary) ButtonDefaults.buttonColors() else sheetTonalColors(),
   ) {
-    if (loading) {
-      LoadingIndicator(modifier = Modifier.size(MaterialTheme.spacing.larger))
-    } else {
-      Icon(icon, contentDescription = label, modifier = Modifier.size(MaterialTheme.spacing.larger))
-    }
-  }
-}
-
-@Composable
-private fun FrameNavigationTitle(
-  onClose: () -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  Row(
-    modifier = modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.SpaceBetween,
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Text(
-      stringResource(R.string.player_sheets_frame_navigation_title),
-      style = MaterialTheme.typography.headlineMedium,
-    )
-    IconButton(onClose, shapes = IconButtonDefaults.shapes()) {
-      Icon(
-        ImageVector.vectorResource(R.drawable.ic_sym_close),
-        stringResource(R.string.close),
-        modifier = Modifier.size(MaterialTheme.spacing.larger),
-      )
-    }
-  }
-}
-
-@Composable
-private fun IncludeSubsToggle(
-  includeSubs: Boolean,
-  setIncludeSubs: (Boolean) -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  Row(
-    modifier =
-      modifier
-        .fillMaxWidth()
-        // The whole row toggles, and the label becomes the switch's name for TalkBack.
-        .toggleable(value = includeSubs, role = Role.Switch, onValueChange = setIncludeSubs)
-        .heightIn(min = MaterialTheme.spacing.extraLarge)
-        .padding(bottom = MaterialTheme.spacing.extraSmall),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.Start,
-  ) {
-    Switch(
-      checked = includeSubs,
-      onCheckedChange = null,
-    )
-    Text(
-      text = stringResource(R.string.player_sheets_frame_navigation_include_subtitles),
-      style = MaterialTheme.typography.bodyMedium,
-      modifier = Modifier.padding(start = MaterialTheme.spacing.smaller),
+    Icon(
+      ImageVector.vectorResource(icon),
+      contentDescription = label,
+      modifier = Modifier.size(IconSize.large),
     )
   }
 }

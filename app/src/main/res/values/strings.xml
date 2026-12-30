@@ -423,9 +423,6 @@
   <string name="player_sheets_filters_warning">Some filters may not work on your current video driver</string>
   <string name="player_sheets_speed_slider_label">Speed</string>
   <string name="player_sheets_speed_make_default">Make default speed</string>
-  <string name="player_sheets_decoder_formatted" formatted="false">%s (%s)</string>
-  <string name="numeric_chooser_value_too_big">Value too big</string>
-  <string name="numeric_chooser_value_too_small">Value too small</string>
   <string name="player_sheets_more_title">More</string>
   <string name="player_sheets_stats_page_title">Default statistics page</string>
   <string name="player_sheets_stats_page_chip">Page %d</string>
@@ -891,10 +888,6 @@
   <string name="cd_clear_ab_loop">Clear A-B loop</string>
   <string name="cd_decrease_speed">Decrease speed</string>
   <string name="cd_increase_speed">Increase speed</string>
-  <string name="cd_increase_value">Increase value</string>
-  <string name="cd_decrease_value">Decrease value</string>
-  <string name="cd_expand">Expand</string>
-  <string name="cd_collapse">Collapse</string>
   <string name="cd_seek_back_10">Back 10 seconds</string>
   <string name="cd_seek_forward_10">Forward 10 seconds</string>
   <string name="cd_reorder">Reorder</string>
@@ -921,11 +914,8 @@
   <string name="copy_op_file_progress">File %1$d of %2$d</string>
   <string name="dismiss">Dismiss</string>
   <string name="copy_op_cancelled">Operation cancelled</string>
-  <string name="copy_op_completed">Operation completed successfully!</string>
   <string name="delete_sheet_title_files">Delete Files</string>
   <string name="delete_sheet_title_history">Remove from History</string>
-  <string name="delete_sheet_warning_files">This will permanently delete the original video file(s) from your device storage. This action cannot be undone.</string>
-  <string name="delete_sheet_warning_history">This will remove the selected items from your recently played list. The original video files will not be deleted.</string>
   <string name="delete_sheet_also_delete_files">Also delete original file(s)</string>
   <string name="create_new_playlist">Create new playlist</string>
   <string name="existing_playlists">Existing Playlists</string>
@@ -1062,30 +1052,18 @@
   <string name="now_playing">NOW PLAYING</string>
   <string name="filter_presets_ui">Filter Presets</string>
   <string name="aspect_ratio">Aspect Ratio</string>
-  <string name="presets">Presets</string>
-  <string name="add_custom_ratio">Add Custom Ratio (e.g. 16:9)</string>
   <string name="failed_create_screenshot">Failed to create screenshot</string>
   <string name="failed_save_snapshot">Failed to save snapshot: %1$s</string>
   <string name="quick_presets">Quick Presets</string>
   <string name="audio_channels">Channels</string>
-  <string name="show_verified_only">Show Verified Only</string>
   <string name="verified_sync">Verified Sync</string>
   <string name="season">Season</string>
-  <string name="episode_short">Ep</string>
   <string name="season_number">Season %1$d</string>
-  <string name="season_number_short">S%1$d</string>
-  <string name="episode_number">Ep %1$d</string>
-  <string name="episode_number_short">E%1$d</string>
-  <string name="subtitle_verified_matches">Verified matches (%1$d)</string>
-  <string name="subtitle_verified_matches_and_others">Verified matches (%1$d) + others</string>
   <string name="subtitle_online_results">Online results (%1$d)</string>
   <string name="subtitle_perfect_sync">Perfect sync</string>
   <string name="decrease_zoom">Decrease zoom</string>
   <string name="increase_zoom">Increase zoom</string>
   <string name="pan_and_zoom">Pan &amp; Zoom</string>
-  <string name="copy_op_overall_progress">Overall Progress</string>
-  <string name="copy_op_total_files">Total Files</string>
-  <string name="copy_op_total_size">Total size</string>
   <string name="about_metric_android">Android</string>
   <string name="about_metric_device">Device</string>
   <string name="about_metric_hardware">Hardware</string>
@@ -1118,8 +1096,8 @@
   <string name="view_toggle_framerate">Framerate</string>
   <string name="view_toggle_decoder">Decoder</string>
   <string name="view_toggle_progress_bar">Progress Bar</string>
-  <string name="track_header_embedded">EMBEDDED</string>
-  <string name="track_header_external">EXTERNAL</string>
+  <string name="track_header_embedded">Embedded</string>
+  <string name="track_header_external">External</string>
   <string name="track_action_style">Style</string>
   <string name="track_action_sync">Sync</string>
   <string name="track_action_add_track">Add Track</string>
@@ -1127,10 +1105,6 @@
   <plurals name="delete_sheet_selected_count">
     <item quantity="one">%1$d item selected</item>
     <item quantity="other">%1$d items selected</item>
-  </plurals>
-  <plurals name="delete_dialog_warning">
-    <item quantity="one">This action cannot be undone. The selected item will be permanently deleted.</item>
-    <item quantity="other">This action cannot be undone. The selected items will be permanently deleted.</item>
   </plurals>
   <plurals name="add_to_playlist_adding">
     <item quantity="one">Adding %1$d video</item>
@@ -1239,7 +1213,6 @@
   <string name="extract_audio_no_tracks">This video has no audio track.</string>
   <string name="extract_audio_track">Audio track</string>
   <string name="extract_audio_track_number">Track %1$d</string>
-  <string name="extract_audio_output">File</string>
   <string name="extract_audio_format_unsupported">%1$s audio can\'t be extracted. Only AAC, Opus and MP3 audio can be saved.</string>
   <string name="extract_audio_needs_android_10">%1$s audio needs Android 10 or newer</string>
   <string name="extract_audio_extracting">Extracting audio</string>
@@ -1257,13 +1230,11 @@
   <string name="extract_audio_stopped_title">Extraction stopped</string>
   <string name="extract_audio_stopped_message">No file was saved. The partial audio was deleted.</string>
   <string name="extract_audio_paused">Paused</string>
-  <string name="extract_audio_paused_at">Paused at %1$d%%</string>
   <string name="extract_audio_info_size">Size</string>
   <string name="extract_audio_info_duration">Duration</string>
   <string name="extract_audio_info_format">Format</string>
   <string name="extract_audio_info_channels">Channels</string>
   <string name="extract_audio_info_language">Language</string>
-  <string name="extract_audio_info_source">Source video</string>
   <string name="extract_audio_info_folder">Saved to</string>
   <string name="audio_extract_elapsed_under_second">&lt;1 s</string>
   <string name="audio_extract_elapsed_seconds">%1$d s</string>
@@ -1357,7 +1328,6 @@
     <item quantity="other">%1$d folders hidden</item>
   </plurals>
   <!-- Player: long-press discoverability -->
-  <string name="player_sheets_more_quick_access">Quick access</string>
   <string name="player_hint_long_press_aspect_ratio">Tip: long-press for all aspect ratios</string>
   <string name="player_hint_long_press_frame_navigation">Tip: long-press for frame navigation</string>
   <!-- Player: on-screen messages -->
@@ -1447,7 +1417,6 @@
   <string name="copy_op_copying_files">Copying files</string>
   <string name="copy_op_moving_files">Moving files</string>
   <!-- Folder picker title. %1$s is the action, e.g. "Move to". -->
-  <string name="folder_picker_title_format">%1$s:</string>
   <!-- Playlist row subtitle. %1$s is the video count label, %2$s the last-updated date. -->
   <string name="playlist_row_subtitle">%1$s • %2$s</string>
   <!-- Player toasts. %1$s is a file name or an error message. -->
@@ -1599,4 +1568,21 @@
   <string name="subtitle_error_key_paused">Wyzie has put your API key on hold.</string>
   <string name="wyzie_key_url" translatable="false">https://sub.wyzie.io/redeem</string>
   <string name="pref_advanced_clear_folder">Clear folder</string>
+  <string name="delete_cannot_undo">This action cannot be undone</string>
+  <string name="delete_sheet_files_kept">The videos stay on your phone</string>
+  <string name="delete_sheet_files_deleted">The videos will be deleted from your phone. This action cannot be undone.</string>
+  <string name="clear_text">Clear text</string>
+  <string name="copy_op_files_copied">Files copied</string>
+  <string name="copy_op_files_moved">Files moved</string>
+  <plurals name="copy_op_summary">
+    <item quantity="one">%1$d file · %2$s</item>
+    <item quantity="other">%1$d files · %2$s</item>
+  </plurals>
+  <string name="decoder_auto_summary">Hardware when the phone supports it</string>
+  <string name="frame_navigation_take_snapshot">Take snapshot</string>
+  <string name="sub_phone_font_short_summary">SRT and VTT only</string>
+  <string name="subtitle_verified">Verified</string>
+  <string name="episode_number_full">Episode %1$d</string>
+  <string name="search_subtitles">Search subtitles</string>
+  <string name="episode">Episode</string>
 </resources>

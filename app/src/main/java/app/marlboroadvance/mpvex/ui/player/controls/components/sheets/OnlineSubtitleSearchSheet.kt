@@ -2,32 +2,72 @@
 
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.SelectableDropdownMenuItem
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
+import app.marlboroadvance.mpvex.presentation.components.SheetChip
+import app.marlboroadvance.mpvex.presentation.components.SheetRow
+import app.marlboroadvance.mpvex.presentation.components.SheetRowAction
+import app.marlboroadvance.mpvex.presentation.components.SheetSectionLabel
+import app.marlboroadvance.mpvex.presentation.components.sheetConnectedShapes
+import app.marlboroadvance.mpvex.presentation.components.sheetRowSpacing
+import app.marlboroadvance.mpvex.presentation.components.sheetTextFieldColors
+import app.marlboroadvance.mpvex.presentation.components.sheetTonalColors
+import app.marlboroadvance.mpvex.repository.wyzie.WyzieEpisode
+import app.marlboroadvance.mpvex.repository.wyzie.WyzieSeason
 import app.marlboroadvance.mpvex.repository.wyzie.WyzieSubtitle
+import app.marlboroadvance.mpvex.repository.wyzie.WyzieTmdbResult
+import app.marlboroadvance.mpvex.repository.wyzie.WyzieTvShowDetails
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
@@ -39,9 +79,8 @@ import kotlinx.coroutines.delay
 
 sealed class OnlineSubtitleItem {
   data class OnlineTrack(val subtitle: WyzieSubtitle, val position: RowPosition) : OnlineSubtitleItem()
-  /** Section header. [verifiedOnly] is the "Show Verified Only" filter. */
-  data class Header(val verifiedCount: Int, val totalCount: Int, val verifiedOnly: Boolean) : OnlineSubtitleItem()
-  object Divider : OnlineSubtitleItem()
+  /** Section header; [canFilter] adds the "Verified" filter. */
+  data class Header(val count: Int, val canFilter: Boolean) : OnlineSubtitleItem()
   data object NoResults : OnlineSubtitleItem()
 }
 
@@ -51,28 +90,26 @@ fun OnlineSubtitleSearchSheet(
   isSearching: Boolean = false,
   isDownloading: Boolean = false,
   searchResults: ImmutableList<WyzieSubtitle> = emptyList<WyzieSubtitle>().toImmutableList(),
-  isOnlineSectionExpanded: Boolean = true,
-  onToggleOnlineSection: () -> Unit = {},
   modifier: Modifier = Modifier,
   mediaTitle: String = "",
   // Autocomplete & Series Selection
-  mediaSearchResults: ImmutableList<app.marlboroadvance.mpvex.repository.wyzie.WyzieTmdbResult> = emptyList<app.marlboroadvance.mpvex.repository.wyzie.WyzieTmdbResult>().toImmutableList(),
+  mediaSearchResults: ImmutableList<WyzieTmdbResult> = emptyList<WyzieTmdbResult>().toImmutableList(),
   isSearchingMedia: Boolean = false,
   onSearchMedia: (String) -> Unit = {},
-  onSelectMedia: (app.marlboroadvance.mpvex.repository.wyzie.WyzieTmdbResult) -> Unit = {},
-  selectedTvShow: app.marlboroadvance.mpvex.repository.wyzie.WyzieTvShowDetails? = null,
+  onSelectMedia: (WyzieTmdbResult) -> Unit = {},
+  selectedTvShow: WyzieTvShowDetails? = null,
   isFetchingTvDetails: Boolean = false,
-  selectedSeason: app.marlboroadvance.mpvex.repository.wyzie.WyzieSeason? = null,
-  onSelectSeason: (app.marlboroadvance.mpvex.repository.wyzie.WyzieSeason) -> Unit = {},
-  seasonEpisodes: ImmutableList<app.marlboroadvance.mpvex.repository.wyzie.WyzieEpisode> = emptyList<app.marlboroadvance.mpvex.repository.wyzie.WyzieEpisode>().toImmutableList(),
+  selectedSeason: WyzieSeason? = null,
+  onSelectSeason: (WyzieSeason) -> Unit = {},
+  seasonEpisodes: ImmutableList<WyzieEpisode> = emptyList<WyzieEpisode>().toImmutableList(),
   isFetchingEpisodes: Boolean = false,
-  selectedEpisode: app.marlboroadvance.mpvex.repository.wyzie.WyzieEpisode? = null,
-  onSelectEpisode: (app.marlboroadvance.mpvex.repository.wyzie.WyzieEpisode) -> Unit = {},
+  selectedEpisode: WyzieEpisode? = null,
+  onSelectEpisode: (WyzieEpisode) -> Unit = {},
   onClearMediaSelection: () -> Unit = {},
 ) {
   var showVerifiedOnly by remember { mutableStateOf(false) }
 
-  val items = remember(searchResults, isSearching, isOnlineSectionExpanded, showVerifiedOnly) {
+  val items = remember(searchResults, isSearching, showVerifiedOnly) {
     val list = mutableListOf<OnlineSubtitleItem>()
     
     val filteredResults = if (showVerifiedOnly) {
@@ -81,18 +118,14 @@ fun OnlineSubtitleSearchSheet(
         searchResults
     }
 
-    // Online Search Results section
-    if (filteredResults.isNotEmpty() || isSearching) {
-        val hashMatches = filteredResults.count { it.isHashMatch }
-        list.add(OnlineSubtitleItem.Header(hashMatches, filteredResults.size, showVerifiedOnly))
-        
-        if (isOnlineSectionExpanded) {
-            list.addAll(
-              filteredResults.mapIndexed { i, result ->
-                OnlineSubtitleItem.OnlineTrack(result, rowPosition(i, filteredResults.size))
-              },
-            )
-        }
+    // Online Search Results section. Without matches the header stays, so the filter can be turned off.
+    if (filteredResults.isNotEmpty() || isSearching || showVerifiedOnly) {
+        list.add(OnlineSubtitleItem.Header(filteredResults.size, canFilter = searchResults.any { it.isHashMatch }))
+        list.addAll(
+          filteredResults.mapIndexed { i, result ->
+            OnlineSubtitleItem.OnlineTrack(result, rowPosition(i, filteredResults.size))
+          },
+        )
     }
 
     list.toImmutableList()
@@ -137,167 +170,116 @@ fun OnlineSubtitleSearchSheet(
       // We removed the LaunchedEffect that automatically triggered search here.
       // Search is now manual via the search icon or keyboard.
       
-      Column(
-        modifier = Modifier.padding(top = MaterialTheme.spacing.medium)
-      ) {
-        // Detected info chip
-        if (detectedInfo.isNotBlank() && mediaInfo.title.isNotBlank()) {
-          Row(
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(horizontal = MaterialTheme.spacing.medium)
-              .padding(bottom = MaterialTheme.spacing.extraSmall),
-            verticalAlignment = Alignment.CenterVertically
-          ) {
-            Icon(
-              ImageVector.vectorResource(R.drawable.ic_sym_auto_fix_high_fill),
-              contentDescription = null,
-              modifier = Modifier.size(OnlineSheetDimens.InlineIconSize),
-              tint = MaterialTheme.colorScheme.primary
-            )
-            Spacer(Modifier.width(MaterialTheme.spacing.extraSmall))
-            Text(
-              text = detectedInfo,
-              style = MaterialTheme.typography.labelSmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-              maxLines = 1,
-              modifier = Modifier.basicMarquee()
-            )
-          }
+      fun search() {
+        if (searchQuery.isNotBlank()) {
+          hasSearched = true
+          onSearchMedia(searchQuery)
         }
-        Row(
+        keyboardController?.hide()
+      }
+
+      Column {
+        SheetHeader(
+          title = stringResource(R.string.search_subtitles),
+          subtitle = detectedInfo.takeIf { it.isNotBlank() && mediaInfo.title.isNotBlank() },
+          subtitleIcon = R.drawable.ic_sym_auto_fix_high_fill,
+        )
+        TextField(
+          value = searchQuery,
+          onValueChange = { searchQuery = it },
           modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.smaller),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-        ) {
-          TextField(
-            value = searchQuery,
-            onValueChange = { 
-              searchQuery = it
-            },
-            modifier = Modifier.weight(1f),
-            placeholder = { Text(stringResource(R.string.pref_subtitles_search_online)) },
-            leadingIcon = {
-              IconButton(onClick = { 
-                searchQuery = mediaInfo.title
-              }, shapes = IconButtonDefaults.shapes()) {
-                Icon(ImageVector.vectorResource(R.drawable.ic_sym_auto_fix_high_fill), stringResource(R.string.cd_use_video_title), tint = MaterialTheme.colorScheme.primary)
+            .padding(horizontal = MaterialTheme.spacing.medium),
+          placeholder = { Text(stringResource(R.string.pref_subtitles_search_online)) },
+          // Offers the name found in the video's title once the text differs from it.
+          leadingIcon = if (mediaInfo.title.isNotBlank() && searchQuery != mediaInfo.title) {
+            {
+              IconButton(onClick = { searchQuery = mediaInfo.title }, shapes = IconButtonDefaults.shapes()) {
+                Icon(ImageVector.vectorResource(R.drawable.ic_sym_auto_fix_high_fill), stringResource(R.string.cd_use_video_title))
               }
-            },
-            trailingIcon = {
-              Row(verticalAlignment = Alignment.CenterVertically) {
-                if (searchQuery.isNotEmpty()) {
-                  IconButton(onClick = { 
+            }
+          } else {
+            null
+          },
+          trailingIcon = {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              modifier = Modifier.padding(end = MaterialTheme.spacing.extraSmall),
+            ) {
+              if (searchQuery.isNotEmpty()) {
+                IconButton(
+                  onClick = {
                     searchQuery = ""
                     onClearMediaSelection()
-                  }, shapes = IconButtonDefaults.shapes()) {
-                    Icon(ImageVector.vectorResource(R.drawable.ic_sym_close), stringResource(R.string.cd_clear_search))
-                  }
-                }
-                if (isSearching || isDownloading || isSearchingMedia) {
-                  LoadingIndicator(modifier = Modifier.size(MaterialTheme.spacing.large))
-                  Spacer(Modifier.width(MaterialTheme.spacing.smaller))
-                }
-
-                // Verified Only Toggle
-                val hasHashMatches = remember(searchResults) { searchResults.any { it.isHashMatch } }
-                if (hasHashMatches || showVerifiedOnly) {
-                    IconToggleButton(
-                      checked = showVerifiedOnly,
-                      onCheckedChange = { showVerifiedOnly = it },
-                      shapes = IconButtonDefaults.toggleableShapes(),
-                    ) {
-                      Icon(
-                          if (showVerifiedOnly) ImageVector.vectorResource(R.drawable.ic_sym_verified_fill) else ImageVector.vectorResource(R.drawable.ic_sym_filter_list_fill),
-                          contentDescription = stringResource(R.string.show_verified_only),
-                          tint = if (showVerifiedOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                      )
-                    }
-                }
-
-                IconButton(onClick = {
-                  if (searchQuery.isNotBlank()) {
-                    hasSearched = true
-                    onSearchMedia(searchQuery)
-                  }
-                  keyboardController?.hide()
-                }, shapes = IconButtonDefaults.shapes()) {
-                  Icon(ImageVector.vectorResource(R.drawable.ic_sym_search_fill), stringResource(R.string.settings_search_title), tint = MaterialTheme.colorScheme.primary)
+                  },
+                  shapes = IconButtonDefaults.shapes(),
+                ) {
+                  Icon(ImageVector.vectorResource(R.drawable.ic_sym_close), stringResource(R.string.cd_clear_search))
                 }
               }
-            },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = {
-              if (searchQuery.isNotBlank()) {
-                hasSearched = true
-                onSearchMedia(searchQuery)
+              if (isSearching || isDownloading || isSearchingMedia) {
+                LoadingIndicator(modifier = Modifier.size(ComponentSize.container))
+              } else {
+                FilledIconButton(onClick = { search() }, shapes = IconButtonDefaults.shapes()) {
+                  Icon(ImageVector.vectorResource(R.drawable.ic_sym_search_fill), stringResource(R.string.settings_search_title))
+                }
               }
-              keyboardController?.hide()
-            }),
-            shape = CircleShape,
-            colors = TextFieldDefaults.colors(
-              focusedContainerColor = sheetTonalContainerColor(),
-              unfocusedContainerColor = sheetTonalContainerColor(),
-              focusedIndicatorColor = Color.Transparent,
-              unfocusedIndicatorColor = Color.Transparent,
-              disabledIndicatorColor = Color.Transparent,
-            )
-          )
-          SheetCloseButton()
-        }
+            }
+          },
+          singleLine = true,
+          keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+          keyboardActions = KeyboardActions(onSearch = { search() }),
+          shape = MaterialTheme.shapes.large,
+          colors = sheetTextFieldColors(),
+        )
 
         // Autocomplete Results
         if (mediaSearchResults.isNotEmpty()) {
-          Surface(
+          LazyColumn(
             modifier = Modifier
               .fillMaxWidth()
               .padding(horizontal = MaterialTheme.spacing.medium)
-              .heightIn(max = OnlineSheetDimens.ResultsMaxHeight),
-            shape = MaterialTheme.shapes.large,
-            color = sheetTonalContainerColor()
+              .padding(top = MaterialTheme.spacing.small)
+              .heightIn(max = OnlineSheetDimens.ResultsMaxHeight)
+              .clip(MaterialTheme.shapes.large),
+            verticalArrangement = sheetRowSpacing,
           ) {
-            androidx.compose.foundation.lazy.LazyColumn {
-              items(mediaSearchResults.size, key = { mediaSearchResults[it].id }, contentType = { "result" }) { index ->
-                val result = mediaSearchResults[index]
-                TmdbResultRow(
-                  result = result,
-                  onClick = { 
-                    searchQuery = result.title
-                    hasSearched = true
-                    onSelectMedia(result)
-                    keyboardController?.hide()
-                  }
-                )
-                if (index < mediaSearchResults.size - 1) {
-                  HorizontalDivider(modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium))
-                }
-              }
+            itemsIndexed(mediaSearchResults, key = { _, it -> it.id }, contentType = { _, _ -> "result" }) { index, result ->
+              SheetRow(
+                title = result.title,
+                supporting = "${result.mediaType.uppercase()} ${result.releaseYear ?: ""}".trim(),
+                index = index,
+                count = mediaSearchResults.size,
+                action = SheetRowAction.Click {
+                  searchQuery = result.title
+                  hasSearched = true
+                  onSelectMedia(result)
+                  keyboardController?.hide()
+                },
+              )
             }
           }
         }
 
         // Series / Season / Episode Selection UI
         if (selectedTvShow != null) {
-          SeriesDetailsSection(
+          SeasonEpisodeButtons(
             tvShow = selectedTvShow,
-            isFetchingSeasons = isFetchingTvDetails,
             selectedSeason = selectedSeason,
             onSelectSeason = onSelectSeason,
             isFetchingEpisodes = isFetchingEpisodes,
             episodes = seasonEpisodes,
             selectedEpisode = selectedEpisode,
             onSelectEpisode = onSelectEpisode,
-            onClose = onClearMediaSelection
           )
         }
       }
       if (isSearching) {
         LinearWavyProgressIndicator(
-          modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.medium),
-          color = MaterialTheme.colorScheme.primary
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = MaterialTheme.spacing.medium)
+            .padding(top = MaterialTheme.spacing.medium),
         )
       }
     },
@@ -311,37 +293,19 @@ fun OnlineSubtitleSearchSheet(
             )
         }
         is OnlineSubtitleItem.Header -> {
-            val headerText = when {
-                item.verifiedOnly -> stringResource(R.string.subtitle_verified_matches, item.verifiedCount)
-                item.verifiedCount > 0 -> stringResource(R.string.subtitle_verified_matches_and_others, item.verifiedCount)
-                else -> stringResource(R.string.subtitle_online_results, item.totalCount)
-            }
-            val sectionState = stringResource(if (isOnlineSectionExpanded) R.string.cd_expanded else R.string.cd_collapsed)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(
-                        role = Role.Button,
-                        onClickLabel = stringResource(if (isOnlineSectionExpanded) R.string.cd_collapse else R.string.cd_expand),
-                        onClick = onToggleOnlineSection,
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SheetSectionLabel(
+                    text = stringResource(R.string.subtitle_online_results, item.count),
+                    modifier = Modifier.weight(1f),
+                )
+                if (item.canFilter) {
+                    SheetChip(
+                        label = stringResource(R.string.subtitle_verified),
+                        selected = showVerifiedOnly,
+                        icon = R.drawable.ic_sym_verified_fill,
+                        onClick = { showVerifiedOnly = !showVerifiedOnly },
                     )
-                    .semantics { stateDescription = sectionState }
-                    .heightIn(min = SheetDimens.MinTouchTarget)
-                    .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.extraSmall),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = headerText,
-                    style = MaterialTheme.typography.labelLargeEmphasized,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Icon(
-                    imageVector = if (isOnlineSectionExpanded) ImageVector.vectorResource(R.drawable.ic_sym_expand_less_fill) else ImageVector.vectorResource(R.drawable.ic_sym_expand_more),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(IconSize.small)
-                )
+                }
             }
         }
         OnlineSubtitleItem.NoResults -> {
@@ -349,12 +313,6 @@ fun OnlineSubtitleSearchSheet(
               icon = ImageVector.vectorResource(R.drawable.ic_sym_search_off_fill),
               title = stringResource(R.string.no_results_found),
               message = stringResource(R.string.no_results_found_message),
-            )
-        }
-        OnlineSubtitleItem.Divider -> {
-            HorizontalDivider(
-              modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
-              color = MaterialTheme.colorScheme.outlineVariant
             )
         }
       }
@@ -370,243 +328,154 @@ fun WyzieSubtitleRow(
     modifier: Modifier = Modifier,
     position: RowPosition = RowPosition(),
 ) {
-    // A hash match sits on secondaryContainer, so everything on it uses that container's content color.
-    val onMatch = MaterialTheme.colorScheme.onSecondaryContainer
-    val titleColor = if (subtitle.isHashMatch) onMatch else MaterialTheme.colorScheme.onSurface
-    val accentColor = if (subtitle.isHashMatch) onMatch else MaterialTheme.colorScheme.primary
-    val detailColor = if (subtitle.isHashMatch) onMatch else MaterialTheme.colorScheme.onSurfaceVariant
-    SegmentedListItem(
-        onClick = onDownload,
-        shapes = segmentedRowShapes(position),
-        modifier = modifier.fillMaxWidth(),
-        leadingContent = if (subtitle.isHashMatch) {
+    val details = listOfNotNull(
+        if (subtitle.isHashMatch) stringResource(R.string.subtitle_perfect_sync) else null,
+        subtitle.displayLanguage,
+        subtitle.source,
+        subtitle.format?.uppercase(),
+    ).joinToString(" · ")
+    SheetRow(
+        title = subtitle.displayName,
+        titleStyle = MaterialTheme.typography.titleSmall,
+        titleMaxLines = 1,
+        titleModifier = Modifier.basicMarquee(),
+        supporting = details,
+        supportingStyle = MaterialTheme.typography.bodySmall,
+        index = position.index,
+        count = position.count,
+        highlighted = subtitle.isHashMatch,
+        modifier = modifier,
+        leading = if (subtitle.isHashMatch) {
             {
                 Icon(
                     imageVector = ImageVector.vectorResource(R.drawable.ic_sym_verified_fill),
                     contentDescription = stringResource(R.string.verified_sync),
-                    modifier = Modifier.size(IconSize.small)
                 )
             }
         } else {
             null
         },
-        trailingContent = {
-            IconButton(onClick = onDownload, shapes = IconButtonDefaults.shapes()) {
-                Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_sym_download), contentDescription = stringResource(R.string.download), tint = accentColor)
-            }
+        // The row itself downloads, so the icon needs no button of its own.
+        trailing = {
+            Icon(
+                imageVector = ImageVector.vectorResource(R.drawable.ic_sym_download),
+                contentDescription = stringResource(R.string.download),
+            )
         },
-        supportingContent = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text = subtitle.displayLanguage, style = MaterialTheme.typography.bodySmall, color = accentColor)
-                subtitle.source?.let { Text(text = " • $it", style = MaterialTheme.typography.bodySmall) }
-                subtitle.format?.let { Text(text = " • ${it.uppercase()}", style = MaterialTheme.typography.bodySmall) }
-                if (subtitle.isHashMatch) {
+        action = SheetRowAction.Click(onClick = onDownload),
+    )
+}
+
+/** The season and episode of the picked series, as two connected buttons with a menu each. */
+@Composable
+private fun SeasonEpisodeButtons(
+    tvShow: WyzieTvShowDetails,
+    selectedSeason: WyzieSeason?,
+    onSelectSeason: (WyzieSeason) -> Unit,
+    isFetchingEpisodes: Boolean,
+    episodes: ImmutableList<WyzieEpisode>,
+    selectedEpisode: WyzieEpisode?,
+    onSelectEpisode: (WyzieEpisode) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = MaterialTheme.spacing.medium)
+            .padding(top = MaterialTheme.spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        MenuButton(
+            label = selectedSeason?.let { stringResource(R.string.season_number, it.season_number) }
+                ?: stringResource(R.string.season),
+            index = 0,
+            options = tvShow.seasons,
+            isSelected = { it.season_number == selectedSeason?.season_number },
+            onSelect = onSelectSeason,
+        ) { season ->
+            Text(stringResource(R.string.season_number, season.season_number), style = MaterialTheme.typography.bodyLarge)
+        }
+        MenuButton(
+            label = selectedEpisode?.let { stringResource(R.string.episode_number_full, it.episode_number) }
+                ?: stringResource(R.string.episode),
+            index = 1,
+            options = episodes,
+            isSelected = { it.episode_number == selectedEpisode?.episode_number },
+            onSelect = onSelectEpisode,
+            enabled = selectedSeason != null && !isFetchingEpisodes,
+            isLoading = isFetchingEpisodes,
+        ) { episode ->
+            Column(modifier = Modifier.padding(vertical = MaterialTheme.spacing.extraSmall)) {
+                Text(stringResource(R.string.episode_number_full, episode.episode_number), style = MaterialTheme.typography.bodyLarge)
+                episode.name?.let {
                     Text(
-                        text = " • ${stringResource(R.string.subtitle_perfect_sync)}",
-                        style = MaterialTheme.typography.labelSmallEmphasized,
-                        color = accentColor,
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        modifier = Modifier.basicMarquee(),
                     )
                 }
             }
-        },
-        verticalAlignment = Alignment.CenterVertically,
-        colors = ListItemDefaults.segmentedColors(
-            containerColor = if (subtitle.isHashMatch) {
-                MaterialTheme.colorScheme.secondaryContainer
-            } else {
-                sheetTonalContainerColor()
-            },
-            contentColor = titleColor,
-            leadingContentColor = accentColor,
-            supportingContentColor = detailColor,
-        ),
-        contentPadding = PaddingValues(
-            horizontal = MaterialTheme.spacing.small,
-            vertical = MaterialTheme.spacing.smaller,
-        ),
-    ) {
-        Text(
-            text = subtitle.displayName,
-            style = MaterialTheme.typography.bodyMediumEmphasized,
-            maxLines = 1,
-            modifier = Modifier.basicMarquee()
-        )
-    }
-}
-
-@Composable
-fun TmdbResultRow(
-    result: app.marlboroadvance.mpvex.repository.wyzie.WyzieTmdbResult,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(MaterialTheme.spacing.medium),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column {
-            Text(
-                text = result.title,
-                style = MaterialTheme.typography.bodyLargeEmphasized
-            )
-            Spacer(modifier = Modifier.height(MaterialTheme.spacing.extraSmall))
-            Text(
-                text = "${result.mediaType.uppercase()} ${result.releaseYear ?: ""}".trim(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }
 
+/** One of two connected buttons; opens a menu with [options]. */
 @Composable
-fun SeriesDetailsSection(
-    tvShow: app.marlboroadvance.mpvex.repository.wyzie.WyzieTvShowDetails,
-    isFetchingSeasons: Boolean,
-    selectedSeason: app.marlboroadvance.mpvex.repository.wyzie.WyzieSeason?,
-    onSelectSeason: (app.marlboroadvance.mpvex.repository.wyzie.WyzieSeason) -> Unit,
-    isFetchingEpisodes: Boolean,
-    episodes: ImmutableList<app.marlboroadvance.mpvex.repository.wyzie.WyzieEpisode>,
-    selectedEpisode: app.marlboroadvance.mpvex.repository.wyzie.WyzieEpisode?,
-    onSelectEpisode: (app.marlboroadvance.mpvex.repository.wyzie.WyzieEpisode) -> Unit,
-    onClose: () -> Unit
+private fun <T> RowScope.MenuButton(
+    label: String,
+    index: Int,
+    options: List<T>,
+    isSelected: (T) -> Boolean,
+    onSelect: (T) -> Unit,
+    enabled: Boolean = true,
+    isLoading: Boolean = false,
+    optionText: @Composable (T) -> Unit,
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = MaterialTheme.spacing.medium)
-            .padding(bottom = MaterialTheme.spacing.small),
-        colors = CardDefaults.cardColors(containerColor = sheetTonalContainerColor())
-    ) {
-        Column(modifier = Modifier.padding(MaterialTheme.spacing.small)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)
-            ) {
-                Text(
-                    text = tvShow.name,
-                    style = MaterialTheme.typography.titleSmallEmphasized,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier = Modifier.weight(1f)) {
+        val shapes = sheetConnectedShapes(index, count = 2)
+        FilledTonalButton(
+            onClick = { expanded = true },
+            enabled = enabled,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = ComponentSize.containerLarge),
+            shapes = ButtonDefaults.shapes(shape = shapes.shape, pressedShape = shapes.pressedShape),
+            colors = sheetTonalColors(),
+            contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.small),
+        ) {
+            if (isLoading) {
+                LoadingIndicator(modifier = Modifier.size(IconSize.small))
+                Spacer(Modifier.width(MaterialTheme.spacing.smaller))
+            }
+            Text(text = label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Icon(
+                ImageVector.vectorResource(R.drawable.ic_sym_arrow_drop_down_fill),
+                contentDescription = null,
+                modifier = Modifier.size(IconSize.small),
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier
+                .heightIn(max = OnlineSheetDimens.MenuMaxHeight)
+                .widthIn(min = ComponentSize.menuMinWidth),
+            shape = MaterialTheme.shapes.large,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            options.forEachIndexed { optionIndex, option ->
+                SelectableDropdownMenuItem(
+                    selected = isSelected(option),
+                    shapes = MenuDefaults.itemShape(optionIndex, options.size),
+                    selectedLeadingIcon = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_check_fill), contentDescription = null) },
+                    text = { optionText(option) },
+                    onClick = {
+                        onSelect(option)
+                        expanded = false
+                    },
                 )
-
-                // Season Dropdown
-                val seasonDropdownExpanded = remember { mutableStateOf(false) }
-                Box {
-                  FilledTonalButton(
-                      onClick = { seasonDropdownExpanded.value = true },
-                      contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.small, vertical = 0.dp),
-                      modifier = Modifier.height(OnlineSheetDimens.FilterButtonHeight),
-                      shapes = ButtonDefaults.shapes(shape = MaterialTheme.shapes.small)
-                  ) {
-                      Text(
-                          text = selectedSeason?.let { stringResource(R.string.season_number_short, it.season_number) } ?: stringResource(R.string.season),
-                          style = MaterialTheme.typography.labelLargeEmphasized,
-                          maxLines = 1
-                      )
-                      Icon(ImageVector.vectorResource(R.drawable.ic_sym_arrow_drop_down_fill), contentDescription = null, modifier = Modifier.size(IconSize.small))
-                  }
-                  DropdownMenu(
-                      expanded = seasonDropdownExpanded.value,
-                      onDismissRequest = { seasonDropdownExpanded.value = false },
-                      modifier = Modifier.heightIn(max = OnlineSheetDimens.MenuMaxHeight),
-                      shape = MaterialTheme.shapes.medium,
-                      containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                  ) {
-                      tvShow.seasons.forEachIndexed { index, season ->
-                          SelectableDropdownMenuItem(
-                              selected = selectedSeason?.season_number == season.season_number,
-                              shapes = MenuDefaults.itemShape(index, tvShow.seasons.size),
-                              selectedLeadingIcon = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_check_fill), contentDescription = null) },
-                              text = {
-                                Text(
-                                  stringResource(R.string.season_number, season.season_number),
-                                  style = MaterialTheme.typography.bodyLarge
-                                ) 
-                              },
-                              onClick = {
-                                  onSelectSeason(season)
-                                  seasonDropdownExpanded.value = false
-                              }
-                          )
-                      }
-                  }
-                }
-
-                // Episode Dropdown
-                val episodeDropdownExpanded = remember { mutableStateOf(false) }
-                Box {
-                  FilledTonalButton(
-                      onClick = { episodeDropdownExpanded.value = true },
-                      enabled = selectedSeason != null && !isFetchingEpisodes,
-                      contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.small, vertical = 0.dp),
-                      modifier = Modifier.height(OnlineSheetDimens.FilterButtonHeight),
-                      shapes = ButtonDefaults.shapes(shape = MaterialTheme.shapes.small)
-                  ) {
-                      if (isFetchingEpisodes) {
-                          LoadingIndicator(
-                            modifier = Modifier.size(IconSize.small),
-                            color = MaterialTheme.colorScheme.primary
-                          )
-                          Spacer(Modifier.width(MaterialTheme.spacing.smaller))
-                      }
-                      Text(
-                          text = selectedEpisode?.let { stringResource(R.string.episode_number_short, it.episode_number) } ?: stringResource(R.string.episode_short),
-                          style = MaterialTheme.typography.labelLargeEmphasized,
-                          maxLines = 1
-                      )
-                      Icon(ImageVector.vectorResource(R.drawable.ic_sym_arrow_drop_down_fill), contentDescription = null, modifier = Modifier.size(IconSize.small))
-                  }
-                  DropdownMenu(
-                      expanded = episodeDropdownExpanded.value,
-                      onDismissRequest = { episodeDropdownExpanded.value = false },
-                      modifier = Modifier.heightIn(max = OnlineSheetDimens.MenuMaxHeight).widthIn(min = ComponentSize.menuMinWidth),
-                      shape = MaterialTheme.shapes.medium,
-                      containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                  ) {
-                      episodes.forEachIndexed { index, episode ->
-                          SelectableDropdownMenuItem(
-                              selected = selectedEpisode?.episode_number == episode.episode_number,
-                              shapes = MenuDefaults.itemShape(index, episodes.size),
-                              selectedLeadingIcon = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_check_fill), contentDescription = null) },
-                              text = {
-                                Column(modifier = Modifier.padding(vertical = MaterialTheme.spacing.extraSmall)) {
-                                  Text(
-                                    stringResource(R.string.episode_number, episode.episode_number),
-                                    style = MaterialTheme.typography.bodyLargeEmphasized
-                                  )
-                                  episode.name?.let { 
-                                    Text(
-                                      it, 
-                                      style = MaterialTheme.typography.bodySmall,
-                                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                      maxLines = 1,
-                                      modifier = Modifier.basicMarquee()
-                                    ) 
-                                  }
-                                }
-                              },
-                              onClick = {
-                                  onSelectEpisode(episode)
-                                  episodeDropdownExpanded.value = false
-                              }
-                          )
-                      }
-                  }
-                }
-
-                IconButton(
-                    onClick = onClose,
-                    modifier = Modifier.size(SheetDimens.MinTouchTarget),
-                    shapes = IconButtonDefaults.shapes(),
-                ) {
-                    Icon(ImageVector.vectorResource(R.drawable.ic_sym_close), stringResource(R.string.close), modifier = Modifier.size(MaterialTheme.spacing.medium))
-                }
             }
         }
     }
@@ -615,8 +484,6 @@ fun SeriesDetailsSection(
 private const val NO_RESULTS_DELAY_MS = 600L
 
 private object OnlineSheetDimens {
-  val InlineIconSize = 14.dp
   val ResultsMaxHeight = 200.dp
-  val FilterButtonHeight = SheetDimens.MinTouchTarget
   val MenuMaxHeight = 300.dp
 }

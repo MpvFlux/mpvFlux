@@ -1,46 +1,34 @@
 package app.marlboroadvance.mpvex.ui.browser.dialogs
 
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.foundation.shape.CircleShape
-import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
-import app.marlboroadvance.mpvex.ui.theme.IconSize
-import app.marlboroadvance.mpvex.ui.theme.ComponentSize
-import app.marlboroadvance.mpvex.ui.theme.spacing
-import app.marlboroadvance.mpvex.R
-import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.os.Environment
-import androidx.compose.foundation.basicMarquee
+import android.os.storage.StorageVolume
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItemColors
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -48,19 +36,29 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import app.marlboroadvance.mpvex.R
+import app.marlboroadvance.mpvex.presentation.components.SheetBackButton
+import app.marlboroadvance.mpvex.presentation.components.SheetBadge
+import app.marlboroadvance.mpvex.presentation.components.SheetChip
+import app.marlboroadvance.mpvex.presentation.components.SheetMessage
+import app.marlboroadvance.mpvex.presentation.components.SheetRow
+import app.marlboroadvance.mpvex.presentation.components.SheetRowAction
+import app.marlboroadvance.mpvex.presentation.components.SheetRowChevron
+import app.marlboroadvance.mpvex.presentation.components.SheetSmallButton
+import app.marlboroadvance.mpvex.presentation.components.SheetTitleBar
+import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
+import app.marlboroadvance.mpvex.presentation.components.sheetRowSpacing
 import app.marlboroadvance.mpvex.ui.browser.states.DelayedLoadingIndicator
+import app.marlboroadvance.mpvex.ui.theme.ComponentSize
+import app.marlboroadvance.mpvex.ui.theme.spacing
 import app.marlboroadvance.mpvex.utils.storage.StorageVolumeUtils
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -116,16 +114,6 @@ fun FolderPickerSheet(
     selectedPath != null && selectedPath == currentPath
   }
 
-  val selectStorageLabel = stringResource(R.string.select_storage_location)
-  val displayName = remember(selectedPath, storageVolumes, selectStorageLabel) {
-    val volume = storageVolumes.find { StorageVolumeUtils.getVolumePath(it) == selectedPath }
-    if (volume != null) {
-      volume.getDescription(context)
-    } else {
-      selectedPath?.let { File(it).name } ?: selectStorageLabel
-    }
-  }
-
   if (showCreateFolderDialog && selectedPath != null) {
     CreateFolderDialog(
       parentPath = selectedPath!!,
@@ -143,70 +131,26 @@ fun FolderPickerSheet(
     sheetState = sheetState,
     dragHandle = { BottomSheetDefaults.DragHandle() },
   ) {
-    @Suppress("DEPRECATION")
     Column(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(horizontal = MaterialTheme.spacing.large)
+        .padding(horizontal = MaterialTheme.spacing.medium)
         .padding(bottom = MaterialTheme.spacing.larger),
-      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
     ) {
-      // Header
-      Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-          text = stringResource(R.string.folder_picker_title_format, titlePrefix),
-          style = MaterialTheme.typography.titleMediumEmphasized,
-          color = MaterialTheme.colorScheme.primary,
-        )
-        Text(
-          text = displayName,
-          style = MaterialTheme.typography.titleLarge,
-          maxLines = 1,
-          modifier = Modifier.basicMarquee()
-        )
-      }
-
-      // Modern Navigation Icon Bar
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-      ) {
-        if (selectedPath != null) {
-          FilledTonalIconButton(
-            onClick = { selectedPath = currentDir?.parent },
-            modifier = Modifier.size(ComponentSize.containerLarge),
-            colors = IconButtonDefaults.filledTonalIconButtonColors(
-              containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            ),
-            shapes = IconButtonDefaults.shapes(),
-          ) {
-            Icon(ImageVector.vectorResource(R.drawable.ic_sym_arrow_back), stringResource(R.string.back))
-          }
-        }
-
-        FilledTonalIconButton(
-          onClick = { selectedPath = Environment.getExternalStorageDirectory().absolutePath },
-          modifier = Modifier.size(ComponentSize.containerLarge),
-          colors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-          ),
-          shapes = IconButtonDefaults.shapes(),
-        ) {
-          Icon(ImageVector.vectorResource(R.drawable.ic_sym_home_fill), stringResource(R.string.home))
-        }
-
-        FilledTonalIconButton(
-          onClick = { showCreateFolderDialog = true },
-          enabled = selectedPath != null,
-          modifier = Modifier.size(ComponentSize.containerLarge),
-          colors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-          ),
-          shapes = IconButtonDefaults.shapes(),
-        ) {
-          Icon(ImageVector.vectorResource(R.drawable.ic_sym_create_new_folder_fill), stringResource(R.string.new_folder))
-        }
-      }
+      PickerHeader(
+        title = titlePrefix,
+        selectedPath = selectedPath,
+        volumes = storageVolumes,
+        onNavigate = { selectedPath = it },
+        action = {
+          SheetSmallButton(
+            text = stringResource(R.string.new_folder),
+            icon = R.drawable.ic_sym_create_new_folder_fill,
+            enabled = selectedPath != null,
+            onClick = { showCreateFolderDialog = true },
+          )
+        },
+      )
 
       // Folder/Volume list
       val loadedFolders = folders
@@ -214,8 +158,9 @@ fun FolderPickerSheet(
         modifier = Modifier
           .fillMaxWidth()
           .weight(1f, fill = false)
-          .height(ComponentSize.sheetListHeight),
-        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+          .height(ComponentSize.sheetListHeight)
+          .clip(MaterialTheme.shapes.large),
+        verticalArrangement = sheetRowSpacing,
       ) {
         if (showStorageRoot) {
           itemsIndexed(storageVolumes, key = { _, it -> StorageVolumeUtils.getVolumePath(it) ?: it.hashCode() }, contentType = { _, _ -> "volume" }) { index, volume ->
@@ -235,7 +180,7 @@ fun FolderPickerSheet(
           item(key = "loading", contentType = "loading") { DelayedLoadingIndicator(Modifier.fillParentMaxSize()) }
         } else {
           itemsIndexed(loadedFolders, key = { _, it -> it.absolutePath }, contentType = { _, _ -> "folder" }) { index, folder ->
-            PickerEntryItem(
+            PickerFolderItem(
               name = folder.name,
               onClick = { selectedPath = folder.absolutePath },
               index = index,
@@ -244,32 +189,95 @@ fun FolderPickerSheet(
           }
           if (loadedFolders.isEmpty()) {
             item(contentType = "message") {
-              Text(
-                text = stringResource(R.string.no_subfolders),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(MaterialTheme.spacing.medium),
-              )
+              SheetMessage(stringResource(R.string.no_subfolders))
             }
           }
         }
       }
 
-      Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)) {
-        if (isSameAsSource) {
-          Text(
-            text = stringResource(R.string.cannot_select_same_folder),
-            style = MaterialTheme.typography.bodyMediumEmphasized,
-            color = MaterialTheme.colorScheme.error,
-          )
-        }
-        SheetActionRow(
-          confirmLabel = confirmLabel,
-          confirmEnabled = selectedPath != null && !isSameAsSource,
-          onCancel = { close(onDismiss) },
-          onConfirm = { selectedPath?.let { path -> close { onFolderSelected(path) } } },
+      if (isSameAsSource) {
+        Text(
+          text = stringResource(R.string.cannot_select_same_folder),
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.error,
+          modifier = Modifier.padding(top = MaterialTheme.spacing.small),
         )
       }
+      SheetActionRow(
+        confirmLabel = confirmLabel,
+        confirmEnabled = selectedPath != null && !isSameAsSource,
+        onCancel = { close(onDismiss) },
+        onConfirm = { selectedPath?.let { path -> close { onFolderSelected(path) } } },
+      )
+    }
+  }
+}
+
+/**
+ * Header shared by the folder and file pickers: back, title and an action, then the path as
+ * chips. A chip opens that folder; the first one always leads to the internal storage.
+ */
+@Composable
+internal fun PickerHeader(
+  title: String,
+  selectedPath: String?,
+  volumes: List<StorageVolume>,
+  onNavigate: (String?) -> Unit,
+  action: @Composable RowScope.() -> Unit,
+) {
+  val context = LocalContext.current
+  val volumePaths = remember(volumes) { volumes.mapNotNull { StorageVolumeUtils.getVolumePath(it) } }
+  val isVolumeRoot = selectedPath in volumePaths
+  // Above a storage volume comes the list of volumes, if there is more than one.
+  val canGoBack = selectedPath != null && !(isVolumeRoot && volumes.size == 1)
+
+  SheetTitleBar(
+    title = title,
+    subtitle = if (selectedPath == null) stringResource(R.string.select_storage_location) else null,
+    leading = if (canGoBack) {
+      { SheetBackButton(onClick = { onNavigate(if (isVolumeRoot) null else File(selectedPath).parent) }) }
+    } else {
+      null
+    },
+    trailing = action,
+  )
+
+  val homePath = remember { Environment.getExternalStorageDirectory().absolutePath }
+  val crumbs = remember(selectedPath, volumes) {
+    val root = volumePaths.firstOrNull { selectedPath == it || selectedPath?.startsWith("$it/") == true }
+    val folders = generateSequence(selectedPath?.let(::File)) { it.parentFile }
+      .map { it.absolutePath }
+      .takeWhile { it != root && it != "/" }
+      .toList()
+      .asReversed()
+      .map { it to File(it).name }
+    val volume = volumes
+      .firstOrNull { root != null && root != homePath && StorageVolumeUtils.getVolumePath(it) == root }
+      ?.let { root!! to it.getDescription(context) }
+    listOfNotNull(volume) + folders
+  }
+  val listState = rememberLazyListState()
+  LaunchedEffect(crumbs) { listState.scrollToItem(crumbs.size) }
+  LazyRow(
+    state = listState,
+    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+    modifier = Modifier.padding(bottom = MaterialTheme.spacing.small),
+  ) {
+    item(key = homePath, contentType = "crumb") {
+      SheetChip(
+        label = stringResource(R.string.card_storage_internal),
+        selected = selectedPath == homePath,
+        icon = R.drawable.ic_sym_home_fill,
+        onClick = { onNavigate(homePath) },
+      )
+    }
+    items(crumbs, key = { it.first }, contentType = { "crumb" }) { (path, name) ->
+      SheetChip(
+        label = name,
+        selected = path == selectedPath,
+        icon = R.drawable.ic_sym_folder_fill,
+        onClick = { onNavigate(path) },
+      )
     }
   }
 }
@@ -278,7 +286,7 @@ fun FolderPickerSheet(
 @Composable
 internal fun StorageVolumeItem(
   context: Context,
-  volume: android.os.storage.StorageVolume,
+  volume: StorageVolume,
   volumePath: String,
   onClick: () -> Unit,
   index: Int,
@@ -289,80 +297,45 @@ internal fun StorageVolumeItem(
   val isRemovable = volume.isRemovable
 
   val icon = when {
-    isPrimary -> ImageVector.vectorResource(R.drawable.ic_sym_home_fill)
-    isRemovable && volumePath.contains("usb", ignoreCase = true) -> ImageVector.vectorResource(R.drawable.ic_sym_usb_fill)
-    isRemovable -> ImageVector.vectorResource(R.drawable.ic_sym_sd_card_fill)
-    else -> ImageVector.vectorResource(R.drawable.ic_sym_folder_fill)
+    isPrimary -> R.drawable.ic_sym_home_fill
+    isRemovable && volumePath.contains("usb", ignoreCase = true) -> R.drawable.ic_sym_usb_fill
+    isRemovable -> R.drawable.ic_sym_sd_card_fill
+    else -> R.drawable.ic_sym_folder_fill
   }
 
-  SegmentedListItem(
-    onClick = onClick,
-    shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
-    colors = pickerRowColors(),
-    modifier = Modifier.fillMaxWidth(),
-    leadingContent = {
-      Icon(
-        imageVector = icon,
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.size(IconSize.extraLarge),
-      )
-    },
-    supportingContent = {
-      Text(
-        text = volumePath,
-        style = MaterialTheme.typography.bodyMedium,
-      )
-    },
-  ) {
-    Text(
-      text = description,
-      style = MaterialTheme.typography.bodyLargeEmphasized,
-    )
-  }
+  SheetRow(
+    title = description,
+    supporting = volumePath,
+    index = index,
+    count = count,
+    leading = { SheetBadge(icon) },
+    trailing = { SheetRowChevron() },
+    action = SheetRowAction.Click(onClick = onClick),
+  )
 }
 
-/** Picker rows sit on a sheet or dialog, so they step one tone above it. */
+/** Folder row shared by the folder and file pickers. */
 @Composable
-private fun pickerRowColors(): ListItemColors =
-  ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
-
-/** Folder or file row shared by the folder and file pickers. */
-@Composable
-internal fun PickerEntryItem(
+internal fun PickerFolderItem(
   name: String,
   onClick: () -> Unit,
   index: Int,
   count: Int,
   modifier: Modifier = Modifier,
-  icon: ImageVector = ImageVector.vectorResource(R.drawable.ic_sym_folder_fill),
-  iconTint: Color = MaterialTheme.colorScheme.primary,
-  style: TextStyle = MaterialTheme.typography.bodyLargeEmphasized,
-  maxLines: Int = Int.MAX_VALUE,
   nameModifier: Modifier = Modifier,
+  maxLines: Int = 2,
 ) {
-  SegmentedListItem(
-    onClick = onClick,
-    shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
-    colors = pickerRowColors(),
-    modifier = modifier.fillMaxWidth(),
-    leadingContent = {
-      Icon(
-        imageVector = icon,
-        contentDescription = null,
-        tint = iconTint,
-        modifier = Modifier.size(IconSize.large),
-      )
-    },
-  ) {
-    Text(
-      text = name,
-      style = style,
-      maxLines = maxLines,
-      overflow = TextOverflow.Ellipsis,
-      modifier = nameModifier,
-    )
-  }
+  SheetRow(
+    title = name,
+    titleModifier = nameModifier,
+    titleMaxLines = maxLines,
+    index = index,
+    count = count,
+    modifier = modifier,
+    leading = { SheetBadge(R.drawable.ic_sym_folder_fill) },
+    trailing = { SheetRowChevron() },
+    action = SheetRowAction.Click(onClick = onClick),
+  )
 }
 
 @Composable

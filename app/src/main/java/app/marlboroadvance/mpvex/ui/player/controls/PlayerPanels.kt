@@ -1,12 +1,7 @@
 package app.marlboroadvance.mpvex.ui.player.controls
 
-import app.marlboroadvance.mpvex.ui.theme.Alpha
 import androidx.activity.compose.BackHandler
-import androidx.compose.material3.CardColors
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.ui.player.Panels
 import app.marlboroadvance.mpvex.ui.player.PlayerViewModel
 import app.marlboroadvance.mpvex.ui.player.controls.components.panels.AudioDelayPanel
@@ -21,7 +16,6 @@ import app.marlboroadvance.mpvex.ui.player.controls.components.panels.VideoSetti
 @Composable
 fun PlayerPanels(
   panelShown: Panels,
-  onDismissRequest: () -> Unit,
   viewModel: PlayerViewModel,
   onBack: (() -> Unit)? = null,
 ) {
@@ -32,11 +26,10 @@ fun PlayerPanels(
   when (panelShown) {
     Panels.None -> {}
     Panels.SubtitleSettings -> {
-      SubtitleSettingsPanel(onDismissRequest = onDismissRequest, onBack = onBack)
+      SubtitleSettingsPanel(onBack = onBack)
     }
     Panels.SubtitleDelay -> {
       SubtitleDelayPanel(
-        onDismissRequest = onDismissRequest,
         onBack = onBack,
         subDelay = viewModel.subDelay,
         subSpeed = viewModel.subSpeed,
@@ -44,26 +37,12 @@ fun PlayerPanels(
     }
     Panels.AudioDelay -> {
       AudioDelayPanel(
-        onDismissRequest = onDismissRequest,
         onBack = onBack,
         audioDelay = viewModel.audioDelay,
       )
     }
     Panels.VideoFilters -> {
-      VideoSettingsPanel(onDismissRequest = onDismissRequest, onBack = onBack)
+      VideoSettingsPanel(onBack = onBack)
     }
   }
-}
-
-val CARDS_MAX_WIDTH = 420.dp
-val panelCardsColors: @Composable () -> CardColors = {
-  // Higher alpha for better readability in panels (less transparent)
-  val alpha = Alpha.panelCard
-
-  CardDefaults.cardColors(
-    containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = alpha),
-    contentColor = MaterialTheme.colorScheme.onSurface,
-    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = alpha),
-    disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = Alpha.disabled),
-  )
 }

@@ -1,61 +1,64 @@
 package app.marlboroadvance.mpvex.ui.preferences.components
 
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.rememberBottomSheetState
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
 import android.content.Intent
-import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackSheetHost
-import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackState
-import app.marlboroadvance.mpvex.ui.browser.components.rememberSheetActionFeedbackState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.core.net.toUri
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.SubtitlesPreferences
 import app.marlboroadvance.mpvex.preferences.WyzieKeyStatus
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
+import app.marlboroadvance.mpvex.presentation.components.SheetBadge
+import app.marlboroadvance.mpvex.presentation.components.SheetButtonPair
+import app.marlboroadvance.mpvex.presentation.components.SheetContent
+import app.marlboroadvance.mpvex.presentation.components.SheetMessage
+import app.marlboroadvance.mpvex.presentation.components.SheetPrimaryBadge
+import app.marlboroadvance.mpvex.presentation.components.SheetPrimaryButton
+import app.marlboroadvance.mpvex.presentation.components.SheetRow
+import app.marlboroadvance.mpvex.presentation.components.SheetRowAction
+import app.marlboroadvance.mpvex.presentation.components.SheetSecondaryButton
+import app.marlboroadvance.mpvex.presentation.components.SheetSmallButton
+import app.marlboroadvance.mpvex.presentation.components.SheetTitleBar
 import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
+import app.marlboroadvance.mpvex.presentation.components.sheetTextFieldColors
+import app.marlboroadvance.mpvex.presentation.components.sheetTonalColors
 import app.marlboroadvance.mpvex.repository.wyzie.WyzieKeyException
 import app.marlboroadvance.mpvex.repository.wyzie.WyzieSearchRepository
 import app.marlboroadvance.mpvex.repository.wyzie.wyzieKeyErrorMessage
+import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackSheetHost
+import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackState
+import app.marlboroadvance.mpvex.ui.browser.components.rememberSheetActionFeedbackState
 import app.marlboroadvance.mpvex.ui.preferences.Preference
+import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import kotlinx.coroutines.launch
@@ -163,18 +166,8 @@ private fun WyzieApiKeySheet(onDismiss: () -> Unit) {
     ),
     containerColor = sheetContainerColor(),
   ) {
-    Column(
-      modifier = Modifier
-        .fillMaxWidth()
-        .verticalScroll(rememberScrollState())
-        .padding(horizontal = MaterialTheme.spacing.large)
-        .padding(bottom = MaterialTheme.spacing.larger),
-      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-    ) {
-      Text(
-        text = stringResource(R.string.pref_wyzie_key_title),
-        style = MaterialTheme.typography.titleLargeEmphasized,
-      )
+    SheetContent {
+      SheetTitleBar(title = stringResource(R.string.pref_wyzie_key_title))
 
       if (savedKey.isBlank() || replacing) {
         KeyEntry(
@@ -235,19 +228,28 @@ private fun KeyEntry(
     style = MaterialTheme.typography.bodyMedium,
     color = MaterialTheme.colorScheme.onSurfaceVariant,
   )
-  TextButton(
-    onClick = {
+  SheetRow(
+    title = stringResource(R.string.pref_wyzie_key_get),
+    modifier = Modifier.padding(vertical = MaterialTheme.spacing.medium),
+    leading = { SheetBadge(R.drawable.ic_sym_key_fill) },
+    trailing = {
+      Icon(
+        imageVector = ImageVector.vectorResource(R.drawable.ic_sym_open_in_new),
+        contentDescription = null,
+        modifier = Modifier.size(IconSize.small),
+      )
+    },
+    action = SheetRowAction.Click {
       val intent = Intent(Intent.ACTION_VIEW, context.getString(R.string.wyzie_key_url).toUri())
       runCatching { context.startActivity(intent) }.onFailure {
         feedback.show(context.getString(R.string.about_no_browser), isError = true)
       }
     },
-    shapes = ButtonDefaults.shapes(),
-  ) {
-    Text(stringResource(R.string.pref_wyzie_key_get))
-  }
-  OutlinedTextField(
+  )
+  TextField(
     value = input,
+    shape = MaterialTheme.shapes.large,
+    colors = sheetTextFieldColors(),
     onValueChange = onInputChange,
     enabled = !testing,
     label = { Text(stringResource(R.string.pref_wyzie_key_title)) },
@@ -258,7 +260,9 @@ private fun KeyEntry(
     // Password type keeps the keyboard from learning or suggesting the key.
     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
     trailingIcon = {
-      IconButton(
+      SheetSmallButton(
+        text = stringResource(R.string.pref_wyzie_key_paste),
+        icon = R.drawable.ic_sym_content_paste_fill,
         enabled = !testing,
         onClick = {
           scope.launch {
@@ -268,20 +272,18 @@ private fun KeyEntry(
             }
           }
         },
-        shapes = IconButtonDefaults.shapes(),
-      ) {
-        Icon(
-          imageVector = ImageVector.vectorResource(R.drawable.ic_sym_content_paste_fill),
-          contentDescription = stringResource(R.string.pref_wyzie_key_paste),
-        )
-      }
+        modifier = Modifier.padding(end = MaterialTheme.spacing.smaller),
+      )
     },
     modifier = Modifier.fillMaxWidth(),
   )
   Button(
     onClick = onTestAndSave,
     enabled = input.isNotEmpty() && !testing,
-    modifier = Modifier.fillMaxWidth(),
+    modifier = Modifier
+      .padding(top = MaterialTheme.spacing.medium)
+      .fillMaxWidth()
+      .heightIn(min = ComponentSize.containerLarge),
     shapes = ButtonDefaults.shapes(),
   ) {
     if (testing) {
@@ -291,9 +293,13 @@ private fun KeyEntry(
     }
   }
   if (canSaveAnyway) {
-    TextButton(onClick = onSaveAnyway, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
-      Text(stringResource(R.string.pref_wyzie_key_save_anyway))
-    }
+    SheetSecondaryButton(
+      text = stringResource(R.string.pref_wyzie_key_save_anyway),
+      onClick = onSaveAnyway,
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(top = MaterialTheme.spacing.smaller),
+    )
   }
 }
 
@@ -307,56 +313,49 @@ private fun SavedKey(
   onReplace: () -> Unit,
   onRemove: () -> Unit,
 ) {
-  val scheme = MaterialTheme.colorScheme
-  val (container, content) = when (status) {
-    WyzieKeyStatus.Working -> scheme.secondaryContainer to scheme.onSecondaryContainer
-    WyzieKeyStatus.LimitReached -> scheme.tertiaryContainer to scheme.onTertiaryContainer
-    WyzieKeyStatus.Unchecked -> scheme.surfaceContainerHighest to scheme.onSurface
+  val works = status == WyzieKeyStatus.Working
+  val titleRes = when (status) {
+    WyzieKeyStatus.Working -> R.string.pref_wyzie_key_works
+    WyzieKeyStatus.LimitReached -> R.string.pref_wyzie_key_limit
+    WyzieKeyStatus.Unchecked -> R.string.pref_wyzie_key_saved
   }
-  val (icon, titleRes) = when (status) {
-    WyzieKeyStatus.Working -> ImageVector.vectorResource(R.drawable.ic_sym_check_circle_fill) to R.string.pref_wyzie_key_works
-    WyzieKeyStatus.LimitReached -> ImageVector.vectorResource(R.drawable.ic_sym_schedule_fill) to R.string.pref_wyzie_key_limit
-    WyzieKeyStatus.Unchecked -> ImageVector.vectorResource(R.drawable.ic_sym_key_fill) to R.string.pref_wyzie_key_saved
-  }
-
-  Surface(
-    color = container,
-    contentColor = content,
-    shape = MaterialTheme.shapes.large,
-    modifier = Modifier.fillMaxWidth(),
-  ) {
-    Row(
-      modifier = Modifier.padding(MaterialTheme.spacing.medium),
-      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Icon(imageVector = icon, contentDescription = null)
-      Column {
-        Text(text = stringResource(titleRes), style = MaterialTheme.typography.titleMedium)
-        Text(text = "•••• $lastChars", style = MaterialTheme.typography.bodySmall)
+  SheetRow(
+    title = stringResource(titleRes),
+    supporting = "•••• $lastChars",
+    highlighted = works,
+    leading = {
+      when (status) {
+        WyzieKeyStatus.Working -> SheetPrimaryBadge(R.drawable.ic_sym_check_fill)
+        WyzieKeyStatus.LimitReached -> SheetBadge(
+          icon = R.drawable.ic_sym_schedule_fill,
+          containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+          contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        )
+        WyzieKeyStatus.Unchecked -> SheetBadge(R.drawable.ic_sym_key_fill)
       }
-    }
-  }
+    },
+  )
 
-  errorText?.let {
-    Text(text = it, style = MaterialTheme.typography.bodySmall, color = scheme.error)
-  }
+  errorText?.let { SheetMessage(text = it, isError = true) }
 
-  Row(
-    modifier = Modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-  ) {
-    FilledTonalButton(onClick = onReplace, enabled = !testing, modifier = Modifier.weight(1f), shapes = ButtonDefaults.shapes()) {
-      Text(stringResource(R.string.pref_wyzie_key_replace))
-    }
-    OutlinedButton(
-      onClick = onRemove,
-      enabled = !testing,
-      colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.error),
-      modifier = Modifier.weight(1f),
-      shapes = ButtonDefaults.shapes(),
-    ) {
-      Text(stringResource(R.string.remove))
-    }
-  }
+  SheetButtonPair(
+    modifier = Modifier.padding(top = MaterialTheme.spacing.medium),
+    start = {
+      SheetSecondaryButton(
+        text = stringResource(R.string.remove),
+        onClick = onRemove,
+        enabled = !testing,
+        colors = sheetTonalColors(contentColor = MaterialTheme.colorScheme.error),
+        modifier = it,
+      )
+    },
+    end = {
+      SheetPrimaryButton(
+        text = stringResource(R.string.pref_wyzie_key_replace),
+        onClick = onReplace,
+        enabled = !testing,
+        modifier = it,
+      )
+    },
+  )
 }

@@ -1,17 +1,9 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.panels.components
 
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -19,19 +11,18 @@ import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import app.marlboroadvance.mpvex.R
-import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.SheetDimens
+import app.marlboroadvance.mpvex.presentation.components.SheetSlot
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -44,7 +35,11 @@ fun panelSliderColors(): SliderColors =
     inactiveTickColor = Color.Transparent,
   )
 
-/** Whole-number setting: label and value on one line, a full-width slider below. */
+/**
+ * Whole-number setting in a segmented row: label and value on one line, a full-width slider
+ * below. [index] and [count] place it in its group. With [centered] the track fills from the
+ * middle, for ranges around zero.
+ */
 @Composable
 fun PanelSlider(
   label: String,
@@ -54,8 +49,11 @@ fun PanelSlider(
   max: Int,
   modifier: Modifier = Modifier,
   min: Int = 0,
+  index: Int = 0,
+  count: Int = 1,
+  centered: Boolean = false,
   colors: SliderColors = panelSliderColors(),
-  icon: (@Composable () -> Unit)? = null,
+  @DrawableRes icon: Int? = null,
 ) {
   val haptic = LocalHapticFeedback.current
   PanelSliderLayout(
@@ -75,6 +73,9 @@ fun PanelSlider(
     modifier = modifier,
     colors = colors,
     icon = icon,
+    index = index,
+    count = count,
+    centered = centered,
   )
 }
 
@@ -88,8 +89,10 @@ fun PanelSlider(
   max: Float,
   modifier: Modifier = Modifier,
   min: Float = 0f,
+  index: Int = 0,
+  count: Int = 1,
   colors: SliderColors = panelSliderColors(),
-  icon: (@Composable () -> Unit)? = null,
+  @DrawableRes icon: Int? = null,
 ) {
   val haptic = LocalHapticFeedback.current
   // Plain holder: remembers where the last haptic pulse fired without recomposing.
@@ -113,6 +116,8 @@ fun PanelSlider(
     modifier = modifier,
     colors = colors,
     icon = icon,
+    index = index,
+    count = count,
   )
 }
 
@@ -126,24 +131,29 @@ private fun PanelSliderLayout(
   onValueChange: (Float) -> Unit,
   modifier: Modifier,
   colors: SliderColors,
-  icon: (@Composable () -> Unit)?,
+  @DrawableRes icon: Int?,
+  index: Int,
+  count: Int,
+  centered: Boolean = false,
 ) {
   val state = remember(steps, valueRange) { SliderState(value, steps, valueRange) }
   state.value = value
 
-  Column(
-    modifier = modifier
-      .fillMaxWidth()
-      .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.smaller),
-  ) {
+  SheetSlot(index = index, count = count, modifier = modifier) {
     Row(
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
-      icon?.invoke()
+      if (icon != null) {
+        Icon(
+          imageVector = ImageVector.vectorResource(icon),
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
       Text(
         text = label,
-        style = MaterialTheme.typography.bodyMedium,
+        style = MaterialTheme.typography.bodyLarge,
         modifier = Modifier.weight(1f),
       )
       Text(
@@ -159,27 +169,13 @@ private fun PanelSliderLayout(
       modifier = Modifier
         .fillMaxWidth()
         .semantics { contentDescription = label },
+      track = {
+        if (centered) {
+          SliderDefaults.CenteredTrack(sliderState = it, colors = colors)
+        } else {
+          SliderDefaults.Track(sliderState = it, colors = colors)
+        }
+      },
     )
-  }
-}
-
-/** The one reset button used across panel sections. */
-@Composable
-fun PanelResetButton(
-  onClick: () -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  TextButton(
-    onClick = onClick,
-    modifier = modifier.heightIn(min = SheetDimens.MinTouchTarget),
-    shapes = ButtonDefaults.shapes(),
-  ) {
-    Icon(
-      imageVector = ImageVector.vectorResource(R.drawable.ic_sym_restart_alt_fill),
-      contentDescription = null,
-      modifier = Modifier.size(SheetDimens.ActionIconSize),
-    )
-    Spacer(Modifier.width(MaterialTheme.spacing.extraSmall))
-    Text(stringResource(R.string.generic_reset), maxLines = 1)
   }
 }

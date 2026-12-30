@@ -1,28 +1,18 @@
 package app.marlboroadvance.mpvex.ui.browser.dialogs
 
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.graphics.vector.ImageVector
-import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
-import app.marlboroadvance.mpvex.ui.theme.spacing
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Text
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
+import app.marlboroadvance.mpvex.presentation.components.SheetContent
+import app.marlboroadvance.mpvex.presentation.components.SheetTile
+import app.marlboroadvance.mpvex.presentation.components.SheetTileGrid
+import app.marlboroadvance.mpvex.presentation.components.SheetTitleBar
+import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 
 /**
  * Asks whether the selection should be copied or moved before the destination is picked.
@@ -44,45 +34,23 @@ fun CopyOrMoveSheet(
   )
   val close = rememberSheetCloser(sheetState)
   ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = sheetContainerColor()) {
-    Column(modifier = Modifier.navigationBarsPadding().padding(bottom = MaterialTheme.spacing.medium)) {
-      Text(
-        text = pluralStringResource(R.plurals.selection_send_to_folder_title, itemCount, itemCount),
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.large, vertical = MaterialTheme.spacing.smaller),
-      )
-      Column(
-        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium),
-        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-      ) {
-        val colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
-        SegmentedListItem(
+    SheetContent {
+      SheetTitleBar(title = pluralStringResource(R.plurals.selection_send_to_folder_title, itemCount, itemCount))
+      SheetTileGrid(count = 2, columns = 2) { index, shape, tileModifier ->
+        val copy = index == 0
+        SheetTile(
+          title = stringResource(if (copy) R.string.copy_to else R.string.move_to),
+          supporting = stringResource(if (copy) R.string.selection_copy_summary else R.string.selection_move_summary),
+          icon = if (copy) R.drawable.ic_sym_content_copy_fill else R.drawable.ic_sym_drive_file_move_fill,
+          shape = shape,
           onClick = {
             close {
               onDismiss()
-              onCopy()
+              if (copy) onCopy() else onMove()
             }
           },
-          shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
-          colors = colors,
-          leadingContent = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_content_copy_fill), contentDescription = null) },
-          supportingContent = { Text(stringResource(R.string.selection_copy_summary)) },
-        ) {
-          Text(stringResource(R.string.copy_to))
-        }
-        SegmentedListItem(
-          onClick = {
-            close {
-              onDismiss()
-              onMove()
-            }
-          },
-          shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
-          colors = colors,
-          leadingContent = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_drive_file_move_fill), contentDescription = null) },
-          supportingContent = { Text(stringResource(R.string.selection_move_summary)) },
-        ) {
-          Text(stringResource(R.string.move_to))
-        }
+          modifier = tileModifier,
+        )
       }
     }
   }

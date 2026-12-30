@@ -1,54 +1,43 @@
 package app.marlboroadvance.mpvex.ui.browser.dialogs
 
-import androidx.compose.ui.res.vectorResource
-import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
-import app.marlboroadvance.mpvex.ui.theme.ComponentSize
-import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.WavyProgressIndicatorDefaults
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import app.marlboroadvance.mpvex.R
+import app.marlboroadvance.mpvex.presentation.components.SheetBadge
+import app.marlboroadvance.mpvex.presentation.components.SheetCard
+import app.marlboroadvance.mpvex.presentation.components.SheetContent
+import app.marlboroadvance.mpvex.presentation.components.SheetPrimaryBadge
+import app.marlboroadvance.mpvex.presentation.components.SheetPrimaryButton
+import app.marlboroadvance.mpvex.presentation.components.SheetProgressCard
+import app.marlboroadvance.mpvex.presentation.components.SheetSecondaryButton
+import app.marlboroadvance.mpvex.presentation.components.SheetTitleBar
+import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
+import app.marlboroadvance.mpvex.ui.theme.ComponentSize
+import app.marlboroadvance.mpvex.ui.theme.spacing
 import app.marlboroadvance.mpvex.utils.media.CopyPasteOps
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -74,10 +63,8 @@ fun FileOperationProgressDialog(
   )
   val close = rememberSheetCloser(sheetState)
 
-  val operationName = when (operationType) {
-    is CopyPasteOps.OperationType.Copy -> stringResource(R.string.copy_op_copying_files)
-    is CopyPasteOps.OperationType.Move -> stringResource(R.string.copy_op_moving_files)
-  }
+  val isCopy = operationType is CopyPasteOps.OperationType.Copy
+  val operationName = stringResource(if (isCopy) R.string.copy_op_copying_files else R.string.copy_op_moving_files)
 
   ModalBottomSheet(
     containerColor = sheetContainerColor(),
@@ -86,133 +73,62 @@ fun FileOperationProgressDialog(
     dragHandle = { BottomSheetDefaults.DragHandle() },
     modifier = modifier,
   ) {
-    Column(
-      modifier = Modifier
-        .fillMaxWidth()
-        .verticalScroll(rememberScrollState())
-        .padding(horizontal = MaterialTheme.spacing.large)
-        .padding(bottom = MaterialTheme.spacing.larger),
-      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
-    ) {
-      // Header Section
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Column(modifier = Modifier.weight(1f)) {
-          Text(
-            text = operationName,
-            style = MaterialTheme.typography.titleLarge,
-          )
-          if (!isOperationComplete) {
-            Text(
-              text = stringResource(R.string.copy_op_file_progress, progress.currentFileIndex, progress.totalFiles),
-              style = MaterialTheme.typography.bodyMedium,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-          }
-        }
-
-        // Cancel while running; the labelled Done / Close button below takes over afterwards.
-        if (!isOperationComplete) {
-          IconButton(
-            onClick = onCancel,
-            modifier = Modifier.size(ComponentSize.containerLarge),
-            shapes = IconButtonDefaults.shapes(),
-          ) {
-            Icon(
-              imageVector = ImageVector.vectorResource(R.drawable.ic_sym_close),
-              contentDescription = stringResource(R.string.generic_cancel),
-              tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-          }
-        }
-      }
-
-      // Progress Content
-      Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
-      ) {
-        when {
-          progress.error != null -> {
-            StatusCard(
-              message = progress.error,
-              containerColor = MaterialTheme.colorScheme.errorContainer,
-              contentColor = MaterialTheme.colorScheme.onErrorContainer,
-              icon = ImageVector.vectorResource(R.drawable.ic_sym_error_fill)
-            )
-          }
-          progress.isCancelled -> {
-            StatusCard(
-              message = stringResource(R.string.copy_op_cancelled),
-              containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-              contentColor = MaterialTheme.colorScheme.onSurface,
-              icon = ImageVector.vectorResource(R.drawable.ic_sym_info_fill)
-            )
-          }
-          progress.isComplete -> {
-            StatusCard(
-              message = stringResource(R.string.copy_op_completed),
-              containerColor = MaterialTheme.colorScheme.primaryContainer,
-              contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-              icon = ImageVector.vectorResource(R.drawable.ic_sym_check_circle_fill)
-            )
-          }
-          else -> {
-            // Active operation: fixed-size LoadingIndicator + current file name
-            Row(
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-            ) {
-              LoadingIndicator(
-                modifier = Modifier.size(ComponentSize.container),
-                color = MaterialTheme.colorScheme.primary,
+    SheetContent {
+      if (!isOperationComplete) {
+        SheetTitleBar(
+          title = operationName,
+          subtitle = stringResource(R.string.copy_op_file_progress, progress.currentFileIndex, progress.totalFiles),
+          subtitleIcon = if (isCopy) R.drawable.ic_sym_content_copy_fill else R.drawable.ic_sym_drive_file_move_fill,
+        )
+        SheetProgressCard(
+          title = progress.currentFile,
+          detail = "${CopyPasteOps.formatBytes(progress.bytesProcessed)} / ${CopyPasteOps.formatBytes(progress.totalBytes)}",
+          progress = progress.overallProgress,
+        )
+        SheetSecondaryButton(
+          text = stringResource(R.string.generic_cancel),
+          onClick = onCancel,
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = MaterialTheme.spacing.medium),
+        )
+      } else {
+        val isSuccess = progress.isComplete && progress.error == null && !progress.isCancelled
+        SheetTitleBar(
+          title = when {
+            progress.error != null -> operationName
+            progress.isCancelled -> stringResource(R.string.copy_op_cancelled)
+            else -> stringResource(if (isCopy) R.string.copy_op_files_copied else R.string.copy_op_files_moved)
+          },
+          subtitle = pluralStringResource(
+            R.plurals.copy_op_summary,
+            progress.totalFiles,
+            progress.totalFiles,
+            CopyPasteOps.formatBytes(progress.totalBytes),
+          ),
+          leading = {
+            when {
+              progress.error != null -> SheetBadge(
+                icon = R.drawable.ic_sym_error_fill,
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                size = ComponentSize.containerLarge,
               )
-              Text(
-                text = progress.currentFile,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-              )
+              progress.isCancelled -> SheetBadge(R.drawable.ic_sym_info_fill, size = ComponentSize.containerLarge)
+              else -> SheetPrimaryBadge(R.drawable.ic_sym_check_fill, size = ComponentSize.containerLarge)
             }
-
-            // Overall Progress Section - Refactored for Draw-phase updates
-            ProgressSection(
-              label = stringResource(R.string.copy_op_overall_progress),
-              progressProvider = { progress.overallProgress },
-              detailsProvider = { "${CopyPasteOps.formatBytes(progress.bytesProcessed)} / ${CopyPasteOps.formatBytes(progress.totalBytes)}" }
-            )
+          },
+        )
+        if (progress.error != null) {
+          SheetCard(modifier = Modifier.padding(bottom = MaterialTheme.spacing.medium)) {
+            Text(text = progress.error, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
           }
         }
-
-        if (isOperationComplete) {
-          Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
-            SummaryRow(
-              label = stringResource(R.string.copy_op_total_files),
-              value = progress.totalFiles.toString(),
-            )
-            SummaryRow(
-              label = stringResource(R.string.copy_op_total_size),
-              value = CopyPasteOps.formatBytes(progress.totalBytes),
-            )
-          }
-        }
-
-        if (isOperationComplete) {
-          Button(
-            onClick = { close(onDismiss) },
-            modifier = Modifier
-              .fillMaxWidth()
-              .heightIn(min = ComponentSize.containerLarge),
-            shapes = ButtonDefaults.shapes(),
-          ) {
-            val isSuccess = progress.isComplete && progress.error == null && !progress.isCancelled
-            Text(stringResource(if (isSuccess) R.string.done else R.string.close))
-          }
-        }
+        SheetPrimaryButton(
+          text = stringResource(if (isSuccess) R.string.done else R.string.close),
+          onClick = { close(onDismiss) },
+          modifier = Modifier.fillMaxWidth(),
+        )
       }
     }
   }
@@ -252,102 +168,5 @@ fun LoadingDialog(
         )
       }
     }
-  }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun StatusCard(
-  message: String,
-  containerColor: Color,
-  contentColor: Color,
-  icon: ImageVector? = null
-) {
-  Card(
-    colors = CardDefaults.cardColors(containerColor = containerColor),
-    shape = MaterialTheme.shapes.medium,
-  ) {
-    Row(
-      modifier = Modifier.padding(MaterialTheme.spacing.large),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
-    ) {
-      if (icon != null) {
-        Icon(icon, null, tint = contentColor)
-      }
-      Text(
-        text = message,
-        style = MaterialTheme.typography.bodyLargeEmphasized,
-        color = contentColor,
-      )
-    }
-  }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun ProgressSection(
-  label: String,
-  progressProvider: () -> Float,
-  detailsProvider: () -> String
-) {
-  Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)) {
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.SpaceBetween,
-      verticalAlignment = Alignment.Bottom
-    ) {
-      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)) {
-        Text(
-          text = label,
-          style = MaterialTheme.typography.labelLargeEmphasized,
-          color = MaterialTheme.colorScheme.primary,
-        )
-        // Wrapped in remember derived state to avoid frequent label recompositions
-        val percentageText by remember(progressProvider) { derivedStateOf { "${(progressProvider() * 100).toInt().coerceIn(0, 100)}%" } }
-        Text(
-          text = percentageText,
-          style = MaterialTheme.typography.labelMediumEmphasized,
-          color = MaterialTheme.colorScheme.primary,
-        )
-      }
-      val detailsText by remember(detailsProvider) { derivedStateOf { detailsProvider() } }
-      Text(
-        text = detailsText,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-      )
-    }
-    
-    LinearWavyProgressIndicator(
-      modifier = Modifier.fillMaxWidth(),
-      color = MaterialTheme.colorScheme.primary,
-      trackColor = MaterialTheme.colorScheme.surfaceVariant,
-      stroke = WavyProgressIndicatorDefaults.linearIndicatorStroke,
-      trackStroke = WavyProgressIndicatorDefaults.linearTrackStroke,
-      amplitude = { 0.5f },
-      progress = progressProvider,
-    )
-  }
-}
-
-@Composable
-private fun SummaryRow(
-  label: String,
-  value: String,
-) {
-  Row(
-    modifier = Modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.SpaceBetween,
-  ) {
-    Text(
-      text = label,
-      style = MaterialTheme.typography.bodyLarge,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Text(
-      text = value,
-      style = MaterialTheme.typography.bodyLargeEmphasized,
-    )
   }
 }

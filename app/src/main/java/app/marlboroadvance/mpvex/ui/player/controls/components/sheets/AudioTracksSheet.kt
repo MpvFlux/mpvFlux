@@ -1,21 +1,25 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.graphics.vector.ImageVector
+import `is`.xyz.mpv.MPVLib
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.AudioChannels
 import app.marlboroadvance.mpvex.preferences.AudioPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
+import app.marlboroadvance.mpvex.presentation.components.SheetAction
+import app.marlboroadvance.mpvex.presentation.components.SheetSectionLabel
 import app.marlboroadvance.mpvex.ui.player.TrackNode
-import `is`.xyz.mpv.MPVLib
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import org.koin.compose.koinInject
@@ -82,8 +86,8 @@ private fun AudioTracksSheetContent(
         },
         track = { index, channel ->
           TrackSelectableBar(
-            id = index + 1,
             title = stringResource(channel.title),
+            supporting = stringResource(channel.description),
             isSelected = audioChannels == channel,
             onClick = {
               audioPreferences.audioChannels.set(channel)
@@ -134,71 +138,50 @@ private fun AudioTracksSheetContent(
         },
         trackContentType = { item -> item::class },
         header = {
-          SheetHeader(
-            title = stringResource(R.string.pref_audio),
-            trailing = {
-              SheetStatusBadge(
-                text         = stringResource(audioChannels.title),
-                onClick      = { isChannelSelectionMode = true },
-                trailingIcon = ImageVector.vectorResource(R.drawable.ic_sym_keyboard_arrow_right_fill),
-              )
-            },
-          )
-
-          // Leading: add (intent = "get more audio"). Trailing: configure (timing).
-          val addTrackLabel = stringResource(R.string.track_action_add_track)
-          val syncDelayLabel = stringResource(R.string.track_action_sync_delay)
-          // Read in composition: drawables cannot be loaded inside remember.
-          val addIcon = ImageVector.vectorResource(R.drawable.ic_sym_add_fill)
-          val delayIcon = ImageVector.vectorResource(R.drawable.ic_sym_more_time_fill)
-          val leadingAudioActions = remember(addTrackLabel) {
-            listOf(
-              TrackAction(label = addTrackLabel, icon = addIcon, onClick = onAddAudioTrack),
+          Column {
+            SheetHeader(
+              title = stringResource(R.string.pref_audio),
+              subtitle = if (tracks.isEmpty()) {
+                null
+              } else {
+                pluralStringResource(R.plurals.player_track_count, tracks.size, tracks.size)
+              },
+              subtitleIcon = R.drawable.ic_sym_music_note,
+            )
+            TrackActionsRow(
+              listOf(
+                SheetAction(stringResource(R.string.track_action_add_track), R.drawable.ic_sym_add_fill, onClick = onAddAudioTrack),
+                SheetAction(stringResource(R.string.track_action_sync_delay), R.drawable.ic_sym_more_time_fill, onClick = onOpenDelayPanel),
+                SheetAction(stringResource(audioChannels.title), R.drawable.ic_sym_headphones) { isChannelSelectionMode = true },
+              ),
             )
           }
-          val trailingAudioActions = remember(syncDelayLabel) {
-            listOf(
-              TrackAction(label = syncDelayLabel, icon = delayIcon, onClick = onOpenDelayPanel),
-            )
-          }
-          TrackActionsRow(
-            leadingActions  = leadingAudioActions,
-            trailingActions = trailingAudioActions,
-          )
         },
         track = { _, item ->
           when (item) {
             is AudioItem.Track -> {
               val node = item.node
-              val externalTag = stringResource(R.string.generic_external)
-              val metadata = remember(node) {
-                mutableListOf<TrackMetadata>().apply {
-                  if (!node.codec.isNullOrBlank()) {
-                    add(TrackMetadata(node.codec.uppercase(), MetadataType.PRIMARY))
-                  }
-                  if (node.audioChannels != null) {
-                    add(TrackMetadata((node.demuxChannels ?: "${node.audioChannels}CH").uppercase()))
-                  }
-                  if (node.external == true) {
-                    add(TrackMetadata(externalTag))
-                  }
-                  if (!node.lang.isNullOrBlank() && node.title?.contains(node.lang, ignoreCase = true) != true) {
-                    add(TrackMetadata(node.lang.uppercase()))
-                  }
-                }
+              // "AAC · Stereo · JPN"
+              val details = remember(node) {
+                listOfNotNull(
+                  node.codec?.takeIf { it.isNotBlank() }?.uppercase(),
+                  node.audioChannels?.let { count ->
+                    (node.demuxChannels ?: "${count}CH").replaceFirstChar { it.uppercase() }
+                  },
+                  node.lang?.takeIf { it.isNotBlank() && node.title?.contains(it, ignoreCase = true) != true }?.uppercase(),
+                ).joinToString(" · ")
               }
 
               TrackSelectableBar(
-                id = node.id,
                 title = getTrackTitle(node),
                 isSelected = node.isSelected,
                 onClick = { onSelect(node) },
-                metadata = metadata,
+                supporting = details.ifEmpty { null },
                 position = item.position,
               )
             }
             is AudioItem.Header -> {
-              TrackHeaderPill(title = item.title)
+              SheetSectionLabel(item.title)
             }
             AudioItem.Empty -> {
               SheetEmptyState(
@@ -213,3 +196,12 @@ private fun AudioTracksSheetContent(
     }
   }
 }
+
+private val AudioChannels.description: Int
+  get() = when (this) {
+    AudioChannels.Auto -> R.string.pref_audio_channels_auto_desc
+    AudioChannels.AutoSafe -> R.string.pref_audio_channels_auto_safe_desc
+    AudioChannels.Mono -> R.string.pref_audio_channels_mono_desc
+    AudioChannels.Stereo -> R.string.pref_audio_channels_stereo_desc
+    AudioChannels.ReverseStereo -> R.string.pref_audio_channels_reverse_stereo_desc
+  }

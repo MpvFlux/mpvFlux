@@ -1,28 +1,10 @@
 package app.marlboroadvance.mpvex.ui.browser.sheets
 
-import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
-import app.marlboroadvance.mpvex.ui.theme.ComponentSize
-import app.marlboroadvance.mpvex.ui.theme.IconSize
-import app.marlboroadvance.mpvex.ui.theme.spacing
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -31,16 +13,16 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.domain.media.model.Video
+import app.marlboroadvance.mpvex.presentation.components.SheetContent
+import app.marlboroadvance.mpvex.presentation.components.SheetTile
+import app.marlboroadvance.mpvex.presentation.components.SheetTileGrid
+import app.marlboroadvance.mpvex.presentation.components.SheetTitleBar
+import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackState
 import app.marlboroadvance.mpvex.utils.media.VideoMark
 import app.marlboroadvance.mpvex.utils.media.VideoMarkOps
@@ -48,8 +30,7 @@ import kotlinx.coroutines.launch
 
 /**
  * "Mark as" sheet for the selected videos: New, Last played, Finished or Unwatched.
- * Same header as the Delete sheet; options use the M3 Expressive segmented list style
- * (separate rounded tiles with a small gap, larger corners at the ends).
+ * The options are tiles in two columns.
  *
  * [allFinished] greys out "Finished" when every selected video is already finished.
  */
@@ -72,24 +53,12 @@ fun MarkAsSheet(
     sheetState = sheetState,
     dragHandle = { BottomSheetDefaults.DragHandle() },
   ) {
-    Column(
-      modifier = Modifier
-        .fillMaxWidth()
-        .verticalScroll(rememberScrollState())
-        .padding(horizontal = MaterialTheme.spacing.medium)
-        .padding(bottom = MaterialTheme.spacing.larger),
-    ) {
-      Column(modifier = Modifier.padding(start = MaterialTheme.spacing.smaller, end = MaterialTheme.spacing.smaller, bottom = MaterialTheme.spacing.medium)) {
-        Text(
-          text = stringResource(R.string.mark_as_title),
-          style = MaterialTheme.typography.titleLarge,
-        )
-        Text(
-          text = pluralStringResource(R.plurals.mark_as_selected_count, selectedCount, selectedCount),
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
+    SheetContent {
+      SheetTitleBar(
+        title = stringResource(R.string.mark_as_title),
+        subtitle = pluralStringResource(R.plurals.mark_as_selected_count, selectedCount, selectedCount),
+        subtitleIcon = R.drawable.ic_sym_movie_fill,
+      )
 
       val options = remember(allFinished) {
         listOf(
@@ -106,14 +75,17 @@ fun MarkAsSheet(
         )
       }
 
-      Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall / 2)) {
-        options.forEachIndexed { index, option ->
-          MarkOptionRow(
-            option = option,
-            shape = segmentShape(index, options.size),
-            onClick = { onMark(option.mark) },
-          )
-        }
+      SheetTileGrid(count = options.size, columns = 2) { index, shape, tileModifier ->
+        val option = options[index]
+        SheetTile(
+          title = stringResource(option.title),
+          supporting = stringResource(option.summary),
+          icon = option.icon,
+          enabled = option.enabled,
+          shape = shape,
+          onClick = { onMark(option.mark) },
+          modifier = tileModifier,
+        )
       }
     }
   }
@@ -175,7 +147,7 @@ private fun markIcon(mark: VideoMark): Int = when (mark) {
 }
 
 // ---------------------------------------------------------------------------------------
-// Sheet rows
+// Sheet tiles
 // ---------------------------------------------------------------------------------------
 
 @Immutable
@@ -186,67 +158,3 @@ private class MarkOption(
   val summary: Int,
   val enabled: Boolean = true,
 )
-
-/** Larger outer corners on the first and last tile, small corners between tiles. */
-@Composable
-private fun segmentShape(index: Int, count: Int): RoundedCornerShape {
-  val outer = MaterialTheme.shapes.large
-  val inner = MaterialTheme.shapes.extraSmall
-  return RoundedCornerShape(
-    topStart = if (index == 0) outer.topStart else inner.topStart,
-    topEnd = if (index == 0) outer.topEnd else inner.topEnd,
-    bottomStart = if (index == count - 1) outer.bottomStart else inner.bottomStart,
-    bottomEnd = if (index == count - 1) outer.bottomEnd else inner.bottomEnd,
-  )
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun MarkOptionRow(
-  option: MarkOption,
-  shape: RoundedCornerShape,
-  onClick: () -> Unit,
-) {
-  Surface(
-    onClick = onClick,
-    enabled = option.enabled,
-    shape = shape,
-    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-    modifier = Modifier.fillMaxWidth(),
-  ) {
-    Row(
-      modifier = Modifier
-        .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.medium)
-        .alpha(if (option.enabled) 1f else 0.38f),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
-    ) {
-      Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = Modifier.size(ComponentSize.container),
-      ) {
-        Box(contentAlignment = Alignment.Center) {
-          Icon(
-            imageVector = ImageVector.vectorResource(option.icon),
-            contentDescription = null,
-            modifier = Modifier.size(IconSize.medium),
-          )
-        }
-      }
-      Column(modifier = Modifier.weight(1f)) {
-        Text(
-          text = stringResource(option.title),
-          style = MaterialTheme.typography.titleMediumEmphasized,
-          color = MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-          text = stringResource(option.summary),
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
-    }
-  }
-}

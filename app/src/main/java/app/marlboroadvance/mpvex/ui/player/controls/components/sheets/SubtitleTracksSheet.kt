@@ -1,19 +1,24 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import app.marlboroadvance.mpvex.R
+import app.marlboroadvance.mpvex.presentation.components.SheetAction
+import app.marlboroadvance.mpvex.presentation.components.SheetSectionLabel
 import app.marlboroadvance.mpvex.ui.player.TrackNode
+import app.marlboroadvance.mpvex.ui.theme.spacing
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -71,38 +76,21 @@ fun SubtitlesSheet(
     header = {
       Column {
         SheetHeader(
-          title    = stringResource(R.string.pref_subtitles),
-          trailing = if (tracks.isNotEmpty()) {
-            { TrackCountPill(count = tracks.size) }
-          } else {
+          title = stringResource(R.string.pref_subtitles),
+          subtitle = if (tracks.isEmpty()) {
             null
+          } else {
+            pluralStringResource(R.plurals.player_track_count, tracks.size, tracks.size)
           },
+          subtitleIcon = R.drawable.ic_sym_subtitles_fill,
         )
-        // Leading: find/add (intent = "get more subs"). Trailing: configure (style/timing).
-        val addLabel = stringResource(R.string.add)
-        val searchLabel = stringResource(R.string.settings_search_title)
-        val styleLabel = stringResource(R.string.track_action_style)
-        val syncLabel = stringResource(R.string.track_action_sync)
-        // Read in composition: drawables cannot be loaded inside remember.
-        val addIcon = ImageVector.vectorResource(R.drawable.ic_sym_add_fill)
-        val searchIcon = ImageVector.vectorResource(R.drawable.ic_sym_search_fill)
-        val styleIcon = ImageVector.vectorResource(R.drawable.ic_sym_palette_fill)
-        val delayIcon = ImageVector.vectorResource(R.drawable.ic_sym_more_time_fill)
-        val leadingSubtitleActions = remember(addLabel, searchLabel) {
-          listOf(
-            TrackAction(label = addLabel,    icon = addIcon,    onClick = onAddSubtitle),
-            TrackAction(label = searchLabel, icon = searchIcon, onClick = onOpenOnlineSearch),
-          )
-        }
-        val trailingSubtitleActions = remember(styleLabel, syncLabel) {
-          listOf(
-            TrackAction(label = styleLabel, icon = styleIcon,  onClick = onOpenSubtitleSettings),
-            TrackAction(label = syncLabel,  icon = delayIcon, onClick = onOpenSubtitleDelay),
-          )
-        }
         TrackActionsRow(
-          leadingActions  = leadingSubtitleActions,
-          trailingActions = trailingSubtitleActions,
+          listOf(
+            SheetAction(stringResource(R.string.add), R.drawable.ic_sym_add_fill, onClick = onAddSubtitle),
+            SheetAction(stringResource(R.string.settings_search_title), R.drawable.ic_sym_search_fill, onClick = onOpenOnlineSearch),
+            SheetAction(stringResource(R.string.track_action_style), R.drawable.ic_sym_palette_fill, onClick = onOpenSubtitleSettings),
+            SheetAction(stringResource(R.string.track_action_sync), R.drawable.ic_sym_more_time_fill, onClick = onOpenSubtitleDelay),
+          ),
         )
       }
     },
@@ -111,7 +99,7 @@ fun SubtitlesSheet(
         is SubtitleItem.Off -> {
           val isOffSelected = tracks.none { isSubtitleSelected(it.id) }
           TrackSelectableBar(
-            id         = 0,
+            modifier   = Modifier.padding(top = MaterialTheme.spacing.medium),
             title      = stringResource(R.string.player_sheets_tracks_off),
             isSelected = isOffSelected,
             onClick    = {
@@ -120,67 +108,44 @@ fun SubtitlesSheet(
                 tracks.firstOrNull { isSubtitleSelected(it.id) }?.let { onToggleSubtitle(it.id) }
               }
             },
-            badge      = {
-              TrackBadge(isSelected = isOffSelected) {
-                Icon(
-                  imageVector        = ImageVector.vectorResource(R.drawable.ic_sym_subtitles_off_fill),
-                  contentDescription = null,
-                  tint               = trackBadgeContentColor(isOffSelected),
-                  modifier           = Modifier.size(SheetDimens.BadgeIconSize),
-                )
-              }
+            leading    = {
+              Icon(ImageVector.vectorResource(R.drawable.ic_sym_subtitles_off_fill), contentDescription = null)
             },
           )
         }
         is SubtitleItem.Track -> {
           val track = item.node
           val isSelected = isSubtitleSelected(track.id)
-          val externalLabel = stringResource(R.string.generic_external)
-
-          val metadata = remember(track) {
-            mutableListOf<TrackMetadata>().apply {
-              if (!track.codec.isNullOrBlank()) {
-                add(TrackMetadata(track.codec.uppercase(), MetadataType.PRIMARY))
-              }
-              if (track.external == true) {
-                add(TrackMetadata(externalLabel))
-              }
-              if (!track.lang.isNullOrBlank() && track.title?.contains(track.lang, ignoreCase = true) != true) {
-                add(TrackMetadata(track.lang.uppercase()))
-              }
-            }
+          // "ASS · ENG"
+          val details = remember(track) {
+            listOfNotNull(
+              track.codec?.takeIf { it.isNotBlank() }?.uppercase(),
+              track.lang?.takeIf { it.isNotBlank() && track.title?.contains(it, ignoreCase = true) != true }?.uppercase(),
+            ).joinToString(" · ")
           }
 
           TrackSelectableBar(
-            id = track.id,
             title = getTrackTitle(track),
             isSelected = isSelected,
             onClick = { onToggleSubtitle(track.id) },
-            metadata = metadata,
+            supporting = details.ifEmpty { null },
             position = item.position,
-            trailingContent = if (track.external == true) {
+            trailing = if (track.external == true) {
               {
-                FilledTonalIconButton(
-                  onClick = { onRemoveSubtitle(track.id) },
-                  modifier = Modifier.size(SheetDimens.TrailingActionSize),
-                  colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                  ),
-                  shapes = IconButtonDefaults.shapes(),
-                ) {
+                IconButton(onClick = { onRemoveSubtitle(track.id) }, shapes = IconButtonDefaults.shapes()) {
                   Icon(
                     ImageVector.vectorResource(R.drawable.ic_sym_delete_fill),
                     contentDescription = stringResource(R.string.cd_remove_subtitle),
-                    modifier = Modifier.size(SheetDimens.TrailingIconSize),
                   )
                 }
               }
-            } else null
+            } else {
+              null
+            },
           )
         }
         is SubtitleItem.Header -> {
-          TrackHeaderPill(title = item.title)
+          SheetSectionLabel(item.title)
         }
       }
     },

@@ -3,19 +3,17 @@ package app.marlboroadvance.mpvex.ui.preferences.components
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Build
-import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -28,15 +26,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import app.marlboroadvance.mpvex.R
+import app.marlboroadvance.mpvex.presentation.components.SheetBadge
+import app.marlboroadvance.mpvex.presentation.components.SheetContent
+import app.marlboroadvance.mpvex.presentation.components.SheetGroup
+import app.marlboroadvance.mpvex.presentation.components.SheetRow
+import app.marlboroadvance.mpvex.presentation.components.SheetSectionLabel
+import app.marlboroadvance.mpvex.presentation.components.SheetTag
+import app.marlboroadvance.mpvex.presentation.components.SheetTitleBar
 import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
+import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import app.marlboroadvance.mpvex.ui.preferences.PreferenceCard
 import app.marlboroadvance.mpvex.ui.preferences.PreferenceIcon
 import app.marlboroadvance.mpvex.ui.preferences.PreferenceItem
@@ -138,63 +142,63 @@ fun CodecDetailSheet(codec: CodecCatalog.Codec, onDismiss: () -> Unit) {
     ),
     containerColor = sheetContainerColor(),
   ) {
-    Column(
-      modifier = Modifier
-        .fillMaxWidth()
-        .verticalScroll(rememberScrollState())
-        .padding(horizontal = MaterialTheme.spacing.large)
-        .padding(bottom = MaterialTheme.spacing.larger),
-      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
-    ) {
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-      ) {
-        Text(
-          text = codec.name,
-          style = MaterialTheme.typography.titleLarge,
-          modifier = Modifier.weight(1f).semantics { heading() },
-        )
-        StatusChip(codec.status)
-      }
+    SheetContent {
+      SheetTitleBar(title = codec.name)
 
-      val note = when {
-        codec.hardwareDecoders.isNotEmpty() -> codec.limits()
-        codec.canUseHardware -> stringResource(R.string.codec_support_no_chip)
-        else -> stringResource(R.string.codec_support_no_wrapper)
-      }
-      if (note != null) {
-        Text(text = note, style = MaterialTheme.typography.bodyMedium)
-      }
+      SheetRow(
+        title = stringResource(codec.status.label),
+        supporting = when {
+          codec.hardwareDecoders.isNotEmpty() -> codec.limits()
+          codec.canUseHardware -> stringResource(R.string.codec_support_no_chip)
+          else -> stringResource(R.string.codec_support_no_wrapper)
+        },
+        leading = {
+          val (container, content) = statusColors(codec.status)
+          SheetBadge(icon = codec.status.icon, containerColor = container, contentColor = content)
+        },
+      )
 
       if (codec.profiles.isNotEmpty()) {
-        DetailSection(R.string.codec_support_section_profiles) {
+        SheetSectionLabel(stringResource(R.string.codec_support_section_profiles))
+        FlowRow(
+          horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+          verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+        ) {
           codec.profiles.forEach { profile ->
             val depth = stringResource(R.string.codec_support_bit_depth, profile.bitDepth)
             val support = stringResource(
               if (profile.hardware) R.string.codec_support_hardware else R.string.codec_support_software,
             )
-            Text(text = "$depth · $support", style = MaterialTheme.typography.bodyMedium)
+            SheetTag(text = "$depth · $support", highlighted = profile.hardware)
           }
         }
       }
 
       if (codec.hardwareDecoders.isNotEmpty()) {
-        DetailSection(R.string.codec_support_section_android) {
-          codec.hardwareDecoders.forEach { MonoText(it) }
+        SheetSectionLabel(stringResource(R.string.codec_support_section_android))
+        SheetGroup {
+          codec.hardwareDecoders.forEachIndexed { index, decoder ->
+            SheetRow(
+              title = decoder,
+              titleStyle = MaterialTheme.typography.bodyMedium,
+              index = index,
+              count = codec.hardwareDecoders.size,
+            )
+          }
         }
       }
 
-      DetailSection(R.string.codec_support_section_ffmpeg) {
-        codec.decoders.forEach { decoder ->
-          Column {
-            MonoText(decoder.driver)
-            Text(
-              text = decoder.description,
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-          }
+      SheetSectionLabel(stringResource(R.string.codec_support_section_ffmpeg))
+      SheetGroup {
+        codec.decoders.forEachIndexed { index, decoder ->
+          SheetRow(
+            title = decoder.driver,
+            titleStyle = MaterialTheme.typography.bodyLarge,
+            supporting = decoder.description,
+            supportingStyle = MaterialTheme.typography.bodySmall,
+            index = index,
+            count = codec.decoders.size,
+          )
         }
       }
     }
@@ -241,53 +245,45 @@ private fun CodecCatalog.Codec.limits(): String? {
   return listOfNotNull(size, depth).joinToString(" · ").ifEmpty { null }
 }
 
-@Composable
-private fun DetailSection(titleRes: Int, content: @Composable () -> Unit) {
-  Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
-    Text(
-      text = stringResource(titleRes),
-      style = MaterialTheme.typography.labelLarge,
-      color = MaterialTheme.colorScheme.primary,
-      modifier = Modifier.semantics { heading() },
-    )
-    content()
-  }
-}
-
-@Composable
-private fun MonoText(text: String) {
-  Text(text = text, style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace))
-}
-
-/** Icon and word, so the state never depends on color alone. */
-@Composable
-private fun StatusChip(status: CodecCatalog.Status) {
-  val scheme = MaterialTheme.colorScheme
-  val (container, content) = when (status) {
-    CodecCatalog.Status.Hardware -> scheme.primaryContainer to scheme.onPrimaryContainer
-    CodecCatalog.Status.HardwareSomeProfiles -> scheme.tertiaryContainer to scheme.onTertiaryContainer
-    CodecCatalog.Status.Software -> scheme.surfaceContainerHighest to scheme.onSurfaceVariant
-    CodecCatalog.Status.Unavailable -> scheme.errorContainer to scheme.onErrorContainer
-  }
-  val label = when (status) {
+private val CodecCatalog.Status.label: Int
+  get() = when (this) {
     CodecCatalog.Status.Hardware -> R.string.codec_support_hardware
     CodecCatalog.Status.HardwareSomeProfiles -> R.string.codec_support_partial
     CodecCatalog.Status.Software -> R.string.codec_support_software
     CodecCatalog.Status.Unavailable -> R.string.codec_support_unavailable
   }
-  val icon = when (status) {
+
+private val CodecCatalog.Status.icon: Int
+  get() = when (this) {
     CodecCatalog.Status.Hardware, CodecCatalog.Status.HardwareSomeProfiles -> R.drawable.ic_sym_memory
     CodecCatalog.Status.Software -> R.drawable.ic_sym_check_circle_fill
     CodecCatalog.Status.Unavailable -> R.drawable.ic_sym_block
   }
+
+/** Container and content colour of [status]. */
+@Composable
+private fun statusColors(status: CodecCatalog.Status): Pair<Color, Color> {
+  val scheme = MaterialTheme.colorScheme
+  return when (status) {
+    CodecCatalog.Status.Hardware -> scheme.primaryContainer to scheme.onPrimaryContainer
+    CodecCatalog.Status.HardwareSomeProfiles -> scheme.tertiaryContainer to scheme.onTertiaryContainer
+    CodecCatalog.Status.Software -> scheme.surfaceContainerHighest to scheme.onSurfaceVariant
+    CodecCatalog.Status.Unavailable -> scheme.errorContainer to scheme.onErrorContainer
+  }
+}
+
+/** Icon and word, so the state never depends on color alone. */
+@Composable
+private fun StatusChip(status: CodecCatalog.Status) {
+  val (container, content) = statusColors(status)
   Surface(shape = MaterialTheme.shapes.small, color = container, contentColor = content) {
     Row(
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
       modifier = Modifier.padding(horizontal = MaterialTheme.spacing.smaller, vertical = MaterialTheme.spacing.extraSmall),
     ) {
-      Icon(ImageVector.vectorResource(icon), contentDescription = null, modifier = Modifier.size(IconSize.small))
-      Text(text = stringResource(label), style = MaterialTheme.typography.labelMedium)
+      Icon(ImageVector.vectorResource(status.icon), contentDescription = null, modifier = Modifier.size(IconSize.small))
+      Text(text = stringResource(status.label), style = MaterialTheme.typography.labelMedium)
     }
   }
 }

@@ -1,21 +1,28 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
+import `is`.xyz.mpv.MPVLib
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.ui.player.Decoder
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import app.marlboroadvance.mpvex.utils.media.HardwareDecoderSupport
-import `is`.xyz.mpv.MPVLib
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -76,42 +83,50 @@ fun DecodersSheet(
       Column {
         SheetHeader(
           title = stringResource(R.string.decoder_sheet_title),
-          label = videoInfo.headerLabel(codecLabel),
+          subtitle = videoInfo.headerLabel(codecLabel),
+          subtitleIcon = R.drawable.ic_sym_movie_fill,
         )
         if (reasonText != null) {
-          Text(
-            text = stringResource(R.string.decoder_sheet_sw_note, reasonText),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          Surface(
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
             modifier = Modifier
               .fillMaxWidth()
-              .padding(
-                start = MaterialTheme.spacing.medium,
-                end = MaterialTheme.spacing.medium,
-                top = MaterialTheme.spacing.small,
-              ),
-          )
+              .padding(horizontal = MaterialTheme.spacing.medium)
+              .padding(bottom = MaterialTheme.spacing.small),
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+            ) {
+              Icon(ImageVector.vectorResource(R.drawable.ic_sym_info_fill), contentDescription = null)
+              Text(
+                text = stringResource(R.string.decoder_sheet_sw_note, reasonText),
+                style = MaterialTheme.typography.bodyMedium,
+              )
+            }
+          }
         }
       }
     },
     track = { index, decoder ->
       val isHardwareOption = decoder == Decoder.HW || decoder == Decoder.HWPlus
       val blocked = isHardwareOption && unavailable != null
-      val metadata = when {
-        blocked -> listOf(
-          TrackMetadata(stringResource(R.string.decoder_not_supported), MetadataType.WARNING),
-        )
-        isHardwareOption && support == HardwareDecoderSupport.Result.Available -> listOf(
-          TrackMetadata(stringResource(R.string.decoder_supported), MetadataType.PRIMARY),
-        )
-        else -> emptyList()
-      }
       TrackSelectableBar(
-        id = index + 1,
-        title = stringResource(R.string.player_sheets_decoder_formatted, decoder.title, decoder.value),
+        title = decoder.title,
+        supporting = stringResource(
+          when {
+            blocked -> R.string.decoder_not_supported
+            isHardwareOption && support == HardwareDecoderSupport.Result.Available -> R.string.decoder_supported
+            isHardwareOption -> R.string.codec_support_hardware
+            decoder == Decoder.SW -> R.string.codec_support_software
+            else -> R.string.decoder_auto_summary
+          },
+        ),
         isSelected = selectedDecoder == decoder,
         onClick = { if (!blocked) onSelect(decoder) },
-        metadata = metadata,
         enabled = !blocked,
         position = rowPosition(index, decoders.size),
       )
@@ -155,13 +170,13 @@ private data class VideoCodecInfo(
       else -> codec.uppercase()
     }
 
-  /** e.g. "AV1 · MAIN · 1920×1080" shown above the sheet title. */
+  /** e.g. "AV1 · Main · 1920×1080" shown under the sheet title. */
   fun headerLabel(codecLabel: String): String? {
     val parts = buildList {
       if (codecLabel.isNotBlank()) add(codecLabel)
       if (!profile.isNullOrBlank()) add(profile)
       if (width > 0 && height > 0) add("$width×$height")
     }
-    return if (parts.isEmpty()) null else parts.joinToString(" · ").uppercase()
+    return if (parts.isEmpty()) null else parts.joinToString(" · ")
   }
 }

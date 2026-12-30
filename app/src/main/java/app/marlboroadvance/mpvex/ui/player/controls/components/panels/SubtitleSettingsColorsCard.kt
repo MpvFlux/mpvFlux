@@ -1,29 +1,23 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.panels
 
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.graphics.vector.ImageVector
+import `is`.xyz.mpv.MPVLib
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -31,80 +25,68 @@ import androidx.core.graphics.alpha
 import androidx.core.graphics.blue
 import androidx.core.graphics.green
 import androidx.core.graphics.red
-import androidx.core.graphics.toColorInt
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.SubtitlesPreferences
 import app.marlboroadvance.mpvex.preferences.preference.Preference
+import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.preferences.preference.deleteAndGet
-import app.marlboroadvance.mpvex.ui.player.controls.components.panels.components.PanelResetButton
-import app.marlboroadvance.mpvex.ui.player.controls.components.panels.components.PanelSection
+import app.marlboroadvance.mpvex.presentation.components.SheetChoiceGroup
+import app.marlboroadvance.mpvex.presentation.components.SheetGroup
+import app.marlboroadvance.mpvex.presentation.components.SheetRow
 import app.marlboroadvance.mpvex.ui.player.controls.components.panels.components.PanelSlider
-import app.marlboroadvance.mpvex.ui.theme.spacing
-import androidx.compose.foundation.layout.size
 import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.SheetDimens
-import app.marlboroadvance.mpvex.ui.preferences.components.PreferenceChoice
-import `is`.xyz.mpv.MPVLib
+import app.marlboroadvance.mpvex.ui.theme.ComponentSize
+import app.marlboroadvance.mpvex.ui.theme.spacing
 import org.koin.compose.koinInject
 
+/** Colour of the text, the border or the background, one at a time. */
 @Composable
-fun SubtitleSettingsColorsCard(modifier: Modifier = Modifier) {
+fun SubtitleColorSettings(modifier: Modifier = Modifier) {
   val preferences = koinInject<SubtitlesPreferences>()
-  var currentColorType by remember { mutableStateOf(SubColorType.Text) }
-  var currentColor by remember { mutableIntStateOf(getCurrentMPVColor(currentColorType)) }
-  SideEffect(currentColorType) {
-    currentColor = getCurrentMPVColor(currentColorType)
-  }
-  PanelSection(
-    modifier = modifier,
-    title = stringResource(R.string.player_sheets_sub_colors_card_title),
-    icon = ImageVector.vectorResource(R.drawable.ic_sym_palette_fill),
-    action = {
-      // Resets only the colour type that is selected below.
-      PanelResetButton(
-        onClick = {
-          resetColors(preferences, currentColorType)
-          currentColor = getCurrentMPVColor(currentColorType)
+  var colorType by rememberSaveable { mutableStateOf(SubColorType.Text) }
+  val color by colorType.preference(preferences).collectAsState()
+
+  Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+    SheetChoiceGroup(
+      options = SubColorType.entries,
+      selected = colorType,
+      onSelect = { colorType = it },
+      label = { stringResource(it.titleRes) },
+    )
+    SheetGroup {
+      SheetRow(
+        title = stringResource(colorType.titleRes),
+        titleStyle = MaterialTheme.typography.bodyLarge,
+        index = 0,
+        count = COLOR_ROWS,
+        leading = {
+          Box(
+            Modifier
+              .size(ComponentSize.container)
+              .background(Color(color), CircleShape)
+              .border(SheetDimens.SwatchBorderWidth, MaterialTheme.colorScheme.outline, CircleShape),
+          )
+        },
+        trailing = {
+          Text(
+            text = color.toColorHexString(),
+            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+          )
         },
       )
-    },
-  ) {
-    Column {
-      PreferenceChoice(
-        options = SubColorType.entries,
-        selected = currentColorType,
-        onSelect = { currentColorType = it },
-        label = { stringResource(it.titleRes) },
-      )
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.smaller),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-      ) {
-        Box(
-          Modifier
-            .size(SheetDimens.PanelHeaderIconSize)
-            .background(Color(currentColor), CircleShape)
-            .border(SheetDimens.SwatchBorderWidth, MaterialTheme.colorScheme.outline, CircleShape),
-        )
-        Text(
-          text = currentColor.toColorHexString(),
-          style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
-      SubtitlesColorPicker(
-        currentColor,
+      ColorChannelSliders(
+        color = color,
         onColorChange = {
-          currentColor = it
-          currentColorType.preference(preferences).set(it)
-          MPVLib.setPropertyString(currentColorType.property, it.toColorHexString())
+          colorType.preference(preferences).set(it)
+          MPVLib.setPropertyString(colorType.property, it.toColorHexString())
         },
       )
     }
   }
 }
+
+/** The colour itself, then red, green, blue and opacity. */
+private const val COLOR_ROWS = 5
 
 fun Int.copyAsArgb(
   alpha: Int = this.alpha,
@@ -157,53 +139,51 @@ fun resetColors(
   }
 }
 
-val getCurrentMPVColor: (SubColorType) -> Int = {
-  MPVLib.getPropertyString(it.property)?.uppercase()?.toColorInt() ?: 0xFFFFFFFF.toInt()
-}
-
 @Composable
-fun SubtitlesColorPicker(
-  color: Int,
-  onColorChange: (Int) -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  Column(modifier) {
-    PanelSlider(
-      label = stringResource(R.string.player_sheets_sub_color_red),
-      value = color.red,
-      valueText = color.red.toString(),
-      onChange = { onColorChange(color.copyAsArgb(red = it)) },
-      max = 255,
-      colors = channelSliderColors(Color.Red),
-    )
+private fun ColorChannelSliders(color: Int, onColorChange: (Int) -> Unit) {
+  PanelSlider(
+    label = stringResource(R.string.player_sheets_sub_color_red),
+    value = color.red,
+    valueText = color.red.toString(),
+    onChange = { onColorChange(color.copyAsArgb(red = it)) },
+    index = 1,
+    count = COLOR_ROWS,
+    max = 255,
+    colors = channelSliderColors(Color.Red),
+  )
 
-    PanelSlider(
-      label = stringResource(R.string.player_sheets_sub_color_green),
-      value = color.green,
-      valueText = color.green.toString(),
-      onChange = { onColorChange(color.copyAsArgb(green = it)) },
-      max = 255,
-      colors = channelSliderColors(Color.Green),
-    )
+  PanelSlider(
+    label = stringResource(R.string.player_sheets_sub_color_green),
+    value = color.green,
+    valueText = color.green.toString(),
+    onChange = { onColorChange(color.copyAsArgb(green = it)) },
+    index = 2,
+    count = COLOR_ROWS,
+    max = 255,
+    colors = channelSliderColors(Color.Green),
+  )
 
-    PanelSlider(
-      label = stringResource(R.string.player_sheets_sub_color_blue),
-      value = color.blue,
-      valueText = color.blue.toString(),
-      onChange = { onColorChange(color.copyAsArgb(blue = it)) },
-      max = 255,
-      colors = channelSliderColors(Color.Blue),
-    )
+  PanelSlider(
+    label = stringResource(R.string.player_sheets_sub_color_blue),
+    value = color.blue,
+    valueText = color.blue.toString(),
+    onChange = { onColorChange(color.copyAsArgb(blue = it)) },
+    index = 3,
+    count = COLOR_ROWS,
+    max = 255,
+    colors = channelSliderColors(Color.Blue),
+  )
 
-    // Theme colours for opacity: a white thumb vanishes on the light theme.
-    PanelSlider(
-      label = stringResource(R.string.player_sheets_sub_color_alpha),
-      value = color.alpha,
-      valueText = color.alpha.toString(),
-      onChange = { onColorChange(color.copyAsArgb(alpha = it)) },
-      max = 255,
-    )
-  }
+  // Theme colours for opacity: a white thumb vanishes on the light theme.
+  PanelSlider(
+    label = stringResource(R.string.player_sheets_sub_color_alpha),
+    value = color.alpha,
+    valueText = color.alpha.toString(),
+    onChange = { onColorChange(color.copyAsArgb(alpha = it)) },
+    index = 4,
+    count = COLOR_ROWS,
+    max = 255,
+  )
 }
 
 /** Slider tinted with the colour channel it edits. */

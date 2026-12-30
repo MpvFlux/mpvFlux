@@ -1,10 +1,7 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.graphics.vector.ImageVector
+import `is`.xyz.mpv.MPVLib
 import android.text.format.DateUtils
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -12,20 +9,12 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import app.marlboroadvance.mpvex.preferences.PlayerButton
-import app.marlboroadvance.mpvex.preferences.icon
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,183 +24,109 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.AdvancedPreferences
-import app.marlboroadvance.mpvex.preferences.DecoderPreferences
-import app.marlboroadvance.mpvex.preferences.PlayerPreferences
+import app.marlboroadvance.mpvex.preferences.icon
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
+import app.marlboroadvance.mpvex.presentation.components.SheetChoiceGroup
+import app.marlboroadvance.mpvex.presentation.components.SheetSectionLabel
+import app.marlboroadvance.mpvex.presentation.components.SheetTile
+import app.marlboroadvance.mpvex.presentation.components.SheetTileGrid
 import app.marlboroadvance.mpvex.ui.theme.spacing
-import `is`.xyz.mpv.MPVLib
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
+/** How many statistics pages mpv has; 0 means off. */
+private const val STATISTICS_PAGES = 5
+
 @Composable
 fun MoreSheet(
   remainingTime: Int,
   onStartTimer: (Int) -> Unit,
   onDismissRequest: () -> Unit,
   onEnterFiltersPanel: () -> Unit,
-  modifier: Modifier = Modifier,
+  aspectRatio: String,
   // Sheets that are otherwise only reachable by long-pressing their player button.
-  // Listed here so they can be found without knowing the gesture. Null hides the entry.
-  onOpenAspectRatio: (() -> Unit)? = null,
-  onOpenFrameNavigation: (() -> Unit)? = null,
+  // Listed here so they can be found without knowing the gesture.
+  onOpenAspectRatio: () -> Unit,
+  onOpenFrameNavigation: () -> Unit,
+  modifier: Modifier = Modifier,
 ) {
   val advancedPreferences = koinInject<AdvancedPreferences>()
-  val decoderPreferences = koinInject<DecoderPreferences>()
-  koinInject<PlayerPreferences>()
   val statisticsPage by advancedPreferences.enabledStatisticsPage.collectAsState()
-  
-  val context = LocalContext.current
-val scope = rememberCoroutineScope()
+  var isSleepTimerDialogShown by remember { mutableStateOf(false) }
 
   PlayerOptionsSheet(
     title = stringResource(R.string.player_sheets_more_title),
     onDismissRequest = onDismissRequest,
+    modifier = modifier,
   ) {
-    Column(
-      modifier =
-        modifier
-          .fillMaxWidth()
-          .padding(MaterialTheme.spacing.medium)
-          .verticalScroll(rememberScrollState()),
-      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-    ) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        // A side sheet shows the title in its header.
-        if (!LocalSheetShowsClose.current) {
-          Text(
-            text = stringResource(id = R.string.player_sheets_more_title),
-            style = MaterialTheme.typography.headlineSmall,
-          )
-        }
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          var isSleepTimerDialogShown by remember { mutableStateOf(false) }
-          TextButton(onClick = { isSleepTimerDialogShown = true }, shapes = ButtonDefaults.shapes()) {
-            Row(
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
-            ) {
-              Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_sym_timer_fill), contentDescription = null)
-              Text(
-                text =
-                  if (remainingTime == 0) {
-                    stringResource(R.string.timer_title)
-                  } else {
-                    stringResource(
-                      R.string.timer_remaining,
-                      DateUtils.formatElapsedTime(remainingTime.toLong()),
-                    )
-                  },
-              )
-              if (isSleepTimerDialogShown) {
-                TimePickerDialog(
-                  remainingTime = remainingTime,
-                  onDismissRequest = { isSleepTimerDialogShown = false },
-                  onTimeSelect = onStartTimer,
-                )
-              }
-            }
-          }
-          TextButton(onClick = onEnterFiltersPanel, shapes = ButtonDefaults.shapes()) {
-            Row(
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
-            ) {
-              Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_sym_tune_fill), contentDescription = null)
-              Text(text = stringResource(id = R.string.player_sheets_filters_title))
-            }
-          }
-        }
-      }
-      if (onOpenAspectRatio != null || onOpenFrameNavigation != null) {
-        Text(
-          text = stringResource(R.string.player_sheets_more_quick_access),
-          style = MaterialTheme.typography.titleMedium,
-          color = MaterialTheme.colorScheme.primary,
+    SheetTileGrid(count = 4, columns = 2) { index, shape, tileModifier ->
+      when (index) {
+        0 -> SheetTile(
+          title = stringResource(R.string.timer_title),
+          supporting = if (remainingTime == 0) {
+            stringResource(R.string.player_sheets_tracks_off)
+          } else {
+            stringResource(R.string.timer_remaining, DateUtils.formatElapsedTime(remainingTime.toLong()))
+          },
+          icon = R.drawable.ic_sym_timer_fill,
+          shape = shape,
+          compact = true,
+          onClick = { isSleepTimerDialogShown = true },
+          modifier = tileModifier,
         )
-        FlowRow(
-          horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-        ) {
-          onOpenAspectRatio?.let { open ->
-            AssistChip(
-              onClick = open,
-              label = { Text(stringResource(R.string.aspect_ratio)) },
-              leadingIcon = {
-                Icon(
-                  imageVector = PlayerButton.ASPECT_RATIO.icon,
-                  contentDescription = null,
-                  modifier = Modifier.size(AssistChipDefaults.IconSize),
-                )
-              },
-            )
-          }
-          onOpenFrameNavigation?.let { open ->
-            AssistChip(
-              onClick = open,
-              label = { Text(stringResource(R.string.player_sheets_frame_navigation_title)) },
-              leadingIcon = {
-                Icon(
-                  imageVector = PlayerButton.FRAME_NAVIGATION.icon,
-                  contentDescription = null,
-                  modifier = Modifier.size(AssistChipDefaults.IconSize),
-                )
-              },
-            )
-          }
-        }
-      }
-      Text(
-        text = stringResource(R.string.player_sheets_stats_page_title),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.primary
-      )
-      // Six fixed chips, so a plain row costs less than a lazy one.
-      Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-      ) {
-        repeat(6) { page ->
-          FilterChip(
-            label = {
-              Text(
-                stringResource(
-                  if (page ==
-                    0
-                  ) {
-                    R.string.player_sheets_tracks_off
-                  } else {
-                    R.string.player_sheets_stats_page_chip
-                  },
-                  page,
-                ),
-              )
-            },
-            onClick = {
-              if ((page == 0) xor (statisticsPage == 0)) MPVLib.command("script-binding", "stats/display-stats-toggle")
-              if (page != 0) MPVLib.command("script-binding", "stats/display-page-$page")
-              advancedPreferences.enabledStatisticsPage.set(page)
-            },
-            selected = statisticsPage == page,
-            leadingIcon = null,
-          )
-        }
+        1 -> SheetTile(
+          title = stringResource(R.string.player_sheets_filters_title),
+          icon = R.drawable.ic_sym_tune_fill,
+          shape = shape,
+          compact = true,
+          onClick = onEnterFiltersPanel,
+          modifier = tileModifier,
+        )
+        2 -> SheetTile(
+          title = stringResource(R.string.aspect_ratio),
+          supporting = aspectRatio,
+          icon = R.drawable.ic_sym_aspect_ratio,
+          shape = shape,
+          compact = true,
+          onClick = onOpenAspectRatio,
+          modifier = tileModifier,
+        )
+        else -> SheetTile(
+          title = stringResource(R.string.player_sheets_frame_navigation_title),
+          icon = R.drawable.ic_sym_filter_frames,
+          shape = shape,
+          compact = true,
+          onClick = onOpenFrameNavigation,
+          modifier = tileModifier,
+        )
       }
     }
+
+    SheetSectionLabel(stringResource(R.string.player_sheets_stats_page_title))
+    SheetChoiceGroup(
+      options = (0..STATISTICS_PAGES).toList(),
+      selected = statisticsPage,
+      onSelect = { page ->
+        if ((page == 0) xor (statisticsPage == 0)) MPVLib.command("script-binding", "stats/display-stats-toggle")
+        if (page != 0) MPVLib.command("script-binding", "stats/display-page-$page")
+        advancedPreferences.enabledStatisticsPage.set(page)
+      },
+      description = { page -> if (page == 0) null else stringResource(R.string.player_sheets_stats_page_chip, page) },
+      label = { page -> if (page == 0) stringResource(R.string.player_sheets_tracks_off) else page.toString() },
+    )
+  }
+
+  if (isSleepTimerDialogShown) {
+    TimePickerDialog(
+      remainingTime = remainingTime,
+      onDismissRequest = { isSleepTimerDialogShown = false },
+      onTimeSelect = onStartTimer,
+    )
   }
 }
 

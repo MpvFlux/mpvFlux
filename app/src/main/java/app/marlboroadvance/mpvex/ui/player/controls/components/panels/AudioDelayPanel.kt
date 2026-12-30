@@ -2,36 +2,20 @@
 
 package app.marlboroadvance.mpvex.ui.player.controls.components.panels
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import `is`.xyz.mpv.MPVLib
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.constraintlayout.compose.ConstraintLayout
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.AudioPreferences
-import app.marlboroadvance.mpvex.ui.theme.spacing
-import `is`.xyz.mpv.MPVLib
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.StateFlow
 import org.koin.compose.koinInject
-import kotlin.math.roundToInt
 
 @Composable
 fun AudioDelayPanel(
-  onDismissRequest: () -> Unit,
   audioDelay: StateFlow<Float>,
   modifier: Modifier = Modifier,
   onBack: (() -> Unit)? = null,
@@ -41,12 +25,11 @@ fun AudioDelayPanel(
   OverlayPanelContent(
     modifier = modifier,
     title = stringResource(R.string.player_sheets_audio_delay_card_title),
-    onClose = onDismissRequest,
     onBack = onBack,
   ) {
     val delayFloat by audioDelay.collectAsState()
 
-    DelayCard(
+    DelayContent(
       delay = delayFloat,
       onDelayChange = { MPVLib.setPropertyDouble("audio-delay", it.toDouble()) },
       onApply = { preferences.defaultAudioDelay.set((delayFloat * 1000).roundToInt()) },
@@ -54,22 +37,4 @@ fun AudioDelayPanel(
       delayType = DelayType.Audio,
     )
   }
-}
-
-// Ensure the AudioDelayPanel also uses the content version as OverlayPanelContent wraps it
-@Composable
-fun DelayCard(
-    delay: Float,
-    onDelayChange: (Float) -> Unit,
-    onApply: () -> Unit,
-    onReset: () -> Unit,
-    delayType: DelayType,
-) {
-    DelayCardContent(
-        delay = delay,
-        onDelayChange = onDelayChange,
-        onApply = onApply,
-        onReset = onReset,
-        delayType = delayType
-    )
 }

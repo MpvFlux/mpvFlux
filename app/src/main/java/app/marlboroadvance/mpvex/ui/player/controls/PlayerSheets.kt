@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -13,15 +14,19 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.animation.core.VisibilityThreshold
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.marlboroadvance.mpvex.preferences.preference.collectAsState as collectPreferenceAsState
 import app.marlboroadvance.mpvex.ui.player.Decoder
 import app.marlboroadvance.mpvex.ui.player.Panels
 import app.marlboroadvance.mpvex.ui.player.Sheets
 import app.marlboroadvance.mpvex.ui.player.TrackNode
+import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.AspectRatio
 import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.AspectRatioSheet
 import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.AudioTracksSheet
 import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.ChaptersSheet
@@ -34,18 +39,16 @@ import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.PlayerOver
 import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.PlaylistSheet
 import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.SubtitlesSheet
 import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.VideoZoomSheet
+import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.aspectRatioLabel
 import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.sheetSlideTransition
 import app.marlboroadvance.mpvex.utils.media.MediaInfoParser
 import dev.vivvvek.seeker.Segment
+import kotlin.math.abs
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import app.marlboroadvance.mpvex.preferences.preference.collectAsState as collectPreferenceAsState
 
 @Composable
 fun PlayerSheets(
@@ -159,7 +162,6 @@ fun PlayerSheets(
         val isSearching by viewModel.isSearchingSub.collectAsStateWithLifecycle()
         val isDownloading by viewModel.isDownloadingSub.collectAsStateWithLifecycle()
         val results by viewModel.wyzieSearchResults.collectAsStateWithLifecycle()
-        val isOnlineSectionExpanded by viewModel.isOnlineSectionExpanded.collectAsStateWithLifecycle()
 
         // Media Search / Autocomplete
         val mediaResults by viewModel.mediaSearchResults.collectAsStateWithLifecycle()
@@ -178,8 +180,6 @@ fun PlayerSheets(
           isSearching = isSearching,
           isDownloading = isDownloading,
           searchResults = results.toImmutableList(),
-          isOnlineSectionExpanded = isOnlineSectionExpanded,
-          onToggleOnlineSection = { viewModel.toggleOnlineSection() },
           mediaTitle = viewModel.currentMediaTitle,
           // Autocomplete & Series Selection
           mediaSearchResults = mediaResults.toImmutableList(),
@@ -239,7 +239,11 @@ fun PlayerSheets(
         // Ticks every second while a sleep timer runs, so it is only collected while this
         // sheet is open and never recomposes the player controls.
         val remainingTime by viewModel.remainingTime.collectAsStateWithLifecycle()
+        val currentRatio by viewModel.currentAspectRatio.collectAsStateWithLifecycle()
+        val customRatiosSet by koinInject<app.marlboroadvance.mpvex.preferences.PlayerPreferences>()
+          .customAspectRatios.collectPreferenceAsState()
         MoreSheet(
+          aspectRatio = aspectRatioLabel(currentRatio, remember(customRatiosSet) { parseCustomRatios(customRatiosSet) }),
           remainingTime = remainingTime,
           onStartTimer = onStartSleepTimer,
           onDismissRequest = onDismissRequest,
@@ -277,19 +281,7 @@ fun PlayerSheets(
         val playerPreferences = koinInject<app.marlboroadvance.mpvex.preferences.PlayerPreferences>()
         val customRatiosSet by playerPreferences.customAspectRatios.collectPreferenceAsState()
         val currentRatio by viewModel.currentAspectRatio.collectAsStateWithLifecycle()
-        val customRatios =
-          customRatiosSet.mapNotNull { str ->
-            val parts = str.split("|")
-            if (parts.size == 2) {
-              app.marlboroadvance.mpvex.ui.player.controls.components.sheets.AspectRatio(
-                label = parts[0],
-                ratio = parts[1].toDoubleOrNull() ?: return@mapNotNull null,
-                isCustom = true,
-              )
-            } else {
-              null
-            }
-          }
+        val customRatios = remember(customRatiosSet) { parseCustomRatios(customRatiosSet) }
 
         AspectRatioSheet(
           currentRatio = currentRatio,
@@ -413,7 +405,6 @@ fun PlayerSheets(
           val hasOrigin = remember { panelReturnSheet != Sheets.None }
           PlayerPanels(
             panelShown = key,
-            onDismissRequest = dismiss,
             viewModel = viewModel,
             onBack = if (hasOrigin) viewModel::closePanelToSheet else null,
           )
@@ -436,4 +427,12 @@ private fun Sheets.usesOverlayHost(): Boolean =
     Sheets.Decoders,
     -> true
     else -> false
+  }
+
+/** The user's own ratios, saved as "label|ratio". */
+private fun parseCustomRatios(saved: Set<String>): List<AspectRatio> =
+  saved.mapNotNull { entry ->
+    val parts = entry.split("|")
+    val ratio = parts.getOrNull(1)?.toDoubleOrNull()
+    if (parts.size == 2 && ratio != null) AspectRatio(label = parts[0], ratio = ratio, isCustom = true) else null
   }
