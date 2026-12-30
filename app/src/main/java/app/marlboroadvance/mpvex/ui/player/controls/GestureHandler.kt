@@ -571,11 +571,10 @@ fun GestureHandler(
 
                           when {
                             volumeGesture && brightnessGesture -> {
-                              if (swapVolumeAndBrightness) {
-                                if (currentPosition.x > size.width / 2) changeBrightness() else changeVolume()
-                              } else {
-                                if (currentPosition.x < size.width / 2) changeBrightness() else changeVolume()
-                              }
+                              // The half where the swipe began decides, so drifting over the middle
+                              // doesn't jump from one to the other.
+                              val startedOnLeft = startPosition.x < size.width / 2
+                              if (startedOnLeft != swapVolumeAndBrightness) changeBrightness() else changeVolume()
                             }
                             brightnessGesture -> changeBrightness()
                             else -> changeVolume()

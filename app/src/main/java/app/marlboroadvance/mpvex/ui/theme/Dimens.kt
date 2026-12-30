@@ -23,7 +23,6 @@ object ComponentSize {
   /** Button height, hero badge. */
   val containerHero = 56.dp
   val illustration = 80.dp
-  val logo = 104.dp
   val progressTrack = 8.dp
 
   val previewHeightSmall = 120.dp
@@ -32,8 +31,6 @@ object ComponentSize {
   val sheetListHeightTall = 400.dp
   val menuMaxHeight = 480.dp
   val menuMinWidth = 200.dp
-  val gridCellMin = 80.dp
-  val themeCardWidth = 104.dp
 
   /** Fixed width of the side section label on wide screens. */
   val sectionLabelWidth = 160.dp

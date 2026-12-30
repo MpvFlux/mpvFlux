@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.network
 
+import app.marlboroadvance.mpvex.ui.theme.orBlackInAmoled
 import app.marlboroadvance.mpvex.ui.utils.horizontalContentInsets
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.material3.SegmentedListItem
@@ -439,7 +440,7 @@ private fun StreamRow(
   SegmentedListItem(
     onClick = onClick,
     shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
-    colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow.orBlackInAmoled()),
     modifier = modifier.fillMaxWidth(),
     leadingContent = { Icon(icon, contentDescription = null) },
     supportingContent = {

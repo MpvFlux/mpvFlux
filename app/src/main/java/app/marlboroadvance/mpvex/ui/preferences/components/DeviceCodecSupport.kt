@@ -1,13 +1,20 @@
 package app.marlboroadvance.mpvex.ui.preferences.components
 
+import app.marlboroadvance.mpvex.ui.preferences.PreferenceHeaderStartInset
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Build
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -31,6 +38,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.semantics
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.presentation.components.SheetBadge
 import app.marlboroadvance.mpvex.presentation.components.SheetContent
@@ -41,31 +49,13 @@ import app.marlboroadvance.mpvex.presentation.components.SheetTag
 import app.marlboroadvance.mpvex.presentation.components.SheetTitleBar
 import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
-import app.marlboroadvance.mpvex.ui.preferences.PreferenceCard
-import app.marlboroadvance.mpvex.ui.preferences.PreferenceIcon
-import app.marlboroadvance.mpvex.ui.preferences.PreferenceItem
+import app.marlboroadvance.mpvex.ui.preferences.PreferenceRowIcon
 import app.marlboroadvance.mpvex.ui.preferences.preferenceCardColor
+import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.IconSize
-import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
+import app.marlboroadvance.mpvex.ui.theme.LocalBadgeShape
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import app.marlboroadvance.mpvex.utils.media.CodecCatalog
-
-/** Row in Settings → Decoder that opens the Device codec support screen. */
-@Composable
-fun DeviceCodecSupportRow(onClick: () -> Unit) {
-  PreferenceItem(
-    title = stringResource(R.string.codec_support_title),
-    summary = stringResource(R.string.codec_support_row_summary),
-    icon = {
-      PreferenceIcon(
-        imageVector = ImageVector.vectorResource(R.drawable.ic_sym_memory),
-        accent = SettingsAccent.Decoder,
-      )
-    },
-    onClick = onClick,
-    showChevron = true,
-  )
-}
 
 val CodecCatalog.Category.titleRes: Int
   get() = when (this) {
@@ -73,57 +63,103 @@ val CodecCatalog.Category.titleRes: Int
     CodecCatalog.Category.VideoOlder -> R.string.codec_support_cat_video_older
   }
 
-/** Top card of the screen: phone and how many codecs there are. */
+val CodecCatalog.Codec.usesHardware: Boolean
+  get() = status == CodecCatalog.Status.Hardware || status == CodecCatalog.Status.HardwareSomeProfiles
+
+/** Top of the screen: how many codecs use the phone's chip and how many don't, then the phone. */
 @Composable
-fun CodecSummaryCard(codecs: List<CodecCatalog.Codec>) {
-  val hardware = codecs.count {
-    it.status == CodecCatalog.Status.Hardware || it.status == CodecCatalog.Status.HardwareSomeProfiles
-  }
-  PreferenceCard {
-    Column(
-      modifier = Modifier.fillMaxWidth().padding(MaterialTheme.spacing.medium),
-      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+fun CodecSummary(codecs: List<CodecCatalog.Codec>) {
+  val hardware = codecs.count { it.usesHardware }
+  Column {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .height(IntrinsicSize.Min)
+        .padding(horizontal = MaterialTheme.spacing.small),
+      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
     ) {
-      Text(
-        text = "${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${Build.MODEL}",
-        style = MaterialTheme.typography.titleMediumEmphasized,
+      CountTile(
+        count = hardware,
+        label = stringResource(R.string.codec_support_tile_hardware),
+        status = CodecCatalog.Status.Hardware,
       )
-      Text(
-        text = stringResource(R.string.codec_support_android_version, Build.VERSION.RELEASE),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      CountTile(
+        count = codecs.count { it.status == CodecCatalog.Status.Software },
+        label = stringResource(R.string.codec_support_tile_software),
+        status = CodecCatalog.Status.Software,
       )
-      Column(modifier = Modifier.padding(vertical = MaterialTheme.spacing.smaller)) {
-        listOf(
-          stringResource(R.string.codec_support_count_video, codecs.size),
-          stringResource(R.string.codec_support_count_hardware, hardware),
-        ).forEach { Text(text = it, style = MaterialTheme.typography.titleMediumEmphasized) }
+    }
+    Text(
+      text = stringResource(
+        R.string.codec_support_phone_caption,
+        "${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${Build.MODEL}",
+        Build.VERSION.RELEASE,
+      ),
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.padding(
+        start = PreferenceHeaderStartInset,
+        end = PreferenceHeaderStartInset,
+        top = MaterialTheme.spacing.smaller,
+      ),
+    )
+  }
+}
+
+@Composable
+private fun RowScope.CountTile(count: Int, label: String, status: CodecCatalog.Status) {
+  val (container, content) = statusColors(status)
+  Surface(
+    shape = MaterialTheme.shapes.largeIncreased,
+    color = container,
+    contentColor = content,
+    modifier = Modifier
+      .weight(1f)
+      .fillMaxHeight()
+      .semantics(mergeDescendants = true) { },
+  ) {
+    Row(
+      modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+    ) {
+      Text(text = count.toString(), style = MaterialTheme.typography.displaySmall)
+      Column {
+        Icon(ImageVector.vectorResource(status.icon), contentDescription = null, modifier = Modifier.size(IconSize.small))
+        Text(text = label, style = MaterialTheme.typography.bodyMedium)
       }
-      Text(
-        text = stringResource(R.string.codec_support_explainer),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
     }
   }
 }
 
-/** One codec, as an item of a segmented list. */
+/** One codec, as an item of a segmented list. The state is a badge and a word, never only a color. */
 @Composable
 fun CodecRow(codec: CodecCatalog.Codec, index: Int, count: Int, onClick: () -> Unit) {
   val details = codec.limits() ?: codec.softwareDecoders.joinToString { it.driver }
+  val (container, content) = statusColors(codec.status)
   SegmentedListItem(
     onClick = onClick,
     shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
     colors = ListItemDefaults.segmentedColors(containerColor = preferenceCardColor()),
+    verticalAlignment = Alignment.CenterVertically,
+    leadingContent = {
+      Box(
+        modifier = Modifier.size(ComponentSize.container).background(container, LocalBadgeShape.current),
+        contentAlignment = Alignment.Center,
+      ) {
+        PreferenceRowIcon(codec.status.icon, tint = content)
+      }
+    },
     supportingContent = if (details.isEmpty()) {
       null
     } else {
-      { Text(text = details, style = MaterialTheme.typography.bodySmall) }
+      { Text(text = details, style = MaterialTheme.typography.bodyMedium) }
     },
-    trailingContent = { StatusChip(codec.status) },
+    trailingContent = {
+      Text(text = stringResource(codec.status.label), style = MaterialTheme.typography.labelMedium)
+    },
     modifier = Modifier
-      .padding(horizontal = MaterialTheme.spacing.medium)
+      .padding(horizontal = MaterialTheme.spacing.small)
       .padding(bottom = ListItemDefaults.SegmentedGap),
   ) {
     Text(text = codec.name, style = MaterialTheme.typography.titleMedium)
@@ -269,21 +305,5 @@ private fun statusColors(status: CodecCatalog.Status): Pair<Color, Color> {
     CodecCatalog.Status.HardwareSomeProfiles -> scheme.tertiaryContainer to scheme.onTertiaryContainer
     CodecCatalog.Status.Software -> scheme.surfaceContainerHighest to scheme.onSurfaceVariant
     CodecCatalog.Status.Unavailable -> scheme.errorContainer to scheme.onErrorContainer
-  }
-}
-
-/** Icon and word, so the state never depends on color alone. */
-@Composable
-private fun StatusChip(status: CodecCatalog.Status) {
-  val (container, content) = statusColors(status)
-  Surface(shape = MaterialTheme.shapes.small, color = container, contentColor = content) {
-    Row(
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
-      modifier = Modifier.padding(horizontal = MaterialTheme.spacing.smaller, vertical = MaterialTheme.spacing.extraSmall),
-    ) {
-      Icon(ImageVector.vectorResource(status.icon), contentDescription = null, modifier = Modifier.size(IconSize.small))
-      Text(text = stringResource(status.label), style = MaterialTheme.typography.labelMedium)
-    }
   }
 }

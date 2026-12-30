@@ -1,11 +1,5 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.calculateEndPadding
-import app.marlboroadvance.mpvex.ui.theme.settingsAccentColors
-import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
-import app.marlboroadvance.mpvex.ui.theme.LocalBadgeShape
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -13,18 +7,15 @@ import android.net.Uri
 import android.text.format.DateUtils
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,44 +24,40 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import app.marlboroadvance.mpvex.ui.theme.ComponentSize
-import app.marlboroadvance.mpvex.ui.theme.IconSize
-import app.marlboroadvance.mpvex.ui.theme.spacing
+import androidx.compose.ui.text.style.TextAlign
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.UpdatePreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.ui.preferences.components.SwitchPreference
+import app.marlboroadvance.mpvex.ui.theme.ComponentSize
+import app.marlboroadvance.mpvex.ui.theme.IconSize
+import app.marlboroadvance.mpvex.ui.theme.LocalBadgeShape
+import app.marlboroadvance.mpvex.ui.theme.spacing
 import app.marlboroadvance.mpvex.ui.update.CollapsibleReleaseNotes
 import app.marlboroadvance.mpvex.ui.update.updateErrorText
-import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.update.GitHubReleases
 import app.marlboroadvance.mpvex.update.ReleaseInfo
 import app.marlboroadvance.mpvex.update.UpdateManager
@@ -85,7 +72,7 @@ private const val RELEASES_URL = "https://github.com/${GitHubReleases.OWNER}/${G
  * release page on GitHub, and the auto-check setting. Nothing is downloaded or installed here;
  * updating happens from GitHub in the browser.
  *
- * The status card changes color, badge shape and content with the update state.
+ * The status card changes its badge and content with the update state.
  */
 @Serializable
 data object UpdatesScreen : Screen {
@@ -101,35 +88,48 @@ data object UpdatesScreen : Screen {
     PreferenceScreenScaffold(
       title = { Text(text = stringResource(R.string.update_title)) },
       onBack = navigator::goBack,
-    ) { padding ->
-      val layoutDirection = LocalLayoutDirection.current
-      Box(modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
-        LazyColumn(
-          modifier = Modifier.fillMaxSize().readableContentWidth(),
-          contentPadding = PaddingValues(
-            start = padding.calculateStartPadding(layoutDirection),
-            end = padding.calculateEndPadding(layoutDirection),
-            bottom = padding.calculateBottomPadding() + MaterialTheme.spacing.large,
-          ),
-        ) {
-          item(contentType = "status_card") { StatusCard(state = state, manager = manager, lastCheck = lastCheck) }
-
-          (state as? UpdateState.Available)?.release?.let { release ->
-            item(contentType = "release_notes_card") { ReleaseNotesCard(release = release) }
+      actions = {
+        // The card's own button opens GitHub then, so checking again moves up here.
+        if (state is UpdateState.Available) {
+          IconButton(onClick = { manager.check() }, shapes = IconButtonDefaults.shapes()) {
+            Icon(
+              ImageVector.vectorResource(R.drawable.ic_sym_sync),
+              contentDescription = stringResource(R.string.update_check_now),
+            )
           }
+        }
+      },
+    ) { padding ->
+      LazyColumn(
+        modifier = Modifier.fillMaxSize().readableContentWidth(),
+        contentPadding = preferenceListContentPadding(padding),
+      ) {
+        item(contentType = "status_card") { StatusCard(state = state, manager = manager, lastCheck = lastCheck) }
 
-          item(contentType = "section") {
-            PreferenceSection(title = stringResource(R.string.update_settings_header)) {
-              val autoCheck by preferences.autoCheck.collectAsState()
+        (state as? UpdateState.Available)?.release?.let { release ->
+          item(contentType = "release_notes") {
+            PreferenceSection(title = stringResource(R.string.about_whats_new)) {
               PreferenceCard {
-                SwitchRow(
-                  icon = R.drawable.ic_sym_sync,
-                  title = stringResource(R.string.update_auto_check),
-                  summary = stringResource(R.string.update_auto_check_summary),
-                  checked = autoCheck,
-                  onCheckedChange = { preferences.autoCheck.set(it) },
+                CollapsibleReleaseNotes(
+                  markdown = release.notes.ifBlank { stringResource(R.string.update_no_notes) },
+                  modifier = Modifier.fillMaxWidth().padding(MaterialTheme.spacing.medium),
                 )
               }
+            }
+          }
+        }
+
+        item(contentType = "section") {
+          PreferenceSection(title = stringResource(R.string.update_settings_header)) {
+            PreferenceCard {
+              val autoCheck by preferences.autoCheck.collectAsState()
+              SwitchPreference(
+                title = stringResource(R.string.update_auto_check),
+                value = autoCheck,
+                onValueChange = { preferences.autoCheck.set(it) },
+                icon = R.drawable.ic_sym_sync,
+                summary = stringResource(R.string.update_auto_check_summary),
+              )
             }
           }
         }
@@ -152,123 +152,65 @@ private fun statusKindOf(state: UpdateState, supported: Boolean): StatusKind = w
   else -> StatusKind.UpToDate
 }
 
-private data class StatusColors(
-  val container: Color,
-  val content: Color,
-  val badge: Color,
-  val onBadge: Color,
-)
-
-/** One color role per state, so the state reads before any text does. */
+/** Badge color of a state, and the color of the icon on it. */
 @Composable
-private fun statusColors(kind: StatusKind): StatusColors {
+private fun badgeColors(kind: StatusKind): Pair<Color, Color> {
   val c = MaterialTheme.colorScheme
   return when (kind) {
-    StatusKind.Available -> StatusColors(c.primaryContainer, c.onPrimaryContainer, c.primary, c.onPrimary)
-    StatusKind.Failed -> StatusColors(c.errorContainer, c.onErrorContainer, c.error, c.onError)
-    StatusKind.UpToDate -> StatusColors(c.tertiaryContainer, c.onTertiaryContainer, c.tertiary, c.onTertiary)
-    StatusKind.Checking -> StatusColors(c.surfaceContainerHigh, c.onSurface, c.secondaryContainer, c.onSecondaryContainer)
-    StatusKind.Unsupported -> StatusColors(c.surfaceContainerLow, c.onSurface, c.surfaceContainerHighest, c.onSurfaceVariant)
+    StatusKind.Available -> c.primary to c.onPrimary
+    StatusKind.Failed -> c.errorContainer to c.onErrorContainer
+    StatusKind.UpToDate, StatusKind.Checking -> c.secondaryContainer to c.onSecondaryContainer
+    StatusKind.Unsupported -> c.surfaceContainerHighest to c.onSurfaceVariant
   }
 }
 
 @DrawableRes
 private fun statusIcon(kind: StatusKind): Int = when (kind) {
-  StatusKind.Available, StatusKind.Unsupported, StatusKind.Checking -> R.drawable.ic_sym_system_update
-  StatusKind.UpToDate -> R.drawable.ic_sym_check_circle_fill
-  StatusKind.Failed -> R.drawable.ic_sym_error
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun statusShape(kind: StatusKind): Shape {
-  val polygon = when (kind) {
-    StatusKind.Available -> MaterialShapes.SoftBurst
-    StatusKind.UpToDate -> MaterialShapes.Cookie9Sided
-    StatusKind.Failed -> MaterialShapes.Pentagon
-    StatusKind.Checking, StatusKind.Unsupported -> MaterialShapes.Cookie6Sided
-  }
-  // toShape() is itself @Composable (it remembers the shape), so it must not be called inside remember { }.
-  return polygon.toShape()
+  StatusKind.Available, StatusKind.Unsupported, StatusKind.Checking -> R.drawable.ic_sym_system_update_fill
+  StatusKind.UpToDate -> R.drawable.ic_sym_check_fill
+  StatusKind.Failed -> R.drawable.ic_sym_error_fill
 }
 
 @Composable
 private fun StatusCard(state: UpdateState, manager: UpdateManager, lastCheck: Long) {
-  val kind = statusKindOf(state, manager.isSupported)
-  val target = statusColors(kind)
-  val containerColor by animateColorAsState(target.container, label = "statusContainer")
-  val contentColor by animateColorAsState(target.content, label = "statusContent")
-  val badgeColor by animateColorAsState(target.badge, label = "statusBadge")
-  val onBadgeColor by animateColorAsState(target.onBadge, label = "statusOnBadge")
-
-  Surface(
-    modifier = Modifier
-      .fillMaxWidth()
-      .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.smaller)
-      // Screen readers announce the new state when it changes.
-      .semantics { liveRegion = LiveRegionMode.Polite },
-    shape = MaterialTheme.shapes.extraLarge,
-    color = containerColor,
-    contentColor = contentColor,
+  PreferenceCard(
+    // Screen readers announce the new state when it changes.
+    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
   ) {
     AnimatedContent(
       targetState = state,
       contentKey = { statusKindOf(it, manager.isSupported) },
       label = "statusBody",
     ) { current ->
-      StatusBody(
-        state = current,
-        manager = manager,
-        lastCheck = lastCheck,
-        badgeColor = badgeColor,
-        onBadgeColor = onBadgeColor,
-      )
+      StatusBody(state = current, manager = manager, lastCheck = lastCheck)
     }
   }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun StatusBody(
-  state: UpdateState,
-  manager: UpdateManager,
-  lastCheck: Long,
-  badgeColor: Color,
-  onBadgeColor: Color,
-) {
+private fun StatusBody(state: UpdateState, manager: UpdateManager, lastCheck: Long) {
   val context = LocalContext.current
   val kind = statusKindOf(state, manager.isSupported)
-  val actionColors = ButtonDefaults.buttonColors(containerColor = badgeColor, contentColor = onBadgeColor)
 
-  Column(
-    modifier = Modifier.fillMaxWidth().padding(MaterialTheme.spacing.large),
-    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
-  ) {
-    // Badge (or spinner) next to the title and supporting text, left-aligned.
+  Column(modifier = Modifier.fillMaxWidth().padding(MaterialTheme.spacing.medium)) {
     Row(
-      modifier = Modifier.fillMaxWidth(),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
     ) {
       if (kind == StatusKind.Checking) {
-        Box(modifier = Modifier.size(ComponentSize.containerHero), contentAlignment = Alignment.Center) {
-          LoadingIndicator(modifier = Modifier.size(IconSize.hero))
-        }
+        LoadingIndicator(modifier = Modifier.size(ComponentSize.containerLarge))
       } else {
-        TonalBadge(
-          icon = statusIcon(kind),
-          containerColor = badgeColor,
-          contentColor = onBadgeColor,
-          shape = statusShape(kind),
-          size = ComponentSize.containerHero,
-          iconSize = IconSize.large,
-        )
+        val (container, content) = badgeColors(kind)
+        Box(
+          modifier = Modifier.size(ComponentSize.containerLarge).background(container, LocalBadgeShape.current),
+          contentAlignment = Alignment.Center,
+        ) {
+          PreferenceRowIcon(statusIcon(kind), tint = content)
+        }
       }
 
-      Column(
-        modifier = Modifier.weight(1f),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
-      ) {
+      Column(modifier = Modifier.weight(1f)) {
         when {
           !manager.isSupported -> {
             StatusTitle(stringResource(R.string.update_not_supported_title))
@@ -276,8 +218,8 @@ private fun StatusBody(
           }
 
           state is UpdateState.Available -> {
-            StatusTitle(stringResource(R.string.update_available_title, state.release.version.toString()))
-            StatusText(stringResource(R.string.update_you_have, manager.currentVersion))
+            StatusTitle(stringResource(R.string.update_version_title, state.release.version.toString()))
+            StatusText(stringResource(R.string.update_you_have_version, manager.currentVersion))
           }
 
           state is UpdateState.Failed -> {
@@ -297,96 +239,45 @@ private fun StatusBody(
       }
     }
 
-    // Actions. "Check now" lives only here; the settings section no longer repeats it.
-    when {
-      !manager.isSupported || state is UpdateState.Checking -> Unit
+    if (!manager.isSupported || state is UpdateState.Checking) return@Column
 
-      state is UpdateState.Available -> {
-        FlowRow(
-          horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-          verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
-        ) {
-          Button(
-            onClick = { openInBrowser(context, releasePageUrl(state.release)) },
-            colors = actionColors,
-            shapes = ButtonDefaults.shapes(),
-          ) {
-            Text(stringResource(R.string.update_view_on_github))
-            Spacer(Modifier.width(MaterialTheme.spacing.smaller))
-            Icon(ImageVector.vectorResource(R.drawable.ic_sym_open_in_new), null, Modifier.size(IconSize.small))
-          }
-          TextButton(onClick = { manager.check() }, shapes = ButtonDefaults.shapes()) {
-            Text(stringResource(R.string.update_check_now))
-          }
-        }
+    Spacer(Modifier.height(MaterialTheme.spacing.medium))
+    if (state is UpdateState.Available) {
+      Button(
+        onClick = { openInBrowser(context, releasePageUrl(state.release)) },
+        shapes = ButtonDefaults.shapes(),
+        modifier = Modifier.fillMaxWidth(),
+      ) {
+        Text(stringResource(R.string.update_view_on_github))
+        Spacer(Modifier.width(MaterialTheme.spacing.smaller))
+        Icon(ImageVector.vectorResource(R.drawable.ic_sym_open_in_new), null, Modifier.size(IconSize.small))
       }
-
-      else -> {
-        Button(onClick = { manager.check() }, colors = actionColors, shapes = ButtonDefaults.shapes()) {
-          Icon(ImageVector.vectorResource(R.drawable.ic_sym_sync), null, Modifier.size(IconSize.small))
-          Spacer(Modifier.width(MaterialTheme.spacing.smaller))
-          Text(stringResource(R.string.update_check_now))
-        }
+    } else {
+      FilledTonalButton(
+        onClick = { manager.check() },
+        shapes = ButtonDefaults.shapes(),
+        modifier = Modifier.fillMaxWidth(),
+      ) {
+        Icon(ImageVector.vectorResource(R.drawable.ic_sym_sync), null, Modifier.size(IconSize.small))
+        Spacer(Modifier.width(MaterialTheme.spacing.smaller))
+        Text(stringResource(R.string.update_check_now))
       }
     }
 
-    // Last checked, folded into the card.
-    if (manager.isSupported && state !is UpdateState.Checking) {
-      val lastCheckedText = if (lastCheck > 0) {
+    Text(
+      text = if (lastCheck > 0) {
         stringResource(
           R.string.update_last_checked,
           DateUtils.getRelativeTimeSpanString(lastCheck, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS),
         )
       } else {
         stringResource(R.string.update_never_checked)
-      }
-      Text(
-        text = lastCheckedText,
-        style = MaterialTheme.typography.labelMedium,
-        color = LocalContentColor.current,
-      )
-    }
-  }
-}
-
-/** "What's new in X": a tonal card with a badge + title header above the collapsible notes. */
-@Composable
-private fun ReleaseNotesCard(release: ReleaseInfo) {
-  Surface(
-    modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.smaller),
-    shape = MaterialTheme.shapes.extraLarge,
-    color = preferenceCardColor(),
-    contentColor = MaterialTheme.colorScheme.onSurface,
-  ) {
-    Column(
-      modifier = Modifier.fillMaxWidth().padding(MaterialTheme.spacing.large),
-      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
-    ) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
-      ) {
-        val badge = settingsAccentColors(SettingsAccent.Updates)
-        TonalBadge(
-          icon = ImageVector.vectorResource(R.drawable.ic_sym_auto_awesome_fill),
-          containerColor = badge.container,
-          contentColor = badge.onContainer,
-          shape = LocalBadgeShape.current,
-          size = ComponentSize.badge,
-          iconSize = IconSize.small,
-        )
-        Text(
-          text = stringResource(R.string.update_whats_new_in, release.version.toString()),
-          style = MaterialTheme.typography.titleMediumEmphasized,
-          modifier = Modifier.weight(1f),
-        )
-      }
-      CollapsibleReleaseNotes(
-        markdown = release.notes.ifBlank { stringResource(R.string.update_no_notes) },
-        modifier = Modifier.fillMaxWidth(),
-      )
-    }
+      },
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      textAlign = TextAlign.Center,
+      modifier = Modifier.fillMaxWidth().padding(top = MaterialTheme.spacing.small),
+    )
   }
 }
 
@@ -403,49 +294,8 @@ private fun openInBrowser(context: Context, url: String) {
 }
 
 @Composable
-private fun TonalBadge(
-  @DrawableRes icon: Int,
-  containerColor: Color,
-  contentColor: Color,
-  shape: Shape,
-  size: Dp,
-  iconSize: Dp,
-) {
-  TonalBadge(
-    icon = ImageVector.vectorResource(icon),
-    containerColor = containerColor,
-    contentColor = contentColor,
-    shape = shape,
-    size = size,
-    iconSize = iconSize,
-  )
-}
-
-@Composable
-private fun TonalBadge(
-  icon: ImageVector,
-  containerColor: Color,
-  contentColor: Color,
-  shape: Shape,
-  size: Dp,
-  iconSize: Dp,
-) {
-  Box(
-    modifier = Modifier.size(size).background(containerColor, shape),
-    contentAlignment = Alignment.Center,
-  ) {
-    Icon(
-      imageVector = icon,
-      contentDescription = null,
-      modifier = Modifier.size(iconSize),
-      tint = contentColor,
-    )
-  }
-}
-
-@Composable
 private fun StatusTitle(text: String) {
-  Text(text = text, style = MaterialTheme.typography.titleLargeEmphasized)
+  Text(text = text, style = MaterialTheme.typography.titleLarge)
 }
 
 @Composable
@@ -453,27 +303,6 @@ private fun StatusText(text: String) {
   Text(
     text = text,
     style = MaterialTheme.typography.bodyMedium,
-    color = LocalContentColor.current,
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Rows
-// ---------------------------------------------------------------------------
-
-@Composable
-private fun SwitchRow(
-  @DrawableRes icon: Int,
-  title: String,
-  summary: String,
-  checked: Boolean,
-  onCheckedChange: (Boolean) -> Unit,
-) {
-  SwitchPreference(
-    value = checked,
-    onValueChange = onCheckedChange,
-    title = { Text(title) },
-    summary = { Text(summary) },
-    icon = { PreferenceIcon(imageVector = ImageVector.vectorResource(icon), accent = SettingsAccent.Updates) },
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
   )
 }

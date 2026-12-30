@@ -1,22 +1,17 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
-import app.marlboroadvance.mpvex.ui.theme.spacing
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,33 +22,30 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.DecoderPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.ui.player.Debanding
 import app.marlboroadvance.mpvex.ui.player.MPVProfile
-import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
-import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
-import kotlinx.serialization.Serializable
-import app.marlboroadvance.mpvex.ui.preferences.components.PreferenceChoice
 import app.marlboroadvance.mpvex.ui.preferences.components.ListPreference
-import me.zhanghai.compose.preference.ProvidePreferenceLocals
+import app.marlboroadvance.mpvex.ui.preferences.components.PreferenceChoice
 import app.marlboroadvance.mpvex.ui.preferences.components.SwitchPreference
+import app.marlboroadvance.mpvex.ui.theme.spacing
+import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
+import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
 
 @Serializable
 data object DecoderPreferencesScreen : Screen {
-  @OptIn(ExperimentalMaterial3Api::class)
   @Composable
   override fun Content() {
-    val preferences = koinInject<DecoderPreferences>()
     val navigator = rememberNavigator()
+    val preferences = koinInject<DecoderPreferences>()
     val context = LocalContext.current
     val isVulkanSupported = remember { VulkanUtils.isVulkanSupported(context) }
     var showGpuNextWarning by rememberSaveable { mutableStateOf(false) }
@@ -62,184 +54,139 @@ data object DecoderPreferencesScreen : Screen {
       title = { Text(text = stringResource(R.string.pref_decoder)) },
       onBack = navigator::goBack,
     ) { padding ->
-      ProvidePreferenceLocals {
-        LazyColumn(
-          modifier = Modifier.fillMaxSize().readableContentWidth(),
-          contentPadding = preferenceListContentPadding(padding)
-        ) {
-          item(contentType = "section") {
-            PreferenceSection(title = stringResource(R.string.pref_decoder_section_decoding)) {
+      LazyColumn(
+        modifier = Modifier.fillMaxSize().readableContentWidth(),
+        contentPadding = preferenceListContentPadding(padding),
+      ) {
+        item(contentType = "section") {
+          PreferenceSection(title = stringResource(R.string.pref_decoder_section_decoding)) {
+            PreferenceCard {
+              val tryHWDecoding by preferences.tryHWDecoding.collectAsState()
+              SwitchPreference(
+                title = stringResource(R.string.pref_decoder_try_hw_dec_title),
+                value = tryHWDecoding,
+                onValueChange = { preferences.tryHWDecoding.set(it) },
+                icon = R.drawable.ic_sym_memory_fill,
+                summary = stringResource(
+                  if (tryHWDecoding) R.string.pref_decoder_hw_summary_on else R.string.pref_decoder_hw_summary_off,
+                ),
+              )
 
-              PreferenceCard {
-                val profile by preferences.profile.collectAsState()
-                val currentProfile = MPVProfile.fromValue(profile)
-                ListPreference(
-                  value = currentProfile,
-                  onValueChange = { preferences.profile.set(it.value) },
-                  values = MPVProfile.entries,
-                  title = {
-                    Text(
-                      text = stringResource(R.string.pref_decoder_profile_title),
-                    )
-                  },
-                  summary = {
-                    Text(
-                      text = "${currentProfile.displayName} · ${stringResource(profileSummaryRes(currentProfile))}",
-                    )
-                  },
-                )
+              val profile by preferences.profile.collectAsState()
+              val currentProfile = MPVProfile.fromValue(profile)
+              ListPreference(
+                title = stringResource(R.string.pref_decoder_profile_title),
+                value = currentProfile,
+                onValueChange = { preferences.profile.set(it.value) },
+                values = MPVProfile.entries,
+                label = { it.displayName },
+                icon = R.drawable.ic_sym_tune_fill,
+                summary = stringResource(profileSummaryRes(currentProfile)),
+              )
 
-                val tryHWDecoding by preferences.tryHWDecoding.collectAsState()
-                SwitchPreference(
-                  value = tryHWDecoding,
-                  onValueChange = {
-                    preferences.tryHWDecoding.set(it)
-                  },
-                  title = {
-                    Text(
-                      text = stringResource(R.string.pref_decoder_try_hw_dec_title),
-                    )
-                  },
-                  summary = {
-                    Text(
-                      text = stringResource(if (tryHWDecoding) R.string.pref_decoder_hw_summary_on else R.string.pref_decoder_hw_summary_off),
-                    )
-                  },
-                )
-              }
+              // Which formats this phone decodes in hardware: opens its own screen.
+              PreferenceItem(
+                title = stringResource(R.string.pref_decoder_codecs_title),
+                summary = stringResource(R.string.codec_support_row_summary),
+                icon = R.drawable.ic_sym_verified_user,
+                onClick = { navigator.navigate(DeviceCodecSupportScreen) },
+                trailing = PreferenceTrailing.Page,
+              )
             }
           }
+        }
 
-          item(contentType = "section") {
-            PreferenceSection(title = stringResource(R.string.pref_decoder_section_rendering)) {
+        item(contentType = "section") {
+          PreferenceSection(title = stringResource(R.string.pref_decoder_section_rendering)) {
+            PreferenceCard {
+              val gpuNext by preferences.gpuNext.collectAsState()
+              val useVulkan by preferences.useVulkan.collectAsState()
+              SwitchPreference(
+                title = stringResource(R.string.pref_decoder_gpu_next_title),
+                value = gpuNext,
+                onValueChange = { enabled ->
+                  if (enabled && !gpuNext && !useVulkan) {
+                    showGpuNextWarning = true
+                  } else {
+                    preferences.gpuNext.set(enabled)
+                  }
+                },
+                icon = R.drawable.ic_sym_auto_awesome_fill,
+                summary = stringResource(R.string.pref_decoder_gpu_next_summary),
+              )
 
-              PreferenceCard {
-                val gpuNext by preferences.gpuNext.collectAsState()
-                val useVulkan by preferences.useVulkan.collectAsState()
-                SwitchPreference(
-                  value = gpuNext,
-                  onValueChange = { enabled ->
-                    if (enabled && !gpuNext && !useVulkan) {
-                      showGpuNextWarning = true
-                    } else {
-                      preferences.gpuNext.set(enabled)
-                    }
+              SwitchPreference(
+                title = stringResource(R.string.pref_decoder_vulkan_title),
+                value = useVulkan,
+                onValueChange = { preferences.useVulkan.set(it) },
+                icon = R.drawable.ic_sym_bolt_fill,
+                summary = stringResource(
+                  if (isVulkanSupported) {
+                    R.string.pref_decoder_vulkan_summary
+                  } else {
+                    R.string.pref_decoder_vulkan_not_supported
                   },
-                  title = {
-                    Text(
-                      text = stringResource(R.string.pref_decoder_gpu_next_title),
-                    )
-                  },
-                  summary = {
-                    Text(
-                      text = stringResource(R.string.pref_decoder_gpu_next_summary),
-                    )
-                  },
-                )
+                ),
+                enabled = isVulkanSupported,
+                titleBadge = { ExperimentalBadge() },
+              )
 
-                SwitchPreference(
-                  value = useVulkan,
-                  onValueChange = { enabled ->
-                    preferences.useVulkan.set(enabled)
-                  },
-                  enabled = isVulkanSupported,
-                  title = {
-                    Row(
-                      verticalAlignment = Alignment.CenterVertically,
-                      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-                    ) {
-                      Text(text = stringResource(R.string.pref_decoder_vulkan_title))
-                      ExperimentalBadge()
-                    }
-                  },
-                  summary = {
-                    Text(
-                      text = stringResource(
-                        if (isVulkanSupported) R.string.pref_decoder_vulkan_summary
-                        else R.string.pref_decoder_vulkan_not_supported
-                      ),
-                    )
-                  },
-                )
-
-                val debanding by preferences.debanding.collectAsState()
-                PreferenceChoice(
-                  options = Debanding.entries.toList(),
-                  selected = debanding,
-                  onSelect = { preferences.debanding.set(it) },
-                  label = { stringResource(it.titleRes) },
-                  title = { Text(text = stringResource(R.string.pref_decoder_debanding_title)) },
-                  footer = {
-                    Text(
-                      text = stringResource(debandingSummaryRes(debanding)),
-                      style = MaterialTheme.typography.bodySmall,
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                  },
-                )
-
-                val useYUV420p by preferences.useYUV420P.collectAsState()
-                SwitchPreference(
-                  value = useYUV420p,
-                  onValueChange = {
-                    preferences.useYUV420P.set(it)
-                  },
-                  title = {
-                    Text(
-                      text = stringResource(R.string.pref_decoder_yuv420p_title),
-                    )
-                  },
-                  summary = {
-                    Text(
-                      text = stringResource(R.string.pref_decoder_yuv420p_summary),
-                    )
-                  },
-                )
-              }
+              val debanding by preferences.debanding.collectAsState()
+              PreferenceChoice(
+                title = stringResource(R.string.pref_decoder_debanding_title),
+                options = Debanding.entries,
+                selected = debanding,
+                onSelect = { preferences.debanding.set(it) },
+                label = { stringResource(it.titleRes) },
+                icon = R.drawable.ic_sym_gradient_fill,
+                summary = stringResource(debandingSummaryRes(debanding)),
+              )
             }
           }
+        }
 
-          // Which formats this phone decodes in hardware: opens its own screen.
-          item(contentType = "section") {
-            PreferenceSection(title = stringResource(R.string.codec_support_section)) {
-              PreferenceCard {
-                app.marlboroadvance.mpvex.ui.preferences.components.DeviceCodecSupportRow(
-                  onClick = { navigator.navigate(DeviceCodecSupportScreen) },
-                )
-              }
+        item(contentType = "section") {
+          PreferenceSection(title = stringResource(R.string.pref_decoder_section_fixes)) {
+            PreferenceCard {
+              val useYUV420p by preferences.useYUV420P.collectAsState()
+              SwitchPreference(
+                title = stringResource(R.string.pref_decoder_yuv420p_title),
+                value = useYUV420p,
+                onValueChange = { preferences.useYUV420P.set(it) },
+                icon = R.drawable.ic_sym_warning_fill,
+                summary = stringResource(R.string.pref_decoder_yuv420p_summary),
+              )
             }
           }
         }
       }
+    }
 
-      // Kept outside the preference cards: a dialog inside PreferenceCard would be
-      // counted as an extra (empty) segment and change the card's corner shapes.
-      if (showGpuNextWarning) {
-        AlertDialog(
-          onDismissRequest = { showGpuNextWarning = false },
-          title = { Text(stringResource(R.string.pref_decoder_gpu_next_enable_title)) },
-          text = {
-            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)) {
-              Text(stringResource(R.string.pref_decoder_gpu_next_warning), style = MaterialTheme.typography.bodyMedium)
-              Text(stringResource(R.string.pref_decoder_gpu_next_purple_screen_fix), style = MaterialTheme.typography.bodyMedium)
-            }
-          },
-          confirmButton = {
-            TextButton(onClick = {
-              preferences.gpuNext.set(true)
-              showGpuNextWarning = false
-            }, shapes = ButtonDefaults.shapes()) {
-              Text(stringResource(R.string.pref_decoder_gpu_next_enable_anyway))
-            }
-          },
-          dismissButton = {
-            TextButton(onClick = { showGpuNextWarning = false }, shapes = ButtonDefaults.shapes()) {
-              Text(stringResource(R.string.generic_cancel))
-            }
-          },
-          shape = MaterialTheme.shapes.extraLarge
-        )
-      }
+    if (showGpuNextWarning) {
+      AlertDialog(
+        onDismissRequest = { showGpuNextWarning = false },
+        title = { Text(stringResource(R.string.pref_decoder_gpu_next_enable_title)) },
+        text = {
+          Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)) {
+            Text(stringResource(R.string.pref_decoder_gpu_next_warning), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.pref_decoder_gpu_next_purple_screen_fix), style = MaterialTheme.typography.bodyMedium)
+          }
+        },
+        confirmButton = {
+          TextButton(onClick = {
+            preferences.gpuNext.set(true)
+            showGpuNextWarning = false
+          }, shapes = ButtonDefaults.shapes()) {
+            Text(stringResource(R.string.pref_decoder_gpu_next_enable_anyway))
+          }
+        },
+        dismissButton = {
+          TextButton(onClick = { showGpuNextWarning = false }, shapes = ButtonDefaults.shapes()) {
+            Text(stringResource(R.string.generic_cancel))
+          }
+        },
+        shape = MaterialTheme.shapes.extraLarge
+      )
     }
   }
 }

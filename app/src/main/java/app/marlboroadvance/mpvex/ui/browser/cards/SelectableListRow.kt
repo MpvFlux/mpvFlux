@@ -26,11 +26,12 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
+import app.marlboroadvance.mpvex.ui.theme.orBlackInAmoled
 
 /** Container colours of a browser list row: clearly off the screen's surface, so groups show. */
 @Composable
 fun browserRowColors(): ListItemColors =
-  ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+  ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.orBlackInAmoled())
 
 /**
  * Corners of row [index] in a run of [count] browser rows: rounder on the outside of the run than

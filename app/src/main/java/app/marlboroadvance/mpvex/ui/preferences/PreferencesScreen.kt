@@ -1,24 +1,17 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
-import androidx.compose.ui.res.vectorResource
-import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
-import app.marlboroadvance.mpvex.ui.theme.spacing
-import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,35 +25,44 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.AppearancePreferences
 import app.marlboroadvance.mpvex.preferences.AudioPreferences
 import app.marlboroadvance.mpvex.preferences.DecoderPreferences
+import app.marlboroadvance.mpvex.preferences.FoldersPreferences
+import app.marlboroadvance.mpvex.preferences.GesturePreferences
 import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.preferences.PreferredLanguage
 import app.marlboroadvance.mpvex.preferences.SubtitlesPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.ui.browser.states.NoSearchResultsState
+import app.marlboroadvance.mpvex.ui.player.SingleActionGesture
 import app.marlboroadvance.mpvex.ui.theme.DarkMode
+import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
+import app.marlboroadvance.mpvex.ui.theme.orBlackInAmoled
+import app.marlboroadvance.mpvex.ui.theme.spacing
 import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
-import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.update.UpdateManager
 import app.marlboroadvance.mpvex.update.UpdateState
+import app.marlboroadvance.mpvex.utils.storage.CacheSizeUtils
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -121,42 +123,55 @@ data object PreferencesScreen : Screen {
         }
 
         // Home rows echo the key current value of each section.
-        val darkMode by koinInject<AppearancePreferences>().darkMode.collectAsState()
-        val amoledMode by koinInject<AppearancePreferences>().amoledMode.collectAsState()
-        val appearanceSummary = stringResource(
-            if (amoledMode && darkMode != DarkMode.Light) {
-                R.string.pref_appearance_home_summary_amoled
-            } else {
-                R.string.pref_appearance_home_summary
-            },
-            stringResource(darkMode.titleRes),
-        )
+        val appearancePreferences = koinInject<AppearancePreferences>()
+        val darkMode by appearancePreferences.darkMode.collectAsState()
+        val amoledMode by appearancePreferences.amoledMode.collectAsState()
+        val appTheme by appearancePreferences.appTheme.collectAsState()
+        val appearanceSummary = if (amoledMode && darkMode != DarkMode.Light) {
+            stringResource(R.string.pref_appearance_home_summary_amoled, stringResource(darkMode.titleRes))
+        } else {
+            stringResource(
+                R.string.pref_appearance_home_summary,
+                stringResource(darkMode.titleRes),
+                stringResource(appTheme.titleRes),
+            )
+        }
 
         val orientation by koinInject<PlayerPreferences>().orientation.collectAsState()
         val playerSummary = stringResource(R.string.pref_player_home_summary, stringResource(orientation.titleRes))
 
-        val decoderPreferences = koinInject<DecoderPreferences>()
-        val tryHWDecoding by decoderPreferences.tryHWDecoding.collectAsState()
-        val gpuNext by decoderPreferences.gpuNext.collectAsState()
-        val useVulkan by decoderPreferences.useVulkan.collectAsState()
-        val decoderSummary = listOfNotNull(
-            stringResource(if (tryHWDecoding) R.string.pref_decoder_home_hw_on else R.string.pref_decoder_home_hw_off),
-            if (gpuNext) "gpu-next" else "gpu",
-            "Vulkan".takeIf { useVulkan },
-        ).joinToString(" · ")
-
-        val audioChannels by koinInject<AudioPreferences>().audioChannels.collectAsState()
-        val audioSummary = stringResource(R.string.pref_audio_home_summary, stringResource(audioChannels.title))
-
-        val subtitleLanguage by koinInject<SubtitlesPreferences>().preferredLanguages.collectAsState()
-        val subtitleLanguageRes = if (PreferredLanguage.isOff(subtitleLanguage)) {
-            R.string.lang_off
+        val gesturePreferences = koinInject<GesturePreferences>()
+        val leftGesture by gesturePreferences.leftSingleActionGesture.collectAsState()
+        val rightGesture by gesturePreferences.rightSingleActionGesture.collectAsState()
+        val seekDuration by gesturePreferences.doubleTapToSeekDuration.collectAsState()
+        val gestureSummary = if (leftGesture == SingleActionGesture.Seek || rightGesture == SingleActionGesture.Seek) {
+            pluralStringResource(R.plurals.pref_gesture_seek_duration_summary, seekDuration, seekDuration)
         } else {
-            PreferredLanguage.fromStored(subtitleLanguage)?.title ?: R.string.lang_video_default
+            stringResource(R.string.pref_gesture_summary)
         }
-        val subtitlesSummary = stringResource(R.string.pref_subtitles_home_summary, stringResource(subtitleLanguageRes))
+
+        val tryHWDecoding by koinInject<DecoderPreferences>().tryHWDecoding.collectAsState()
+        val decoderSummary =
+            stringResource(if (tryHWDecoding) R.string.pref_decoder_home_hw_on else R.string.pref_decoder_home_hw_off)
+
+        val audioLanguage by koinInject<AudioPreferences>().preferredLanguages.collectAsState()
+        val audioSummary = languageSummary(audioLanguage)
+        val subtitleLanguage by koinInject<SubtitlesPreferences>().preferredLanguages.collectAsState()
+        val subtitlesSummary = languageSummary(subtitleLanguage)
+
+        val hiddenFolders by koinInject<FoldersPreferences>().blacklistedFolders.collectAsState()
+        val foldersSummary = if (hiddenFolders.isEmpty()) {
+            stringResource(R.string.pref_folders_summary)
+        } else {
+            pluralStringResource(R.plurals.pref_folders_hidden_count, hiddenFolders.size, hiddenFolders.size)
+        }
 
         val openScreen = rememberOpenDetailScreen(LocalBackStack.current, HomeScreens)
+
+        val cacheUsage by rememberCacheUsage(openScreen)
+        val storageSummary = cacheUsage?.let {
+            stringResource(R.string.pref_storage_home_summary, CacheSizeUtils.formatBytes(it.total))
+        } ?: stringResource(R.string.pref_storage_summary)
 
         // Shared by the collapsed bar and the expanded view.
         val searchInputField: @Composable () -> Unit = {
@@ -196,6 +211,10 @@ data object PreferencesScreen : Screen {
             )
         }
         val searchColors = SearchBarDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
+        // The full-screen results are a page, not a field, so AMOLED mode makes them black.
+        val searchResultsColors = SearchBarDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest.orBlackInAmoled(),
+        )
 
         PreferenceScreenScaffold(
           title = { Text(text = stringResource(R.string.pref_settings_title)) },
@@ -213,179 +232,148 @@ data object PreferencesScreen : Screen {
                         colors = searchColors,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.smaller),
+                            .padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.smaller),
                     )
                 }
 
-                    item(contentType = "section") {
-                      PreferenceSection(
-                          title = stringResource(R.string.pref_section_interface),
-                          startInset = PreferenceHeaderStartInsetNoIcon,
-                      ) {
-                          PreferenceCard {
-                              PreferenceItem(
-                                  title = stringResource(R.string.pref_appearance_title),
-                                  summary = appearanceSummary,
-                                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_palette_fill), SettingsAccent.Appearance) },
-                                  showChevron = true,
-                                  singleLineSummary = true,
-                                  selected = openScreen == AppearancePreferencesScreen,
-                                  onClick = { navigator.openSetting(AppearancePreferencesScreen) }
-                              )
-                              PreferenceItem(
-                                  title = stringResource(R.string.pref_layout_title),
-                                  summary = stringResource(R.string.pref_layout_summary),
-                                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_view_quilt_fill), SettingsAccent.Layout) },
-                                  showChevron = true,
-                                  singleLineSummary = true,
-                                  selected = openScreen == PlayerControlsPreferencesScreen,
-                                  onClick = { navigator.openSetting(PlayerControlsPreferencesScreen) }
-                              )
-                          }
-                      }
+                item(contentType = "section") {
+                    PreferenceSection(title = stringResource(R.string.pref_section_interface)) {
+                        PreferenceCard {
+                            HomeRow(
+                                title = stringResource(R.string.pref_appearance_title),
+                                summary = appearanceSummary,
+                                icon = R.drawable.ic_sym_palette_fill,
+                                accent = SettingsAccent.Appearance,
+                                selected = openScreen == AppearancePreferencesScreen,
+                                onClick = { navigator.openSetting(AppearancePreferencesScreen) },
+                            )
+                            HomeRow(
+                                title = stringResource(R.string.pref_layout_title),
+                                summary = stringResource(R.string.pref_layout_summary),
+                                icon = R.drawable.ic_sym_view_quilt_fill,
+                                accent = SettingsAccent.Layout,
+                                selected = openScreen == PlayerControlsPreferencesScreen,
+                                onClick = { navigator.openSetting(PlayerControlsPreferencesScreen) },
+                            )
+                        }
                     }
+                }
 
-                    item(contentType = "section") {
-                      PreferenceSection(
-                          title = stringResource(R.string.pref_section_playback),
-                          startInset = PreferenceHeaderStartInsetNoIcon,
-                      ) {
-                          PreferenceCard {
-                              PreferenceItem(
-                                  title = stringResource(R.string.pref_player),
-                                  summary = playerSummary,
-                                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_play_circle_fill), SettingsAccent.Player) },
-                                  showChevron = true,
-                                  singleLineSummary = true,
-                                  selected = openScreen == PlayerPreferencesScreen,
-                                  onClick = { navigator.openSetting(PlayerPreferencesScreen) }
-                              )
-                              PreferenceItem(
-                                  title = stringResource(R.string.pref_gesture),
-                                  summary = stringResource(R.string.pref_gesture_summary),
-                                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_gesture_fill), SettingsAccent.Gestures) },
-                                  showChevron = true,
-                                  singleLineSummary = true,
-                                  selected = openScreen == GesturePreferencesScreen,
-                                  onClick = { navigator.openSetting(GesturePreferencesScreen) }
-                              )
-                              PreferenceItem(
-                                  title = stringResource(R.string.pref_decoder),
-                                  summary = decoderSummary,
-                                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_memory_fill), SettingsAccent.Decoder) },
-                                  showChevron = true,
-                                  singleLineSummary = true,
-                                  selected = openScreen == DecoderPreferencesScreen,
-                                  onClick = { navigator.openSetting(DecoderPreferencesScreen) }
-                              )
-                              PreferenceItem(
-                                  title = stringResource(R.string.pref_audio),
-                                  summary = audioSummary,
-                                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_music_note), SettingsAccent.Audio) },
-                                  showChevron = true,
-                                  singleLineSummary = true,
-                                  selected = openScreen == AudioPreferencesScreen,
-                                  onClick = { navigator.openSetting(AudioPreferencesScreen) }
-                              )
-                              PreferenceItem(
-                                  title = stringResource(R.string.pref_subtitles),
-                                  summary = subtitlesSummary,
-                                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_subtitles_fill), SettingsAccent.Subtitles) },
-                                  showChevron = true,
-                                  singleLineSummary = true,
-                                  selected = openScreen == SubtitlesPreferencesScreen,
-                                  onClick = { navigator.openSetting(SubtitlesPreferencesScreen) }
-                              )
-                          }
-                      }
+                item(contentType = "section") {
+                    PreferenceSection(title = stringResource(R.string.pref_section_playback)) {
+                        PreferenceCard {
+                            HomeRow(
+                                title = stringResource(R.string.pref_player),
+                                summary = playerSummary,
+                                icon = R.drawable.ic_sym_play_circle_fill,
+                                accent = SettingsAccent.Player,
+                                selected = openScreen == PlayerPreferencesScreen,
+                                onClick = { navigator.openSetting(PlayerPreferencesScreen) },
+                            )
+                            HomeRow(
+                                title = stringResource(R.string.pref_gesture),
+                                summary = gestureSummary,
+                                icon = R.drawable.ic_sym_gesture_fill,
+                                accent = SettingsAccent.Gestures,
+                                selected = openScreen == GesturePreferencesScreen,
+                                onClick = { navigator.openSetting(GesturePreferencesScreen) },
+                            )
+                            HomeRow(
+                                title = stringResource(R.string.pref_decoder),
+                                summary = decoderSummary,
+                                icon = R.drawable.ic_sym_memory_fill,
+                                accent = SettingsAccent.Decoder,
+                                selected = openScreen == DecoderPreferencesScreen,
+                                onClick = { navigator.openSetting(DecoderPreferencesScreen) },
+                            )
+                            HomeRow(
+                                title = stringResource(R.string.pref_audio),
+                                summary = audioSummary,
+                                icon = R.drawable.ic_sym_music_note,
+                                accent = SettingsAccent.Audio,
+                                selected = openScreen == AudioPreferencesScreen,
+                                onClick = { navigator.openSetting(AudioPreferencesScreen) },
+                            )
+                            HomeRow(
+                                title = stringResource(R.string.pref_subtitles),
+                                summary = subtitlesSummary,
+                                icon = R.drawable.ic_sym_subtitles_fill,
+                                accent = SettingsAccent.Subtitles,
+                                selected = openScreen == SubtitlesPreferencesScreen,
+                                onClick = { navigator.openSetting(SubtitlesPreferencesScreen) },
+                            )
+                        }
                     }
+                }
 
-                    item(contentType = "section") {
-                      PreferenceSection(
-                          title = stringResource(R.string.pref_section_library),
-                          startInset = PreferenceHeaderStartInsetNoIcon,
-                      ) {
-                          PreferenceCard {
-                              PreferenceItem(
-                                  title = stringResource(R.string.pref_library_title),
-                                  summary = stringResource(R.string.pref_library_summary),
-                                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_video_library_fill), SettingsAccent.Library) },
-                                  showChevron = true,
-                                  singleLineSummary = true,
-                                  selected = openScreen == LibraryPreferencesScreen,
-                                  onClick = { navigator.openSetting(LibraryPreferencesScreen) }
-                              )
-
-                              PreferenceItem(
-                                  title = stringResource(R.string.pref_folders_title),
-                                  summary = stringResource(R.string.pref_folders_summary),
-                                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_folder_fill), SettingsAccent.Folders) },
-                                  showChevron = true,
-                                  singleLineSummary = true,
-                                  selected = openScreen == FoldersPreferencesScreen,
-                                  onClick = { navigator.openSetting(FoldersPreferencesScreen) }
-                              )
-                          }
-                      }
+                item(contentType = "section") {
+                    PreferenceSection(title = stringResource(R.string.pref_section_library)) {
+                        PreferenceCard {
+                            HomeRow(
+                                title = stringResource(R.string.pref_library_title),
+                                summary = stringResource(R.string.pref_library_summary),
+                                icon = R.drawable.ic_sym_video_library_fill,
+                                accent = SettingsAccent.Library,
+                                selected = openScreen == LibraryPreferencesScreen,
+                                onClick = { navigator.openSetting(LibraryPreferencesScreen) },
+                            )
+                            HomeRow(
+                                title = stringResource(R.string.pref_folders_title),
+                                summary = foldersSummary,
+                                icon = R.drawable.ic_sym_folder_fill,
+                                accent = SettingsAccent.Folders,
+                                selected = openScreen == FoldersPreferencesScreen,
+                                onClick = { navigator.openSetting(FoldersPreferencesScreen) },
+                            )
+                        }
                     }
+                }
 
-                    item(contentType = "section") {
-                      PreferenceSection(
-                          title = stringResource(R.string.pref_section_system),
-                          startInset = PreferenceHeaderStartInsetNoIcon,
-                      ) {
-                          PreferenceCard {
-                              PreferenceItem(
-                                  title = stringResource(R.string.pref_storage_title),
-                                  summary = stringResource(R.string.pref_storage_summary),
-                                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_storage_fill), SettingsAccent.Storage) },
-                                  showChevron = true,
-                                  singleLineSummary = true,
-                                  selected = openScreen == StorageScreen,
-                                  onClick = { navigator.openSetting(StorageScreen) }
-                              )
-                              PreferenceItem(
-                                  title = stringResource(R.string.pref_advanced),
-                                  summary = stringResource(R.string.pref_advanced_summary),
-                                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_code_fill), SettingsAccent.Advanced) },
-                                  showChevron = true,
-                                  singleLineSummary = true,
-                                  selected = openScreen == AdvancedPreferencesScreen,
-                                  onClick = { navigator.openSetting(AdvancedPreferencesScreen) }
-                              )
-                              PreferenceItem(
-                                  title = stringResource(R.string.update_title),
-                                  summary = updateSummary,
-                                  icon = {
-                                      PreferenceIcon(
-                                          ImageVector.vectorResource(R.drawable.ic_sym_system_update_fill),
-                                          SettingsAccent.Updates,
-                                          emphasized = updateAvailable,
-                                      )
-                                  },
-                                  showChevron = true,
-                                  singleLineSummary = true,
-                                  selected = openScreen == UpdatesScreen,
-                                  onClick = { navigator.openSetting(UpdatesScreen) }
-                              )
-                              PreferenceItem(
-                                  title = stringResource(R.string.pref_about_title),
-                                  summary = stringResource(R.string.pref_about_summary),
-                                  icon = { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_info_fill), SettingsAccent.About) },
-                                  showChevron = true,
-                                  singleLineSummary = true,
-                                  selected = openScreen == AboutScreen,
-                                  onClick = { navigator.openSetting(AboutScreen) }
-                              )
-                          }
-                      }
+                item(contentType = "section") {
+                    PreferenceSection(title = stringResource(R.string.pref_section_system)) {
+                        PreferenceCard {
+                            HomeRow(
+                                title = stringResource(R.string.pref_storage_title),
+                                summary = storageSummary,
+                                icon = R.drawable.ic_sym_storage_fill,
+                                accent = SettingsAccent.Storage,
+                                selected = openScreen == StorageScreen,
+                                onClick = { navigator.openSetting(StorageScreen) },
+                            )
+                            HomeRow(
+                                title = stringResource(R.string.pref_advanced),
+                                summary = stringResource(R.string.pref_advanced_summary),
+                                icon = R.drawable.ic_sym_code_fill,
+                                accent = SettingsAccent.Advanced,
+                                selected = openScreen == AdvancedPreferencesScreen,
+                                onClick = { navigator.openSetting(AdvancedPreferencesScreen) },
+                            )
+                            HomeRow(
+                                title = stringResource(R.string.update_title),
+                                summary = updateSummary,
+                                icon = R.drawable.ic_sym_system_update_fill,
+                                accent = SettingsAccent.Updates,
+                                selected = openScreen == UpdatesScreen,
+                                emphasized = updateAvailable,
+                                onClick = { navigator.openSetting(UpdatesScreen) },
+                            )
+                            HomeRow(
+                                title = stringResource(R.string.pref_about_title),
+                                summary = stringResource(R.string.pref_about_summary),
+                                icon = R.drawable.ic_sym_info_fill,
+                                accent = SettingsAccent.About,
+                                selected = openScreen == AboutScreen,
+                                onClick = { navigator.openSetting(AboutScreen) },
+                            )
+                        }
                     }
+                }
             }
 
             ExpandedFullScreenSearchBar(
                 state = searchBarState,
                 inputField = searchInputField,
-                colors = searchColors,
+                colors = searchResultsColors,
             ) {
                 // Keyed on the debounced query so the list never goes blank while typing.
                 if (debouncedSearchQuery.isNotBlank() && searchResults.isEmpty()) {
@@ -395,31 +383,67 @@ data object PreferencesScreen : Screen {
                         modifier = Modifier.fillMaxSize(),
                     )
                 } else {
-                    LazyColumn(modifier = Modifier.fillMaxSize().readableContentWidth()) {
-                      itemsIndexed(
-                        items = searchResults,
-                        key = { _, pref -> "${pref.titleRes ?: pref.title}_${pref.category}_${pref.screen}" },
-                        contentType = { _, _ -> "result" },
-                      ) { _, preference ->
-                        SearchResultItem(
-                            preference = preference,
-                            query = debouncedSearchQuery,
-                            onClick = {
-                                keyboardController?.hide()
-                                resumeSearch = true
-                                // The expanded view is a dialog: close it before the new screen shows.
-                                searchScope.launch {
-                                    searchBarState.snapTo(0f)
-                                    navigator.openSetting(preference.screen)
-                                }
-                            },
-                        )
-                      }
+                    // One group per settings page, in the order the pages show up in the results.
+                    val groups = remember(searchResults) { searchResults.groupBy { it.category }.toList() }
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize().readableContentWidth(),
+                        contentPadding = PaddingValues(bottom = MaterialTheme.spacing.large),
+                    ) {
+                        items(items = groups, key = { it.first }, contentType = { "group" }) { (category, results) ->
+                            SearchResultGroup(
+                                category = category,
+                                results = results,
+                                query = debouncedSearchQuery,
+                                onOpen = { result ->
+                                    keyboardController?.hide()
+                                    resumeSearch = true
+                                    // The expanded view is a dialog: close it before the new screen shows.
+                                    searchScope.launch {
+                                        searchBarState.snapTo(0f)
+                                        navigator.openSetting(result.screen)
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }
         }
     }
+}
+
+/** A row of the settings home: a badge in the group's color, the page and its key current value. */
+@Composable
+private fun HomeRow(
+    title: String,
+    summary: String,
+    @DrawableRes icon: Int,
+    accent: SettingsAccent,
+    selected: Boolean,
+    onClick: () -> Unit,
+    emphasized: Boolean = false,
+) {
+    PreferenceItem(
+        title = title,
+        summary = summary,
+        leading = { PreferenceIcon(ImageVector.vectorResource(icon), accent, emphasized = emphasized) },
+        trailing = PreferenceTrailing.Page,
+        singleLineSummary = true,
+        titleStyle = MaterialTheme.typography.titleMedium,
+        selected = selected,
+        onClick = onClick,
+    )
+}
+
+/** "Language: English" for a stored preferred language. */
+@Composable
+private fun languageSummary(stored: String): String {
+    val language = if (PreferredLanguage.isOff(stored)) {
+        R.string.lang_off
+    } else {
+        PreferredLanguage.fromStored(stored)?.title ?: R.string.lang_video_default
+    }
+    return stringResource(R.string.pref_language_home_summary, stringResource(language))
 }
 
 /** Home rows, used to highlight the open one in the two-pane layout. */
@@ -483,7 +507,7 @@ fun SearchField(
         ),
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.smaller),
+            .padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.smaller),
     )
 }
 
@@ -509,101 +533,71 @@ private fun highlightedText(text: String, query: String): AnnotatedString {
     }
 }
 
+/** The results of one settings page, under its icon and name. */
 @Composable
-private fun SearchResultItem(
-    preference: SearchablePreference,
+private fun SearchResultGroup(
+    category: String,
+    results: List<SearchablePreference>,
     query: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+    onOpen: (SearchablePreference) -> Unit,
 ) {
-    val titleText = if (preference.titleRes != null) {
-        stringResource(preference.titleRes)
-    } else {
-        preference.title ?: ""
-    }
-
-    val summaryText = if (preference.summaryRes != null) {
-        stringResource(preference.summaryRes)
-    } else {
-        preference.summary
-    }
-
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale = animateFloatAsState(
-        targetValue = if (isPressed) 0.98f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy),
-        label = "item_scale",
-    )
-
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = MaterialTheme.spacing.smaller, vertical = MaterialTheme.spacing.extraSmall)
-            .graphicsLayer {
-                scaleX = scale.value
-                scaleY = scale.value
-            },
-        onClick = onClick,
-        interactionSource = interactionSource,
-        shape = MaterialTheme.shapes.large,
-        color = if (isPressed) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
-    ) {
+    Column {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.medium),
+            modifier = Modifier.padding(
+                start = PreferenceHeaderStartInset,
+                end = PreferenceHeaderStartInset,
+                top = MaterialTheme.spacing.medium,
+                bottom = MaterialTheme.spacing.smaller,
+            ),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
         ) {
-            val (icon, accent) = searchResultBadge(preference.screen)
-            PreferenceIcon(icon, accent)
-
-            Spacer(modifier = Modifier.width(MaterialTheme.spacing.medium))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = highlightedText(titleText, query),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-
-                summaryText?.let {
-                    Text(
-                        text = highlightedText(it, query),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                Text(
-                    text = searchCategoryTitleRes(preference.category)?.let { stringResource(it) } ?: preference.category,
-                    style = MaterialTheme.typography.labelSmallEmphasized,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = MaterialTheme.spacing.extraSmall),
+            PreferenceRowIcon(
+                icon = searchCategoryIcon(category),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = searchCategoryTitleRes(category)?.let { stringResource(it) } ?: category,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.semantics { heading() },
+            )
+        }
+        PreferenceCard {
+            results.forEach { result ->
+                val title = result.titleRes?.let { stringResource(it) } ?: result.title.orEmpty()
+                val summary = result.summaryRes?.let { stringResource(it) } ?: result.summary
+                Preference(
+                    title = {
+                        Text(text = highlightedText(title, query), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    },
+                    summary = summary?.let {
+                        {
+                            Text(text = highlightedText(it, query), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    },
+                    trailingContent = { PreferenceRowIcon(PreferenceTrailing.Page.icon) },
+                    onClick = { onOpen(result) },
                 )
             }
         }
     }
 }
 
-/** Same icon and color as the home row of [screen], so a result shows the section it lives in. */
-@Composable
-private fun searchResultBadge(screen: Screen): Pair<ImageVector, SettingsAccent> = when (screen) {
-    AppearancePreferencesScreen -> ImageVector.vectorResource(R.drawable.ic_sym_palette_fill) to SettingsAccent.Appearance
-    LibraryPreferencesScreen -> ImageVector.vectorResource(R.drawable.ic_sym_video_library_fill) to SettingsAccent.Library
-    PlayerControlsPreferencesScreen -> ImageVector.vectorResource(R.drawable.ic_sym_view_quilt_fill) to SettingsAccent.Layout
-    PlayerPreferencesScreen -> ImageVector.vectorResource(R.drawable.ic_sym_play_circle_fill) to SettingsAccent.Player
-    GesturePreferencesScreen -> ImageVector.vectorResource(R.drawable.ic_sym_gesture_fill) to SettingsAccent.Gestures
-    DecoderPreferencesScreen, DeviceCodecSupportScreen -> ImageVector.vectorResource(R.drawable.ic_sym_memory_fill) to SettingsAccent.Decoder
-    AudioPreferencesScreen -> ImageVector.vectorResource(R.drawable.ic_sym_music_note) to SettingsAccent.Audio
-    SubtitlesPreferencesScreen -> ImageVector.vectorResource(R.drawable.ic_sym_subtitles_fill) to SettingsAccent.Subtitles
-    FoldersPreferencesScreen -> ImageVector.vectorResource(R.drawable.ic_sym_folder_fill) to SettingsAccent.Folders
-    StorageScreen -> ImageVector.vectorResource(R.drawable.ic_sym_storage_fill) to SettingsAccent.Storage
-    AdvancedPreferencesScreen -> ImageVector.vectorResource(R.drawable.ic_sym_code_fill) to SettingsAccent.Advanced
-    UpdatesScreen -> ImageVector.vectorResource(R.drawable.ic_sym_system_update_fill) to SettingsAccent.Updates
-    else -> ImageVector.vectorResource(R.drawable.ic_sym_info_fill) to SettingsAccent.About
+/** Same icon as the home row of the page. */
+@DrawableRes
+private fun searchCategoryIcon(category: String): Int = when (category) {
+    "Appearance" -> R.drawable.ic_sym_palette_fill
+    "Library" -> R.drawable.ic_sym_video_library_fill
+    "Layout" -> R.drawable.ic_sym_view_quilt_fill
+    "Player" -> R.drawable.ic_sym_play_circle_fill
+    "Gestures" -> R.drawable.ic_sym_gesture_fill
+    "Decoder" -> R.drawable.ic_sym_memory_fill
+    "Audio" -> R.drawable.ic_sym_music_note
+    "Subtitles" -> R.drawable.ic_sym_subtitles_fill
+    "Folders" -> R.drawable.ic_sym_folder_fill
+    "Storage" -> R.drawable.ic_sym_storage_fill
+    "Advanced" -> R.drawable.ic_sym_code_fill
+    "Updates" -> R.drawable.ic_sym_system_update_fill
+    else -> R.drawable.ic_sym_info_fill
 }

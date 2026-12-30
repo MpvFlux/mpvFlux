@@ -1,6 +1,7 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.presentation.Screen
 
@@ -96,7 +97,7 @@ object SearchablePreferences {
 
             // Extracted audio
             add(SearchablePreference(
-                titleRes = R.string.pref_audio_folder_title,
+                titleRes = R.string.pref_save_folder_title,
                 keywords = listOf("extract", "audio", "folder", "save", "music", "m4a", "mp3"),
                 category = "Audio",
                 screen = AudioPreferencesScreen,
@@ -118,25 +119,25 @@ object SearchablePreferences {
                 screen = PlayerControlsPreferencesScreen,
             ))
             add(SearchablePreference(
-                titleRes = R.string.pref_layout_top_right_controls,
+                titleRes = R.string.edit_region_top_right,
                 keywords = listOf("controls", "top", "right", "landscape", "buttons"),
                 category = "Layout",
                 screen = PlayerControlsPreferencesScreen,
             ))
             add(SearchablePreference(
-                titleRes = R.string.pref_layout_bottom_right_controls,
+                titleRes = R.string.edit_region_bottom_right,
                 keywords = listOf("controls", "bottom", "right", "landscape", "buttons"),
                 category = "Layout",
                 screen = PlayerControlsPreferencesScreen,
             ))
             add(SearchablePreference(
-                titleRes = R.string.pref_layout_bottom_left_controls,
+                titleRes = R.string.edit_region_bottom_left,
                 keywords = listOf("controls", "bottom", "left", "landscape", "buttons"),
                 category = "Layout",
                 screen = PlayerControlsPreferencesScreen,
             ))
             add(SearchablePreference(
-                titleRes = R.string.pref_layout_portrait_bottom_controls,
+                titleRes = R.string.edit_region_portrait_bottom,
                 keywords = listOf("controls", "portrait", "bottom", "buttons"),
                 category = "Layout",
                 screen = PlayerControlsPreferencesScreen,
@@ -149,7 +150,6 @@ object SearchablePreferences {
             ))
             add(SearchablePreference(
                 titleRes = R.string.pref_appearance_hide_player_buttons_background_title,
-                summaryRes = R.string.pref_appearance_hide_player_buttons_background_summary,
                 keywords = listOf("hide", "background", "buttons", "transparent", "player"),
                 category = "Layout",
                 screen = PlayerControlsPreferencesScreen,
@@ -176,7 +176,7 @@ object SearchablePreferences {
                 screen = PlayerControlsPreferencesScreen,
             ))
             add(SearchablePreference(
-                titleRes = R.string.pref_player_display_hide_player_control_time,
+                titleRes = R.string.pref_player_hide_controls_after,
                 keywords = listOf("time", "hide", "controls", "disappear", "timeout", "ms"),
                 category = "Layout",
                 screen = PlayerControlsPreferencesScreen,
@@ -312,7 +312,7 @@ object SearchablePreferences {
             add(SearchablePreference(
                 titleRes = R.string.swap_the_volume_and_brightness_slider,
                 summaryRes = R.string.pref_player_swap_sliders_search_summary,
-                keywords = listOf("swap", "volume", "brightness", "slider", "left", "right"),
+                keywords = listOf("swap", "volume", "brightness", "slider", "left", "right", "side"),
                 category = "Gestures",
                 screen = GesturePreferencesScreen,
             ))
@@ -333,13 +333,13 @@ object SearchablePreferences {
                 screen = GesturePreferencesScreen,
             ))
             add(SearchablePreference(
-                titleRes = R.string.pref_player_double_tap_seek_duration,
+                titleRes = R.string.pref_gesture_seek_by_title,
                 keywords = listOf("seek", "duration", "double tap", "time", "seconds"),
                 category = "Gestures",
                 screen = GesturePreferencesScreen,
             ))
             add(SearchablePreference(
-                titleRes = R.string.pref_double_tap_seek_area_width_title,
+                titleRes = R.string.pref_gesture_side_width_title,
                 summaryRes = R.string.pref_double_tap_seek_area_width_search_summary,
                 keywords = listOf("area", "width", "double tap", "seek", "region", "percent"),
                 category = "Gestures",
@@ -489,7 +489,7 @@ object SearchablePreferences {
                 screen = SubtitlesPreferencesScreen,
             ))
             add(SearchablePreference(
-                titleRes = R.string.pref_subtitles_save_location,
+                titleRes = R.string.pref_save_folder_title,
                 keywords = listOf("save", "folder", "location", "download"),
                 category = "Subtitles",
                 screen = SubtitlesPreferencesScreen,
@@ -501,13 +501,13 @@ object SearchablePreferences {
                 screen = SubtitlesPreferencesScreen,
             ))
             add(SearchablePreference(
-                titleRes = R.string.pref_sub_phone_font_title,
+                titleRes = R.string.pref_subtitles_use_phone_font_title,
                 keywords = listOf("font", "phone", "system", "text"),
                 category = "Subtitles",
                 screen = SubtitlesPreferencesScreen,
             ))
             add(SearchablePreference(
-                titleRes = R.string.pref_subtitles_fonts_dir,
+                titleRes = R.string.pref_subtitles_fonts_title,
                 keywords = listOf("fonts", "custom", "typeface"),
                 category = "Subtitles",
                 screen = SubtitlesPreferencesScreen,
@@ -563,7 +563,7 @@ object SearchablePreferences {
                 screen = DecoderPreferencesScreen,
             ))
             add(SearchablePreference(
-                titleRes = R.string.codec_support_title,
+                titleRes = R.string.pref_decoder_codecs_title,
                 summaryRes = R.string.codec_support_row_summary,
                 keywords = listOf("codec", "video", "hardware", "software", "decoder", "ffmpeg", "hevc", "av1", "10-bit"),
                 category = "Decoder",
@@ -606,15 +606,15 @@ object SearchablePreferences {
                 screen = SubtitlesPreferencesScreen,
             ))
             add(SearchablePreference(
-                titleRes = R.string.player_sheets_sub_override_ass,
-                summaryRes = R.string.player_sheets_sub_override_ass_subtitle,
+                titleRes = R.string.pref_subtitles_override_ass_title,
+                summaryRes = R.string.pref_subtitles_override_ass_summary,
                 keywords = listOf("ass", "override", "subtitle", "ssa", "format", "style"),
                 category = "Subtitles",
                 screen = SubtitlesPreferencesScreen,
             ))
             add(SearchablePreference(
                 titleRes = R.string.player_sheets_sub_scale_by_window,
-                summaryRes = R.string.player_sheets_sub_scale_by_window_summary,
+                summaryRes = R.string.pref_subtitles_scale_by_window_summary,
                 keywords = listOf("scale", "window", "subtitle", "size", "resize", "fit"),
                 category = "Subtitles",
                 screen = SubtitlesPreferencesScreen,
@@ -635,8 +635,8 @@ object SearchablePreferences {
                 screen = AudioPreferencesScreen,
             ))
             add(SearchablePreference(
-                titleRes = R.string.pref_audio_pitch_correction_title,
-                summaryRes = R.string.pref_audio_pitch_correction_summary,
+                titleRes = R.string.pref_audio_voices_natural_title,
+                summaryRes = R.string.pref_audio_voices_natural_summary,
                 keywords = listOf("pitch", "correction", "speed", "audio", "sound"),
                 category = "Audio",
                 screen = AudioPreferencesScreen,
@@ -709,7 +709,7 @@ object SearchablePreferences {
                 screen = AdvancedPreferencesScreen,
             ))
             add(SearchablePreference(
-                titleRes = R.string.pref_advanced_enable_recently_played_title,
+                titleRes = R.string.pref_advanced_keep_recently_played_title,
                 summaryRes = R.string.pref_advanced_enable_recently_played_summary,
                 keywords = listOf("recently", "played", "history", "enable", "track"),
                 category = "Advanced",

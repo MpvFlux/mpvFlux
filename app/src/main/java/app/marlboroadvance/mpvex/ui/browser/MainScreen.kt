@@ -1,9 +1,13 @@
 package app.marlboroadvance.mpvex.ui.browser
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.consumeWindowInsets
+import app.marlboroadvance.mpvex.ui.theme.LocalAmoledMode
+import app.marlboroadvance.mpvex.ui.theme.Stroke
+import app.marlboroadvance.mpvex.ui.theme.orBlackInAmoled
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -222,7 +226,9 @@ data object MainScreen : Screen {
             // ShortNavigationBar measure every item at the full bar width.
             Surface(
               shape = CircleShape,
-              color = MaterialTheme.colorScheme.surfaceContainer,
+              color = MaterialTheme.colorScheme.surfaceContainer.orBlackInAmoled(),
+              // A thin outline keeps the black bar apart from the list behind it.
+              border = if (LocalAmoledMode.current) BorderStroke(Stroke.thin, MaterialTheme.colorScheme.outlineVariant) else null,
             ) {
               ShortNavigationBar(
                 containerColor = Color.Transparent,

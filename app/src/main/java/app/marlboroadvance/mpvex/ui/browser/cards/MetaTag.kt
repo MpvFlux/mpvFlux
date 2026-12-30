@@ -26,13 +26,17 @@ private val MetaTagShape = RoundedCornerShape(6.dp)
 private val MetaTagIconSize = 12.dp
 private const val TagTintAlpha = 0.12f
 
-/** Small quiet tag for a file fact such as "1080p" or "ASS". [isWarning] draws it in the error colours. */
+/**
+ * Small quiet tag for a file fact such as "1080p" or "ASS". [isWarning] draws it in the error
+ * colours, [isHighlighted] filled with the primary colour.
+ */
 @Composable
 fun MetaTag(
   text: String,
   modifier: Modifier = Modifier,
   isSelected: Boolean = false,
   isWarning: Boolean = false,
+  isHighlighted: Boolean = false,
   @DrawableRes icon: Int? = null,
 ) {
   val colors = MaterialTheme.colorScheme
@@ -41,12 +45,14 @@ fun MetaTag(
     shape = MetaTagShape,
     color = when {
       isWarning -> colors.errorContainer
+      isHighlighted -> colors.primary
       // Tinted from the text colour, so the tag shows on every row colour, AMOLED black included.
       isSelected -> colors.onSecondaryContainer.copy(alpha = TagTintAlpha)
       else -> colors.onSurface.copy(alpha = TagTintAlpha)
     },
     contentColor = when {
       isWarning -> colors.onErrorContainer
+      isHighlighted -> colors.onPrimary
       isSelected -> colors.onSecondaryContainer
       else -> colors.onSurfaceVariant
     },

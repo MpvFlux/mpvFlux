@@ -60,6 +60,7 @@ import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
+import app.marlboroadvance.mpvex.presentation.components.sheetRowColor
 import app.marlboroadvance.mpvex.repository.introdb.IntroDbRepository
 import app.marlboroadvance.mpvex.repository.introdb.TvShowMatch
 import app.marlboroadvance.mpvex.repository.introdb.showNameForMatching
@@ -491,7 +492,7 @@ private fun ShowRow(
         trailingContentColor = colorScheme.onSecondaryContainer,
       )
     } else {
-      ListItemDefaults.segmentedColors(containerColor = colorScheme.surfaceContainerHighest)
+      ListItemDefaults.segmentedColors(containerColor = sheetRowColor())
     },
     modifier = Modifier
       .fillMaxWidth()

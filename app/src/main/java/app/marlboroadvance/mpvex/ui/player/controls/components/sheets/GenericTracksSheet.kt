@@ -64,7 +64,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
-import app.marlboroadvance.mpvex.presentation.components.LocalSheetAmoled
 import app.marlboroadvance.mpvex.presentation.components.PlayerSideSheet
 import app.marlboroadvance.mpvex.presentation.components.SheetAction
 import app.marlboroadvance.mpvex.presentation.components.SheetActionGroup
@@ -78,7 +77,6 @@ import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.presentation.components.sheetRowSpacing
 import app.marlboroadvance.mpvex.ui.player.TrackNode
 import app.marlboroadvance.mpvex.ui.theme.IconSize
-import app.marlboroadvance.mpvex.ui.theme.LocalAmoledMode
 import app.marlboroadvance.mpvex.ui.theme.Spacing
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import kotlinx.collections.immutable.ImmutableList
@@ -218,8 +216,6 @@ internal fun PlayerOverlayHost(
   val useSideSheet =
     LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
 
-  // AMOLED = pure black sheet; otherwise the regular grey container. Same preference Theme.kt uses.
-  val amoled = LocalAmoledMode.current
   val sheetColor = sheetContainerColor()
 
   // Remembered at host level, so it survives the portrait <-> landscape branch switch.
@@ -239,7 +235,6 @@ internal fun PlayerOverlayHost(
     ) { dismiss ->
       CompositionLocalProvider(
         LocalOverlayDismiss provides dismiss,
-        LocalSheetAmoled provides amoled,
         LocalSheetShowsClose provides true,
       ) { content(dismiss) }
     }
@@ -286,7 +281,6 @@ internal fun PlayerOverlayHost(
       Box(modifier = Modifier.heightIn(min = minSheetHeight, max = maxSheetHeight)) {
         CompositionLocalProvider(
           LocalOverlayDismiss provides dismiss,
-          LocalSheetAmoled provides amoled,
         ) { content(dismiss) }
       }
     }

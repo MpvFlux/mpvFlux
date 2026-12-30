@@ -1,24 +1,14 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItemShapes
-import androidx.compose.material3.ListItemColors
-import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.MediumFlexibleTopAppBar
-import androidx.compose.material3.LargeFlexibleTopAppBar
-import app.marlboroadvance.mpvex.ui.theme.settingsAccentColors
-import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
-import app.marlboroadvance.mpvex.ui.theme.LocalBadgeShape
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,11 +18,17 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
@@ -49,6 +45,7 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.IntrinsicMeasurable
@@ -59,11 +56,13 @@ import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -72,13 +71,17 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
-import app.marlboroadvance.mpvex.ui.theme.LocalAmoledMode
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.IconSize
+import app.marlboroadvance.mpvex.ui.theme.LocalAmoledMode
+import app.marlboroadvance.mpvex.ui.theme.LocalBadgeShape
+import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
+import app.marlboroadvance.mpvex.ui.theme.orBlackInAmoled
+import app.marlboroadvance.mpvex.ui.theme.settingsAccentColors
 import app.marlboroadvance.mpvex.ui.theme.spacing
 
 /**
- * Icon badge of a settings row: the category's [accent] colors on the user's badge shape.
+ * Icon badge of a row on the settings home, or of a row that stands for a thing (a folder, a cache): the category's [accent] colors on the user's badge shape.
  * [emphasized] switches to the solid pair, for a badge that needs attention.
  */
 @Composable
@@ -92,7 +95,7 @@ fun PreferenceIcon(
     val colors = settingsAccentColors(accent, emphasized)
     Box(
         modifier = modifier
-            .size(PreferenceIconSlot)
+            .size(ComponentSize.container)
             .background(colors.container, LocalBadgeShape.current),
         contentAlignment = Alignment.Center,
     ) {
@@ -100,19 +103,13 @@ fun PreferenceIcon(
             imageVector = imageVector,
             contentDescription = contentDescription,
             tint = colors.onContainer,
-            modifier = Modifier.size(IconSize.small),
+            modifier = Modifier.size(IconSize.medium),
         )
     }
 }
 
-/** Fixed square the row icon is centered in, so icons line up in one column. */
-private val PreferenceIconSlot = ComponentSize.badge
-
-/** Start inset of section headers above rows with icons: the left edge of the row icons (card margin + row padding + icon slot inset). */
-private val PreferenceHeaderStartInset = IconSize.extraLarge
-
-/** Start inset of section headers above rows without icons: the left edge of the row text (card margin + row padding). */
-val PreferenceHeaderStartInsetNoIcon = IconSize.extraLarge
+/** Start inset of section headers and notes: the left edge of the row content (card margin + row padding). */
+val PreferenceHeaderStartInset = 28.dp
 
 /** Union of one rounded rectangle per tile, so background and ripple clip follow the tiles. */
 private class SegmentedTilesShape(
@@ -153,12 +150,12 @@ private class TileBoundsHolder {
  * AMOLED rule as the tiles.
  */
 @Composable
-fun preferenceCardColor(color: Color = MaterialTheme.colorScheme.surfaceContainer): Color {
-    return if (LocalAmoledMode.current) Color.Black else color
+fun preferenceCardColor(color: Color = MaterialTheme.colorScheme.surfaceContainerHigh): Color {
+    return color.orBlackInAmoled()
 }
 
 /**
- * Section container: every direct child becomes its own rounded `surfaceContainer` tile, inset
+ * Section container: every direct child becomes its own rounded `surfaceContainerHigh` tile, inset
  * from the screen edges. Outer corners (`shapes.largeIncreased`) are large, corners between tiles
  * (`shapes.extraSmall`) are small. Rows are
  * clipped to the tiles so ripples follow the corners. In AMOLED mode (see [LocalAmoledMode])
@@ -170,7 +167,7 @@ fun preferenceCardColor(color: Color = MaterialTheme.colorScheme.surfaceContaine
 @Composable
 fun PreferenceCard(
     modifier: Modifier = Modifier,
-    horizontalMargin: Dp = MaterialTheme.spacing.medium,
+    horizontalMargin: Dp = MaterialTheme.spacing.small,
     content: @Composable () -> Unit,
 ) {
     val fillColor = preferenceCardColor()
@@ -276,10 +273,10 @@ internal fun PreferenceTitle(content: @Composable () -> Unit) {
     ProvideTextStyle(MaterialTheme.typography.bodyLarge, content)
 }
 
-/** Summary slot style of every preference row: one step below the M3 default. */
+/** Summary slot style of every preference row. */
 internal fun preferenceSummary(content: (@Composable () -> Unit)?): (@Composable () -> Unit)? {
     if (content == null) return null
-    return { ProvideTextStyle(MaterialTheme.typography.bodySmall, content) }
+    return { ProvideTextStyle(MaterialTheme.typography.bodyMedium, content) }
 }
 
 /**
@@ -331,10 +328,12 @@ fun Preference(
         leadingContent = icon,
         trailingContent = trailingContent,
         supportingContent = preferenceSummary(summary),
+        verticalAlignment = Alignment.CenterVertically,
         colors = if (selected) {
             ListItemDefaults.segmentedColors(
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                leadingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 supportingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 trailingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             )
@@ -347,23 +346,53 @@ fun Preference(
     }
 }
 
+/** Plain leading icon of a row on a settings sub page. */
+@Composable
+fun PreferenceRowIcon(
+    @DrawableRes icon: Int,
+    modifier: Modifier = Modifier,
+    tint: Color = LocalContentColor.current,
+) {
+    Icon(
+        imageVector = ImageVector.vectorResource(icon),
+        contentDescription = null,
+        tint = tint,
+        modifier = modifier.size(IconSize.medium),
+    )
+}
+
+/** What the end of a [PreferenceItem] shows. */
+enum class PreferenceTrailing(@DrawableRes val icon: Int) {
+    /** Opens another settings page. */
+    Page(R.drawable.ic_sym_chevron_right),
+
+    /** Opens the browser. */
+    Browser(R.drawable.ic_sym_open_in_new),
+}
+
 /**
- * Compatibility wrapper for the redesigned UI.
+ * Settings row that does something when tapped. [icon] is the plain icon of a sub page; the home
+ * page passes its badge as [leading] instead. [destructive] draws the row in the error color.
  */
 @Composable
 fun PreferenceItem(
     title: String,
-    summary: String? = null,
-    icon: @Composable (() -> Unit)? = null,
-    enabled: Boolean = true,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    showChevron: Boolean = false,
+    summary: String? = null,
+    @DrawableRes icon: Int? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: PreferenceTrailing? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
     selected: Boolean = false,
+    destructive: Boolean = false,
     singleLineSummary: Boolean = false,
+    titleStyle: TextStyle = MaterialTheme.typography.bodyLarge,
 ) {
+    val accent = if (destructive && enabled) MaterialTheme.colorScheme.error else Color.Unspecified
     Preference(
-        title = { Text(text = title) },
+        title = { Text(text = title, style = titleStyle, color = accent) },
         summary = summary?.let {
             {
                 Text(
@@ -373,34 +402,20 @@ fun PreferenceItem(
                 )
             }
         },
-        icon = icon,
+        icon = leading ?: icon?.let { { PreferenceRowIcon(it, tint = accent.takeOrElse { LocalContentColor.current }) } },
         enabled = enabled,
         onClick = onClick,
         modifier = modifier,
         selected = selected,
-        trailingContent = if (showChevron) {
-            {
-                Icon(
-                    imageVector = ImageVector.vectorResource(R.drawable.ic_sym_keyboard_arrow_right_fill),
-                    contentDescription = null,
-                    tint = LocalContentColor.current,
-                )
-            }
-        } else {
-            null
-        },
+        trailingContent = trailingContent ?: trailing?.let { { PreferenceRowIcon(it.icon) } },
     )
 }
 
-/**
- * Section header. [startInset] defaults to the icon column; pass [PreferenceHeaderStartInsetNoIcon]
- * for sections whose rows have no leading icons so the header lines up with the row text.
- */
+/** Section header, for lists that can't use a [PreferenceSection]. */
 @Composable
 fun PreferenceSectionHeader(
     title: String,
     modifier: Modifier = Modifier,
-    startInset: Dp = PreferenceHeaderStartInset,
 ) {
     Text(
         text = title,
@@ -408,23 +423,17 @@ fun PreferenceSectionHeader(
         color = MaterialTheme.colorScheme.primary,
         modifier = modifier
             .padding(
-                start = startInset,
-                top = MaterialTheme.spacing.medium,
+                start = PreferenceHeaderStartInset,
+                end = PreferenceHeaderStartInset,
+                top = SectionGap,
                 bottom = MaterialTheme.spacing.smaller,
             )
             .semantics { heading() },
     )
 }
 
-/** A title inside a card, styled like [PreferenceSectionHeader], for a labelled group of choices. */
-@Composable
-fun PreferenceGroupTitle(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-    )
-}
+/** Room above a section title. */
+private val SectionGap = 20.dp
 
 /** Width from which a section shows its title in a left column instead of above the cards. */
 private val SectionSideLabelBreakpoint = ComponentSize.sideLabelBreakpoint
@@ -442,7 +451,6 @@ private val SectionSideLabelWidth = ComponentSize.sectionLabelWidth
 fun PreferenceSection(
     title: String,
     modifier: Modifier = Modifier,
-    startInset: Dp = PreferenceHeaderStartInset,
     content: @Composable () -> Unit,
 ) {
     val spacing = MaterialTheme.spacing
@@ -463,15 +471,15 @@ fun PreferenceSection(
         val width = constraints.maxWidth
         val isWide = width >= SectionSideLabelBreakpoint.roundToPx()
         val gap = spacing.medium.roundToPx()
-        val titleX = (if (isWide) PreferenceHeaderStartInsetNoIcon else startInset).roundToPx()
+        val titleX = PreferenceHeaderStartInset.roundToPx()
         val contentX = if (isWide) SectionSideLabelWidth.roundToPx() else 0
-        val titleWidth = ((if (isWide) contentX else width) - titleX).coerceAtLeast(0)
+        val titleWidth = ((if (isWide) contentX else width - titleX) - titleX).coerceAtLeast(0)
         val contentWidth = (width - contentX).coerceAtLeast(0)
 
         val titlePlaceable = titleMeasurable.measure(Constraints(maxWidth = titleWidth))
         val contentPlaceable = contentMeasurable.measure(Constraints.fixedWidth(contentWidth))
         // Wide: the cards start one gap down and the title one more, level with the first row.
-        val titleY = if (isWide) gap * 2 else gap
+        val titleY = if (isWide) gap * 2 else SectionGap.roundToPx()
         val titleBottom = titleY + titlePlaceable.height
         val contentY = if (isWide) gap else titleBottom + spacing.smaller.roundToPx()
 
@@ -505,7 +513,7 @@ fun PreferenceTopBar(
     scrollBehavior: TopAppBarScrollBehavior,
     modifier: Modifier = Modifier,
     containerColor: Color = rememberPreferenceBackgroundColor(),
-    scrolledContainerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    scrolledContainerColor: Color = MaterialTheme.colorScheme.surfaceContainer.orBlackInAmoled(),
     actions: @Composable RowScope.() -> Unit = {},
     large: Boolean = false,
 ) {

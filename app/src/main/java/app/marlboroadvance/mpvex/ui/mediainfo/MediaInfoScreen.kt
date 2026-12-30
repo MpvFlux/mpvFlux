@@ -8,6 +8,7 @@ package app.marlboroadvance.mpvex.ui.mediainfo
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.foundation.layout.windowInsetsPadding
+import app.marlboroadvance.mpvex.ui.theme.orBlackInAmoled
 import app.marlboroadvance.mpvex.ui.utils.horizontalContentInsets
 import androidx.compose.ui.res.vectorResource
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
@@ -146,7 +147,7 @@ internal fun MediaInfoScreen(
   val subtitleText = details?.subtitle?.takeIf { it.isNotBlank() }
 
   val surface = MaterialTheme.colorScheme.surface
-  val scrolledSurface = MaterialTheme.colorScheme.surfaceContainer
+  val scrolledSurface = MaterialTheme.colorScheme.surfaceContainer.orBlackInAmoled()
 
   // Flips only when the bar crosses the halfway point, so scrolling doesn't recompose the title.
   val titleCollapsed by remember { derivedStateOf { scrollBehavior.state.collapsedFraction > 0.5f } }

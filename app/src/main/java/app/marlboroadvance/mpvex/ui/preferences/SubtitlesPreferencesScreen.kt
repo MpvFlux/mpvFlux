@@ -6,17 +6,13 @@ import android.graphics.Typeface
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,7 +24,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -58,13 +53,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.documentfile.provider.DocumentFile
 import app.marlboroadvance.mpvex.R
@@ -88,7 +81,9 @@ import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackSheetHost
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import app.marlboroadvance.mpvex.ui.browser.components.rememberSheetActionFeedbackState
 import app.marlboroadvance.mpvex.ui.preferences.components.LanguagePickerPreference
+import app.marlboroadvance.mpvex.ui.preferences.components.SaveFolderPreference
 import app.marlboroadvance.mpvex.ui.preferences.components.SwitchPreference
+import app.marlboroadvance.mpvex.ui.preferences.components.ValuePreference
 import app.marlboroadvance.mpvex.ui.preferences.components.WyzieApiKeyPreference
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.IconSize
@@ -103,7 +98,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
-import me.zhanghai.compose.preference.ProvidePreferenceLocals
 import org.koin.compose.koinInject
 
 @Serializable
@@ -121,592 +115,469 @@ data object SubtitlesPreferencesScreen : Screen {
       title = { Text(text = stringResource(R.string.pref_subtitles)) },
       onBack = navigator::goBack,
     ) { padding ->
-      ProvidePreferenceLocals {
-        var customFontEntries by remember { mutableStateOf<List<CustomFontEntry>>(emptyList()) }
-        var fontLoadTrigger by remember { mutableIntStateOf(0) }
-        var showFontViewerSheet by rememberSaveable { mutableStateOf(false) }
-        var fontViewerEntries by remember { mutableStateOf<List<Pair<CustomFontEntry, FontFamily?>>>(emptyList()) }
-        var isFontViewerLoading by remember { mutableStateOf(false) }
-        // A font removed from the list but not yet deleted from disk, so the user can still undo.
-        var pendingFontDelete by remember { mutableStateOf<CustomFontEntry?>(null) }
-        // The sheet covers the app snackbar, so font Undo has its own, shown inside the sheet.
-        val fontFeedback = rememberSheetActionFeedbackState()
+      var customFontEntries by remember { mutableStateOf<List<CustomFontEntry>>(emptyList()) }
+      var fontLoadTrigger by remember { mutableIntStateOf(0) }
+      var showFontViewerSheet by rememberSaveable { mutableStateOf(false) }
+      var fontViewerEntries by remember { mutableStateOf<List<Pair<CustomFontEntry, FontFamily?>>>(emptyList()) }
+      var isFontViewerLoading by remember { mutableStateOf(false) }
+      // A font removed from the list but not yet deleted from disk, so the user can still undo.
+      var pendingFontDelete by remember { mutableStateOf<CustomFontEntry?>(null) }
+      // The sheet covers the app snackbar, so font Undo has its own, shown inside the sheet.
+      val fontFeedback = rememberSheetActionFeedbackState()
 
-        val commitPendingFontDelete: () -> Unit = {
-          pendingFontDelete?.let { entry ->
-            pendingFontDelete = null
-            screenScope.launch(Dispatchers.IO) {
-              val _ = runCatching { entry.file.delete() }
-              withContext(Dispatchers.Main) { fontLoadTrigger++ }
-            }
+      val commitPendingFontDelete: () -> Unit = {
+        pendingFontDelete?.let { entry ->
+          pendingFontDelete = null
+          screenScope.launch(Dispatchers.IO) {
+            val _ = runCatching { entry.file.delete() }
+            withContext(Dispatchers.Main) { fontLoadTrigger++ }
+          }
+        }
+      }
+
+      DisposableEffect(Unit) {
+        onDispose { pendingFontDelete?.let { val _ = runCatching { it.file.delete() } } }
+      }
+
+      val fontFilePicker =
+        rememberLauncherForActivityResult(
+          ActivityResultContracts.OpenMultipleDocuments(),
+        ) { uris ->
+          if (uris.isEmpty()) return@rememberLauncherForActivityResult
+          screenScope.launch(Dispatchers.IO) {
+            uris.forEach { uri -> copyFontFromUri(context, uri) }
+            withContext(Dispatchers.Main) { fontLoadTrigger++ }
           }
         }
 
-        DisposableEffect(Unit) {
-          onDispose { pendingFontDelete?.let { val _ = runCatching { it.file.delete() } } }
+      LaunchedEffect(fontLoadTrigger) {
+        customFontEntries = loadCustomFontEntries(context).filterNot { it == pendingFontDelete }
+      }
+
+      // Load typefaces for font viewer sheet when it opens or fonts are added
+      LaunchedEffect(showFontViewerSheet, fontLoadTrigger) {
+        if (!showFontViewerSheet) return@LaunchedEffect
+        isFontViewerLoading = true
+        val pending = pendingFontDelete
+        val entries = withContext(Dispatchers.IO) {
+          loadCustomFontEntries(context).filterNot { it == pending }.map { entry ->
+            val fontFamily = runCatching {
+              FontFamily(Typeface.createFromFile(entry.file))
+            }.getOrNull()
+            Pair(entry, fontFamily)
+          }
+        }
+        fontViewerEntries = entries
+        isFontViewerLoading = false
+      }
+
+      val removeFont: (CustomFontEntry) -> Unit = { entry ->
+        commitPendingFontDelete()
+        pendingFontDelete = entry
+        fontViewerEntries = fontViewerEntries.filterNot { it.first == entry }
+        fontFeedback.show(
+          message = context.getString(R.string.font_removed),
+          onUndo = {
+            if (pendingFontDelete == entry) {
+              pendingFontDelete = null
+              fontLoadTrigger++
+            }
+          },
+          onDismissed = { if (pendingFontDelete == entry) commitPendingFontDelete() },
+        )
+      }
+
+      val subtitleSaveFolder by preferences.subtitleSaveFolder.collectAsState()
+      val wyzieHearingImpaired by preferences.wyzieHearingImpaired.collectAsState()
+      val wyzieSources by preferences.wyzieSources.collectAsState()
+      val wyzieFormats by preferences.wyzieFormats.collectAsState()
+      val wyzieEncodings by preferences.wyzieEncodings.collectAsState()
+
+      val saveLocationPicker =
+        rememberLauncherForActivityResult(
+          OpenDocumentTreeContract(),
+        ) { uri ->
+          if (uri == null) return@rememberLauncherForActivityResult
+
+          val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+          context.contentResolver.takePersistableUriPermission(uri, flags)
+          preferences.subtitleSaveFolder.set(uri.toString())
         }
 
-        val fontFilePicker =
-          rememberLauncherForActivityResult(
-            ActivityResultContracts.OpenMultipleDocuments(),
-          ) { uris ->
-            if (uris.isEmpty()) return@rememberLauncherForActivityResult
-            screenScope.launch(Dispatchers.IO) {
-              uris.forEach { uri -> copyFontFromUri(context, uri) }
-              withContext(Dispatchers.Main) { fontLoadTrigger++ }
-            }
-          }
-
-        LaunchedEffect(fontLoadTrigger) {
-          customFontEntries = loadCustomFontEntries(context).filterNot { it == pendingFontDelete }
-        }
-
-        // Load typefaces for font viewer sheet when it opens or fonts are added
-        LaunchedEffect(showFontViewerSheet, fontLoadTrigger) {
-          if (!showFontViewerSheet) return@LaunchedEffect
-          isFontViewerLoading = true
-          val pending = pendingFontDelete
-          val entries = withContext(Dispatchers.IO) {
-            loadCustomFontEntries(context).filterNot { it == pending }.map { entry ->
-              val fontFamily = runCatching {
-                FontFamily(Typeface.createFromFile(entry.file))
-              }.getOrNull()
-              Pair(entry, fontFamily)
-            }
-          }
-          fontViewerEntries = entries
-          isFontViewerLoading = false
-        }
-
-        val removeFont: (CustomFontEntry) -> Unit = { entry ->
-          commitPendingFontDelete()
-          pendingFontDelete = entry
-          fontViewerEntries = fontViewerEntries.filterNot { it.first == entry }
-          fontFeedback.show(
-            message = context.getString(R.string.font_removed),
-            onUndo = {
-              if (pendingFontDelete == entry) {
-                pendingFontDelete = null
-                fontLoadTrigger++
-              }
-            },
-            onDismissed = { if (pendingFontDelete == entry) commitPendingFontDelete() },
-          )
-        }
-
-        val subtitleSaveFolder by preferences.subtitleSaveFolder.collectAsState()
-        val wyzieHearingImpaired by preferences.wyzieHearingImpaired.collectAsState()
-        val wyzieSources by preferences.wyzieSources.collectAsState()
-        val wyzieFormats by preferences.wyzieFormats.collectAsState()
-        val wyzieEncodings by preferences.wyzieEncodings.collectAsState()
-
-        val saveLocationPicker =
-          rememberLauncherForActivityResult(
-            OpenDocumentTreeContract(),
-          ) { uri ->
-            if (uri == null) return@rememberLauncherForActivityResult
-
-            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            context.contentResolver.takePersistableUriPermission(uri, flags)
-            preferences.subtitleSaveFolder.set(uri.toString())
-          }
-
-        LazyColumn(
-          modifier =
-            Modifier
-              .fillMaxSize()
-              .padding(padding)
-              .readableContentWidth(),
-        ) {
-          // === LANGUAGE & LOADING ===
-          item(contentType = "section") {
-            PreferenceSection(title = stringResource(R.string.pref_subtitles_section_language_loading)) {
-
-              PreferenceCard {
-                val preferredLanguages by preferences.preferredLanguages.collectAsState()
-                LanguagePickerPreference(
-                  title = stringResource(R.string.pref_preferred_language),
-                  value = preferredLanguages,
-                  onValueChange = { code ->
-                    preferences.preferredLanguages.set(code)
-                    // Online subtitle search follows the preferred language until the user
-                    // picks search languages themselves.
-                    if (code.isNotEmpty() && code != PreferredLanguage.OFF && !preferences.subdlLanguages.isSet()) {
-                      preferences.subdlLanguages.set(setOf(code))
-                    }
-                  },
-                  showOffOption = true,
-                )
-
-
-                val autoload by preferences.autoloadMatchingSubtitles.collectAsState()
-                SwitchPreference(
-                  value = autoload,
-                  onValueChange = { preferences.autoloadMatchingSubtitles.set(it) },
-                  title = { Text(stringResource(R.string.pref_subtitles_autoload_title)) },
-                  summary = {
-                    Text(
-                      stringResource(R.string.pref_subtitles_autoload_summary),
-                    )
-                  },
-                )
-              }
-            }
-          }
-
-          // === RENDERING & FONTS ===
-          item(contentType = "section") {
-            PreferenceSection(title = stringResource(R.string.pref_subtitles_section_rendering_fonts)) {
-
-              PreferenceCard {
-                val usePhoneFont by preferences.usePhoneFontForTextSubs.collectAsState()
-                SwitchPreference(
-                  value = usePhoneFont,
-                  onValueChange = { preferences.usePhoneFontForTextSubs.set(it) },
-                  title = { Text(stringResource(R.string.pref_sub_phone_font_title)) },
-                  summary = {
-                    Text(
-                      stringResource(R.string.pref_sub_phone_font_summary),
-                    )
-                  },
-                )
-
-
-                val overrideAss by preferences.overrideAssSubs.collectAsState()
-                SwitchPreference(
-                  value = overrideAss,
-                  onValueChange = { preferences.overrideAssSubs.set(it) },
-                  title = { Text(stringResource(R.string.player_sheets_sub_override_ass)) },
-                  summary = {
-                    Text(
-                      stringResource(R.string.player_sheets_sub_override_ass_subtitle),
-                    )
-                  },
-                )
-
-
-                val scaleByWindow by preferences.scaleByWindow.collectAsState()
-                SwitchPreference(
-                  value = scaleByWindow,
-                  onValueChange = { preferences.scaleByWindow.set(it) },
-                  title = { Text(stringResource(R.string.player_sheets_sub_scale_by_window)) },
-                  summary = {
-                    Text(
-                      stringResource(R.string.player_sheets_sub_scale_by_window_summary),
-                    )
-                  },
-                )
-
-
-                Preference(
-                  title = {
-                    Text(
-                      stringResource(R.string.pref_subtitles_fonts_dir),
-                      style = MaterialTheme.typography.bodyLarge,
-                    )
-                  },
-                  summary = {
-                    Text(
-                      text =
-                        if (customFontEntries.isEmpty()) {
-                          stringResource(R.string.not_set_system_fonts)
-                        } else {
-                          stringResource(R.string.fonts_loaded, customFontEntries.size)
-                        },
-                    )
-                  },
-                  onClick = { showFontViewerSheet = true },
-                )
-              }
-            }
-          }
-
-          // === SUBTITLE SEARCH ===
-          item(contentType = "section") {
-            PreferenceSection(title = stringResource(R.string.pref_subtitles_section_search)) {
-
-              PreferenceCard {
-                WyzieApiKeyPreference()
-
-                val allLabel = stringResource(R.string.all)
-
-                // Wyzie Sources
-                MultiChoicePreference(
-                  title = stringResource(R.string.pref_subtitles_sources),
-                  summary = {
-                    Text(
-                      selectionSummary(wyzieSources, WyzieSources.ALL, allLabel),
-                    )
-                  },
-                  values = WyzieSources.ALL,
-                  selectedValues = wyzieSources,
-                  onValuesChange = { preferences.wyzieSources.set(it) },
-                  hasAllOption = true
-                )
-
-
-                // Languages
-                val subdlLanguages by preferences.subdlLanguages.collectAsState()
-                val allLanguagesLabel = stringResource(R.string.all_languages)
-                MultiChoicePreference(
-                  title = stringResource(R.string.pref_subtitles_subdl_languages),
-                  summary = {
-                    Text(
-                      selectionSummary(subdlLanguages, WyzieLanguages.ALL, allLanguagesLabel),
-                    )
-                  },
-                  values = WyzieLanguages.SORTED,
-                  selectedValues = subdlLanguages,
-                  onValuesChange = { preferences.subdlLanguages.set(it) },
-                  hasAllOption = true
-                )
-
-
-                // Advanced Filters (Toggleable)
-                var showAdvanced by rememberSaveable { mutableStateOf(false) }
-                val chevronRotation = animateFloatAsState(
-                  targetValue = if (showAdvanced) 180f else 0f,
-                  label = "advancedChevron",
-                )
-                Column(modifier = Modifier.fillMaxWidth()) {
-                  Row(
-                    modifier = Modifier
-                      .fillMaxWidth()
-                      .clickable(role = Role.Button) { showAdvanced = !showAdvanced }
-                      .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                  ) {
-                    Text(
-                      text = stringResource(R.string.pref_subtitles_advanced_filters),
-                      style = MaterialTheme.typography.bodyLarge,
-                    )
-                    Icon(
-                      imageVector = ImageVector.vectorResource(R.drawable.ic_sym_keyboard_arrow_down_fill),
-                      contentDescription = stringResource(
-                        if (showAdvanced) R.string.cd_expanded else R.string.cd_collapsed,
-                      ),
-                      tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                      modifier = Modifier.graphicsLayer { rotationZ = chevronRotation.value },
-                    )
+      LazyColumn(
+        modifier =
+          Modifier
+            .fillMaxSize()
+            .readableContentWidth(),
+        contentPadding = preferenceListContentPadding(padding),
+      ) {
+        // === LANGUAGE & LOADING ===
+        item(contentType = "section") {
+          PreferenceSection(title = stringResource(R.string.pref_subtitles_section_language_loading)) {
+            PreferenceCard {
+              val preferredLanguages by preferences.preferredLanguages.collectAsState()
+              LanguagePickerPreference(
+                title = stringResource(R.string.pref_preferred_language),
+                value = preferredLanguages,
+                onValueChange = { code ->
+                  preferences.preferredLanguages.set(code)
+                  // Online subtitle search follows the preferred language until the user
+                  // picks search languages themselves.
+                  if (code.isNotEmpty() && code != PreferredLanguage.OFF && !preferences.subdlLanguages.isSet()) {
+                    preferences.subdlLanguages.set(setOf(code))
                   }
-
-                  AnimatedVisibility(visible = showAdvanced) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                      SwitchPreference(
-                        value = wyzieHearingImpaired,
-                        onValueChange = { preferences.wyzieHearingImpaired.set(it) },
-                        title = { Text(stringResource(R.string.pref_subtitles_hearing_impaired)) },
-                        summary = {
-                          Text(
-                            stringResource(R.string.pref_subtitles_hearing_impaired_summary),
-                          )
-                        }
-                      )
+                },
+                showOffOption = true,
+              )
 
 
-                      MultiChoicePreference(
-                        title = stringResource(R.string.pref_subtitles_formats),
-                        summary = {
-                          Text(
-                            selectionSummary(wyzieFormats, WyzieFormats.ALL, allLabel),
-                          )
-                        },
-                        values = WyzieFormats.ALL,
-                        selectedValues = wyzieFormats,
-                        onValuesChange = { preferences.wyzieFormats.set(it) },
-                        hasAllOption = true
-                      )
-
-
-                      MultiChoicePreference(
-                        title = stringResource(R.string.pref_subtitles_encodings),
-                        summary = {
-                          Text(
-                            selectionSummary(wyzieEncodings, WyzieEncodings.ALL, allLabel),
-                          )
-                        },
-                        values = WyzieEncodings.ALL,
-                        selectedValues = wyzieEncodings,
-                        onValuesChange = { preferences.wyzieEncodings.set(it) },
-                        hasAllOption = true
-                      )
-                    }
-                  }
-                }
-              }
-
-            // Wyzie attribution (footer, outside the card)
-              Row(
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .padding(horizontal = PreferenceHeaderStartInsetNoIcon, vertical = MaterialTheme.spacing.smaller),
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
-                verticalAlignment = Alignment.CenterVertically,
-              ) {
-                Text(
-                  text = stringResource(R.string.subtitle_search_provided_by),
-                  style = MaterialTheme.typography.bodySmall,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                TextButton(
-                  onClick = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(context.getString(R.string.wyzie_url)))
-                    runCatching { context.startActivity(intent) }.onFailure {
-                      feedback.show(context.getString(R.string.about_no_browser), isError = true)
-                    }
-                  },
-                  shapes = ButtonDefaults.shapes(),
-                ) {
-                  Text(
-                    text = stringResource(R.string.wyzie_host),
-                    style = MaterialTheme.typography.bodySmallEmphasized,
-                  )
-                }
-              }
-            }
-          }
-
-          // === DOWNLOADS ===
-          item(contentType = "section") {
-            PreferenceSection(title = stringResource(R.string.pref_subtitles_section_downloads)) {
-
-              PreferenceCard {
-                var showClearDialog by rememberSaveable { mutableStateOf(false) }
-                // Number of subtitle files in the save folder; -1 while counting.
-                var clearCount by remember { mutableIntStateOf(-1) }
-
-                LaunchedEffect(showClearDialog) {
-                  if (showClearDialog) {
-                    clearCount = -1
-                    clearCount = withContext(Dispatchers.IO) {
-                      runCatching { listSubtitleFiles(context, subtitleSaveFolder).size }.getOrDefault(0)
-                    }
-                  }
-                }
-
-                // Location display
-                val folderPath = if (subtitleSaveFolder.isBlank()) {
-                  stringResource(R.string.not_set_video_default)
-                } else {
-                  val raw = Uri.parse(subtitleSaveFolder).path ?: subtitleSaveFolder
-                  if (raw.contains(":")) raw.substringAfterLast(":") else raw
-                }
-                Preference(
-                  title = {
-                    Text(
-                      stringResource(R.string.pref_subtitles_save_location),
-                      style = MaterialTheme.typography.bodyLarge,
-                    )
-                  },
-                  summary = { Text(folderPath) },
-                  onClick = { saveLocationPicker.launch(null) },
-                )
-
-
-                Column(
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
-                ) {
-                  Text(
-                    stringResource(R.string.pref_subtitles_clear_downloads),
-                    style = MaterialTheme.typography.bodyLarge,
-                  )
-                  Text(
-                    stringResource(R.string.pref_subtitles_clear_downloads_summary),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                  )
-                  Spacer(modifier = Modifier.height(MaterialTheme.spacing.small))
-                  FilledTonalButton(
-                    onClick = { showClearDialog = true },
-                    enabled = subtitleSaveFolder.isNotBlank(),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                      containerColor = MaterialTheme.colorScheme.errorContainer,
-                      contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                    ),
-                    shapes = ButtonDefaults.shapes(),
-                  ) {
-                    Text(stringResource(R.string.pref_storage_clear))
-                  }
-                }
-
-                if (showClearDialog) {
-                  AlertDialog(
-                    onDismissRequest = { showClearDialog = false },
-                    icon = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_delete_fill), contentDescription = null) },
-                    title = { Text(stringResource(R.string.pref_subtitles_clear_downloads)) },
-                    text = {
-                      Text(
-                        when {
-                          clearCount < 0 -> stringResource(R.string.pref_subtitles_clear_downloads_confirmation)
-                          clearCount == 0 -> stringResource(R.string.pref_subtitles_clear_downloads_none)
-                          else -> pluralStringResource(
-                            R.plurals.pref_subtitles_clear_downloads_confirmation_count,
-                            clearCount,
-                            clearCount,
-                          )
-                        },
-                      )
-                    },
-                    confirmButton = {
-                      TextButton(
-                        enabled = clearCount > 0,
-                        onClick = {
-                          showClearDialog = false
-                          screenScope.launch {
-                            val result = withContext(Dispatchers.IO) {
-                              runCatching { listSubtitleFiles(context, subtitleSaveFolder).forEach { it.delete() } }
-                            }
-                            val message = result.fold(
-                              onSuccess = { context.getString(R.string.toast_subtitles_cleared) },
-                              onFailure = {
-                                context.getString(
-                                  R.string.pref_subtitles_clear_downloads_failed,
-                                  it.localizedMessage ?: it.javaClass.simpleName,
-                                )
-                              },
-                            )
-                            feedback.show(
-                              message = message,
-                              isError = result.isFailure,
-                            )
-                          }
-                        },
-                        shapes = ButtonDefaults.shapes(),
-                      ) {
-                        Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
-                      }
-                    },
-                    dismissButton = {
-                      TextButton(onClick = { showClearDialog = false }, shapes = ButtonDefaults.shapes()) {
-                        Text(stringResource(android.R.string.cancel))
-                      }
-                    }
-                  )
-                }
-              }
-            }
-          }
-        }
-
-        // Font viewer bottom sheet
-        if (showFontViewerSheet) {
-          val sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-          )
-          ModalBottomSheet(
-            onDismissRequest = {
-              commitPendingFontDelete()
-              fontFeedback.dismiss()
-              showFontViewerSheet = false
-              fontViewerEntries = emptyList()
-              isFontViewerLoading = false
-            },
-            sheetState = sheetState,
-            containerColor = sheetContainerColor(),
-          ) {
-            SheetTitleBar(
-              title = stringResource(R.string.installed_fonts),
-              modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium),
-              trailing = {
-                SheetSmallButton(
-                  text = stringResource(R.string.add_font),
-                  icon = R.drawable.ic_sym_add_fill,
-                  onClick = {
-                    fontFilePicker.launch(arrayOf("font/ttf", "font/otf", "application/x-font-ttf", "application/x-font-otf", "*/*"))
-                  },
-                  colors = ButtonDefaults.buttonColors(),
-                )
-              },
-            )
-
-            Box(modifier = Modifier.fillMaxWidth()) {
-              if (isFontViewerLoading) {
-                Box(
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .height(ComponentSize.previewHeight),
-                  contentAlignment = Alignment.Center,
-                ) {
-                  LoadingIndicator()
-                }
-              } else if (fontViewerEntries.isEmpty()) {
-                Box(
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .height(ComponentSize.previewHeight),
-                  contentAlignment = Alignment.Center,
-                ) {
-                  Text(
-                    text = stringResource(R.string.no_fonts_installed),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                  )
-                }
-              } else {
-                LazyColumn(
-                  contentPadding = PaddingValues(
-                    start = MaterialTheme.spacing.medium,
-                    end = MaterialTheme.spacing.medium,
-                    bottom = MaterialTheme.spacing.larger,
-                  ),
-                  verticalArrangement = sheetRowSpacing,
-                ) {
-                  itemsIndexed(fontViewerEntries, key = { _, it -> it.first.familyName }, contentType = { _, _ -> "font" }) { index, (fontEntry, fontFamily) ->
-                    val dismissState = rememberSwipeToDismissBoxState()
-                    SwipeToDismissBox(
-                      state = dismissState,
-                      enableDismissFromStartToEnd = false,
-                      onDismiss = { value ->
-                        if (value == SwipeToDismissBoxValue.EndToStart) removeFont(fontEntry)
-                      },
-                      modifier = Modifier.clip(sheetRowShapes(index, fontViewerEntries.size).shape),
-                      backgroundContent = {
-                        Box(
-                          modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.errorContainer)
-                            .padding(end = MaterialTheme.spacing.large),
-                          contentAlignment = Alignment.CenterEnd,
-                        ) {
-                          Icon(
-                            ImageVector.vectorResource(R.drawable.ic_sym_delete_fill),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onErrorContainer,
-                          )
-                        }
-                      },
-                    ) {
-                      SheetRow(
-                        title = fontEntry.familyName,
-                        titleStyle = MaterialTheme.typography.titleMedium.copy(fontFamily = fontFamily),
-                        supporting = stringResource(R.string.font_preview_sample),
-                        supportingStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = fontFamily),
-                        supportingMaxLines = 1,
-                        index = index,
-                        count = fontViewerEntries.size,
-                        trailing = {
-                          IconButton(onClick = { removeFont(fontEntry) }, shapes = IconButtonDefaults.shapes()) {
-                            Icon(
-                              ImageVector.vectorResource(R.drawable.ic_sym_delete_fill),
-                              contentDescription = stringResource(R.string.delete_font),
-                            )
-                          }
-                        },
-                      )
-                    }
-                  }
-                }
-              }
-
-              ActionFeedbackSheetHost(
-                state = fontFeedback,
-                modifier = Modifier.align(Alignment.BottomCenter),
+              val autoload by preferences.autoloadMatchingSubtitles.collectAsState()
+              SwitchPreference(
+                title = stringResource(R.string.pref_subtitles_autoload_title),
+                value = autoload,
+                onValueChange = { preferences.autoloadMatchingSubtitles.set(it) },
+                icon = R.drawable.ic_sym_subtitles_fill,
+                summary = stringResource(R.string.pref_subtitles_autoload_summary),
               )
             }
+          }
+        }
+
+        // === LOOK ===
+        item(contentType = "section") {
+          PreferenceSection(title = stringResource(R.string.pref_subtitles_section_rendering_fonts)) {
+            PreferenceCard {
+              ValuePreference(
+                title = stringResource(R.string.pref_subtitles_fonts_title),
+                value = if (customFontEntries.isEmpty()) {
+                  stringResource(R.string.pref_subtitles_fonts_none)
+                } else {
+                  pluralStringResource(R.plurals.pref_subtitles_fonts_count, customFontEntries.size, customFontEntries.size)
+                },
+                icon = R.drawable.ic_sym_font_download_fill,
+                onClick = { showFontViewerSheet = true },
+              )
+
+              val usePhoneFont by preferences.usePhoneFontForTextSubs.collectAsState()
+              SwitchPreference(
+                title = stringResource(R.string.pref_subtitles_use_phone_font_title),
+                value = usePhoneFont,
+                onValueChange = { preferences.usePhoneFontForTextSubs.set(it) },
+                icon = R.drawable.ic_sym_phone_android_fill,
+                summary = stringResource(R.string.pref_sub_phone_font_summary),
+              )
+
+              val overrideAss by preferences.overrideAssSubs.collectAsState()
+              SwitchPreference(
+                title = stringResource(R.string.pref_subtitles_override_ass_title),
+                value = overrideAss,
+                onValueChange = { preferences.overrideAssSubs.set(it) },
+                icon = R.drawable.ic_sym_format_color_text_fill,
+                summary = stringResource(R.string.pref_subtitles_override_ass_summary),
+              )
+
+              val scaleByWindow by preferences.scaleByWindow.collectAsState()
+              SwitchPreference(
+                title = stringResource(R.string.player_sheets_sub_scale_by_window),
+                value = scaleByWindow,
+                onValueChange = { preferences.scaleByWindow.set(it) },
+                icon = R.drawable.ic_sym_fit_screen,
+                summary = stringResource(R.string.pref_subtitles_scale_by_window_summary),
+              )
+            }
+          }
+        }
+
+        // === ONLINE SEARCH ===
+        item(contentType = "section") {
+          PreferenceSection(title = stringResource(R.string.pref_subtitles_section_search)) {
+            PreferenceCard {
+              WyzieApiKeyPreference()
+
+              val allLabel = stringResource(R.string.all)
+              MultiChoicePreference(
+                title = stringResource(R.string.pref_subtitles_sources),
+                icon = R.drawable.ic_sym_search_fill,
+                allLabel = allLabel,
+                values = WyzieSources.ALL,
+                selectedValues = wyzieSources,
+                onValuesChange = { preferences.wyzieSources.set(it) },
+              )
+
+              val subdlLanguages by preferences.subdlLanguages.collectAsState()
+              MultiChoicePreference(
+                title = stringResource(R.string.pref_subtitles_subdl_languages),
+                icon = R.drawable.ic_sym_language,
+                allLabel = allLabel,
+                values = WyzieLanguages.SORTED,
+                selectedValues = subdlLanguages,
+                onValuesChange = { preferences.subdlLanguages.set(it) },
+              )
+
+              MultiChoicePreference(
+                title = stringResource(R.string.pref_subtitles_formats),
+                icon = R.drawable.ic_sym_draft_fill,
+                allLabel = allLabel,
+                values = WyzieFormats.ALL,
+                selectedValues = wyzieFormats,
+                onValuesChange = { preferences.wyzieFormats.set(it) },
+              )
+
+              MultiChoicePreference(
+                title = stringResource(R.string.pref_subtitles_encodings),
+                icon = R.drawable.ic_sym_code_fill,
+                allLabel = allLabel,
+                values = WyzieEncodings.ALL,
+                selectedValues = wyzieEncodings,
+                onValuesChange = { preferences.wyzieEncodings.set(it) },
+              )
+
+              SwitchPreference(
+                title = stringResource(R.string.pref_subtitles_hearing_impaired),
+                value = wyzieHearingImpaired,
+                onValueChange = { preferences.wyzieHearingImpaired.set(it) },
+                icon = R.drawable.ic_sym_closed_caption,
+              )
+            }
+
+            // Wyzie attribution (footer, outside the card)
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = PreferenceHeaderStartInset),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Text(
+                text = stringResource(R.string.subtitle_search_provided_by),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+              TextButton(
+                onClick = {
+                  val intent = Intent(Intent.ACTION_VIEW, Uri.parse(context.getString(R.string.wyzie_url)))
+                  runCatching { context.startActivity(intent) }.onFailure {
+                    feedback.show(context.getString(R.string.about_no_browser), isError = true)
+                  }
+                },
+                shapes = ButtonDefaults.shapes(),
+              ) {
+                Text(
+                  text = stringResource(R.string.wyzie_host),
+                  style = MaterialTheme.typography.bodySmallEmphasized,
+                )
+              }
+            }
+          }
+        }
+
+        // === DOWNLOADS ===
+        item(contentType = "section") {
+          PreferenceSection(title = stringResource(R.string.pref_subtitles_section_downloads)) {
+            PreferenceCard {
+              var showClearDialog by rememberSaveable { mutableStateOf(false) }
+              // Number of subtitle files in the save folder; -1 while counting.
+              var clearCount by remember { mutableIntStateOf(-1) }
+
+              LaunchedEffect(showClearDialog) {
+                if (showClearDialog) {
+                  clearCount = -1
+                  clearCount = withContext(Dispatchers.IO) {
+                    runCatching { listSubtitleFiles(context, subtitleSaveFolder).size }.getOrDefault(0)
+                  }
+                }
+              }
+
+              SaveFolderPreference(
+                folder = subtitleSaveFolder.takeIf { it.isNotBlank() }?.let {
+                  (Uri.parse(it).path ?: it).substringAfterLast(":")
+                },
+                noFolder = stringResource(R.string.not_set_video_default),
+                onPick = { saveLocationPicker.launch(null) },
+              )
+
+              PreferenceItem(
+                title = stringResource(R.string.pref_subtitles_clear_downloads),
+                summary = stringResource(R.string.pref_subtitles_clear_downloads_summary),
+                icon = R.drawable.ic_sym_delete_fill,
+                destructive = true,
+                enabled = subtitleSaveFolder.isNotBlank(),
+                onClick = { showClearDialog = true },
+              )
+
+              if (showClearDialog) {
+                AlertDialog(
+                  onDismissRequest = { showClearDialog = false },
+                  icon = { Icon(ImageVector.vectorResource(R.drawable.ic_sym_delete_fill), contentDescription = null) },
+                  title = { Text(stringResource(R.string.pref_subtitles_clear_downloads)) },
+                  text = {
+                    Text(
+                      when {
+                        clearCount < 0 -> stringResource(R.string.pref_subtitles_clear_downloads_confirmation)
+                        clearCount == 0 -> stringResource(R.string.pref_subtitles_clear_downloads_none)
+                        else -> pluralStringResource(
+                          R.plurals.pref_subtitles_clear_downloads_confirmation_count,
+                          clearCount,
+                          clearCount,
+                        )
+                      },
+                    )
+                  },
+                  confirmButton = {
+                    TextButton(
+                      enabled = clearCount > 0,
+                      onClick = {
+                        showClearDialog = false
+                        screenScope.launch {
+                          val result = withContext(Dispatchers.IO) {
+                            runCatching { listSubtitleFiles(context, subtitleSaveFolder).forEach { it.delete() } }
+                          }
+                          val message = result.fold(
+                            onSuccess = { context.getString(R.string.toast_subtitles_cleared) },
+                            onFailure = {
+                              context.getString(
+                                R.string.pref_subtitles_clear_downloads_failed,
+                                it.localizedMessage ?: it.javaClass.simpleName,
+                              )
+                            },
+                          )
+                          feedback.show(
+                            message = message,
+                            isError = result.isFailure,
+                          )
+                        }
+                      },
+                      shapes = ButtonDefaults.shapes(),
+                    ) {
+                      Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                    }
+                  },
+                  dismissButton = {
+                    TextButton(onClick = { showClearDialog = false }, shapes = ButtonDefaults.shapes()) {
+                      Text(stringResource(android.R.string.cancel))
+                    }
+                  }
+                )
+              }
+            }
+          }
+        }
+      }
+
+      // Font viewer bottom sheet
+      if (showFontViewerSheet) {
+        val sheetState = rememberBottomSheetState(
+          initialValue = SheetValue.Hidden,
+          enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        )
+        ModalBottomSheet(
+          onDismissRequest = {
+            commitPendingFontDelete()
+            fontFeedback.dismiss()
+            showFontViewerSheet = false
+            fontViewerEntries = emptyList()
+            isFontViewerLoading = false
+          },
+          sheetState = sheetState,
+          containerColor = sheetContainerColor(),
+        ) {
+          SheetTitleBar(
+            title = stringResource(R.string.installed_fonts),
+            modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium),
+            trailing = {
+              SheetSmallButton(
+                text = stringResource(R.string.add_font),
+                icon = R.drawable.ic_sym_add_fill,
+                onClick = {
+                  fontFilePicker.launch(arrayOf("font/ttf", "font/otf", "application/x-font-ttf", "application/x-font-otf", "*/*"))
+                },
+                colors = ButtonDefaults.buttonColors(),
+              )
+            },
+          )
+
+          Box(modifier = Modifier.fillMaxWidth()) {
+            if (isFontViewerLoading) {
+              Box(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .height(ComponentSize.previewHeight),
+                contentAlignment = Alignment.Center,
+              ) {
+                LoadingIndicator()
+              }
+            } else if (fontViewerEntries.isEmpty()) {
+              Box(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .height(ComponentSize.previewHeight),
+                contentAlignment = Alignment.Center,
+              ) {
+                Text(
+                  text = stringResource(R.string.no_fonts_installed),
+                  style = MaterialTheme.typography.bodyMedium,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              }
+            } else {
+              LazyColumn(
+                contentPadding = PaddingValues(
+                  start = MaterialTheme.spacing.medium,
+                  end = MaterialTheme.spacing.medium,
+                  bottom = MaterialTheme.spacing.larger,
+                ),
+                verticalArrangement = sheetRowSpacing,
+              ) {
+                itemsIndexed(fontViewerEntries, key = { _, it -> it.first.familyName }, contentType = { _, _ -> "font" }) { index, (fontEntry, fontFamily) ->
+                  val dismissState = rememberSwipeToDismissBoxState()
+                  SwipeToDismissBox(
+                    state = dismissState,
+                    enableDismissFromStartToEnd = false,
+                    onDismiss = { value ->
+                      if (value == SwipeToDismissBoxValue.EndToStart) removeFont(fontEntry)
+                    },
+                    modifier = Modifier.clip(sheetRowShapes(index, fontViewerEntries.size).shape),
+                    backgroundContent = {
+                      Box(
+                        modifier = Modifier
+                          .fillMaxSize()
+                          .background(MaterialTheme.colorScheme.errorContainer)
+                          .padding(end = MaterialTheme.spacing.large),
+                        contentAlignment = Alignment.CenterEnd,
+                      ) {
+                        Icon(
+                          ImageVector.vectorResource(R.drawable.ic_sym_delete_fill),
+                          contentDescription = null,
+                          tint = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                      }
+                    },
+                  ) {
+                    SheetRow(
+                      title = fontEntry.familyName,
+                      titleStyle = MaterialTheme.typography.titleMedium.copy(fontFamily = fontFamily),
+                      supporting = stringResource(R.string.font_preview_sample),
+                      supportingStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = fontFamily),
+                      supportingMaxLines = 1,
+                      index = index,
+                      count = fontViewerEntries.size,
+                      trailing = {
+                        IconButton(onClick = { removeFont(fontEntry) }, shapes = IconButtonDefaults.shapes()) {
+                          Icon(
+                            ImageVector.vectorResource(R.drawable.ic_sym_delete_fill),
+                            contentDescription = stringResource(R.string.delete_font),
+                          )
+                        }
+                      },
+                    )
+                  }
+                }
+              }
+            }
+
+            ActionFeedbackSheetHost(
+              state = fontFeedback,
+              modifier = Modifier.align(Alignment.BottomCenter),
+            )
           }
         }
       }
@@ -747,22 +618,24 @@ private fun listSubtitleFiles(context: Context, folderUri: String): List<Documen
   }
 }
 
+/** Setting that takes any number of [values], picked in a sheet. "all" stands for no limit. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MultiChoicePreference(
+private fun MultiChoicePreference(
   title: String,
-  summary: @Composable () -> Unit,
+  @DrawableRes icon: Int,
+  allLabel: String,
   values: Map<String, String>,
   selectedValues: Set<String>,
   onValuesChange: (Set<String>) -> Unit,
-  hasAllOption: Boolean = false
 ) {
   var showSheet by rememberSaveable { mutableStateOf(false) }
 
-  Preference(
-    title = { Text(text = title, style = MaterialTheme.typography.bodyLarge) },
-    summary = summary,
-    onClick = { showSheet = true }
+  ValuePreference(
+    title = title,
+    value = selectionSummary(selectedValues, values, allLabel),
+    icon = icon,
+    onClick = { showSheet = true },
   )
 
   if (showSheet) {
@@ -779,10 +652,8 @@ fun MultiChoicePreference(
       }
     }
 
-    val isAll = hasAllOption && (selectedValues.isEmpty() || selectedValues.contains("all"))
-    val options = remember(values, hasAllOption) {
-      values.entries.filter { !(hasAllOption && it.key == "all") }
-    }
+    val isAll = selectedValues.isEmpty() || selectedValues.contains("all")
+    val options = remember(values) { values.entries.filter { it.key != "all" } }
     val filtered = remember(options, query) {
       val needle = query.trim()
       if (needle.isEmpty()) options else options.filter { it.value.contains(needle, ignoreCase = true) }
@@ -790,9 +661,9 @@ fun MultiChoicePreference(
 
     val toggle: (String) -> Unit = { key ->
       val newSet = selectedValues.toMutableSet()
-      if (hasAllOption) newSet.remove("all")
+      newSet.remove("all")
       if (!newSet.add(key)) newSet.remove(key)
-      if (hasAllOption && newSet.isEmpty()) newSet.add("all")
+      if (newSet.isEmpty()) newSet.add("all")
       onValuesChange(newSet)
     }
 
@@ -865,16 +736,14 @@ fun MultiChoicePreference(
       }
 
       // "All" is a group of its own above the others.
-      if (hasAllOption) {
-        SheetRow(
-          title = stringResource(R.string.all),
-          titleStyle = MaterialTheme.typography.bodyLarge,
-          modifier = Modifier
-            .padding(horizontal = MaterialTheme.spacing.medium)
-            .padding(top = MaterialTheme.spacing.small),
-          action = SheetRowAction.Check(checked = isAll) { onValuesChange(setOf("all")) },
-        )
-      }
+      SheetRow(
+        title = stringResource(R.string.all),
+        titleStyle = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier
+          .padding(horizontal = MaterialTheme.spacing.medium)
+          .padding(top = MaterialTheme.spacing.small),
+        action = SheetRowAction.Check(checked = isAll) { onValuesChange(setOf("all")) },
+      )
 
       if (filtered.isEmpty()) {
         Box(

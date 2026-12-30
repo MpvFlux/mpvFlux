@@ -7,6 +7,7 @@ package app.marlboroadvance.mpvex.ui.mediainfo
 
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.vector.ImageVector
+import app.marlboroadvance.mpvex.ui.theme.orBlackInAmoled
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -197,7 +198,7 @@ private fun ReportSectionCard(
   Card(
     modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.medium),
     shape = MaterialTheme.shapes.large,
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow.orBlackInAmoled()),
   ) {
     Row(
       modifier =

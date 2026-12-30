@@ -7,6 +7,7 @@
 package app.marlboroadvance.mpvex.ui.mediainfo
 
 import androidx.compose.ui.res.vectorResource
+import app.marlboroadvance.mpvex.ui.theme.orBlackInAmoled
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -284,7 +285,7 @@ private fun FieldTile(
     modifier =
       modifier
         .clip(shape)
-        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+        .background(MaterialTheme.colorScheme.surfaceContainerLow.orBlackInAmoled())
         .combinedClickable(
           onClickLabel = copyLabel,
           onClick = copy,
@@ -375,7 +376,7 @@ private fun DecoderCard(verdict: DecoderVerdict) {
   Card(
     modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.smaller),
     shape = MaterialTheme.shapes.extraLarge,
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow.orBlackInAmoled()),
   ) {
     Row(Modifier.padding(MaterialTheme.spacing.medium), verticalAlignment = Alignment.CenterVertically) {
       Box(
@@ -494,7 +495,7 @@ private fun TrackItem(
     onLongClick = copy,
     onLongClickLabel = copyLabel,
     shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
-    colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow.orBlackInAmoled()),
     supportingContent =
       if (expandable || track.title != null || track.supporting.isNotBlank()) {
         { TrackSupportingText(track, expanded) }

@@ -16,9 +16,11 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.AppearancePreferences
@@ -27,6 +29,14 @@ import org.koin.compose.koinInject
 
 /** True while the pure black (AMOLED) variant is applied: the setting is on and the theme is dark. */
 val LocalAmoledMode = staticCompositionLocalOf { false }
+
+/**
+ * This background, or pure black in AMOLED mode, so cards, rows and bars don't show as grey boxes.
+ * Not for things that must stand out: buttons, text fields, menus, dialogs and selected items.
+ */
+@Composable
+@ReadOnlyComposable
+fun Color.orBlackInAmoled(): Color = if (LocalAmoledMode.current) Color.Black else this
 
 // ============================================================================
 // Main Theme

@@ -57,7 +57,6 @@ import app.marlboroadvance.mpvex.repository.wyzie.wyzieKeyErrorMessage
 import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackSheetHost
 import app.marlboroadvance.mpvex.ui.browser.components.ActionFeedbackState
 import app.marlboroadvance.mpvex.ui.browser.components.rememberSheetActionFeedbackState
-import app.marlboroadvance.mpvex.ui.preferences.Preference
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
@@ -81,17 +80,16 @@ fun WyzieApiKeyPreference() {
   val savedKey by preferences.wyzieApiKey.collectAsState()
   var showSheet by rememberSaveable { mutableStateOf(false) }
 
-  Preference(
-    title = { Text(stringResource(R.string.pref_wyzie_key_title)) },
-    summary = {
-      Text(
-        if (savedKey.isBlank()) {
-          stringResource(R.string.pref_wyzie_key_summary_none)
-        } else {
-          stringResource(R.string.pref_wyzie_key_summary_set, savedKey.takeLast(VisibleKeyChars))
-        },
-      )
+  val hasKey = savedKey.isNotBlank()
+  ValuePreference(
+    title = stringResource(R.string.pref_wyzie_key_title),
+    value = stringResource(if (hasKey) R.string.pref_wyzie_key_value_added else R.string.pref_wyzie_key_add),
+    summary = if (hasKey) {
+      stringResource(R.string.pref_wyzie_key_summary_set, savedKey.takeLast(VisibleKeyChars))
+    } else {
+      stringResource(R.string.pref_wyzie_key_summary_none)
     },
+    icon = R.drawable.ic_sym_key_fill,
     onClick = { showSheet = true },
   )
 

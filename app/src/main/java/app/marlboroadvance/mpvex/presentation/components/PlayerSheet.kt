@@ -77,7 +77,7 @@ import kotlin.math.roundToInt
 fun PlayerSheet(
   onDismissRequest: () -> Unit,
   modifier: Modifier = Modifier,
-  tonalElevation: Dp = 1.dp,
+  tonalElevation: Dp = 0.dp,
   customMaxWidth: Dp? = null,
   customMaxHeight: Dp? = null,
   surfaceColor: Color? = null,

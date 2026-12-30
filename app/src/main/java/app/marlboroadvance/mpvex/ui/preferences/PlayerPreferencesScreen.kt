@@ -1,311 +1,195 @@
 package app.marlboroadvance.mpvex.ui.preferences
 
-import app.marlboroadvance.mpvex.ui.preferences.components.PreferenceSlider
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.ui.player.PlayerOrientation
-import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
-import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
-import kotlinx.serialization.Serializable
 import app.marlboroadvance.mpvex.ui.preferences.components.ListPreference
-import me.zhanghai.compose.preference.ProvidePreferenceLocals
+import app.marlboroadvance.mpvex.ui.preferences.components.PreferenceSlider
 import app.marlboroadvance.mpvex.ui.preferences.components.SwitchPreference
+import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
+import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
+import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
 
 @Serializable
 data object PlayerPreferencesScreen : Screen {
-  @OptIn(ExperimentalMaterial3Api::class)
   @Composable
   override fun Content() {
     val navigator = rememberNavigator()
     val preferences = koinInject<PlayerPreferences>()
 
-    val orientationNames = PlayerOrientation.entries.associateWith { stringResource(it.titleRes) }
-
     PreferenceScreenScaffold(
       title = { Text(text = stringResource(R.string.pref_player)) },
       onBack = navigator::goBack,
     ) { padding ->
-      ProvidePreferenceLocals {
-        LazyColumn(
-          modifier = Modifier.fillMaxSize().readableContentWidth(),
-          contentPadding = preferenceListContentPadding(padding)
-        ) {
-          // ---------------------------------------------------------------
-          // Orientation & Display
-          // ---------------------------------------------------------------
-          item(contentType = "section") {
-            PreferenceSection(title = stringResource(R.string.pref_section_orientation_display)) {
+      LazyColumn(
+        modifier = Modifier.fillMaxSize().readableContentWidth(),
+        contentPadding = preferenceListContentPadding(padding),
+      ) {
+        item(contentType = "section") {
+          PreferenceSection(title = stringResource(R.string.pref_player_section_screen)) {
+            PreferenceCard {
+              val orientation by preferences.orientation.collectAsState()
+              ListPreference(
+                title = stringResource(R.string.pref_player_orientation),
+                value = orientation,
+                onValueChange = { preferences.orientation.set(it) },
+                values = PlayerOrientation.entries,
+                label = { stringResource(it.titleRes) },
+                icon = R.drawable.ic_sym_screen_rotation,
+              )
 
-              PreferenceCard {
-                val orientation by preferences.orientation.collectAsState()
-                ListPreference(
-                  value = orientation,
-                  onValueChange = preferences.orientation::set,
-                  values = PlayerOrientation.entries,
-                  valueToText = { AnnotatedString(orientationNames[it] ?: "") },
-                  title = {
-                    Text(
-                      text = stringResource(id = R.string.pref_player_orientation),
-                    )
-                  },
-                  summary = {
-                    Text(
-                      text = orientationNames[orientation] ?: "",
-                    )
-                  },
-                )
+              val rememberBrightness by preferences.rememberBrightness.collectAsState()
+              SwitchPreference(
+                title = stringResource(R.string.pref_player_remember_brightness),
+                value = rememberBrightness,
+                onValueChange = { preferences.rememberBrightness.set(it) },
+                icon = R.drawable.ic_sym_brightness_medium_fill,
+                summary = stringResource(
+                  if (rememberBrightness) R.string.pref_player_remember_brightness_summary_on else R.string.pref_player_remember_brightness_summary_off,
+                ),
+              )
 
-                val rememberBrightness by preferences.rememberBrightness.collectAsState()
-                SwitchPreference(
-                  value = rememberBrightness,
-                  onValueChange = preferences.rememberBrightness::set,
-                  title = {
-                    Text(
-                      text = stringResource(R.string.pref_player_remember_brightness),
-                    )
-                  },
-                  summary = {
-                    Text(
-                      text = stringResource(if (rememberBrightness) R.string.pref_player_remember_brightness_summary_on else R.string.pref_player_remember_brightness_summary_off),
-                    )
-                  },
-                )
+              val keepScreenOn by preferences.keepScreenOnWhenPaused.collectAsState()
+              SwitchPreference(
+                title = stringResource(R.string.pref_player_keep_screen_on_paused_title),
+                value = keepScreenOn,
+                onValueChange = { preferences.keepScreenOnWhenPaused.set(it) },
+                icon = R.drawable.ic_sym_phone_android_fill,
+                summary = stringResource(
+                  if (keepScreenOn) R.string.pref_player_keep_screen_on_paused_summary_on else R.string.pref_player_keep_screen_on_paused_summary_off,
+                ),
+              )
 
-                val keepScreenOnWhenPaused by preferences.keepScreenOnWhenPaused.collectAsState()
-                SwitchPreference(
-                  value = keepScreenOnWhenPaused,
-                  onValueChange = preferences.keepScreenOnWhenPaused::set,
-                  title = {
-                    Text(
-                      text = stringResource(R.string.pref_player_keep_screen_on_paused_title),
-                    )
-                  },
-                  summary = {
-                    Text(
-                      text = if (keepScreenOnWhenPaused)
-                        stringResource(R.string.pref_player_keep_screen_on_paused_summary_on)
-                      else
-                        stringResource(R.string.pref_player_keep_screen_on_paused_summary_off),
-                    )
-                  },
-                )
-
-                val reduceMotion by preferences.reduceMotion.collectAsState()
-                SwitchPreference(
-                  value = reduceMotion,
-                  onValueChange = preferences.reduceMotion::set,
-                  title = {
-                    Text(
-                      text = stringResource(R.string.pref_player_display_reduce_player_animation),
-                    )
-                  },
-                  summary = {
-                    Text(
-                      text = stringResource(R.string.pref_player_reduce_animation_summary),
-                    )
-                  },
-                )
-              }
+              val reduceMotion by preferences.reduceMotion.collectAsState()
+              SwitchPreference(
+                title = stringResource(R.string.pref_player_display_reduce_player_animation),
+                value = reduceMotion,
+                onValueChange = { preferences.reduceMotion.set(it) },
+                icon = R.drawable.ic_sym_auto_awesome_fill,
+                summary = stringResource(R.string.pref_player_reduce_animation_summary),
+              )
             }
           }
+        }
 
-          // ---------------------------------------------------------------
-          // Playback & Resume
-          // ---------------------------------------------------------------
-          item(contentType = "section") {
-            PreferenceSection(title = stringResource(R.string.pref_section_playback_resume)) {
+        item(contentType = "section") {
+          PreferenceSection(title = stringResource(R.string.pref_player_section_start_end)) {
+            PreferenceCard {
+              val savePosition by preferences.savePositionOnQuit.collectAsState()
+              SwitchPreference(
+                title = stringResource(R.string.pref_player_save_position_on_quit),
+                value = savePosition,
+                onValueChange = { preferences.savePositionOnQuit.set(it) },
+                icon = R.drawable.ic_sym_history,
+                summary = stringResource(
+                  if (savePosition) R.string.pref_player_save_position_summary_on else R.string.pref_player_save_position_summary_off,
+                ),
+              )
 
-              PreferenceCard {
-                val savePositionOnQuit by preferences.savePositionOnQuit.collectAsState()
-                SwitchPreference(
-                  value = savePositionOnQuit,
-                  onValueChange = preferences.savePositionOnQuit::set,
-                  title = {
-                    Text(
-                      text = stringResource(R.string.pref_player_save_position_on_quit),
-                    )
-                  },
-                  summary = {
-                    Text(
-                      text = stringResource(if (savePositionOnQuit) R.string.pref_player_save_position_summary_on else R.string.pref_player_save_position_summary_off),
-                    )
-                  },
-                )
+              val autoplayNext by preferences.autoplayNextVideo.collectAsState()
+              SwitchPreference(
+                title = stringResource(R.string.pref_autoplay_next_video_title),
+                value = autoplayNext,
+                onValueChange = { preferences.autoplayNextVideo.set(it) },
+                icon = R.drawable.ic_sym_skip_next_fill,
+                summary = stringResource(
+                  if (autoplayNext) R.string.pref_autoplay_next_video_summary else R.string.pref_autoplay_next_video_summary_off,
+                ),
+              )
 
-                val closeAfterEndOfVideo by preferences.closeAfterReachingEndOfVideo.collectAsState()
-                SwitchPreference(
-                  value = closeAfterEndOfVideo,
-                  onValueChange = preferences.closeAfterReachingEndOfVideo::set,
-                  title = {
-                    Text(
-                      text = stringResource(id = R.string.pref_player_close_after_eof),
-                    )
-                  },
-                  summary = {
-                    Text(
-                      text = stringResource(if (closeAfterEndOfVideo) R.string.pref_player_close_after_eof_summary_on else R.string.pref_player_close_after_eof_summary_off),
-                    )
-                  },
-                )
-              }
+              val closeAfterEnd by preferences.closeAfterReachingEndOfVideo.collectAsState()
+              SwitchPreference(
+                title = stringResource(R.string.pref_player_close_after_eof),
+                value = closeAfterEnd,
+                onValueChange = { preferences.closeAfterReachingEndOfVideo.set(it) },
+                icon = R.drawable.ic_sym_close,
+                summary = stringResource(
+                  if (closeAfterEnd) R.string.pref_player_close_after_eof_summary_on else R.string.pref_player_close_after_eof_summary_off,
+                ),
+              )
+
+              val playlistMode by preferences.playlistMode.collectAsState()
+              SwitchPreference(
+                title = stringResource(R.string.pref_autoplay_title),
+                value = playlistMode,
+                onValueChange = { preferences.playlistMode.set(it) },
+                icon = R.drawable.ic_sym_playlist_play,
+                summary = stringResource(
+                  if (playlistMode) R.string.pref_autoplay_summary else R.string.pref_autoplay_summary_off,
+                ),
+              )
             }
           }
+        }
 
-          // ---------------------------------------------------------------
-          // Playlist & Autoplay
-          // ---------------------------------------------------------------
-          item(contentType = "section") {
-            PreferenceSection(title = stringResource(R.string.pref_section_playlist_autoplay)) {
+        item(contentType = "section") {
+          PreferenceSection(title = stringResource(R.string.pref_player_seeking_title)) {
+            PreferenceCard {
+              val showDoubleTapOvals by preferences.showDoubleTapOvals.collectAsState()
+              SwitchPreference(
+                title = stringResource(R.string.show_splash_ovals_on_double_tap_to_seek),
+                value = showDoubleTapOvals,
+                onValueChange = { preferences.showDoubleTapOvals.set(it) },
+                icon = R.drawable.ic_sym_gesture_fill,
+                summary = stringResource(R.string.pref_player_double_tap_ovals_summary),
+              )
 
-              PreferenceCard {
-                val autoplayNextVideo by preferences.autoplayNextVideo.collectAsState()
-                SwitchPreference(
-                  value = autoplayNextVideo,
-                  onValueChange = preferences.autoplayNextVideo::set,
-                  title = {
-                    Text(
-                      text = stringResource(R.string.pref_autoplay_next_video_title),
-                    )
-                  },
-                  summary = {
-                    Text(
-                      text = if (autoplayNextVideo)
-                        stringResource(R.string.pref_autoplay_next_video_summary)
-                      else
-                        stringResource(R.string.pref_autoplay_next_video_summary_off),
-                    )
-                  },
-                )
+              val showSeekTime by preferences.showSeekTimeWhileSeeking.collectAsState()
+              SwitchPreference(
+                title = stringResource(R.string.show_time_on_double_tap_to_seek),
+                value = showSeekTime,
+                onValueChange = { preferences.showSeekTimeWhileSeeking.set(it) },
+                icon = R.drawable.ic_sym_timer_fill,
+                summary = stringResource(R.string.pref_player_seek_time_summary),
+              )
 
-                val playlistMode by preferences.playlistMode.collectAsState()
-                SwitchPreference(
-                  value = playlistMode,
-                  onValueChange = preferences.playlistMode::set,
-                  title = {
-                    Text(
-                      text = stringResource(R.string.pref_autoplay_title),
-                    )
-                  },
-                  summary = {
-                    Text(
-                      text = if (playlistMode)
-                        stringResource(R.string.pref_autoplay_summary)
-                      else
-                        stringResource(R.string.pref_autoplay_summary_off),
-                    )
-                  },
-                )
-              }
+              val preciseSeeking by preferences.usePreciseSeeking.collectAsState()
+              SwitchPreference(
+                title = stringResource(R.string.pref_player_use_precise_seeking),
+                value = preciseSeeking,
+                onValueChange = { preferences.usePreciseSeeking.set(it) },
+                icon = R.drawable.ic_sym_align_vertical_center_fill,
+                summary = stringResource(
+                  if (preciseSeeking) R.string.pref_player_precise_seeking_summary_on else R.string.pref_player_precise_seeking_summary_off,
+                ),
+              )
+
+              val customSkipDuration by preferences.customSkipDuration.collectAsState()
+              PreferenceSlider(
+                title = stringResource(R.string.pref_player_custom_skip_duration_title),
+                value = customSkipDuration,
+                onValueChangeFinished = { preferences.customSkipDuration.set(it) },
+                min = 5,
+                max = 180,
+                step = 1,
+                valueLabel = { stringResource(R.string.value_seconds, it) },
+                icon = R.drawable.ic_sym_fast_forward,
+              )
             }
           }
+        }
 
-          // ---------------------------------------------------------------
-          // Seeking
-          // ---------------------------------------------------------------
-          item(contentType = "section") {
-            PreferenceSection(title = stringResource(R.string.pref_player_seeking_title)) {
-
-              PreferenceCard {
-                val showDoubleTapOvals by preferences.showDoubleTapOvals.collectAsState()
-                SwitchPreference(
-                  value = showDoubleTapOvals,
-                  onValueChange = preferences.showDoubleTapOvals::set,
-                  title = {
-                    Text(
-                      text = stringResource(R.string.show_splash_ovals_on_double_tap_to_seek),
-                    )
-                  },
-                  summary = {
-                    Text(
-                      text = stringResource(R.string.pref_player_double_tap_ovals_summary),
-                    )
-                  },
-                )
-
-                val showSeekTimeWhileSeeking by preferences.showSeekTimeWhileSeeking.collectAsState()
-                SwitchPreference(
-                  value = showSeekTimeWhileSeeking,
-                  onValueChange = preferences.showSeekTimeWhileSeeking::set,
-                  title = {
-                    Text(
-                      text = stringResource(R.string.show_time_on_double_tap_to_seek),
-                    )
-                  },
-                  summary = {
-                    Text(
-                      text = stringResource(R.string.pref_player_seek_time_summary),
-                    )
-                  },
-                )
-
-                val usePreciseSeeking by preferences.usePreciseSeeking.collectAsState()
-                SwitchPreference(
-                  value = usePreciseSeeking,
-                  onValueChange = preferences.usePreciseSeeking::set,
-                  title = {
-                    Text(
-                      text = stringResource(R.string.pref_player_use_precise_seeking),
-                    )
-                  },
-                  summary = {
-                    Text(
-                      text = stringResource(if (usePreciseSeeking) R.string.pref_player_precise_seeking_summary_on else R.string.pref_player_precise_seeking_summary_off),
-                    )
-                  },
-                )
-
-                val customSkipDuration by preferences.customSkipDuration.collectAsState()
-                PreferenceSlider(
-                  value = customSkipDuration,
-                  onValueChangeFinished = { preferences.customSkipDuration.set(it) },
-                  min = 5,
-                  max = 180,
-                  step = 1,
-                  title = { Text(text = stringResource(R.string.pref_player_custom_skip_duration_title)) },
-                  valueLabel = { value -> pluralStringResource(R.plurals.pref_player_custom_skip_summary, value, value) },
-                )
-              }
-            }
-          }
-
-          // ---------------------------------------------------------------
-          // Picture-in-Picture
-          // ---------------------------------------------------------------
-          item(contentType = "section") {
-            PreferenceSection(title = stringResource(R.string.pref_section_pip)) {
-
-              PreferenceCard {
-                val autoPiPOnNavigation by preferences.autoPiPOnNavigation.collectAsState()
-                SwitchPreference(
-                  value = autoPiPOnNavigation,
-                  onValueChange = preferences.autoPiPOnNavigation::set,
-                  title = {
-                    Text(
-                      text = stringResource(R.string.pref_auto_pip_title),
-                    )
-                  },
-                  summary = {
-                    Text(
-                      text = stringResource(R.string.pref_auto_pip_summary),
-                    )
-                  },
-                )
-              }
+        item(contentType = "section") {
+          PreferenceSection(title = stringResource(R.string.pref_section_pip)) {
+            PreferenceCard {
+              val autoPip by preferences.autoPiPOnNavigation.collectAsState()
+              SwitchPreference(
+                title = stringResource(R.string.pref_auto_pip_title),
+                value = autoPip,
+                onValueChange = { preferences.autoPiPOnNavigation.set(it) },
+                icon = R.drawable.ic_sym_picture_in_picture_alt,
+                summary = stringResource(R.string.pref_auto_pip_summary),
+              )
             }
           }
         }

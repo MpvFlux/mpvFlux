@@ -100,7 +100,7 @@ fun PlayerSideSheet(
   onDismissRequest: () -> Unit,
   sheetWidth: Dp,
   modifier: Modifier = Modifier,
-  tonalElevation: Dp = 1.dp,
+  tonalElevation: Dp = 0.dp,
   surfaceColor: Color? = null,
   // False when the overlay was already on screen (e.g. orientation change): the sheet
   // then starts open instead of replaying the slide-in and scrim fade.

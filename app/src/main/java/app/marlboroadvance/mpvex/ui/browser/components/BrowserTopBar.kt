@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import app.marlboroadvance.mpvex.ui.theme.orBlackInAmoled
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -404,7 +405,7 @@ private fun NormalTopBar(
   val colors = TopAppBarDefaults.topAppBarColors(
     // Opaque when the bar reacts to scroll, so the list can't show through the colour fade.
     containerColor = if (scrollBehavior != null) MaterialTheme.colorScheme.surface else Color.Transparent,
-    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer.orBlackInAmoled(),
     navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
     actionIconContentColor = MaterialTheme.colorScheme.onSurface,
   )
@@ -582,8 +583,8 @@ private fun SelectionTopBar(
   TopAppBar(
     scrollBehavior = scrollBehavior?.takeIf { it.isPinned },
     colors = TopAppBarDefaults.topAppBarColors(
-      containerColor = if (isUnderContent) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface,
-      scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+      containerColor = if (isUnderContent) MaterialTheme.colorScheme.surfaceContainer.orBlackInAmoled() else MaterialTheme.colorScheme.surface,
+      scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer.orBlackInAmoled(),
     ),
     title = {
       val countText = stringResource(R.string.selected_items, selectedCount, totalCount)

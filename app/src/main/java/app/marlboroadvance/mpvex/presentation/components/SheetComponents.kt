@@ -843,14 +843,14 @@ fun sheetConnectedShapes(index: Int, count: Int): ToggleButtonShapes = when {
 
 // ── Text fields and values ──
 
-/** Colours of a filled text field on a sheet: same fill as the rows, no line under it. */
+/** Colours of a filled text field on a sheet: no line under it. */
 @Composable
 fun sheetTextFieldColors(): TextFieldColors =
   TextFieldDefaults.colors(
-    focusedContainerColor = sheetRowColor(),
-    unfocusedContainerColor = sheetRowColor(),
-    disabledContainerColor = sheetRowColor(),
-    errorContainerColor = sheetRowColor(),
+    focusedContainerColor = sheetFieldColor(),
+    unfocusedContainerColor = sheetFieldColor(),
+    disabledContainerColor = sheetFieldColor(),
+    errorContainerColor = sheetFieldColor(),
     focusedIndicatorColor = Color.Transparent,
     unfocusedIndicatorColor = Color.Transparent,
     disabledIndicatorColor = Color.Transparent,
@@ -1036,7 +1036,7 @@ fun SheetChip(
 fun SheetTag(text: String, highlighted: Boolean, modifier: Modifier = Modifier) {
   Surface(
     shape = MaterialTheme.shapes.small,
-    color = if (highlighted) MaterialTheme.colorScheme.secondaryContainer else sheetRowColor(),
+    color = if (highlighted) MaterialTheme.colorScheme.secondaryContainer else sheetFieldColor(),
     contentColor = if (highlighted) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
     modifier = modifier.heightIn(min = IconSize.extraLarge),
   ) {

@@ -5,7 +5,6 @@ import android.os.storage.StorageManager
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -28,6 +26,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,9 +56,11 @@ import app.marlboroadvance.mpvex.presentation.components.SheetBadge
 import app.marlboroadvance.mpvex.presentation.components.SheetPrimaryBadge
 import app.marlboroadvance.mpvex.presentation.components.SheetRow
 import app.marlboroadvance.mpvex.presentation.components.SheetRowAction
+import app.marlboroadvance.mpvex.presentation.components.SheetSmallButton
 import app.marlboroadvance.mpvex.presentation.components.SheetTitleBar
 import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.presentation.components.sheetRowSpacing
+import app.marlboroadvance.mpvex.repository.MediaFileRepository
 import app.marlboroadvance.mpvex.ui.browser.cards.SelectableListRow
 import app.marlboroadvance.mpvex.ui.browser.components.BrowserTopBar
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
@@ -70,6 +71,7 @@ import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
 import app.marlboroadvance.mpvex.ui.preferences.components.SwitchPreference
 import app.marlboroadvance.mpvex.ui.theme.ComponentSize
 import app.marlboroadvance.mpvex.ui.theme.IconSize
+import app.marlboroadvance.mpvex.ui.theme.SettingsAccent
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
@@ -77,7 +79,6 @@ import app.marlboroadvance.mpvex.utils.media.MediaLibraryEvents
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import me.zhanghai.compose.preference.ProvidePreferenceLocals
 import org.koin.compose.koinInject
 
 @Serializable
@@ -141,9 +142,8 @@ data object FoldersPreferencesScreen : Screen {
                 if (!selectionState.isInSelectionMode && blacklistedFolders.isNotEmpty()) {
                     IconButton(onClick = { showClearAllDialog = true }, shapes = IconButtonDefaults.shapes()) {
                         Icon(
-                            ImageVector.vectorResource(R.drawable.ic_sym_history),
-                            contentDescription = stringResource(R.string.pref_folders_clear_all),
-                            tint = MaterialTheme.colorScheme.error,
+                            ImageVector.vectorResource(R.drawable.ic_sym_visibility_fill),
+                            contentDescription = stringResource(R.string.pref_folders_unhide_all),
                         )
                     }
                 }
@@ -151,102 +151,79 @@ data object FoldersPreferencesScreen : Screen {
         )
       },
     ) { padding ->
-      Column(
-        modifier = Modifier
-          .fillMaxSize()
-          .padding(padding),
+      val selecting = selectionState.isInSelectionMode
+      LazyColumn(
+        modifier = Modifier.fillMaxSize().readableContentWidth(),
+        contentPadding = preferenceListContentPadding(padding),
       ) {
-        if (!selectionState.isInSelectionMode) {
-          ProvidePreferenceLocals {
-            PreferenceCard {
-              SwitchPreference(
-                value = showHiddenMedia,
-                onValueChange = {
-                  preferences.showHiddenMedia.set(it)
-                  // Rescan now, so the library matches the switch.
-                  MediaLibraryEvents.notifyChanged()
-                },
-                title = { Text(text = stringResource(R.string.pref_folders_show_hidden_title)) },
-                summary = { Text(text = stringResource(R.string.pref_folders_show_hidden_summary)) },
-              )
-            }
-          }
-
-          Text(
-            text = stringResource(R.string.pref_folders_summary),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(
-              start = PreferenceHeaderStartInsetNoIcon,
-              end = PreferenceHeaderStartInsetNoIcon,
-              bottom = MaterialTheme.spacing.smaller,
-            ),
-          )
-        }
-
         if (blacklistedFolders.isEmpty()) {
-          EmptyState(
-            icon = ImageVector.vectorResource(R.drawable.ic_sym_folder_off_fill),
-            title = stringResource(R.string.pref_folders_empty_title),
-            message = stringResource(R.string.pref_folders_empty_message),
-            modifier = Modifier
-              .fillMaxWidth()
-              .weight(1f),
-          )
-        } else {
-          LazyColumn(
-            modifier = Modifier.weight(1f).readableContentWidth(),
-          ) {
-            item(contentType = "card") {
-              PreferenceCard {
-                blacklistedFoldersList.forEach { folderPath ->
-                  BlacklistedFolderItem(
-                    folderPath = folderPath,
-                    isSelected = selectionState.isSelected(folderPath),
-                    isInSelectionMode = selectionState.isInSelectionMode,
-                    onRemove = {
-                      updateHidden(blacklistedFolders - folderPath, R.plurals.selection_folders_unhidden, 1)
-                    },
-                    onLongClick = {
-                      selectionState = selectionState.toggle(folderPath)
-                    },
-                    onClick = {
-                      if (selectionState.isInSelectionMode) {
-                        selectionState = selectionState.toggle(folderPath)
+          item(contentType = "empty") {
+            EmptyState(
+              icon = ImageVector.vectorResource(R.drawable.ic_sym_folder_off_fill),
+              title = stringResource(R.string.pref_folders_empty_title),
+              message = stringResource(R.string.pref_folders_empty_message),
+              // EmptyState scrolls by itself, so it needs a fixed height inside a list.
+              modifier = Modifier.fillMaxWidth().height(ComponentSize.sheetListHeight),
+            )
+          }
+        }
+
+        item(contentType = "section") {
+          PreferenceSection(title = stringResource(R.string.pref_folders_hidden_section)) {
+            PreferenceCard {
+              blacklistedFoldersList.forEach { folderPath ->
+                HiddenFolderRow(
+                  folderPath = folderPath,
+                  isSelected = selectionState.isSelected(folderPath),
+                  isInSelectionMode = selecting,
+                  onUnhide = {
+                    updateHidden(blacklistedFolders - folderPath, R.plurals.selection_folders_unhidden, 1)
+                  },
+                  onLongClick = { selectionState = selectionState.toggle(folderPath) },
+                  onClick = { if (selecting) selectionState = selectionState.toggle(folderPath) },
+                )
+              }
+              if (!selecting) {
+                PreferenceItem(
+                  title = stringResource(R.string.pref_folders_hide_folder_title),
+                  summary = stringResource(R.string.pref_folders_hide_folder_summary),
+                  leading = {
+                    PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_add_fill), SettingsAccent.Folders, emphasized = true)
+                  },
+                  onClick = {
+                    showAddSheet = true
+                    isLoading = true
+                    coroutineScope.launch(Dispatchers.IO) {
+                      try {
+                        availableFolders = scanAllVideoFolders(context.applicationContext as Application)
+                      } finally {
+                        isLoading = false
                       }
-                    },
-                  )
-                }
+                    }
+                  },
+                )
               }
             }
           }
         }
 
-        if (!selectionState.isInSelectionMode) {
-          Button(
-            onClick = {
-              showAddSheet = true
-              isLoading = true
-              coroutineScope.launch(Dispatchers.IO) {
-                try {
-                  availableFolders = scanAllVideoFolders(context.applicationContext as Application)
-                } finally {
-                  isLoading = false
-                }
+        if (!selecting) {
+          item(contentType = "section") {
+            PreferenceSection(title = stringResource(R.string.pref_folders_hidden_files_section)) {
+              PreferenceCard {
+                SwitchPreference(
+                  title = stringResource(R.string.pref_folders_show_hidden_title),
+                  value = showHiddenMedia,
+                  onValueChange = {
+                    preferences.showHiddenMedia.set(it)
+                    // Rescan now, so the library matches the switch.
+                    MediaLibraryEvents.notifyChanged()
+                  },
+                  icon = R.drawable.ic_sym_draft_fill,
+                  summary = stringResource(R.string.pref_folders_show_hidden_summary),
+                )
               }
-            },
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(MaterialTheme.spacing.medium),
-            shapes = ButtonDefaults.shapes(),
-          ) {
-            Icon(
-              imageVector = ImageVector.vectorResource(R.drawable.ic_sym_folder_fill),
-              contentDescription = null,
-              modifier = Modifier.size(ButtonDefaults.IconSize),
-            )
-            Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
-            Text(text = stringResource(R.string.pref_folders_add_folder))
+            }
           }
         }
       }
@@ -298,11 +275,11 @@ data object FoldersPreferencesScreen : Screen {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BlacklistedFolderItem(
+private fun HiddenFolderRow(
   folderPath: String,
   isSelected: Boolean,
   isInSelectionMode: Boolean,
-  onRemove: () -> Unit,
+  onUnhide: () -> Unit,
   onLongClick: () -> Unit,
   onClick: () -> Unit,
 ) {
@@ -335,17 +312,11 @@ private fun BlacklistedFolderItem(
         )
       }
     } else {
-      null
+      { PreferenceIcon(ImageVector.vectorResource(R.drawable.ic_sym_visibility_off_fill), SettingsAccent.Folders) }
     },
     trailingContent = if (!isInSelectionMode) {
       {
-        IconButton(onClick = onRemove, shapes = IconButtonDefaults.shapes()) {
-          Icon(
-            imageVector = ImageVector.vectorResource(R.drawable.ic_sym_do_not_disturb_on_fill),
-            contentDescription = stringResource(R.string.delete),
-            tint = MaterialTheme.colorScheme.error,
-          )
-        }
+        SheetSmallButton(text = stringResource(R.string.pref_folders_unhide), onClick = onUnhide)
       }
     } else {
       null

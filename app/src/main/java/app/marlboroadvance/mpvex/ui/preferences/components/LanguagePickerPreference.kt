@@ -27,7 +27,6 @@ import app.marlboroadvance.mpvex.presentation.components.SheetRowAction
 import app.marlboroadvance.mpvex.presentation.components.SheetTitleBar
 import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.presentation.components.sheetRowSpacing
-import app.marlboroadvance.mpvex.ui.preferences.Preference
 import app.marlboroadvance.mpvex.ui.theme.spacing
 
 /**
@@ -48,19 +47,14 @@ fun LanguagePickerPreference(
   val isOff = showOffOption && PreferredLanguage.isOff(value)
   val selected = remember(value) { PreferredLanguage.fromStored(value) }
 
-  Preference(
-    title = {
-      Text(text = title, style = MaterialTheme.typography.bodyLarge)
+  ValuePreference(
+    title = title,
+    value = when {
+      isOff -> stringResource(R.string.lang_off)
+      selected != null -> stringResource(selected.title)
+      else -> stringResource(R.string.lang_video_default)
     },
-    summary = {
-      Text(
-        text = when {
-          isOff -> stringResource(R.string.lang_off)
-          selected != null -> languageLabel(selected)
-          else -> stringResource(R.string.lang_video_default)
-        },
-      )
-    },
+    icon = R.drawable.ic_sym_language,
     onClick = { showSheet = true },
   )
 
@@ -127,10 +121,4 @@ fun LanguagePickerPreference(
       }
     }
   }
-}
-
-@Composable
-private fun languageLabel(language: PreferredLanguage): String {
-  val name = stringResource(language.title)
-  return language.nativeName?.let { "$name · $it" } ?: name
 }

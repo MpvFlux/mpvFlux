@@ -6,6 +6,7 @@
 package app.marlboroadvance.mpvex.ui.browser.cards
 
 import app.marlboroadvance.mpvex.ui.theme.Spacing
+import app.marlboroadvance.mpvex.ui.theme.orBlackInAmoled
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import android.content.Context
 import android.net.Uri
@@ -260,10 +261,10 @@ fun VideoCard(
                 isWarning = !isHardware,
               )
             }
-            subtitleNames?.let { MetaTag(text = it, isSelected = isSelected) }
+            subtitleNames?.let { MetaTag(text = it, isHighlighted = true) }
             // The file icon sets subtitle files next to the video apart from embedded ones.
             externalSubtitleNames?.let {
-              MetaTag(text = it, isSelected = isSelected, icon = R.drawable.ic_sym_description_fill)
+              MetaTag(text = it, isHighlighted = true, icon = R.drawable.ic_sym_description_fill)
             }
           }
         }
@@ -313,7 +314,7 @@ fun VideoCard(
 
 /** "12m left" text for a video that was started but not finished; null otherwise. */
 @Composable
-internal fun rememberTimeLeft(duration: Long, progress: Float?, isWatched: Boolean): String? {
+private fun rememberTimeLeft(duration: Long, progress: Float?, isWatched: Boolean): String? {
   if (progress == null || progress <= 0f || isWatched || duration <= 0) return null
   val context = LocalContext.current
   return remember(context, duration, progress) {
@@ -473,7 +474,7 @@ fun VideoThumbnail(
       modifier = Modifier
         .fillMaxSize()
         .clip(shape)
-        .background(if (isPortrait) Color.Black else MaterialTheme.colorScheme.surfaceContainerHighest)
+        .background(if (isPortrait) Color.Black else MaterialTheme.colorScheme.surfaceContainerHighest.orBlackInAmoled())
         .then(
           if (onThumbClick != null) {
             Modifier.combinedClickable(

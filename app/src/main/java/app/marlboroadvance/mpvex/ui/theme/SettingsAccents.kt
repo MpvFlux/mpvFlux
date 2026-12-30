@@ -22,27 +22,24 @@ enum class BadgeShape(
 /** The badge shape the user picked, provided by [MpvexTheme]. */
 val LocalBadgeShape = staticCompositionLocalOf<Shape> { CircleShape }
 
-/** Which of the theme's three accent families a badge uses. */
-enum class AccentTone { Primary, Secondary, Tertiary }
+/** Which of the theme's color families a badge uses. */
+enum class AccentTone { Primary, Secondary, Tertiary, Neutral }
 
-/**
- * Badge color of each settings category, taken from the theme. The tones are spread so that
- * rows next to each other on the settings home differ.
- */
+/** Badge color of each settings category: one color family per group on the settings home. */
 enum class SettingsAccent(val tone: AccentTone) {
   Appearance(AccentTone.Primary),
-  Layout(AccentTone.Tertiary),
-  Player(AccentTone.Primary),
+  Layout(AccentTone.Primary),
+  Player(AccentTone.Secondary),
   Gestures(AccentTone.Secondary),
-  Decoder(AccentTone.Tertiary),
-  Audio(AccentTone.Primary),
+  Decoder(AccentTone.Secondary),
+  Audio(AccentTone.Secondary),
   Subtitles(AccentTone.Secondary),
   Library(AccentTone.Tertiary),
-  Folders(AccentTone.Primary),
-  Storage(AccentTone.Secondary),
-  Advanced(AccentTone.Tertiary),
-  Updates(AccentTone.Primary),
-  About(AccentTone.Secondary),
+  Folders(AccentTone.Tertiary),
+  Storage(AccentTone.Neutral),
+  Advanced(AccentTone.Neutral),
+  Updates(AccentTone.Neutral),
+  About(AccentTone.Neutral),
 }
 
 data class AccentColors(
@@ -67,5 +64,8 @@ fun settingsAccentColors(
     AccentTone.Tertiary ->
       if (emphasized) AccentColors(scheme.tertiary, scheme.onTertiary)
       else AccentColors(scheme.tertiaryContainer, scheme.onTertiaryContainer)
+    AccentTone.Neutral ->
+      if (emphasized) AccentColors(scheme.primary, scheme.onPrimary)
+      else AccentColors(scheme.surfaceBright, scheme.onSurface)
   }
 }
