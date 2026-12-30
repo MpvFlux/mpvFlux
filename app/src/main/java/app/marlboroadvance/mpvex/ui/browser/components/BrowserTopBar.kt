@@ -8,6 +8,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -32,8 +33,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilledTonalIconButton
@@ -56,14 +55,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.input.ImeAction
@@ -191,6 +188,7 @@ fun BrowserTopBar(
           onLinkShow = selection.onLinkShow,
           linkShowLabel = selection.linkShowLabel,
           summary = selection.summary,
+          scrollBehavior = scrollBehavior,
         )
       }
       TopBarMode.Search ->
@@ -217,6 +215,28 @@ fun BrowserTopBar(
           wrapTitle = wrapTitle,
         )
     }
+  }
+}
+
+/** Round tonal button of the browser top bars, matching the ones on the bottom sheets. */
+@Composable
+fun TopBarIconButton(
+  icon: ImageVector,
+  contentDescription: String,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
+  contentColor: Color = MaterialTheme.colorScheme.onSurface,
+  containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+) {
+  FilledTonalIconButton(
+    onClick = onClick,
+    modifier = modifier,
+    enabled = enabled,
+    shapes = IconButtonDefaults.shapes(),
+    colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = containerColor, contentColor = contentColor),
+  ) {
+    Icon(icon, contentDescription = contentDescription)
   }
 }
 
@@ -264,13 +284,11 @@ private fun SearchTopBar(
   TopAppBar(
     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
     navigationIcon = {
-      IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) {
-        Icon(
-          ImageVector.vectorResource(R.drawable.ic_sym_arrow_back),
-          contentDescription = stringResource(R.string.search_close),
-          tint = MaterialTheme.colorScheme.secondary,
-        )
-      }
+      TopBarIconButton(
+        icon = ImageVector.vectorResource(R.drawable.ic_sym_arrow_back),
+        contentDescription = stringResource(R.string.search_close),
+        onClick = onClose,
+      )
     },
     title = {
       TextField(
@@ -387,8 +405,8 @@ private fun NormalTopBar(
     // Opaque when the bar reacts to scroll, so the list can't show through the colour fade.
     containerColor = if (scrollBehavior != null) MaterialTheme.colorScheme.surface else Color.Transparent,
     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-    navigationIconContentColor = MaterialTheme.colorScheme.secondary,
-    actionIconContentColor = MaterialTheme.colorScheme.secondary,
+    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+    actionIconContentColor = MaterialTheme.colorScheme.onSurface,
   )
   // [expanded] is only true in the lower row of the medium flexible bar.
   val titleText: @Composable (expanded: Boolean, modifier: Modifier) -> Unit = { expanded, textModifier ->
@@ -397,10 +415,10 @@ private fun NormalTopBar(
       // Expressive emphasized styles replace the manual ExtraBold on the base style.
       style = when {
         expanded -> MaterialTheme.typography.headlineMediumEmphasized
-        onBackClick == null -> MaterialTheme.typography.headlineMediumEmphasized
+        onBackClick == null -> MaterialTheme.typography.headlineSmallEmphasized
         else -> MaterialTheme.typography.titleLargeEmphasized
       },
-      color = MaterialTheme.colorScheme.primary,
+      color = MaterialTheme.colorScheme.onSurface,
       maxLines = if (expanded) 2 else 1,
       // A folder name in the small bar keeps its end too, so "Season 1" and "Season 2" stay apart.
       overflow = if (!wrapTitle && onBackClick != null) TextOverflow.MiddleEllipsis else TextOverflow.Ellipsis,
@@ -417,41 +435,42 @@ private fun NormalTopBar(
   val titleContent: @Composable () -> Unit = { titleText(false, Modifier) }
   val navigationIconContent: @Composable () -> Unit = {
       if (onBackClick != null) {
-        IconButton(onClick = onBackClick, shapes = IconButtonDefaults.shapes()) {
-          Icon(
-            ImageVector.vectorResource(R.drawable.ic_sym_arrow_back),
-            contentDescription = stringResource(R.string.back),
-          )
+        val backIcon = ImageVector.vectorResource(R.drawable.ic_sym_arrow_back)
+        val backLabel = stringResource(R.string.back)
+        if (largeTitle) {
+          // Settings screens keep the plain back arrow of the other preference screens.
+          IconButton(onClick = onBackClick, shapes = IconButtonDefaults.shapes()) {
+            Icon(backIcon, contentDescription = backLabel)
+          }
+        } else {
+          TopBarIconButton(backIcon, backLabel, onBackClick)
         }
       }
     }
   val actionsContent: @Composable RowScope.() -> Unit = {
       additionalActions()
       if (onSearchClick != null) {
-        IconButton(onClick = onSearchClick, shapes = IconButtonDefaults.shapes()) {
-          Icon(
-            ImageVector.vectorResource(R.drawable.ic_sym_search_fill),
-            contentDescription = stringResource(R.string.search),
-          )
-        }
+        TopBarIconButton(
+          icon = ImageVector.vectorResource(R.drawable.ic_sym_search_fill),
+          contentDescription = stringResource(R.string.search),
+          onClick = onSearchClick,
+        )
       }
       if (onSortClick != null) {
-        IconButton(onClick = onSortClick, shapes = IconButtonDefaults.shapes()) {
-          Icon(
-            painter = painterResource(R.drawable.ic_sym_sort_by_alpha_fill),
-            contentDescription = stringResource(R.string.sort),
-          )
-        }
+        TopBarIconButton(
+          icon = ImageVector.vectorResource(R.drawable.ic_sym_sort_by_alpha_fill),
+          contentDescription = stringResource(R.string.sort),
+          onClick = onSortClick,
+        )
       }
       if (onSettingsClick != null) {
-        IconButton(onClick = onSettingsClick, shapes = IconButtonDefaults.shapes()) {
-          // Small dot when an app update is waiting.
-          app.marlboroadvance.mpvex.ui.update.SettingsIconWithUpdateDot {
-            Icon(
-              ImageVector.vectorResource(R.drawable.ic_sym_settings_fill),
-              contentDescription = stringResource(R.string.settings),
-            )
-          }
+        // Small dot when an app update is waiting. Outside the button, whose circle would clip it.
+        app.marlboroadvance.mpvex.ui.update.SettingsIconWithUpdateDot {
+          TopBarIconButton(
+            icon = ImageVector.vectorResource(R.drawable.ic_sym_settings_fill),
+            contentDescription = stringResource(R.string.settings),
+            onClick = onSettingsClick,
+          )
         }
       }
     }
@@ -508,7 +527,7 @@ private fun NormalTopBar(
       subtitle = {
         Text(
           text = subtitle,
-          style = MaterialTheme.typography.labelLarge,
+          style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
@@ -547,16 +566,24 @@ private fun SelectionTopBar(
   summary: String? = null,
   onLinkShow: (() -> Unit)? = null,
   linkShowLabel: String = "",
+  scrollBehavior: TopAppBarScrollBehavior? = null,
 ) {
   val countSpatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<IntOffset>()
   val countEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
 
+  // A collapsing bar's behaviour would also slide this small bar away, so only its state is read;
+  // a pinned one is passed on and fills the bar itself.
+  val isUnderContent by remember(scrollBehavior) {
+    derivedStateOf {
+      scrollBehavior != null && !scrollBehavior.isPinned &&
+        (scrollBehavior.state.collapsedFraction > 0.5f || scrollBehavior.state.overlappedFraction > 0.01f)
+    }
+  }
   TopAppBar(
+    scrollBehavior = scrollBehavior?.takeIf { it.isPinned },
     colors = TopAppBarDefaults.topAppBarColors(
-      containerColor = MaterialTheme.colorScheme.secondaryContainer,
-      navigationIconContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-      titleContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-      actionIconContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+      containerColor = if (isUnderContent) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface,
+      scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
     ),
     title = {
       val countText = stringResource(R.string.selected_items, selectedCount, totalCount)
@@ -591,8 +618,8 @@ private fun SelectionTopBar(
       if (!summary.isNullOrBlank()) {
         Text(
           text = summary,
-          style = MaterialTheme.typography.labelMedium,
-          color = MaterialTheme.colorScheme.onSecondaryContainer,
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
           // Already part of the count's announcement.
@@ -601,21 +628,11 @@ private fun SelectionTopBar(
       }
     },
     navigationIcon = {
-      FilledTonalIconButton(
+      TopBarIconButton(
+        icon = ImageVector.vectorResource(R.drawable.ic_sym_close),
+        contentDescription = stringResource(R.string.generic_cancel),
         onClick = onCancel,
-        shapes = IconButtonDefaults.shapes(),
-        colors = IconButtonDefaults.filledTonalIconButtonColors(
-          containerColor = MaterialTheme.colorScheme.surface,
-          contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
-        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall),
-      ) {
-        Icon(
-          ImageVector.vectorResource(R.drawable.ic_sym_close),
-          contentDescription = stringResource(R.string.generic_cancel),
-          modifier = Modifier.size(MaterialTheme.spacing.large)
-        )
-      }
+      )
     },
     actions = {
       val actions = buildList {
@@ -660,39 +677,29 @@ private fun SelectionTopBar(
       val toggle = if (allSelected) onDeselectAll else onSelectAll
       actions.forEach { action ->
         ToolbarTooltip(action.label, TooltipAnchorPosition.Below) {
-          IconButton(
+          // Same errorContainer pair as SelectionToolbar for destructive actions.
+          val scheme = MaterialTheme.colorScheme
+          TopBarIconButton(
+            icon = action.icon,
+            contentDescription = action.label,
             onClick = action.onClick,
             enabled = action.enabled,
-            // Same errorContainer pill as SelectionToolbar: plain error red can vanish on this bar.
-            colors = if (action.destructive) {
-              IconButtonDefaults.iconButtonColors(
-                containerColor = MaterialTheme.colorScheme.errorContainer,
-                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-              )
-            } else {
-              IconButtonDefaults.iconButtonColors()
-            },
-            shapes = IconButtonDefaults.shapes(),
-          ) {
-            Icon(imageVector = action.icon, contentDescription = action.label)
-          }
+            containerColor = if (action.destructive) scheme.errorContainer else scheme.surfaceContainerHighest,
+            contentColor = if (action.destructive) scheme.onErrorContainer else scheme.onSurface,
+          )
         }
       }
       if (toggle != null) {
         val toggleLabel = stringResource(if (allSelected) R.string.deselect_all else R.string.select_all)
         ToolbarTooltip(toggleLabel, TooltipAnchorPosition.Below) {
-          IconButton(onClick = toggle, shapes = IconButtonDefaults.shapes()) {
-            Icon(
-              if (allSelected) ImageVector.vectorResource(R.drawable.ic_sym_deselect_fill) else ImageVector.vectorResource(R.drawable.ic_sym_select_all_fill),
-              contentDescription = toggleLabel,
-            )
-          }
+          TopBarIconButton(
+            icon = ImageVector.vectorResource(if (allSelected) R.drawable.ic_sym_deselect_fill else R.drawable.ic_sym_select_all_fill),
+            contentDescription = toggleLabel,
+            onClick = toggle,
+          )
         }
       }
     },
-    // Only the bottom corners round: the top edge sits behind the status bar.
-    modifier = modifier.clip(
-      MaterialTheme.shapes.extraLarge.copy(topStart = ZeroCornerSize, topEnd = ZeroCornerSize),
-    ),
+    modifier = modifier,
   )
 }

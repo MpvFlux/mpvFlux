@@ -46,6 +46,7 @@ import app.marlboroadvance.mpvex.presentation.components.pullrefresh.PullRefresh
 import app.marlboroadvance.mpvex.ui.browser.cards.VideoCard
 import app.marlboroadvance.mpvex.ui.browser.cards.videoCardGroupPosition
 import app.marlboroadvance.mpvex.ui.browser.components.BrowserTopBar
+import app.marlboroadvance.mpvex.ui.browser.components.TopBarIconButton
 import app.marlboroadvance.mpvex.ui.browser.components.SelectionAction
 import app.marlboroadvance.mpvex.ui.browser.components.SelectionToolbar
 import app.marlboroadvance.mpvex.ui.browser.components.SelectionToolbarDefaults
@@ -208,16 +209,22 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
           additionalActions = {
             when {
               isReorderMode -> {
-                IconButton(onClick = { isReorderMode = false }, shapes = IconButtonDefaults.shapes()) {
-                  Icon(ImageVector.vectorResource(R.drawable.ic_sym_check_fill), contentDescription = stringResource(R.string.cd_reorder_done), tint = MaterialTheme.colorScheme.primary)
-                }
+                TopBarIconButton(
+                  icon = ImageVector.vectorResource(R.drawable.ic_sym_check_fill),
+                  contentDescription = stringResource(R.string.cd_reorder_done),
+                  onClick = { isReorderMode = false },
+                  containerColor = MaterialTheme.colorScheme.primary,
+                  contentColor = MaterialTheme.colorScheme.onPrimary,
+                )
               }
               !selectionManager.isInSelectionMode && videos.isNotEmpty() -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                   if (playlist?.isM3uPlaylist != true) {
-                    IconButton(onClick = { isReorderMode = true }, shapes = IconButtonDefaults.shapes()) {
-                      Icon(ImageVector.vectorResource(R.drawable.ic_sym_swap_vert_fill), contentDescription = stringResource(R.string.cd_reorder), tint = MaterialTheme.colorScheme.onSurface)
-                    }
+                    TopBarIconButton(
+                      icon = ImageVector.vectorResource(R.drawable.ic_sym_swap_vert_fill),
+                      contentDescription = stringResource(R.string.cd_reorder),
+                      onClick = { isReorderMode = true },
+                    )
                     Spacer(Modifier.width(MaterialTheme.spacing.smaller))
                   }
 
@@ -461,7 +468,7 @@ private fun PlaylistVideoListContent(
       LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().readableContentWidth(),
-        contentPadding = PaddingValues(top = MaterialTheme.spacing.small, start = MaterialTheme.spacing.smaller, end = MaterialTheme.spacing.smaller, bottom = bottomPadding),
+        contentPadding = PaddingValues(top = MaterialTheme.spacing.small, start = MaterialTheme.spacing.small, end = MaterialTheme.spacing.small, bottom = bottomPadding),
         // Video rows carry their own 8dp padding, so only a small gap is needed.
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
       ) {

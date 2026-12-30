@@ -52,19 +52,8 @@ fun PlaylistCard(
     )
   }
 
-  // Network (M3U) or Local chip, using the same chip as every other row.
-  val isM3u = playlist.isM3uPlaylist
-  val typeChip = remember(isM3u, isSelected, dimens) {
-    @Composable {
-      UnifiedChip(
-        text = stringResource(if (isM3u) R.string.network else R.string.playlist_type_local),
-        isTertiary = isM3u,
-        isOutlined = !isM3u,
-        isSelected = isSelected,
-        size = dimens.chipSize,
-      )
-    }
-  }
+  // Network (M3U) or Local, after the video count.
+  val typeLabel = stringResource(if (playlist.isM3uPlaylist) R.string.network else R.string.playlist_type_local)
 
   FolderCard(
     folder = folderModel,
@@ -75,7 +64,7 @@ fun PlaylistCard(
     onThumbClick = onThumbClick,
     customIcon = ImageVector.vectorResource(R.drawable.ic_sym_playlist_play),
     modifier = modifier,
-    customChipContent = typeChip,
+    extraDetail = typeLabel,
     dimens = dimens,
     groupIndex = groupIndex,
     groupCount = groupCount,

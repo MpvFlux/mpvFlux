@@ -1,10 +1,10 @@
 @file:OptIn(
   androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
-  androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
 )
 
 package app.marlboroadvance.mpvex.ui.browser.cards
 
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.vectorResource
 import android.content.Context
@@ -12,7 +12,6 @@ import android.text.format.DateUtils
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.Transition
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -21,18 +20,15 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CornerSize
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -41,23 +37,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.domain.media.model.VideoFolder
+import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.utils.storage.VideoScanUtils
-
-// Sample text for loading chips: sized like a real size/duration chip but drawn invisibly.
-private const val PlaceholderChipText = "00.0 GB"
 
 @Immutable
 data class FolderCardSettings(
@@ -80,9 +73,8 @@ fun FolderCard(
   // Set only when tapping the icon tile selects; otherwise the row handles the tap.
   onThumbClick: (() -> Unit)? = null,
   customIcon: ImageVector? = null,
-  customChipContent: (@Composable () -> Unit)? = null,
-  // Shows placeholder chips while the folder's size and duration are still being scanned.
-  isScanning: Boolean = false,
+  // Extra word after the video count, e.g. a playlist's "Local" or "Network".
+  extraDetail: String? = null,
   // Optional preview (e.g. a video frame) drawn in the tile instead of the folder icon.
   thumbnail: (@Composable () -> Unit)? = null,
   // Sizes for this screen, shared with video rows. Lists can compute this once.
@@ -98,20 +90,36 @@ fun FolderCard(
   val displayPath = remember(folder.path, folder.name, internalLabel, externalLabel) {
     shortenPath(folder.path, folder.name, internalLabel, externalLabel)
   }
-  // Date rides on the path line as plain text, so the chips stay on one row.
   val context = LocalContext.current
-  val dateText = remember(folder.lastModified, settings.showDateChip) {
-    if (settings.showDateChip && folder.lastModified > 0) formatDate(context, folder.lastModified) else null
+  // "28 videos · 14.2 GB", in the order the options are listed.
+  val countText = if (settings.showTotalVideosChip && folder.videoCount > 0) {
+    pluralStringResource(R.plurals.card_video_count, folder.videoCount, folder.videoCount)
+  } else {
+    null
   }
-  val detailLine = remember(displayPath, dateText, settings.showFolderPath) {
-    listOfNotNull(displayPath.takeIf { settings.showFolderPath && it.isNotEmpty() }, dateText)
-      .joinToString(" · ")
+  val summary = remember(
+    countText, extraDetail, folder.totalSize, folder.totalDuration,
+    settings.showTotalSizeChip, settings.showTotalDurationChip,
+  ) {
+    listOfNotNull(
+      countText,
+      extraDetail,
+      if (settings.showTotalSizeChip && folder.totalSize > 0) VideoScanUtils.formatFileSize(folder.totalSize) else null,
+      if (settings.showTotalDurationChip && folder.totalDuration > 0) formatTotalDuration(context, folder.totalDuration) else null,
+    ).joinToString(" · ")
+  }
+  // Where the folder is, and when it last changed.
+  val locationLine = remember(displayPath, folder.lastModified, settings.showFolderPath, settings.showDateChip) {
+    listOfNotNull(
+      displayPath.takeIf { settings.showFolderPath && it.isNotEmpty() },
+      if (settings.showDateChip && folder.lastModified > 0) formatDate(context, folder.lastModified) else null,
+    ).joinToString(" · ")
   }
 
   // Drives the tile colours only; the row container and its selection state come from
   // SelectableListRow.
   val selectionTransition = updateTransition(targetState = isSelected, label = "folder_selection")
-  val shapes = ListItemDefaults.segmentedShapes(index = groupIndex, count = groupCount)
+  val shapes = browserRowShapes(index = groupIndex, count = groupCount)
 
   SelectableListRow(
     isSelected = isSelected,
@@ -131,23 +139,52 @@ fun FolderCard(
         dimens = dimens,
       )
     },
-    supportingContent = {
-      Column(verticalArrangement = Arrangement.spacedBy(dimens.detailsSpacing)) {
-        if (detailLine.isNotEmpty()) {
-          Text(
-            text = detailLine,
-            style = MaterialTheme.typography.bodySmall,
-            maxLines = dimens.folderPathMaxLines,
-            overflow = TextOverflow.Ellipsis,
-          )
+    supportingContent = if (summary.isEmpty() && locationLine.isEmpty()) {
+      null
+    } else {
+      {
+        Column {
+          if (summary.isNotEmpty()) {
+            Text(
+              text = summary,
+              style = MaterialTheme.typography.bodyMedium,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+          if (locationLine.isNotEmpty()) {
+            Text(
+              text = locationLine,
+              style = MaterialTheme.typography.bodySmall,
+              maxLines = dimens.folderPathMaxLines,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
         }
-        FolderMetadataChips(folder, settings, customChipContent, dimens, isSelected, isScanning)
       }
     },
+    // The space is kept on a selected row, so its text doesn't wrap differently.
+    trailingContent = {
+      when {
+        isSelected -> Spacer(Modifier.size(IconSize.medium))
+        inSelectionMode -> Box(Modifier.size(IconSize.medium), Alignment.Center) { RowSelectionMark(checked = false) }
+        else -> {
+          val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+          Icon(
+            imageVector = ImageVector.vectorResource(R.drawable.ic_sym_chevron_right),
+            contentDescription = null,
+            // The drawable isn't mirrored by itself, because the player uses it for seeking.
+            modifier = if (isRtl) Modifier.scale(scaleX = -1f, scaleY = 1f) else Modifier,
+          )
+        }
+      }
+    },
+    verticalAlignment = Alignment.CenterVertically,
+    contentPadding = PaddingValues(dimens.rowPadding),
   ) {
     Text(
       text = folder.name,
-      style = MaterialTheme.typography.titleMediumEmphasized,
+      style = MaterialTheme.typography.titleMedium,
       maxLines = if (settings.unlimitedNameLines) Int.MAX_VALUE else 2,
       overflow = TextOverflow.Ellipsis,
     )
@@ -165,45 +202,28 @@ private fun FolderIconContainer(
   dimens: BrowserCardDimens,
 ) {
   // When selected, the whole tile becomes the tick: it fills with primary (the row itself
-  // turns secondaryContainer, so the tile has to differ), rounds into a circle and swaps
-  // the folder icon for a check.
+  // turns secondaryContainer, so the tile has to differ) and swaps the folder icon for a check.
   val motion = MaterialTheme.motionScheme
   val tileColor by selectionTransition.animateColor(
     transitionSpec = { motion.fastEffectsSpec() },
     label = "folder_tile_color",
   ) { selected ->
-    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest
+    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer
   }
   val iconTint = selectionTransition.animateColor(
     transitionSpec = { motion.fastEffectsSpec() },
     label = "folder_tile_icon_tint",
   ) { selected ->
-    if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+    if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer
   }
   val selectLabel = stringResource(R.string.select)
   // Tile is 48dp or more on every size tier; the floor keeps it a valid touch target.
   val tileSize = maxOf(dimens.folderTileSize, BrowserCardMotion.MinTouchTarget)
-  // Corner radius in px: the theme's large corner at rest, half the side when selected.
-  val restShape = MaterialTheme.shapes.large
-  val density = LocalDensity.current
-  val tileCorner by selectionTransition.animateFloat(
-    transitionSpec = { motion.fastSpatialSpec() },
-    label = "folder_tile_corner",
-  ) { selected ->
-    with(density) {
-      val side = tileSize.toPx()
-      if (selected) side / 2f else restShape.topStart.toPx(Size(side, side), this)
-    }
-  }
 
   Box(
     modifier = Modifier
       .size(tileSize)
-      // Read in the layer block, so the shape morph doesn't recompose the tile.
-      .graphicsLayer {
-        shape = RoundedCornerShape(CornerSize(tileCorner.coerceAtLeast(0f)))
-        clip = true
-      }
+      .clip(CircleShape)
       .drawBehind { drawRect(tileColor) }
       .then(
         if (onThumbClick != null) {
@@ -255,76 +275,6 @@ private fun FolderIconContainer(
       }
     }
   }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun FolderMetadataChips(
-  folder: VideoFolder,
-  settings: FolderCardSettings,
-  customChipContent: (@Composable () -> Unit)?,
-  dimens: BrowserCardDimens,
-  isSelected: Boolean,
-  isScanning: Boolean,
-) {
-  val context = LocalContext.current
-
-  // Formatted once per value instead of on every recomposition.
-  val sizeText = remember(folder.totalSize, settings.showTotalSizeChip) {
-    if (settings.showTotalSizeChip && folder.totalSize > 0) {
-      VideoScanUtils.formatFileSize(folder.totalSize)
-    } else {
-      null
-    }
-  }
-  val durationText = remember(folder.totalDuration, settings.showTotalDurationChip) {
-    if (settings.showTotalDurationChip && folder.totalDuration > 0) {
-      formatTotalDuration(context, folder.totalDuration)
-    } else {
-      null
-    }
-  }
-  // One row only, in priority order (count, custom, size, duration): chips that don't fit
-  // are dropped so every folder row keeps the same height.
-  FlowRow(
-    horizontalArrangement = Arrangement.spacedBy(dimens.chipSpacing),
-    verticalArrangement = Arrangement.spacedBy(dimens.chipSpacing),
-    maxLines = 1,
-  ) {
-    if (settings.showTotalVideosChip && folder.videoCount > 0) {
-      UnifiedChip(
-        text = pluralStringResource(R.plurals.card_video_count, folder.videoCount, folder.videoCount),
-        isAccent = true,
-        isSelected = isSelected,
-        size = dimens.chipSize,
-      )
-    }
-
-    customChipContent?.invoke()
-
-    if (sizeText != null) {
-      UnifiedChip(text = sizeText, isSelected = isSelected, size = dimens.chipSize)
-    } else if (isScanning && settings.showTotalSizeChip) {
-      PlaceholderChip(isSelected, dimens.chipSize)
-    }
-
-    if (durationText != null) {
-      UnifiedChip(text = durationText, isSelected = isSelected, size = dimens.chipSize)
-    } else if (isScanning && settings.showTotalDurationChip) {
-      PlaceholderChip(isSelected, dimens.chipSize)
-    }
-  }
-}
-
-/** Empty chip of real-chip size, so values arriving after a scan don't move the row. */
-@Composable
-private fun PlaceholderChip(isSelected: Boolean, size: UnifiedChipSize) {
-  UnifiedChip(
-    text = PlaceholderChipText,
-    isSelected = isSelected,
-    size = size,
-    contentOverride = Color.Transparent,
-  )
 }
 
 /**

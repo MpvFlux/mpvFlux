@@ -70,6 +70,7 @@ import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.ui.browser.LocalNavigationBarHeight
 import app.marlboroadvance.mpvex.ui.browser.ScrollToTopOnReselect
 import app.marlboroadvance.mpvex.ui.browser.components.BrowserTopBar
+import app.marlboroadvance.mpvex.ui.browser.components.TopBarIconButton
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
 import app.marlboroadvance.mpvex.ui.preferences.PreferencesScreen
@@ -173,13 +174,15 @@ data object NetworkScreen : Screen {
           onSettingsClick = { navigator.navigate(PreferencesScreen) },
           additionalActions = {
             if (recentStreams.isNotEmpty()) {
-              IconButton(onClick = {
-                val cleared = recentStreams
-                viewModel.clearHistory(cleared)
-                feedback.show(historyCleared, onUndo = { viewModel.restore(cleared) })
-              }, shapes = IconButtonDefaults.shapes()) {
-                Icon(ImageVector.vectorResource(R.drawable.ic_sym_delete_sweep_fill), contentDescription = stringResource(R.string.network_clear_history))
-              }
+              TopBarIconButton(
+                icon = ImageVector.vectorResource(R.drawable.ic_sym_delete_sweep_fill),
+                contentDescription = stringResource(R.string.network_clear_history),
+                onClick = {
+                  val cleared = recentStreams
+                  viewModel.clearHistory(cleared)
+                  feedback.show(historyCleared, onUndo = { viewModel.restore(cleared) })
+                },
+              )
             }
           },
         )

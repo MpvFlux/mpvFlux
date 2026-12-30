@@ -1,6 +1,8 @@
 package app.marlboroadvance.mpvex.ui.browser.folderlist
 
 import androidx.compose.runtime.computedStateOf
+import androidx.compose.ui.res.pluralStringResource
+import app.marlboroadvance.mpvex.utils.storage.VideoScanUtils
 import app.marlboroadvance.mpvex.ui.browser.cards.rememberBrowserCardDimens
 import app.marlboroadvance.mpvex.ui.utils.horizontalContentInsets
 import androidx.compose.material3.TopAppBarDefaults
@@ -337,9 +339,21 @@ data object FolderListScreen : Screen {
             }
           val selectedPath =
             if (onlineSkipTimes) selectionManager.getSelectedItems().singleOrNull()?.path else null
+          // "7 folders · 107 GB" for the folders shown.
+          val folderCountLabel =
+            pluralStringResource(R.plurals.topbar_folder_count, sortedFolders.size, sortedFolders.size)
+          val librarySummary = remember(sortedFolders, folderCountLabel) {
+            val totalSize = sortedFolders.sumOf { it.totalSize }
+            when {
+              sortedFolders.isEmpty() -> null
+              totalSize > 0 -> folderCountLabel + " · " + VideoScanUtils.formatFileSize(totalSize)
+              else -> folderCountLabel
+            }
+          }
           BrowserTopBar(
             scrollBehavior = scrollBehavior,
             title = stringResource(R.string.app_name),
+            subtitle = librarySummary,
             isInSelectionMode = selectionManager.isInSelectionMode,
             selectionSummary = selectionSummary,
             selectedCount = selectionManager.selectedCount,
@@ -714,8 +728,8 @@ private fun FolderListContent(
             state = listState,
             modifier = Modifier.fillMaxSize().readableContentWidth(),
             contentPadding = PaddingValues(
-              start = MaterialTheme.spacing.smaller,
-              end = MaterialTheme.spacing.smaller,
+              start = MaterialTheme.spacing.small,
+              end = MaterialTheme.spacing.small,
               top = MaterialTheme.spacing.small,
               bottom = bottomPadding,
             ),

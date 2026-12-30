@@ -60,6 +60,11 @@
   <string name="pref_appearance_watched_threshold_summary">Marked as watched at %d%% played</string>
   <string name="video_label_new">NEW</string>
   <string name="video_status_left">%1$s left</string>
+  <string name="continue_watching">Continue watching</string>
+  <plurals name="topbar_folder_count">
+    <item quantity="one">%1$d folder</item>
+    <item quantity="other">%1$d folders</item>
+  </plurals>
   <string name="video_status_watched">Watched</string>
   <!-- Theme names -->
   <string name="theme_default">Default</string>

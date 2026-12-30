@@ -1,6 +1,7 @@
 package app.marlboroadvance.mpvex.ui.browser.videolist
 
 import androidx.compose.runtime.computedStateOf
+import app.marlboroadvance.mpvex.ui.browser.cards.ContinueWatchingCard
 import app.marlboroadvance.mpvex.ui.browser.cards.rememberBrowserCardDimens
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.TopAppBarDefaults
@@ -484,6 +485,7 @@ data class VideoListScreen(
           onRetry = { viewModel.refresh() },
           isRefreshing = isRefreshing,
           refreshEnabled = isBarExpanded || searchActive || selectionManager.isInSelectionMode,
+          lastPlayedInFolderPath = lastPlayedInFolderPath,
           recentlyPlayedFilePath = lastPlayedInFolderPath ?: recentlyPlayedFilePath,
           autoScrollToLastPlayed = autoScrollToLastPlayed,
           onRefresh = { viewModel.refresh() },
@@ -787,6 +789,11 @@ private fun VideoListDialogs(
   )
 }
 
+private const val ContinueWatchingKey = "continue_watching"
+
+/** List items before the first video: the "Continue watching" slot. */
+private const val LeadingItems = 1
+
 @Composable
 private fun VideoListContent(
   folderId: String,
@@ -802,6 +809,7 @@ private fun VideoListContent(
   onRetry: () -> Unit,
   isRefreshing: androidx.compose.runtime.MutableState<Boolean>,
   refreshEnabled: Boolean,
+  lastPlayedInFolderPath: String?,
   recentlyPlayedFilePath: String?,
   autoScrollToLastPlayed: Boolean,
   onRefresh: suspend () -> Unit,
@@ -873,7 +881,9 @@ private fun VideoListContent(
       // Only used the first time: the list state saves and restores its own position.
       val initialListIndex = remember {
         if (autoScrollToLastPlayed && recentlyPlayedFilePath != null) {
-          videosWithInfo.indexOfFirst { it.video.path == recentlyPlayedFilePath }.coerceAtLeast(0)
+          val lastPlayedIndex = videosWithInfo.indexOfFirst { it.video.path == recentlyPlayedFilePath }
+          // The first video opens at the very top, with the "Continue watching" card.
+          if (lastPlayedIndex > 0) lastPlayedIndex + LeadingItems else 0
         } else {
           0
         }
@@ -917,6 +927,16 @@ private fun VideoListContent(
       // Worked out once for the list instead of in every row.
       val cardDimens = rememberBrowserCardDimens()
 
+      // The video last played in this folder, while it is only partly watched.
+      val continueWatching = remember(videosWithInfo, lastPlayedInFolderPath) {
+        if (lastPlayedInFolderPath == null || videosWithInfo.size < 2) {
+          null
+        } else {
+          videosWithInfo.firstOrNull { it.video.path == lastPlayedInFolderPath }
+            ?.takeIf { !it.isWatched && (it.progressPercentage ?: 0f) > 0f }
+        }
+      }
+
       // Same fade-through as the Home folder list.
       AnimatedContent(
         targetState = noSearchResults,
@@ -934,6 +954,7 @@ private fun VideoListContent(
             ThumbnailPrefetchEffect(
               listState = listState,
               videoCount = videosWithInfo.size,
+              leadingItems = LeadingItems,
               videoAt = { videosWithInfo.getOrNull(it)?.video },
             )
             FadingLazyColumnScrollbar(
@@ -943,10 +964,26 @@ private fun VideoListContent(
               LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize().readableContentWidth(),
-                contentPadding = PaddingValues(top = MaterialTheme.spacing.smaller, start = MaterialTheme.spacing.smaller, end = MaterialTheme.spacing.smaller, bottom = if (showFloatingBottomBar) SelectionToolbarDefaults.contentBottomPadding() else MaterialTheme.spacing.medium),
+                contentPadding = PaddingValues(top = MaterialTheme.spacing.smaller, start = MaterialTheme.spacing.small, end = MaterialTheme.spacing.small, bottom = if (showFloatingBottomBar) SelectionToolbarDefaults.contentBottomPadding() else MaterialTheme.spacing.medium),
                 // Video rows carry their own 8dp padding, so only a small gap is needed.
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
               ) {
+                // Always in the list, even when there is nothing to continue: a card added above the
+                // first row later would otherwise stay scrolled out of sight.
+                item(key = ContinueWatchingKey, contentType = ContinueWatchingKey) {
+                  if (continueWatching != null && !searchActive) {
+                    ContinueWatchingCard(
+                      video = continueWatching.video,
+                      progress = continueWatching.progressPercentage,
+                      settings = videoCardSettings,
+                      // Stays in place while selecting, so the rows don't jump under the finger.
+                      enabled = !selectionManager.isInSelectionMode,
+                      onClick = { onVideoClick(continueWatching.video) },
+                      dimens = cardDimens,
+                      modifier = Modifier.padding(bottom = MaterialTheme.spacing.small),
+                    )
+                  }
+                }
                 items(
                   count = videosWithInfo.size,
                   key = { index -> videosWithInfo[index].video.id },

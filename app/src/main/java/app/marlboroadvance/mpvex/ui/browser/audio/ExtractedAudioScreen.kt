@@ -4,6 +4,7 @@ import app.marlboroadvance.mpvex.ui.utils.horizontalContentInsets
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.TopAppBarDefaults
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import android.content.ClipData
@@ -57,9 +58,10 @@ import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.ui.browser.LocalNavigationBarHeight
 import app.marlboroadvance.mpvex.ui.browser.ScrollToTopOnReselect
 import app.marlboroadvance.mpvex.ui.browser.cards.BrowserCardDimens
-import app.marlboroadvance.mpvex.ui.browser.cards.UnifiedChip
+import app.marlboroadvance.mpvex.ui.browser.cards.MetaTag
 import app.marlboroadvance.mpvex.ui.browser.cards.rememberBrowserCardDimens
 import app.marlboroadvance.mpvex.ui.browser.components.BrowserTopBar
+import app.marlboroadvance.mpvex.ui.browser.components.TopBarIconButton
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import app.marlboroadvance.mpvex.ui.browser.dialogs.DeleteConfirmationSheet
 import app.marlboroadvance.mpvex.ui.browser.dialogs.RenameSheet
@@ -76,6 +78,7 @@ import org.koin.compose.koinInject
 import java.text.DateFormat
 import java.util.Date
 import app.marlboroadvance.mpvex.ui.browser.cards.browserRowColors
+import app.marlboroadvance.mpvex.ui.browser.cards.browserRowShapes
 
 /** Audio tab: the files in the folder chosen for Extract audio. */
 object ExtractedAudioScreen {
@@ -144,9 +147,11 @@ object ExtractedAudioScreen {
           onCancelSelection = {},
           onSettingsClick = { navigator.navigate(app.marlboroadvance.mpvex.ui.preferences.PreferencesScreen) },
           additionalActions = {
-            IconButton(onClick = pickFolder, shapes = IconButtonDefaults.shapes()) {
-              Icon(ImageVector.vectorResource(R.drawable.ic_sym_folder_open_fill), contentDescription = stringResource(R.string.pref_audio_folder_title))
-            }
+            TopBarIconButton(
+              icon = ImageVector.vectorResource(R.drawable.ic_sym_folder_open_fill),
+              contentDescription = stringResource(R.string.pref_audio_folder_title),
+              onClick = pickFolder,
+            )
           },
         )
       },
@@ -188,7 +193,7 @@ object ExtractedAudioScreen {
           else -> LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().readableContentWidth(),
-            contentPadding = PaddingValues(start = MaterialTheme.spacing.smaller, top = MaterialTheme.spacing.smaller, end = MaterialTheme.spacing.smaller, bottom = navBarHeight + MaterialTheme.spacing.larger),
+            contentPadding = PaddingValues(start = MaterialTheme.spacing.small, top = MaterialTheme.spacing.smaller, end = MaterialTheme.spacing.small, bottom = navBarHeight + MaterialTheme.spacing.larger),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
           ) {
             itemsIndexed(state.files, key = { _, file -> file.uri.toString() }, contentType = { _, _ -> "audio" }) { index, file ->
@@ -301,28 +306,30 @@ private fun AudioFileRow(
   SegmentedListItem(
     onClick = onPlay,
     onLongClick = { showMenu = true },
-    shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
+    shapes = browserRowShapes(index = index, count = count),
     colors = browserRowColors(),
+    verticalAlignment = Alignment.CenterVertically,
+    contentPadding = PaddingValues(dimens.rowPadding),
     leadingContent = {
       Box(
         modifier = Modifier
           .size(dimens.folderTileSize)
-          .clip(MaterialTheme.shapes.large)
-          .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+          .clip(CircleShape)
+          .background(MaterialTheme.colorScheme.secondaryContainer),
         contentAlignment = Alignment.Center,
       ) {
         Icon(
           ImageVector.vectorResource(R.drawable.ic_sym_music_note),
           contentDescription = null,
           modifier = Modifier.size(dimens.folderIconSize),
-          tint = MaterialTheme.colorScheme.onSurfaceVariant,
+          tint = MaterialTheme.colorScheme.onSecondaryContainer,
         )
       }
     },
     supportingContent = {
       Column(verticalArrangement = Arrangement.spacedBy(dimens.detailsSpacing)) {
         Text(detailLine, style = MaterialTheme.typography.bodySmall)
-        if (format.isNotEmpty()) UnifiedChip(text = format, size = dimens.chipSize)
+        if (format.isNotEmpty()) MetaTag(text = format)
       }
     },
     trailingContent = {
@@ -350,6 +357,6 @@ private fun AudioFileRow(
       }
     },
   ) {
-    Text(file.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMediumEmphasized)
+    Text(file.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
   }
 }

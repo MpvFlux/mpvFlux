@@ -60,6 +60,11 @@
   <string name="pref_appearance_watched_threshold_summary">Se marca como visto al reproducir el %d%%</string>
   <string name="video_label_new">NUEVO</string>
   <string name="video_status_left">Quedan %1$s</string>
+  <string name="continue_watching">Seguir viendo</string>
+  <plurals name="topbar_folder_count">
+    <item quantity="one">%1$d carpeta</item>
+    <item quantity="other">%1$d carpetas</item>
+  </plurals>
   <string name="video_status_watched">Visto</string>
   <!-- Theme names -->
   <string name="theme_default">Predeterminado</string>

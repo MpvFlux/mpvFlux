@@ -50,6 +50,15 @@
   <string name="pref_appearance_watched_threshold_summary">وسم الفيديو كمشاهَد عندما يبلغ التشغيل %d%%</string>
   <string name="video_label_new">جديد</string>
   <string name="video_status_left">متبقٍ %1$s</string>
+  <string name="continue_watching">متابعة المشاهدة</string>
+  <plurals name="topbar_folder_count">
+    <item quantity="zero">%1$d مجلد</item>
+    <item quantity="one">%1$d مجلد</item>
+    <item quantity="two">%1$d مجلد</item>
+    <item quantity="few">%1$d مجلدات</item>
+    <item quantity="many">%1$d مجلداً</item>
+    <item quantity="other">%1$d مجلد</item>
+  </plurals>
   <string name="video_status_watched">تمت مشاهدته</string>
   <string name="theme_default">افتراضي</string>
   <string name="theme_dynamic">ديناميكي</string>

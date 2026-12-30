@@ -445,7 +445,7 @@ private fun RecentItemsContent(
         LazyColumn(
           state = listState,
           modifier = Modifier.fillMaxSize().readableContentWidth(),
-          contentPadding = PaddingValues(top = MaterialTheme.spacing.smaller, start = MaterialTheme.spacing.smaller, end = MaterialTheme.spacing.smaller, bottom = navigationBarHeight + bottomPadding),
+          contentPadding = PaddingValues(top = MaterialTheme.spacing.smaller, start = MaterialTheme.spacing.small, end = MaterialTheme.spacing.small, bottom = navigationBarHeight + bottomPadding),
           // Consecutive videos join into one group (2dp gaps); playlist cards add their own spacing.
           verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {

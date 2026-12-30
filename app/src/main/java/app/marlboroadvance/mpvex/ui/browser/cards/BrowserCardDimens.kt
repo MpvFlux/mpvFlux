@@ -27,12 +27,12 @@ data class BrowserCardDimens(
   val thumbnailFraction: Float,
   val thumbnailMinWidth: Dp,
   val thumbnailMaxWidth: Dp,
+  // Between the details line and the status and tags under it, and between those tags.
   val detailsSpacing: Dp,
-  val chipSpacing: Dp,
-  val chipSize: UnifiedChipSize,
+  val tagSpacing: Dp,
   // Very large fonts on a phone: video thumbnail on top, text underneath at full width.
   val stackThumbnail: Boolean,
-  // Folder tile and its icon (the tile itself turns into the tick when selected).
+  // Round folder badge and its icon (the badge itself turns into the tick when selected).
   val folderTileSize: Dp,
   val folderIconSize: Dp,
   val folderPathMaxLines: Int,
@@ -44,32 +44,31 @@ data class BrowserCardDimens(
       val base = when {
         screenWidthDp < 360 -> BrowserCardDimens(
           rowPadding = 12.dp, thumbTextGap = 8.dp,
-          thumbnailFraction = 0.40f, thumbnailMinWidth = 112.dp, thumbnailMaxWidth = 144.dp,
-          // Gap between groups (path line, chip row) is 2x the gap inside a group.
-          detailsSpacing = 8.dp, chipSpacing = 4.dp, chipSize = UnifiedChipSize.Compact,
+          thumbnailFraction = 0.34f, thumbnailMinWidth = 104.dp, thumbnailMaxWidth = 124.dp,
+          detailsSpacing = 6.dp, tagSpacing = 6.dp,
           stackThumbnail = false,
           folderTileSize = 48.dp, folderIconSize = 24.dp, folderPathMaxLines = 2,
         )
         screenWidthDp < 600 -> BrowserCardDimens(
           rowPadding = 12.dp, thumbTextGap = 12.dp,
-          thumbnailFraction = 0.40f, thumbnailMinWidth = 128.dp, thumbnailMaxWidth = 168.dp,
-          detailsSpacing = 8.dp, chipSpacing = 4.dp, chipSize = UnifiedChipSize.Medium,
+          thumbnailFraction = 0.34f, thumbnailMinWidth = 120.dp, thumbnailMaxWidth = 152.dp,
+          detailsSpacing = 6.dp, tagSpacing = 6.dp,
           stackThumbnail = false,
-          folderTileSize = 56.dp, folderIconSize = 28.dp, folderPathMaxLines = 2,
+          folderTileSize = 48.dp, folderIconSize = 24.dp, folderPathMaxLines = 2,
         )
         screenWidthDp < 840 -> BrowserCardDimens(
           rowPadding = 12.dp, thumbTextGap = 16.dp,
-          thumbnailFraction = 0.36f, thumbnailMinWidth = 176.dp, thumbnailMaxWidth = 240.dp,
-          detailsSpacing = 16.dp, chipSpacing = 8.dp, chipSize = UnifiedChipSize.Medium,
+          thumbnailFraction = 0.30f, thumbnailMinWidth = 160.dp, thumbnailMaxWidth = 208.dp,
+          detailsSpacing = 6.dp, tagSpacing = 6.dp,
           stackThumbnail = false,
-          folderTileSize = 64.dp, folderIconSize = 32.dp, folderPathMaxLines = 2,
+          folderTileSize = 56.dp, folderIconSize = 28.dp, folderPathMaxLines = 2,
         )
         else -> BrowserCardDimens(
           rowPadding = 12.dp, thumbTextGap = 20.dp,
-          thumbnailFraction = 0.30f, thumbnailMinWidth = 200.dp, thumbnailMaxWidth = 280.dp,
-          detailsSpacing = 16.dp, chipSpacing = 8.dp, chipSize = UnifiedChipSize.Medium,
+          thumbnailFraction = 0.26f, thumbnailMinWidth = 176.dp, thumbnailMaxWidth = 248.dp,
+          detailsSpacing = 6.dp, tagSpacing = 6.dp,
           stackThumbnail = false,
-          folderTileSize = 72.dp, folderIconSize = 36.dp, folderPathMaxLines = 2,
+          folderTileSize = 56.dp, folderIconSize = 28.dp, folderPathMaxLines = 2,
         )
       }
       val sized = when {
@@ -112,19 +111,13 @@ object BrowserCardMotion {
   const val ThumbnailAspect: Float = 16f / 9f
 
   /** Black scrim behind text drawn over a thumbnail (white text on it stays above 4.5:1). */
-  const val ScrimAlpha: Float = 0.6f
-
-  /** Fill of the unchecked selection circle over a thumbnail. */
-  const val SelectionCircleFillAlpha: Float = 0.35f
-
-  /** Dark tint over a selected thumbnail. */
-  const val SelectedScrimAlpha: Float = 0.25f
+  const val ScrimAlpha: Float = 0.7f
 
   /** Track behind the thumbnail progress bar. */
   const val ProgressTrackAlpha: Float = 0.4f
 
   /** Thumbnail opacity once a video is marked watched. */
-  const val WatchedAlpha: Float = 0.6f
+  const val WatchedAlpha: Float = 0.5f
 
   /** Fade-in of a loaded thumbnail. */
   const val ThumbnailFadeMillis: Int = 300

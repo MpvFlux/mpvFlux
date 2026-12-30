@@ -11,13 +11,6 @@ import android.content.Context
 import android.net.Uri
 import android.text.format.DateUtils
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -33,22 +26,22 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,7 +55,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -166,7 +158,7 @@ fun VideoCard(
     VideoCardGroupPosition.Middle -> 1 to 3
     VideoCardGroupPosition.Last -> 2 to 3
   }
-  val shapes = ListItemDefaults.segmentedShapes(index = groupIndex, count = groupCount)
+  val shapes = browserRowShapes(index = groupIndex, count = groupCount)
   val thumbnailWidth = dimens.thumbnailWidth
 
   val context = LocalContext.current
@@ -175,7 +167,7 @@ fun VideoCard(
   } else {
     null
   }
-  // File facts as one plain line ("500 MB · May 1, 2024"); chips are kept for the format.
+  // File facts as one plain line ("500 MB · May 1, 2024"); tags are kept for the format.
   val detailLine = listOfNotNull(
     video.sizeFormatted.takeIf { showSizeChip && video.size > 0 },
     date,
@@ -187,7 +179,6 @@ fun VideoCard(
   } else {
     null
   }
-  val is4K = video.width >= 3840 || video.height >= 2160
   // Predicted decoder: false (software) when hardware decoding is off or the phone can't decode
   // this codec, otherwise true (first in the player's mediacodec -> mediacodec-copy -> no fallback chain).
   // The lookup only starts when the chip is on.
@@ -212,8 +203,6 @@ fun VideoCard(
       video = video,
       width = width,
       isNew = showNew,
-      isSelected = isSelected,
-      inSelectionMode = inSelectionMode,
       isWatched = isWatched,
       progressPercentage = progressPercentage,
       showThumbnails = settings.showThumbnails,
@@ -225,63 +214,58 @@ fun VideoCard(
     )
   }
 
+  // Started but not finished, e.g. "12m left". Follows the progress bar's own option.
+  val timeLeft = if (settings.showProgressBar) rememberTimeLeft(video.duration, progressPercentage, isWatched) else null
+
   val title: @Composable () -> Unit = {
     Text(
       text = displayTitle,
-      style = MaterialTheme.typography.titleMediumEmphasized,
+      style = MaterialTheme.typography.titleSmall,
       // Watched rows dim the title; the row container already shows selection.
-      color = if (isWatched) colors.onSurfaceVariant else Color.Unspecified,
+      color = if (isWatched && !isSelected) colors.onSurfaceVariant else Color.Unspecified,
       maxLines = if (settings.unlimitedNameLines) Int.MAX_VALUE else 2,
       overflow = TextOverflow.Ellipsis,
     )
   }
 
-  val details: @Composable () -> Unit = {
-    Column(verticalArrangement = Arrangement.spacedBy(dimens.detailsSpacing)) {
-      if (detailLine.isNotEmpty()) {
-        Text(text = detailLine, style = MaterialTheme.typography.bodySmall)
-      }
-      FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(dimens.chipSpacing),
-        verticalArrangement = Arrangement.spacedBy(dimens.chipSpacing),
+  val hasTags = isWatched || timeLeft != null || quality != null || decoderIsHardware != null ||
+    subtitleNames != null || externalSubtitleNames != null
+  val details: (@Composable () -> Unit)? = if (detailLine.isEmpty() && !hasTags) {
+    null
+  } else {
+    {
+      Column(
+        modifier = Modifier.padding(top = MaterialTheme.spacing.extraSmall / 2),
+        verticalArrangement = Arrangement.spacedBy(dimens.detailsSpacing),
       ) {
-        // Picture quality first, then how it decodes, then subtitles.
-        quality?.let {
-          UnifiedChip(
-            text = it,
-            isPrimary = is4K,
-            bold = is4K,
-            isSelected = isSelected,
-            size = dimens.chipSize,
-          )
+        if (detailLine.isNotEmpty()) {
+          Text(text = detailLine, style = MaterialTheme.typography.bodySmall)
         }
-        // Software decoding keeps the error colours even on a selected row: it is a warning.
-        decoderIsHardware?.let { isHardware ->
-          UnifiedChip(
-            text = stringResource(
-              if (isHardware) R.string.decoder_chip_hardware else R.string.decoder_chip_software,
-            ),
-            bold = true,
-            isAccent = isHardware,
-            isSelected = isSelected,
-            containerOverride = if (isHardware) null else colors.errorContainer,
-            contentOverride = if (isHardware) null else colors.onErrorContainer,
-            size = dimens.chipSize,
-          )
-        }
-        // Embedded subtitles are tertiary, files next to the video secondary.
-        subtitleNames?.let {
-          UnifiedChip(
-            text = it,
-            bold = true,
-            isSelected = isSelected,
-            containerOverride = if (isSelected) null else colors.tertiaryContainer,
-            contentOverride = if (isSelected) null else colors.onTertiaryContainer,
-            size = dimens.chipSize,
-          )
-        }
-        externalSubtitleNames?.let {
-          UnifiedChip(text = it, isAccent = true, bold = true, isSelected = isSelected, size = dimens.chipSize)
+        if (hasTags) {
+          FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(dimens.tagSpacing),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+            itemVerticalAlignment = Alignment.CenterVertically,
+          ) {
+            // Where the viewer is first, then picture quality, how it decodes, and subtitles.
+            if (isWatched) WatchedLabel(isSelected) else timeLeft?.let { TimeLeftLabel(it, isSelected) }
+            quality?.let { MetaTag(text = it, isSelected = isSelected) }
+            // Software decoding keeps the error colours even on a selected row: it is a warning.
+            decoderIsHardware?.let { isHardware ->
+              MetaTag(
+                text = stringResource(
+                  if (isHardware) R.string.decoder_chip_hardware else R.string.decoder_chip_software,
+                ),
+                isSelected = isSelected,
+                isWarning = !isHardware,
+              )
+            }
+            subtitleNames?.let { MetaTag(text = it, isSelected = isSelected) }
+            // The file icon sets subtitle files next to the video apart from embedded ones.
+            externalSubtitleNames?.let {
+              MetaTag(text = it, isSelected = isSelected, icon = R.drawable.ic_sym_description_fill)
+            }
+          }
         }
       }
     }
@@ -302,9 +286,16 @@ fun VideoCard(
     onLongClick = onLongClick,
     shapes = shapes,
     modifier = modifier.fillMaxWidth(),
-    verticalAlignment = Alignment.Top,
+    verticalAlignment = Alignment.CenterVertically,
+    contentPadding = PaddingValues(dimens.rowPadding),
     leadingContent = leading,
     supportingContent = details,
+    // Shown when either flag is set, so the long-pressed row appears already checked.
+    trailingContent = if (inSelectionMode || isSelected) {
+      { RowSelectionMark(checked = isSelected) }
+    } else {
+      null
+    },
   ) {
     if (stacked) {
       Column(verticalArrangement = Arrangement.spacedBy(dimens.thumbTextGap)) {
@@ -320,6 +311,46 @@ fun VideoCard(
   }
 }
 
+/** "12m left" text for a video that was started but not finished; null otherwise. */
+@Composable
+internal fun rememberTimeLeft(duration: Long, progress: Float?, isWatched: Boolean): String? {
+  if (progress == null || progress <= 0f || isWatched || duration <= 0) return null
+  val context = LocalContext.current
+  return remember(context, duration, progress) {
+    val left = (duration * (1f - progress.coerceIn(0f, 1f))).toLong()
+    context.getString(R.string.video_status_left, formatTotalDuration(context, left))
+  }
+}
+
+@Composable
+private fun statusColor(isSelected: Boolean): Color =
+  if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.primary
+
+@Composable
+private fun TimeLeftLabel(text: String, isSelected: Boolean) {
+  Text(text = text, style = MaterialTheme.typography.labelMedium, color = statusColor(isSelected))
+}
+
+@Composable
+private fun WatchedLabel(isSelected: Boolean) {
+  val color = statusColor(isSelected)
+  Row(
+    modifier = Modifier.heightIn(min = MetaTagMinHeight),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+  ) {
+    Icon(
+      imageVector = ImageVector.vectorResource(R.drawable.ic_sym_check_circle_fill),
+      contentDescription = null,
+      tint = color,
+      modifier = Modifier.size(StatusIconSize),
+    )
+    Text(text = stringResource(R.string.video_status_watched), style = MaterialTheme.typography.labelMedium, color = color)
+  }
+}
+
+private val StatusIconSize = 16.dp
+
 /** Loads faster than this show no spinner and no fade-in. */
 private const val SpinnerDelayMs = 150L
 
@@ -334,8 +365,6 @@ private fun rememberSpinnerDue(key: String): Boolean {
   return due
 }
 
-private val SelectionRingWidth = 2.dp
-
 /** Where a row sits in a run of consecutive video rows (Material 3 connected list). */
 enum class VideoCardGroupPosition { Single, First, Middle, Last }
 
@@ -345,56 +374,6 @@ fun videoCardGroupPosition(hasPrevious: Boolean, hasNext: Boolean): VideoCardGro
   hasPrevious -> VideoCardGroupPosition.Last
   hasNext -> VideoCardGroupPosition.First
   else -> VideoCardGroupPosition.Single
-}
-
-/**
- * Round checkbox drawn over the thumbnail: a white ring on a dark tint when off (readable
- * on any image), filled primary with a check when on.
- */
-@Composable
-private fun SelectionCircle(
-  checked: Boolean,
-  size: Dp,
-  iconSize: Dp,
-  modifier: Modifier = Modifier,
-) {
-  val colors = MaterialTheme.colorScheme
-  val motion = MaterialTheme.motionScheme
-  val fill by animateColorAsState(
-    targetValue = if (checked) colors.primary else Color.Black.copy(alpha = BrowserCardMotion.SelectionCircleFillAlpha),
-    animationSpec = motion.fastEffectsSpec(),
-    label = "selection_fill",
-  )
-  val outline by animateColorAsState(
-    targetValue = if (checked) colors.primary else Color.White,
-    animationSpec = motion.fastEffectsSpec(),
-    label = "selection_outline",
-  )
-  val checkAlpha by animateFloatAsState(
-    targetValue = if (checked) 1f else 0f,
-    animationSpec = motion.fastEffectsSpec(),
-    label = "selection_check",
-  )
-  // Colours and check alpha are read while drawing, so the fade doesn't recompose this.
-  Box(
-    modifier = modifier
-      .size(size)
-      .drawBehind {
-        drawCircle(fill)
-        val stroke = SelectionRingWidth.toPx()
-        drawCircle(outline, radius = (this.size.minDimension - stroke) / 2f, style = Stroke(stroke))
-      },
-    contentAlignment = Alignment.Center,
-  ) {
-    Icon(
-      imageVector = ImageVector.vectorResource(R.drawable.ic_sym_check_fill),
-      contentDescription = if (checked) stringResource(R.string.card_cd_selected) else null,
-      tint = colors.onPrimary,
-      modifier = Modifier
-        .size(iconSize)
-        .graphicsLayer { alpha = checkAlpha },
-    )
-  }
 }
 
 /** Quality tag text: "4K", "1080p", with the frame rate appended when enabled ("1080p@60"). */
@@ -411,9 +390,6 @@ private fun qualityLabel(video: Video, showFramerate: Boolean): String? {
   return if (showFramerate && video.fps > 0) "$base@${video.fps.roundToInt()}" else base
 }
 
-@Deprecated("Video rows now use UnifiedChip; kept only so old references still compile.")
-enum class InfoPillStyle { Neutral, Accent, Subtitles }
-
 private enum class ThumbnailTier { Small, Regular, Large }
 
 /** Sizes of everything drawn over the thumbnail, picked from the thumbnail's own width. */
@@ -421,33 +397,29 @@ private enum class ThumbnailTier { Small, Regular, Large }
 private data class ThumbnailOverlayDimens(
   val tier: ThumbnailTier,
   val inset: Dp,
-  val gap: Dp,
-  val badgeSize: Dp,
-  val badgeIconSize: Dp,
   val progressHeight: Dp,
   val placeholderIconSize: Dp,
   val pillHorizontalPadding: Dp,
 ) {
   companion object {
     fun forWidth(width: Dp, spacing: Spacing): ThumbnailOverlayDimens = when {
-      width < 136.dp -> ThumbnailOverlayDimens(
-        tier = ThumbnailTier.Small, inset = spacing.extraSmall, gap = spacing.extraSmall,
-        badgeSize = 22.dp, badgeIconSize = 14.dp,
-        progressHeight = 4.dp, placeholderIconSize = 28.dp, pillHorizontalPadding = spacing.smaller,
+      width < 156.dp -> ThumbnailOverlayDimens(
+        tier = ThumbnailTier.Small, inset = 6.dp,
+        progressHeight = 4.dp, placeholderIconSize = 28.dp, pillHorizontalPadding = 6.dp,
       )
       width < 208.dp -> ThumbnailOverlayDimens(
-        tier = ThumbnailTier.Regular, inset = spacing.smaller, gap = spacing.extraSmall,
-        badgeSize = 26.dp, badgeIconSize = 16.dp,
-        progressHeight = 5.dp, placeholderIconSize = 32.dp, pillHorizontalPadding = spacing.smaller,
+        tier = ThumbnailTier.Regular, inset = spacing.smaller,
+        progressHeight = 4.dp, placeholderIconSize = 32.dp, pillHorizontalPadding = spacing.smaller,
       )
       else -> ThumbnailOverlayDimens(
-        tier = ThumbnailTier.Large, inset = spacing.smaller, gap = spacing.smaller,
-        badgeSize = 32.dp, badgeIconSize = 20.dp,
+        tier = ThumbnailTier.Large, inset = spacing.smaller,
         progressHeight = 6.dp, placeholderIconSize = 40.dp, pillHorizontalPadding = spacing.small,
       )
     }
   }
 }
+
+private val PillVerticalPadding = 1.dp
 
 /** Pill drawn over the thumbnail image. */
 @Composable
@@ -468,10 +440,7 @@ private fun ThumbnailPill(
       text = text,
       style = baseStyle.copy(fontFeatureSettings = "tnum"),
       maxLines = 1,
-      modifier = Modifier.padding(
-        horizontal = overlay.pillHorizontalPadding,
-        vertical = MaterialTheme.spacing.extraSmall / 2,
-      ),
+      modifier = Modifier.padding(horizontal = overlay.pillHorizontalPadding, vertical = PillVerticalPadding),
     )
   }
 }
@@ -482,7 +451,6 @@ fun VideoThumbnail(
   // Width it is drawn at; picks the overlay sizes and the bitmap size to request.
   width: Dp,
   isNew: Boolean,
-  isSelected: Boolean,
   isWatched: Boolean,
   progressPercentage: Float?,
   showThumbnails: Boolean,
@@ -492,13 +460,11 @@ fun VideoThumbnail(
   onLongClick: (() -> Unit)?,
   modifier: Modifier = Modifier,
   aspect: Float = BrowserCardMotion.ThumbnailAspect,
-  // While multi-select is active the selection circle sits in the top-end corner.
-  inSelectionMode: Boolean = false,
 ) {
   val isInspection = LocalInspectionMode.current
   val thumbnailRepository = if (isInspection) null else koinInject<ThumbnailRepository>()
   val density = LocalDensity.current
-  val shape = MaterialTheme.shapes.small
+  val shape = MaterialTheme.shapes.medium
   // Vertical videos (phone recordings) are fitted on black instead of cropped.
   val isPortrait = video.width > 0 && video.height > video.width
 
@@ -648,40 +614,6 @@ fun VideoThumbnail(
 
       val showProgress =
         progressPercentage != null && progressPercentage > 0f && showProgressBar && !isWatched && video.duration > 0
-      // Selected: a light dark tint over the image so the choice reads at a glance.
-      val motion = MaterialTheme.motionScheme
-      val selectedScrimAlpha by animateFloatAsState(
-        targetValue = if (isSelected) BrowserCardMotion.SelectedScrimAlpha else 0f,
-        animationSpec = motion.fastEffectsSpec(),
-        label = "selection_scrim",
-      )
-      // Alpha is read while drawing, so the fade doesn't recompose the thumbnail.
-      Box(
-        modifier = Modifier
-          .matchParentSize()
-          .drawBehind { drawRect(Color.Black, alpha = selectedScrimAlpha) },
-      )
-
-      // Top end: selection circle. Drawn over the image, so the row never changes size.
-      // Shown when either flag is set, so the long-pressed row appears already checked.
-      AnimatedVisibility(
-        visible = inSelectionMode || isSelected,
-        enter = fadeIn(motion.fastEffectsSpec()) + scaleIn(
-          motion.fastSpatialSpec(),
-          initialScale = BrowserCardMotion.BadgeScale,
-        ),
-        exit = fadeOut(motion.fastEffectsSpec()) +
-          scaleOut(motion.fastEffectsSpec(), targetScale = BrowserCardMotion.BadgeScale),
-        modifier = Modifier
-          .align(Alignment.TopEnd)
-          .padding(overlay.inset),
-      ) {
-        SelectionCircle(
-          checked = isSelected,
-          size = overlay.badgeSize,
-          iconSize = overlay.badgeIconSize,
-        )
-      }
 
       // Top start: NEW pill.
       if (isNew && !isWatched) {
@@ -696,67 +628,36 @@ fun VideoThumbnail(
         )
       }
 
-      // Bottom start: watched tick in a Material 3 Expressive cookie shape.
-      if (isWatched) {
-        Box(
+      // Bottom: the length pill, lifted clear of the progress bar on the thumbnail's edge.
+      if (video.durationFormatted.isNotBlank()) {
+        ThumbnailPill(
+          text = video.durationFormatted,
+          container = Color.Black.copy(alpha = BrowserCardMotion.ScrimAlpha),
+          content = Color.White,
+          overlay = overlay,
           modifier = Modifier
-            .align(Alignment.BottomStart)
+            .align(Alignment.BottomEnd)
             .padding(overlay.inset)
-            .size(overlay.badgeSize)
-            .clip(MaterialShapes.Cookie9Sided.toShape())
-            .background(MaterialTheme.colorScheme.primary),
-          contentAlignment = Alignment.Center,
-        ) {
-          Icon(
-            imageVector = ImageVector.vectorResource(R.drawable.ic_sym_check_fill),
-            contentDescription = stringResource(R.string.video_status_watched),
-            tint = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.size(overlay.badgeIconSize),
-          )
-        }
+            .padding(bottom = if (showProgress) overlay.progressHeight else 0.dp),
+        )
       }
-
-      // Bottom: the length pill stacked above the progress bar. Laying them out together
-      // keeps the pill clear of the bar whatever size either one is.
-      val hasDuration = video.durationFormatted.isNotBlank()
-      if (hasDuration || showProgress) {
-        Column(
+      if (showProgress) {
+        LinearProgressIndicator(
+          progress = { progressPercentage.coerceIn(0f, 1f) },
           modifier = Modifier
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
-            .padding(overlay.inset),
-          horizontalAlignment = Alignment.End,
-          verticalArrangement = Arrangement.spacedBy(overlay.gap),
-        ) {
-          if (hasDuration) {
-            ThumbnailPill(
-              text = video.durationFormatted,
-              container = Color.Black.copy(alpha = BrowserCardMotion.ScrimAlpha),
-              content = Color.White,
-              overlay = overlay,
-            )
-          }
-          if (showProgress) {
-            LinearProgressIndicator(
-              progress = { progressPercentage.coerceIn(0f, 1f) },
-              modifier = Modifier
-                .fillMaxWidth()
-                .height(overlay.progressHeight)
-                .clip(CircleShape),
-              color = MaterialTheme.colorScheme.primary,
-              trackColor = Color.White.copy(alpha = BrowserCardMotion.ProgressTrackAlpha),
-              strokeCap = StrokeCap.Round,
-              gapSize = 0.dp,
-              drawStopIndicator = {},
-            )
-          }
-        }
+            .height(overlay.progressHeight),
+          color = MaterialTheme.colorScheme.primary,
+          trackColor = Color.White.copy(alpha = BrowserCardMotion.ProgressTrackAlpha),
+          strokeCap = StrokeCap.Butt,
+          gapSize = 0.dp,
+          drawStopIndicator = {},
+        )
       }
     }
-
   }
 }
-
 
 /** Whether the phone can decode [video] in hardware; null until checked, or when unknown. */
 @Composable

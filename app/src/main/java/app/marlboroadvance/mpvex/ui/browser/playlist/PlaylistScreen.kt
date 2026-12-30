@@ -202,9 +202,9 @@ data object PlaylistScreen : Screen {
             state = listState,
             modifier = Modifier.fillMaxSize().readableContentWidth(),
             contentPadding = PaddingValues(
-              start = MaterialTheme.spacing.smaller,
+              start = MaterialTheme.spacing.small,
               top = MaterialTheme.spacing.smaller,
-              end = MaterialTheme.spacing.smaller,
+              end = MaterialTheme.spacing.small,
               bottom = if (showFloatingBottomBar) SelectionToolbarDefaults.contentBottomPadding() else navBarHeight + MaterialTheme.spacing.larger
             ),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
