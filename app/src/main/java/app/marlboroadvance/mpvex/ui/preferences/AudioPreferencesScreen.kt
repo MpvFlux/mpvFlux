@@ -7,6 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -127,7 +128,9 @@ data object AudioPreferencesScreen : Screen {
             PreferenceCard {
               val audioTreeValue by browserPreferences.audioOutputTreeUri.collectAsState()
               var audioFolderName by remember { mutableStateOf<String?>(null) }
-              LaunchedEffect(audioTreeValue) {
+              // Choosing the same folder again restores access without changing the saved value.
+              var folderPicks by remember { mutableIntStateOf(0) }
+              LaunchedEffect(audioTreeValue, folderPicks) {
                 val treeUri = AudioFolderStore.parse(audioTreeValue)
                 audioFolderName = withContext(Dispatchers.IO) {
                   if (AudioFolderStore.hasAccess(context, treeUri)) {
@@ -140,7 +143,7 @@ data object AudioPreferencesScreen : Screen {
               SaveFolderPreference(
                 folder = audioFolderName,
                 noFolder = stringResource(R.string.extract_audio_no_folder),
-                onPick = rememberAudioFolderPicker(),
+                onPick = rememberAudioFolderPicker(onPicked = { folderPicks++ }),
               )
             }
           }

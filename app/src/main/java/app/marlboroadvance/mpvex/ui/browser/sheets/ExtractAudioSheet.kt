@@ -27,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -253,10 +254,13 @@ private fun PickContent(
   val treeValue by preferences.audioOutputTreeUri.collectAsState()
   val treeUri = remember(treeValue) { AudioFolderStore.parse(treeValue) }
 
-  // Folder name + access check (off the main thread; re-run when the folder changes).
+  // Folder name + access check (off the main thread; re-run after every pick, because choosing
+  // the same folder again restores access without changing [treeUri]).
+  var folderPicks by remember { mutableIntStateOf(0) }
+  val pickFolder = rememberAudioFolderPicker(onPicked = { folderPicks++ })
   var folderName by remember { mutableStateOf<String?>(null) }
   var folderOk by remember { mutableStateOf(false) }
-  LaunchedEffect(treeUri) {
+  LaunchedEffect(treeUri, folderPicks) {
     val (ok, name) = withContext(Dispatchers.IO) {
       val ok = AudioFolderStore.hasAccess(context, treeUri)
       ok to if (ok && treeUri != null) AudioFolderStore.displayName(context, treeUri) else null
@@ -264,7 +268,6 @@ private fun PickContent(
     folderOk = ok
     folderName = name
   }
-  val pickFolder = rememberAudioFolderPicker()
 
   var probe by remember(video.uri) { mutableStateOf<ProbeResult>(ProbeResult.Loading) }
   var selected by remember(video.uri) { mutableStateOf<AudioExtractor.AudioTrack?>(null) }
