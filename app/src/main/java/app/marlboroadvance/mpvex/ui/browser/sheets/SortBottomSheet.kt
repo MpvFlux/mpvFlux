@@ -12,22 +12,26 @@ import app.marlboroadvance.mpvex.ui.theme.spacing
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -37,7 +41,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -55,14 +58,25 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.ui.browser.dialogs.VisibilityToggle
 
 // ── Layout constants ──
-private const val OptionColumns = 2
-// From this font scale up, options stack in one column so labels stay readable.
-private const val SingleColumnFontScale = 1.3f
+private const val SortColumns = 4
+// Above this font scale the sort types use two rows so their labels stay readable.
+private const val LargeFontScale = 1.15f
+private const val LargeFontSortColumns = 2
+// Fits a two-line label, so every sort type keeps the same height.
+private val SortTypeMinHeight = 76.dp
+private val SortTypeOuterCorner = 24.dp
+private val SortTypeInnerCorner = 8.dp
+private val OrderButtonMinHeight = 48.dp
+private val MinLabelSize = 10.sp
 
 /**
  * A single sort choice. [key] is the stable identifier passed back through
@@ -117,10 +131,10 @@ fun rememberSortOrderLabels(): SortOrderLabels {
 /**
  * SortBottomSheet — M3 Expressive
  *
- * Pinned header with a quiet Reset action, a "Sort by" type grid, an "Order by" connected
- * button group and an optional "View options" section, placed straight on the sheet so
- * light, dark and AMOLED look alike. Labels stay on one line and shrink to fit, and the
- * grid drops to one column at large font sizes.
+ * Pinned header with a quiet Reset action, a connected row of "Sort by" types, an "Order by"
+ * connected button group and an optional "View options" section of filter chips, placed
+ * straight on the sheet so light, dark and AMOLED look alike. Sort labels shrink
+ * to fit, and the sort types use two rows at large font sizes.
  *
  * [sortType] is the [SortOption.key] of the selected option. [getLabelForType]
  * receives that key and the current direction.
@@ -150,16 +164,6 @@ fun SortBottomSheet(
     enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
   )
 
-  val defaultSubtitle = stringResource(R.string.sort_sheet_subtitle)
-  val subtitle = remember(showSortOptions, options, sortType, sortOrderAsc, ascLabel, descLabel, defaultSubtitle) {
-    if (showSortOptions) {
-      val selectedLabel = options.firstOrNull { it.key == sortType }?.label ?: sortType
-      "$selectedLabel · ${if (sortOrderAsc) ascLabel else descLabel}"
-    } else {
-      defaultSubtitle
-    }
-  }
-
   ModalBottomSheet(
     containerColor = sheetContainerColor(),
     onDismissRequest = onDismiss,
@@ -181,13 +185,16 @@ fun SortBottomSheet(
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
           )
-          Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-          )
+          // The selection is already visible in the buttons, so only the options-only sheet has a subtitle.
+          if (!showSortOptions) {
+            Text(
+              text = stringResource(R.string.sort_sheet_subtitle),
+              style = MaterialTheme.typography.bodyMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
         }
 
         if (onReset != null) {
@@ -251,7 +258,7 @@ private fun SheetSection(
   }
 }
 
-/** The "Sort by" type grid and, as its own section under it, the "Order by" group. */
+/** The "Sort by" types and, as its own section under it, the "Order by" group. */
 @Composable
 private fun SortSection(
   sortType: String,
@@ -263,22 +270,22 @@ private fun SortSection(
   descLabel: String,
 ) {
   val haptic = LocalHapticFeedback.current
-  val columns = optionColumns()
+  val columns = if (LocalDensity.current.fontScale > LargeFontScale) LargeFontSortColumns else SortColumns
 
   SheetSection(title = stringResource(R.string.sort_by)) {
     Column(
       modifier = Modifier
         .fillMaxWidth()
         .selectableGroup(),
-      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+      verticalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
       val optionRows = remember(options, columns) { options.chunked(columns) }
       optionRows.forEach { rowOptions ->
         Row(
           modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+          horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
         ) {
-          rowOptions.forEach { option ->
+          rowOptions.forEachIndexed { index, option ->
             val checked = option.key == sortType
             ToggleButton(
               checked = checked,
@@ -287,22 +294,33 @@ private fun SortSection(
                 haptic.performHapticFeedback(HapticFeedbackType.ToggleOn)
                 if (checked) onSortOrderChange(!sortOrderAsc) else onSortTypeChange(option.key)
               },
-              shapes = optionShapes(),
+              shapes = sortTypeShapes(isFirst = index == 0, isLast = index == columns - 1),
               colors = optionColors(),
+              contentPadding = PaddingValues(MaterialTheme.spacing.extraSmall),
               modifier = Modifier
                 .weight(1f)
-                .minimumInteractiveComponentSize()
+                .heightIn(min = SortTypeMinHeight)
                 .semantics {
                   role = Role.RadioButton
                   selected = checked
                   if (checked) stateDescription = if (sortOrderAsc) ascLabel else descLabel
                 },
             ) {
-              option.icon?.let {
-                OptionIcon(it)
-                Spacer(Modifier.width(ToggleButtonDefaults.IconSpacing))
+              Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+              ) {
+                option.icon?.let { Icon(imageVector = it, contentDescription = null) }
+                FitLabel(
+                  text = option.label,
+                  style = if (checked) {
+                    MaterialTheme.typography.labelMediumEmphasized
+                  } else {
+                    MaterialTheme.typography.labelMedium
+                  },
+                  maxLines = 2,
+                )
               }
-              FitLabel(text = option.label)
             }
           }
           if (rowOptions.size < columns) {
@@ -357,59 +375,72 @@ private fun SortOrderGroup(
         colors = optionColors(),
         modifier = Modifier
           .weight(1f)
-          .minimumInteractiveComponentSize()
+          .heightIn(min = OrderButtonMinHeight)
           .semantics {
             role = Role.RadioButton
             selected = checked
           },
       ) {
-        FitLabel(text = if (ascending) ascLabel else descLabel)
+        Icon(
+          imageVector = ImageVector.vectorResource(
+            if (ascending) R.drawable.ic_sym_arrow_upward_fill else R.drawable.ic_sym_arrow_downward_fill,
+          ),
+          contentDescription = null,
+          modifier = Modifier.size(ToggleButtonDefaults.IconSize),
+        )
+        Spacer(Modifier.width(ToggleButtonDefaults.IconSpacing))
+        FitLabel(
+          text = if (ascending) ascLabel else descLabel,
+          style = MaterialTheme.typography.labelLargeEmphasized,
+          // Measured after the icon, so a long label can't squeeze it out.
+          modifier = Modifier.weight(1f, fill = false),
+        )
       }
     }
   }
 }
 
+/** Each view option is a filter chip: outlined when off, filled with a check mark when on. */
 @Composable
 private fun ViewOptionsSection(
   toggles: List<VisibilityToggle>,
 ) {
   val haptic = LocalHapticFeedback.current
-  val columns = optionColumns()
 
   SheetSection(title = stringResource(R.string.view_options)) {
-    Column(
+    // Chips reserve a 48dp touch target, which already spaces the rows.
+    FlowRow(
       modifier = Modifier.fillMaxWidth(),
-      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
     ) {
-      val toggleRows = remember(toggles, columns) { toggles.chunked(columns) }
-      toggleRows.forEach { rowToggles ->
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-        ) {
-          rowToggles.forEach { toggle ->
-            // Off: rounded rectangle on a neutral container. On: full pill in primary.
-            ToggleButton(
-              checked = toggle.checked,
-              onCheckedChange = {
-                haptic.performHapticFeedback(
-                  if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff,
-                )
-                toggle.onCheckedChange(it)
-              },
-              shapes = optionShapes(),
-              colors = optionColors(),
-              modifier = Modifier
-                .weight(1f)
-                .minimumInteractiveComponentSize(),
-            ) {
-              FitLabel(text = toggle.label)
+      toggles.forEach { toggle ->
+        FilterChip(
+          selected = toggle.checked,
+          onClick = {
+            val checked = !toggle.checked
+            haptic.performHapticFeedback(
+              if (checked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff,
+            )
+            toggle.onCheckedChange(checked)
+          },
+          label = { Text(text = toggle.label) },
+          leadingIcon = if (toggle.checked) {
+            {
+              Icon(
+                imageVector = ImageVector.vectorResource(R.drawable.ic_sym_check_fill),
+                contentDescription = null,
+                modifier = Modifier.size(FilterChipDefaults.IconSize),
+              )
             }
-          }
-          if (rowToggles.size < columns) {
-            Spacer(Modifier.weight((columns - rowToggles.size).toFloat()))
-          }
-        }
+          } else {
+            null
+          },
+          border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = toggle.checked,
+            borderColor = MaterialTheme.colorScheme.outline,
+          ),
+        )
       }
     }
   }
@@ -417,44 +448,39 @@ private fun ViewOptionsSection(
 
 // ── Shared building blocks ──
 
+/** Connected-group shapes for a sort type: large corners on the row's ends, or all round when selected. */
 @Composable
-private fun optionColumns(): Int =
-  if (LocalDensity.current.fontScale >= SingleColumnFontScale) 1 else OptionColumns
-
-/** Off: rounded rectangle. On: full pill. Shared by sort types and view options. */
-@Composable
-private fun optionShapes() = ToggleButtonShapes(
-  shape = MaterialTheme.shapes.large,
-  pressedShape = MaterialTheme.shapes.medium,
-  checkedShape = CircleShape,
-)
-
-/** Off: neutral container. On: primary. Shared by sort types and view options. */
-@Composable
-private fun optionColors() = ToggleButtonDefaults.colors(
-  containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-)
-
-@Composable
-private fun OptionIcon(icon: ImageVector) {
-  Icon(
-    imageVector = icon,
-    contentDescription = null,
-    modifier = Modifier.size(ToggleButtonDefaults.IconSize),
+private fun sortTypeShapes(isFirst: Boolean, isLast: Boolean): ToggleButtonShapes {
+  val start = if (isFirst) SortTypeOuterCorner else SortTypeInnerCorner
+  val end = if (isLast) SortTypeOuterCorner else SortTypeInnerCorner
+  return ToggleButtonShapes(
+    shape = RoundedCornerShape(topStart = start, bottomStart = start, topEnd = end, bottomEnd = end),
+    pressedShape = RoundedCornerShape(SortTypeInnerCorner),
+    checkedShape = RoundedCornerShape(SortTypeOuterCorner),
   )
 }
 
-/** One-line label that shrinks (down to labelMedium size) rather than truncating or wrapping. */
+/** Off: a neutral that stands out from the sheet. On: primary. Shared by sort types and order. */
 @Composable
-private fun RowScope.FitLabel(text: String) {
-  val style = MaterialTheme.typography.labelLargeEmphasized
+private fun optionColors() = ToggleButtonDefaults.colors(
+  containerColor = MaterialTheme.colorScheme.surfaceBright,
+)
+
+/** Centered label that shrinks to fit [maxLines] rather than truncating. */
+@Composable
+private fun FitLabel(
+  text: String,
+  style: TextStyle,
+  modifier: Modifier = Modifier,
+  maxLines: Int = 1,
+) {
   Text(
     text = text,
     style = style,
-    maxLines = 1,
+    textAlign = TextAlign.Center,
+    maxLines = maxLines,
     overflow = TextOverflow.Ellipsis,
-    autoSize = TextAutoSize.StepBased(minFontSize = MaterialTheme.typography.labelMedium.fontSize, maxFontSize = style.fontSize),
-    // Measured after the icons, so a long label can't squeeze them out.
-    modifier = Modifier.weight(1f, fill = false),
+    autoSize = TextAutoSize.StepBased(minFontSize = MinLabelSize, maxFontSize = style.fontSize),
+    modifier = modifier,
   )
 }
