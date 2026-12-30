@@ -123,6 +123,9 @@ fun BrowserTopBar(
   scrollBehavior: TopAppBarScrollBehavior? = null,
   /** Medium flexible bar for folder and playlist names: two lines, collapsing to one on scroll. */
   wrapTitle: Boolean = false,
+  /** Links the selected folder or video to a show; [linkShowLabel] is its label. */
+  onLinkShowClick: (() -> Unit)? = null,
+  linkShowLabel: String = "",
 ) {
   // The last selection is kept so the selection bar doesn't drop to "0 selected" while it fades out.
   val lastSelection = remember { Ref<SelectionBarState>() }
@@ -136,6 +139,8 @@ fun BrowserTopBar(
         onInfo = onInfoClick,
         onExtractAudio = onExtractAudioClick,
         extractAudioEnabled = extractAudioEnabled,
+        onLinkShow = onLinkShowClick,
+        linkShowLabel = linkShowLabel,
       )
   }
   // The field takes focus only when search is opened, not each time it comes back on screen
@@ -183,6 +188,8 @@ fun BrowserTopBar(
           onMarkAs = onMarkAsClick,
           onExtractAudio = selection.onExtractAudio,
           extractAudioEnabled = selection.extractAudioEnabled,
+          onLinkShow = selection.onLinkShow,
+          linkShowLabel = selection.linkShowLabel,
           summary = selection.summary,
         )
       }
@@ -224,6 +231,8 @@ private class SelectionBarState(
   val onInfo: (() -> Unit)?,
   val onExtractAudio: (() -> Unit)?,
   val extractAudioEnabled: Boolean,
+  val onLinkShow: (() -> Unit)?,
+  val linkShowLabel: String,
 )
 
 /** Search field that takes over the top bar: back/close, the query, and a clear button. */
@@ -536,6 +545,8 @@ private fun SelectionTopBar(
   onExtractAudio: (() -> Unit)? = null,
   extractAudioEnabled: Boolean = true,
   summary: String? = null,
+  onLinkShow: (() -> Unit)? = null,
+  linkShowLabel: String = "",
 ) {
   val countSpatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<IntOffset>()
   val countEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
@@ -619,6 +630,9 @@ private fun SelectionTopBar(
               enabled = extractAudioEnabled,
             ),
           )
+        }
+        if (onLinkShow != null && isSingleSelection) {
+          add(SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_link_fill), linkShowLabel, onLinkShow))
         }
         if (onInfo != null && isSingleSelection) {
           add(SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_info_fill), stringResource(R.string.info), onInfo))

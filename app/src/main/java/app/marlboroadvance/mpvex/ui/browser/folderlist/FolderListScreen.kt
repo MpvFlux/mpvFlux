@@ -87,8 +87,8 @@ import app.marlboroadvance.mpvex.ui.browser.components.SelectionToolbar
 import app.marlboroadvance.mpvex.ui.browser.components.SelectionToolbarDefaults
 import app.marlboroadvance.mpvex.ui.browser.dialogs.AddToPlaylistSheet
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionHaptics
-import app.marlboroadvance.mpvex.ui.browser.sheets.LinkShowSheet
-import app.marlboroadvance.mpvex.repository.introdb.showNameFromFolder
+import app.marlboroadvance.mpvex.ui.browser.sheets.LinkTargetSheet
+import app.marlboroadvance.mpvex.repository.introdb.canLinkFolder
 import app.marlboroadvance.mpvex.ui.browser.sheets.MarkAsHost
 import app.marlboroadvance.mpvex.domain.media.model.Video
 import app.marlboroadvance.mpvex.ui.browser.components.selectionToolbarScroll
@@ -335,6 +335,8 @@ data object FolderListScreen : Screen {
             } else {
               null
             }
+          val selectedPath =
+            if (onlineSkipTimes) selectionManager.getSelectedItems().singleOrNull()?.path else null
           BrowserTopBar(
             scrollBehavior = scrollBehavior,
             title = stringResource(R.string.app_name),
@@ -358,7 +360,16 @@ data object FolderListScreen : Screen {
             onSortClick = { sortDialogOpen.value = true },
             onSettingsClick = { navigator.navigate(PreferencesScreen) },
             isSingleSelection = selectionManager.isSingleSelection,
-            // Folder actions live in the floating SelectionToolbar below.
+            // A link made earlier can always be changed, whatever the folder is called.
+            onLinkShowClick =
+              if (selectedPath != null && (selectedPath in linkedShows || canLinkFolder(selectedPath))) {
+                { linkShowOpen.value = true }
+              } else {
+                null
+              },
+            linkShowLabel =
+              stringResource(if (selectedPath in linkedShows) R.string.link_show_change else R.string.link_show_title),
+            // The other folder actions live in the floating SelectionToolbar below.
             onSelectAll = { selectionManager.selectAll() },
             onDeselectAll = { selectionManager.clear() },
           )
@@ -480,41 +491,21 @@ data object FolderListScreen : Screen {
               }),
             )
           },
-          // Linking a show is for one folder, and only when online skip times are on.
-          overflowActions =
-            if (onlineSkipTimes && selectionManager.isSingleSelection) {
-              val path = selectionManager.getSelectedItems().singleOrNull()?.path
-              val label =
-                stringResource(if (path in linkedShows) R.string.link_show_change else R.string.link_show_title)
-              listOf(
-                SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_link_fill), label, { linkShowOpen.value = true }),
-              )
-            } else {
-              emptyList()
-            },
         )
       }
 
       if (linkShowOpen.value) {
         val folder = selectionManager.getSelectedItems().singleOrNull()
         if (folder != null) {
-          LinkShowSheet(
-            targetKey = folder.path,
-            targetName = folder.name,
-            suggestedName = showNameFromFolder(folder.path),
-            linkedShow = linkedShows[folder.path],
+          LinkTargetSheet(
+            path = folder.path,
+            name = folder.name,
+            isFolder = true,
             onDismiss = { linkShowOpen.value = false },
-            onLink = { show ->
-              playerPreferences.linkedShows.set(linkedShows + (folder.path to show))
+            onChanged = { message ->
               linkShowOpen.value = false
               selectionManager.clear()
-              feedback.show(message = resources.getString(R.string.link_show_current, show.name))
-            },
-            onUnlink = {
-              playerPreferences.linkedShows.set(linkedShows - folder.path)
-              linkShowOpen.value = false
-              selectionManager.clear()
-              feedback.show(message = resources.getString(R.string.link_show_removed))
+              feedback.show(message = message)
             },
           )
         } else {

@@ -25,6 +25,9 @@ import app.marlboroadvance.mpvex.preferences.SubtitlesPreferences
 import app.marlboroadvance.mpvex.repository.introdb.EpisodeNumber
 import app.marlboroadvance.mpvex.repository.introdb.IntroDbRepository
 import app.marlboroadvance.mpvex.repository.introdb.IntroDbSegments
+import app.marlboroadvance.mpvex.repository.introdb.TvShowMatch
+import app.marlboroadvance.mpvex.repository.introdb.isPersonalFolder
+import app.marlboroadvance.mpvex.repository.introdb.showNameForMatching
 import app.marlboroadvance.mpvex.repository.wyzie.WyzieSearchRepository
 import app.marlboroadvance.mpvex.repository.wyzie.WyzieSubtitle
 import app.marlboroadvance.mpvex.utils.media.ChecksumUtils
@@ -391,7 +394,7 @@ class PlayerViewModel(
   private val _remainingTime = MutableStateFlow(0)
   val remainingTime: StateFlow<Int> = _remainingTime.asStateFlow()
 
-  // TheIntroDB skip times for the current file, when its folder is linked to a show.
+  // TheIntroDB skip times for the current file, when its show is known.
   private var onlineSkipJob: Job? = null
   private val _onlineSkipTimes = MutableStateFlow<IntroDbSegments?>(null)
   val onlineSkipTimes: StateFlow<IntroDbSegments?> = _onlineSkipTimes.asStateFlow()
@@ -407,7 +410,6 @@ class PlayerViewModel(
     clearOnlineSkipTimes()
     if (uri == null || !playerPreferences.onlineSkipTimes.get()) return
     val linkedShows = playerPreferences.linkedShows.get()
-    if (linkedShows.isEmpty()) return
 
     onlineSkipJob = viewModelScope.launch {
       val (show, number) = withContext(Dispatchers.IO) {
@@ -417,14 +419,26 @@ class PlayerViewModel(
         fun linked(target: File) = linkedShows[target.path]
           ?: linkedShows.entries.firstOrNull { File(it.key).canonicalPath == target.canonicalPath }?.value
         // A link on the video itself wins over its folder's.
-        val show = linked(file) ?: linked(folder) ?: return@withContext null
         val number = EpisodeNumber.from(fileName, folder.name) ?: return@withContext null
-        show to number
+        val show = linked(file) ?: linked(folder) ?: matchShow(fileName, folder.path) ?: return@withContext null
+        val seasonNumber =
+          introDbRepository.wholeSeasonNumber(show.imdbId, number).getOrNull() ?: return@withContext null
+        show to seasonNumber
       } ?: return@launch
 
       _onlineSkipTimes.value =
         introDbRepository.segments(show.imdbId, number.season, number.episode).getOrNull()
     }
+  }
+
+  /** Finds the show from the file's name. Only an exact name match counts; the user can link the rest. */
+  private suspend fun matchShow(fileName: String, folderPath: String): TvShowMatch? {
+    if (isPersonalFolder(folderPath)) return null
+    val name = showNameForMatching(fileName, folderPath) ?: return null
+    playerPreferences.matchedShows.get()[name.key]?.let { return it }
+    val show = introDbRepository.findShow(name).getOrNull() ?: return null
+    playerPreferences.matchedShows.set(playerPreferences.matchedShows.get() + (name.key to show))
+    return show
   }
 
   // Media title for subtitle association

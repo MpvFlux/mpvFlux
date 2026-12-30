@@ -66,6 +66,17 @@ class PlayerPreferences(
       },
     )
 
+  // Show name read from a file to the show it was matched to, so each show is searched for once.
+  val matchedShows =
+    preferenceStore.getObject(
+      key = "matched_shows",
+      defaultValue = emptyMap<String, TvShowMatch>(),
+      serializer = { Json.encodeToString(it) },
+      deserializer = {
+        runCatching { Json.decodeFromString<Map<String, TvShowMatch>>(it) }.getOrDefault(emptyMap())
+      },
+    )
+
   /** Keeps show links after a file or folder moves, including links inside a moved folder. */
   fun moveLinkedShows(oldPath: String, newPath: String) {
     val links = linkedShows.get()

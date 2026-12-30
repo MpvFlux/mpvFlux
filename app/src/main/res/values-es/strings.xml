@@ -193,12 +193,13 @@
   <string name="pref_player_custom_skip_duration_title">Intervalo de salto personalizado</string>
   <string name="pref_player_custom_skip_duration_summary">Cuánto avanza el botón de salto personalizado</string>
   <string name="pref_player_online_skip_times_title">Tiempos de salto en línea</string>
-  <string name="pref_player_online_skip_times_summary">Salta la introducción y los créditos finales con datos de TheIntroDB en carpetas y vídeos vinculados a una serie. Envía tu búsqueda de series a TVmaze, y el ID de la serie y el número de episodio a TheIntroDB</string>
+  <string name="pref_player_online_skip_times_summary">Salta la introducción y los créditos finales con datos de TheIntroDB. La serie se busca por el nombre del archivo, o puedes vincularla tú. Envía los nombres de las series a TVmaze, y el ID de la serie y el número de episodio a TheIntroDB</string>
   <string name="link_show_title">Vincular serie</string>
   <string name="link_show_change">Cambiar serie vinculada</string>
   <string name="link_show_name_label">Nombre de la serie</string>
   <string name="link_show_search">Buscar</string>
   <string name="link_show_current">Vinculado a %1$s</string>
+  <string name="link_show_matched">Encontrada automáticamente: %1$s</string>
   <string name="link_show_remove">Quitar vínculo</string>
   <string name="link_show_removed">Vínculo eliminado</string>
   <string name="link_show_error">No se pudo buscar en TVmaze. Comprueba tu conexión</string>

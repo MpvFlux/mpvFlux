@@ -186,12 +186,13 @@
   <string name="pref_player_show_clock_battery_title">Show clock and battery</string>
   <string name="pref_player_show_clock_battery_summary">Shows the time and battery level with the player controls</string>
   <string name="pref_player_online_skip_times_title">Online skip times</string>
-  <string name="pref_player_online_skip_times_summary">Skip Intro and Skip Outro from TheIntroDB for folders and videos linked to a show. Sends your show search to TVmaze, and the show ID and episode number to TheIntroDB</string>
+  <string name="pref_player_online_skip_times_summary">Skip Intro and Skip Outro from TheIntroDB. Shows are found by file name, or you can link one yourself. Sends show names to TVmaze, and the show ID and episode number to TheIntroDB</string>
   <string name="link_show_title">Link show</string>
   <string name="link_show_change">Change linked show</string>
   <string name="link_show_name_label">Show name</string>
   <string name="link_show_search">Search</string>
   <string name="link_show_current">Linked to %1$s</string>
+  <string name="link_show_matched">Found automatically: %1$s</string>
   <string name="link_show_remove">Remove link</string>
   <string name="link_show_removed">Link removed</string>
   <string name="link_show_error">Couldn\'t search TVmaze. Check your connection</string>

@@ -177,12 +177,13 @@
   <string name="pref_player_custom_skip_duration_title">مدة التخطي المخصّصة</string>
   <string name="pref_player_custom_skip_duration_summary">مدة التقديم عند الضغط على زر التخطي المخصّص</string>
   <string name="pref_player_online_skip_times_title">أوقات التخطي عبر الإنترنت</string>
-  <string name="pref_player_online_skip_times_summary">تخطي المقدمة والخاتمة باستخدام TheIntroDB للمجلدات والفيديوهات المرتبطة بمسلسل. يُرسل اسم المسلسل الذي تبحث عنه إلى TVmaze، ومعرّف المسلسل ورقم الحلقة إلى TheIntroDB</string>
+  <string name="pref_player_online_skip_times_summary">تخطي المقدمة والخاتمة باستخدام TheIntroDB. يُعثر على المسلسل من اسم الملف، أو يمكنك ربطه بنفسك. تُرسل أسماء المسلسلات إلى TVmaze، ومعرّف المسلسل ورقم الحلقة إلى TheIntroDB</string>
   <string name="link_show_title">ربط بمسلسل</string>
   <string name="link_show_change">تغيير المسلسل المرتبط</string>
   <string name="link_show_name_label">اسم المسلسل</string>
   <string name="link_show_search">بحث</string>
   <string name="link_show_current">مرتبط بـ %1$s</string>
+  <string name="link_show_matched">تم العثور عليه تلقائيًا: %1$s</string>
   <string name="link_show_remove">إزالة الربط</string>
   <string name="link_show_removed">تمت إزالة الربط</string>
   <string name="link_show_error">تعذّر البحث في TVmaze. تحقق من اتصالك</string>

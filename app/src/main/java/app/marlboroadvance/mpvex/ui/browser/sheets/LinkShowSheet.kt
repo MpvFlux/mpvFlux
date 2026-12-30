@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
@@ -48,14 +49,20 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import app.marlboroadvance.mpvex.R
+import app.marlboroadvance.mpvex.preferences.PlayerPreferences
+import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.components.sheetContainerColor
 import app.marlboroadvance.mpvex.repository.introdb.IntroDbRepository
 import app.marlboroadvance.mpvex.repository.introdb.TvShowMatch
+import app.marlboroadvance.mpvex.repository.introdb.showNameForMatching
+import app.marlboroadvance.mpvex.repository.introdb.showNameFromFolder
+import app.marlboroadvance.mpvex.repository.introdb.showNameFromVideo
 import app.marlboroadvance.mpvex.ui.theme.IconSize
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+import java.io.File
 
 private const val TVMAZE_URL = "https://www.tvmaze.com"
 
@@ -67,17 +74,63 @@ private sealed interface SearchState {
 }
 
 /**
+ * [LinkShowSheet] for the folder or video at [path], saving what the user picks.
+ * [onChanged] gets the message to show once the link is saved or removed.
+ */
+@Composable
+fun LinkTargetSheet(
+  path: String,
+  name: String,
+  isFolder: Boolean,
+  onDismiss: () -> Unit,
+  onChanged: (message: String) -> Unit,
+) {
+  val preferences = koinInject<PlayerPreferences>()
+  val resources = LocalResources.current
+  val linkedShows by preferences.linkedShows.collectAsState()
+  val folderPath = if (isFolder) path else File(path).parent.orEmpty()
+
+  LinkShowSheet(
+    targetKey = path,
+    targetName = name,
+    suggestedName =
+      remember(path) { if (isFolder) showNameFromFolder(path) else showNameFromVideo(name, folderPath) },
+    linkedShow = linkedShows[path],
+    matchedShow =
+      remember(path) {
+        // A link on the folder is used before a match by name.
+        if (isFolder || folderPath in preferences.linkedShows.get()) {
+          null
+        } else {
+          showNameForMatching(name, folderPath)?.let { preferences.matchedShows.get()[it.key] }
+        }
+      },
+    onDismiss = onDismiss,
+    onLink = { show ->
+      preferences.linkedShows.set(linkedShows + (path to show))
+      onChanged(resources.getString(R.string.link_show_current, show.name))
+    },
+    onUnlink = {
+      preferences.linkedShows.set(linkedShows - path)
+      onChanged(resources.getString(R.string.link_show_removed))
+    },
+  )
+}
+
+/**
  * Lets the user pick the TV show a folder or a single video holds, for online skip times.
  * [targetKey] is its path, [suggestedName] what the search box starts with.
+ * [matchedShow] is the show the app found by itself, used while there is no link.
  * Nothing is sent until the user presses Search.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun LinkShowSheet(
+private fun LinkShowSheet(
   targetKey: String,
   targetName: String,
   suggestedName: String,
   linkedShow: TvShowMatch?,
+  matchedShow: TvShowMatch?,
   onDismiss: () -> Unit,
   onLink: (TvShowMatch) -> Unit,
   onUnlink: () -> Unit,
@@ -150,6 +203,12 @@ fun LinkShowSheet(
                 Text(stringResource(R.string.link_show_remove))
               }
             }
+          }
+          if (linkedShow == null && matchedShow != null) {
+            Text(
+              text = stringResource(R.string.link_show_matched, matchedShow.name),
+              style = MaterialTheme.typography.bodyMedium,
+            )
           }
           OutlinedTextField(
             value = query,

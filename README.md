@@ -165,6 +165,7 @@ mpvFlux is a fork of **[mpvEx](https://github.com/marlboro-advance/mpvEx)**, bui
 
 - **[mpv](https://mpv.io/)** and **[mpv-android](https://github.com/mpv-android/mpv-android)** — playback engine and Android integration, with a [custom mpv-android build](https://github.com/MpvFlux/mpv-android) used by mpvFlux.
 - **[libass](https://github.com/libass/libass)** — ASS/SSA subtitle rendering.
+- **[anime-lists](https://github.com/Fribb/anime-lists)** — where the parts of split anime seasons start, in [`anime_parts.json`](app/src/main/res/raw/anime_parts.json), under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 
 ## License
 

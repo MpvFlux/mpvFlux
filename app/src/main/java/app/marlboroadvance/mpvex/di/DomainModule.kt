@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.di
 
+import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.repository.introdb.IntroDbRepository
 import app.marlboroadvance.mpvex.repository.wyzie.WyzieSearchRepository
 import app.marlboroadvance.mpvex.update.UpdateManager
@@ -17,6 +18,9 @@ val domainModule = module {
             .build()
     }
     single { WyzieSearchRepository(androidContext(), get(), get(), get(), get()) }
-    single { IntroDbRepository(get(), get()) }
+    single { IntroDbRepository(get(), get()) {
+            androidContext().resources.openRawResource(R.raw.anime_parts).bufferedReader().use { it.readText() }
+        }
+    }
     single { UpdateManager(androidContext(), get(), get()) }
 }

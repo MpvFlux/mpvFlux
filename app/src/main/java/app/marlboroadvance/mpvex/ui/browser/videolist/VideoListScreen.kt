@@ -104,8 +104,8 @@ import app.marlboroadvance.mpvex.ui.browser.selection.SelectionManager
 import app.marlboroadvance.mpvex.ui.browser.selection.SelectionSummary
 import app.marlboroadvance.mpvex.ui.browser.components.rememberActionFeedbackState
 import app.marlboroadvance.mpvex.ui.browser.selection.rememberSelectionManager
-import app.marlboroadvance.mpvex.ui.browser.sheets.LinkShowSheet
-import app.marlboroadvance.mpvex.repository.introdb.showNameFromVideo
+import app.marlboroadvance.mpvex.ui.browser.sheets.LinkTargetSheet
+import app.marlboroadvance.mpvex.repository.introdb.canLinkVideo
 import app.marlboroadvance.mpvex.ui.browser.sheets.MarkAsHost
 import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
 import app.marlboroadvance.mpvex.ui.browser.states.DelayedLoadingIndicator
@@ -390,6 +390,8 @@ data class VideoListScreen(
           } else {
             null
           }
+        val selectedPath =
+          if (onlineSkipTimes) selectionManager.getSelectedItems().singleOrNull()?.path else null
         BrowserTopBar(
           scrollBehavior = scrollBehavior,
           wrapTitle = !compactTitles,
@@ -438,6 +440,14 @@ data class VideoListScreen(
             }
           },
           extractAudioEnabled = !extractAudio.isRunning,
+          onLinkShowClick =
+            if (selectedPath != null && (selectedPath in linkedShows || canLinkVideo(selectedPath))) {
+              { linkShowOpen.value = true }
+            } else {
+              null
+            },
+          linkShowLabel =
+            stringResource(if (selectedPath in linkedShows) R.string.link_show_change else R.string.link_show_title),
           showSelectAllWithActions = true,
           onSelectAll = { selectionManager.selectAll() },
           onDeselectAll = { selectionManager.clear() },
@@ -527,44 +537,21 @@ data class VideoListScreen(
             }
             add(markAs)
           },
-          // Linking a show is for one video, and only when online skip times are on.
-          overflowActions =
-            if (onlineSkipTimes && isSingle) {
-              val path = selectionManager.getSelectedItems().singleOrNull()?.path
-              val label =
-                stringResource(if (path in linkedShows) R.string.link_show_change else R.string.link_show_title)
-              listOf(
-                SelectionAction(ImageVector.vectorResource(R.drawable.ic_sym_link_fill), label, { linkShowOpen.value = true }),
-              )
-            } else {
-              emptyList()
-            },
         )
       }
 
       if (linkShowOpen.value) {
         val video = selectionManager.getSelectedItems().singleOrNull()
         if (video != null) {
-          LinkShowSheet(
-            targetKey = video.path,
-            targetName = video.displayName,
-            suggestedName =
-              remember(video.path) {
-                showNameFromVideo(video.displayName, File(video.path).parent.orEmpty())
-              },
-            linkedShow = linkedShows[video.path],
+          LinkTargetSheet(
+            path = video.path,
+            name = video.displayName,
+            isFolder = false,
             onDismiss = { linkShowOpen.value = false },
-            onLink = { show ->
-              playerPreferences.linkedShows.set(linkedShows + (video.path to show))
+            onChanged = { message ->
               linkShowOpen.value = false
               selectionManager.clear()
-              feedback.show(message = context.getString(R.string.link_show_current, show.name))
-            },
-            onUnlink = {
-              playerPreferences.linkedShows.set(linkedShows - video.path)
-              linkShowOpen.value = false
-              selectionManager.clear()
-              feedback.show(message = context.getString(R.string.link_show_removed))
+              feedback.show(message = message)
             },
           )
         } else {
