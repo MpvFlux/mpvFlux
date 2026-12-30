@@ -663,9 +663,12 @@
   <string name="perm_why_intro">MpvFlux needs access to your video files to provide its core functionality as a media player.</string>
   <string name="perm_why_used_for">The permission is used exclusively for:</string>
   <string name="perm_why_uses">• Discovering and displaying your video files\n• Playing media content\n• Loading subtitle files</string>
-  <string name="perm_why_scope">This permission is only used to discover media and subtitle files on your device. It does not give access to the private data of other apps.</string>
-  <string name="perm_why_open_source">MpvFlux is open source. You can review the code and verify how permissions are used in our GitHub repository:</string>
-  <string name="perm_why_privacy">Your files are never used for anything else, uploaded or stored on any server. They stay on your device.</string>
+  <string name="perm_why_scope_title">Only finds media</string>
+  <string name="perm_why_privacy_title">Stays on your phone</string>
+  <string name="perm_why_open_source_title">Open source</string>
+  <string name="perm_why_scope">Used to discover video and subtitle files. Other apps\' private data can\'t be read.</string>
+  <string name="perm_why_open_source">Check how access is used on GitHub</string>
+  <string name="perm_why_privacy">Your files are never used for anything else, uploaded or stored on a server.</string>
   <string name="dialog_moved_private_title">Moved to Private Space</string>
   <string name="dialog_export_complete">Export complete</string>
   <string name="dialog_import_complete">Import complete</string>
@@ -930,8 +933,6 @@
   <string name="empty_folders_rescan">Rescan</string>
   <string name="empty_folders_settings">Hidden folders</string>
   <string name="loading_search_device">Please wait while we search your device</string>
-  <string name="storage_access_required_title">Storage Access\nRequired</string>
-  <string name="storage_access_required_message">MpvFlux needs \"All file access\" to discover media and subtitles across your device.</string>
   <string name="grant_access">Grant access</string>
   <string name="why_is_this_needed">Why is this needed?</string>
   <string name="play_all">Play All</string>
@@ -1200,13 +1201,21 @@
 
   <!-- Welcome / storage choice -->
   <string name="welcome_title">Welcome to MpvFlux</string>
-  <string name="welcome_local_description">Allow file access to browse folders and play your local videos.</string>
+  <string name="welcome_local_description">Allow file access to browse and play the videos on this phone.</string>
   <string name="welcome_stream_title">Only stream from links</string>
   <string name="welcome_continue">Continue</string>
-  <string name="welcome_granted_title">Access granted</string>
-  <string name="welcome_granted_subtitle">Your videos are ready to be added to your library.</string>
-  <string name="welcome_access_settings_hint">Android opens Settings. Turn on access for MpvFlux, then come back.</string>
-  <string name="welcome_access_denied">Access wasn\'t granted. Tap again to try. Android may open Settings.</string>
+  <string name="welcome_granted_subtitle">File access is on. Your videos are ready to be added to your library.</string>
+  <string name="welcome_access_settings_hint">Android opens Settings. Turn on the switch for MpvFlux, then come back.</string>
+  <string name="welcome_access_title">File access</string>
+  <string name="welcome_access_summary">Finds folders, videos and subtitles</string>
+  <string name="welcome_access_granted">MpvFlux can find your videos</string>
+  <string name="welcome_access_still_off">Still off. Tap Try again to allow it</string>
+  <string name="welcome_access_still_off_settings">Still off. Turn on the switch for MpvFlux in Settings</string>
+  <string name="welcome_access_on">On</string>
+  <string name="welcome_access_off">Off</string>
+  <string name="welcome_privacy_summary">Your files are never uploaded</string>
+  <string name="welcome_why_summary">Tap to see what access is used for</string>
+  <string name="welcome_try_again">Try again</string>
 
   <!-- Network tab -->
   <string name="network_url_label">Stream link</string>
@@ -1233,8 +1242,8 @@
   <string name="network_stream_saved">Stream saved</string>
   <string name="network_stream_deleted">Stream deleted</string>
   <string name="network_edit">Edit</string>
-  <string name="grant_banner_title">Play your local videos too</string>
-  <string name="grant_banner_message">Allow file access to browse folders and play videos on this device.</string>
+  <string name="grant_banner_title">Play videos on this phone</string>
+  <string name="grant_banner_message">Needs file access</string>
   <string name="grant_banner_not_now">Not now</string>
 
   <!-- Appearance: Home screen -->

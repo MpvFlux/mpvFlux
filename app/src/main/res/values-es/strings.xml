@@ -650,9 +650,12 @@
   <string name="perm_why_intro">MpvFlux necesita acceso a tus archivos de video para cumplir su función principal como reproductor multimedia.</string>
   <string name="perm_why_used_for">El permiso se usa exclusivamente para:</string>
   <string name="perm_why_uses">• Buscar y mostrar tus archivos de video\n• Reproducir contenido multimedia\n• Cargar archivos de subtítulos</string>
-  <string name="perm_why_scope">Este permiso solo se usa para buscar archivos multimedia y de subtítulos en tu dispositivo. No da acceso a los datos privados de otras aplicaciones.</string>
-  <string name="perm_why_open_source">MpvFlux es de código abierto. Puedes revisar el código y verificar cómo se usan los permisos en nuestro repositorio de GitHub:</string>
-  <string name="perm_why_privacy">Tus archivos nunca se usan para otros fines, ni se suben ni se almacenan en ningún servidor. Permanecen en tu dispositivo.</string>
+  <string name="perm_why_scope_title">Solo busca contenido multimedia</string>
+  <string name="perm_why_privacy_title">Se quedan en tu teléfono</string>
+  <string name="perm_why_open_source_title">Código abierto</string>
+  <string name="perm_why_scope">Se usa para buscar archivos de video y de subtítulos. No se pueden leer los datos privados de otras aplicaciones.</string>
+  <string name="perm_why_open_source">Comprueba en GitHub cómo se usa el acceso</string>
+  <string name="perm_why_privacy">Tus archivos nunca se usan para otros fines, ni se suben ni se almacenan en un servidor.</string>
   <string name="dialog_moved_private_title">Movido al espacio privado</string>
   <string name="dialog_export_complete">Exportación completada</string>
   <string name="dialog_import_complete">Importación completada</string>
@@ -914,8 +917,6 @@
   <string name="empty_folders_rescan">Volver a escanear</string>
   <string name="empty_folders_settings">Carpetas ocultas</string>
   <string name="loading_search_device">Espera mientras buscamos en tu dispositivo</string>
-  <string name="storage_access_required_title">Se requiere acceso\nal almacenamiento</string>
-  <string name="storage_access_required_message">MpvFlux necesita \"Acceso a todos los archivos\" para buscar contenido multimedia y subtítulos en todo tu dispositivo.</string>
   <string name="grant_access">Conceder acceso</string>
   <string name="why_is_this_needed">¿Por qué se necesita esto?</string>
   <string name="play_all">Reproducir todo</string>
@@ -1180,13 +1181,21 @@
 
   <!-- Welcome / storage choice -->
   <string name="welcome_title">Bienvenido a MpvFlux</string>
-  <string name="welcome_local_description">Permite el acceso a archivos para explorar carpetas y reproducir tus videos locales.</string>
+  <string name="welcome_local_description">Permite el acceso a archivos para explorar y reproducir los videos de este teléfono.</string>
   <string name="welcome_stream_title">Solo transmitir desde enlaces</string>
   <string name="welcome_continue">Continuar</string>
-  <string name="welcome_granted_title">Acceso concedido</string>
-  <string name="welcome_granted_subtitle">Tus videos están listos para añadirse a tu biblioteca.</string>
-  <string name="welcome_access_settings_hint">Android abrirá Ajustes. Activa el acceso para MpvFlux y luego vuelve aquí.</string>
-  <string name="welcome_access_denied">No se concedió el acceso. Toca de nuevo para intentarlo. Es posible que Android abra Ajustes.</string>
+  <string name="welcome_granted_subtitle">El acceso a archivos está activado. Tus videos están listos para añadirse a tu biblioteca.</string>
+  <string name="welcome_access_settings_hint">Android abrirá Ajustes. Activa el interruptor de MpvFlux y luego vuelve aquí.</string>
+  <string name="welcome_access_title">Acceso a archivos</string>
+  <string name="welcome_access_summary">Busca carpetas, videos y subtítulos</string>
+  <string name="welcome_access_granted">MpvFlux puede encontrar tus videos</string>
+  <string name="welcome_access_still_off">Sigue desactivado. Toca Reintentar para permitirlo</string>
+  <string name="welcome_access_still_off_settings">Sigue desactivado. Activa el interruptor de MpvFlux en Ajustes</string>
+  <string name="welcome_access_on">Sí</string>
+  <string name="welcome_access_off">No</string>
+  <string name="welcome_privacy_summary">Tus archivos nunca se suben</string>
+  <string name="welcome_why_summary">Toca para ver para qué se usa el acceso</string>
+  <string name="welcome_try_again">Reintentar</string>
 
   <!-- Network tab -->
   <string name="network_url_label">Enlace de transmisión</string>
@@ -1213,8 +1222,8 @@
   <string name="network_stream_saved">Transmisión guardada</string>
   <string name="network_stream_deleted">Transmisión eliminada</string>
   <string name="network_edit">Editar</string>
-  <string name="grant_banner_title">Reproduce también tus videos locales</string>
-  <string name="grant_banner_message">Permite el acceso a archivos para explorar carpetas y reproducir videos de este dispositivo.</string>
+  <string name="grant_banner_title">Reproduce los videos de este teléfono</string>
+  <string name="grant_banner_message">Requiere acceso a archivos</string>
   <string name="grant_banner_not_now">Ahora no</string>
 
   <!-- Appearance: Home screen -->

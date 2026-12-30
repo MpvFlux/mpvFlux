@@ -623,9 +623,12 @@
   <string name="perm_why_intro">يحتاج MpvFlux إلى الوصول إلى ملفات الفيديو لديك ليؤدي وظيفته الأساسية كمشغّل وسائط.</string>
   <string name="perm_why_used_for">يُستخدم هذا الإذن حصراً من أجل:</string>
   <string name="perm_why_uses">• اكتشاف ملفات الفيديو وعرضها\n• تشغيل محتوى الوسائط\n• تحميل ملفات الترجمة</string>
-  <string name="perm_why_scope">يُستخدم هذا الإذن فقط لاكتشاف ملفات الوسائط والترجمة في جهازك. ولا يمنح الوصول إلى البيانات الخاصة بالتطبيقات الأخرى.</string>
-  <string name="perm_why_open_source">MpvFlux تطبيق مفتوح المصدر. يمكنك مراجعة الشيفرة والتحقق من كيفية استخدام الأذونات في مستودعنا على GitHub:</string>
-  <string name="perm_why_privacy">لا تُستخدم ملفاتك لأي غرض آخر، ولا تُرفع إلى أي خادم ولا تُخزَّن عليه. وتبقى على جهازك.</string>
+  <string name="perm_why_scope_title">للعثور على الوسائط فقط</string>
+  <string name="perm_why_privacy_title">تبقى على هاتفك</string>
+  <string name="perm_why_open_source_title">مفتوح المصدر</string>
+  <string name="perm_why_scope">يُستخدم لاكتشاف ملفات الفيديو والترجمة. ولا يمكن قراءة البيانات الخاصة بالتطبيقات الأخرى.</string>
+  <string name="perm_why_open_source">تحقق من كيفية استخدام الإذن على GitHub</string>
+  <string name="perm_why_privacy">لا تُستخدم ملفاتك لأي غرض آخر، ولا تُرفع إلى أي خادم ولا تُخزَّن عليه.</string>
   <string name="dialog_moved_private_title">تم النقل إلى المساحة الخاصة</string>
   <string name="dialog_export_complete">اكتمل التصدير</string>
   <string name="dialog_import_complete">اكتمل الاستيراد</string>
@@ -865,8 +868,6 @@
   <string name="no_video_folders">لم يُعثر على مجلدات فيديو</string>
   <string name="no_video_folders_message">مكتبتك فارغة أو أن المجلدات تتم تصفيتها.</string>
   <string name="loading_search_device">يُرجى الانتظار ريثما نبحث في جهازك</string>
-  <string name="storage_access_required_title">يلزم الوصول\nإلى التخزين</string>
-  <string name="storage_access_required_message">يحتاج MpvFlux إلى إذن \"الوصول إلى جميع الملفات\" لاكتشاف الوسائط والترجمات في جهازك.</string>
   <string name="grant_access">منح الإذن</string>
   <string name="why_is_this_needed">لماذا هذا مطلوب؟</string>
   <string name="play_all">تشغيل الكل</string>
@@ -1129,13 +1130,21 @@
 
   <!-- Welcome / storage choice -->
   <string name="welcome_title">مرحبًا بك في MpvFlux</string>
-  <string name="welcome_local_description">اسمح بالوصول إلى الملفات لتصفح المجلدات وتشغيل فيديوهاتك المحلية.</string>
+  <string name="welcome_local_description">اسمح بالوصول إلى الملفات لتصفح الفيديوهات الموجودة على هذا الهاتف وتشغيلها.</string>
   <string name="welcome_stream_title">البث من الروابط فقط</string>
   <string name="welcome_continue">متابعة</string>
-  <string name="welcome_granted_title">تم منح الوصول</string>
-  <string name="welcome_granted_subtitle">فيديوهاتك جاهزة للإضافة إلى مكتبتك.</string>
-  <string name="welcome_access_settings_hint">سيفتح أندرويد الإعدادات. فعّل الوصول لتطبيق MpvFlux ثم عُد إلى هنا.</string>
-  <string name="welcome_access_denied">لم يُمنح الوصول. انقر مرة أخرى للمحاولة. قد يفتح أندرويد الإعدادات.</string>
+  <string name="welcome_granted_subtitle">الوصول إلى الملفات مفعّل. فيديوهاتك جاهزة للإضافة إلى مكتبتك.</string>
+  <string name="welcome_access_settings_hint">سيفتح أندرويد الإعدادات. فعّل المفتاح الخاص بتطبيق MpvFlux ثم عُد إلى هنا.</string>
+  <string name="welcome_access_title">الوصول إلى الملفات</string>
+  <string name="welcome_access_summary">للعثور على المجلدات والفيديوهات والترجمات</string>
+  <string name="welcome_access_granted">يمكن لتطبيق MpvFlux العثور على فيديوهاتك</string>
+  <string name="welcome_access_still_off">لا يزال متوقفًا. انقر على «إعادة المحاولة» للسماح به</string>
+  <string name="welcome_access_still_off_settings">لا يزال متوقفًا. فعّل المفتاح الخاص بتطبيق MpvFlux في الإعدادات</string>
+  <string name="welcome_access_on">مفعّل</string>
+  <string name="welcome_access_off">متوقف</string>
+  <string name="welcome_privacy_summary">لا تُرفع ملفاتك أبدًا</string>
+  <string name="welcome_why_summary">انقر لمعرفة استخدامات الإذن</string>
+  <string name="welcome_try_again">إعادة المحاولة</string>
 
   <!-- Network tab -->
   <string name="network_url_label">رابط البث</string>
@@ -1162,8 +1171,8 @@
   <string name="network_stream_saved">تم حفظ البث</string>
   <string name="network_stream_deleted">تم حذف البث</string>
   <string name="network_edit">تعديل</string>
-  <string name="grant_banner_title">شغّل فيديوهاتك المحلية أيضًا</string>
-  <string name="grant_banner_message">اسمح بالوصول إلى الملفات لتصفح المجلدات وتشغيل الفيديوهات على هذا الجهاز.</string>
+  <string name="grant_banner_title">شغّل الفيديوهات الموجودة على هذا الهاتف</string>
+  <string name="grant_banner_message">يتطلب الوصول إلى الملفات</string>
   <string name="grant_banner_not_now">ليس الآن</string>
 
   <!-- Appearance: Home screen -->

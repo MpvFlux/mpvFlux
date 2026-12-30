@@ -1,25 +1,24 @@
 package app.marlboroadvance.mpvex.ui.browser.network
 
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import app.marlboroadvance.mpvex.R
+import app.marlboroadvance.mpvex.presentation.components.SheetBadge
+import app.marlboroadvance.mpvex.presentation.components.SheetButtonPair
+import app.marlboroadvance.mpvex.presentation.components.SheetPrimaryButton
+import app.marlboroadvance.mpvex.presentation.components.SheetSecondaryButton
+import app.marlboroadvance.mpvex.ui.preferences.preferenceCardColor
 import app.marlboroadvance.mpvex.ui.theme.spacing
 
 /** Shown in streaming-only mode so local playback stays one tap away. */
@@ -31,17 +30,21 @@ fun GrantAccessBanner(
 ) {
   Surface(
     modifier = modifier.fillMaxWidth(),
-    shape = MaterialTheme.shapes.large,
-    color = MaterialTheme.colorScheme.secondaryContainer,
-    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    shape = MaterialTheme.shapes.largeIncreased,
+    color = preferenceCardColor(),
+    contentColor = MaterialTheme.colorScheme.onSurface,
   ) {
-    Column(Modifier.padding(MaterialTheme.spacing.medium)) {
+    Column(
+      modifier = Modifier.padding(MaterialTheme.spacing.medium),
+      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
+    ) {
       Row(
         modifier = Modifier.semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
+        verticalAlignment = Alignment.CenterVertically,
       ) {
-        Icon(ImageVector.vectorResource(R.drawable.ic_sym_folder_open_fill), contentDescription = null)
-        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
+        SheetBadge(R.drawable.ic_sym_folder_open_fill)
+        Column {
           Text(
             text = stringResource(R.string.grant_banner_title),
             style = MaterialTheme.typography.titleMedium,
@@ -49,20 +52,14 @@ fun GrantAccessBanner(
           Text(
             text = stringResource(R.string.grant_banner_message),
             style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
         }
       }
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(top = MaterialTheme.spacing.smaller),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller, Alignment.End),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.grant_banner_not_now)) }
-        // Filled, not tonal: a tonal button would blend into secondaryContainer.
-        Button(onClick = onGrant, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.grant_access)) }
-      }
+      SheetButtonPair(
+        start = { SheetSecondaryButton(stringResource(R.string.grant_banner_not_now), onDismiss, it) },
+        end = { SheetPrimaryButton(stringResource(R.string.grant_access), onGrant, it) },
+      )
     }
   }
 }

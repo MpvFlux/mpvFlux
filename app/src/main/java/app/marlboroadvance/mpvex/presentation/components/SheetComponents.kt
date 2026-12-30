@@ -248,7 +248,8 @@ sealed interface SheetRowAction {
 
 /**
  * A row of a connected group: the first and last of the [count] rows have the large corners.
- * Without an [action] it only shows something. [highlighted] gives it the selected colours. Put [sheetRowSpacing] between the rows.
+ * Without an [action] it only shows something. [highlighted] gives it the selected colours.
+ * [containerColor] is for rows that sit on a screen or a dialog instead of a sheet. Put [sheetRowSpacing] between the rows.
  */
 @Composable
 fun SheetRow(
@@ -269,9 +270,10 @@ fun SheetRow(
   supportingMaxLines: Int = Int.MAX_VALUE,
   supportingColor: Color = Color.Unspecified,
   contentPadding: PaddingValues = ListItemDefaults.ContentPadding,
+  containerColor: Color = sheetRowColor(),
 ) {
   val shapes = sheetRowShapes(index, count)
-  val colors = sheetRowColors(highlighted)
+  val colors = sheetRowColors(highlighted, containerColor = containerColor)
   // A row that can't be used is dimmed as a whole, so its colours stay the same.
   val rowModifier = modifier
     .fillMaxWidth()
@@ -382,7 +384,7 @@ fun SheetRow(
       supportingContent = supportingContent,
       verticalAlignment = Alignment.CenterVertically,
       // The switch already shows the state, so the row keeps its colour.
-      colors = sheetRowColors(highlighted = false, highlightSelected = false),
+      colors = sheetRowColors(highlighted = false, highlightSelected = false, containerColor = containerColor),
       contentPadding = contentPadding,
       content = headline,
     )
@@ -431,9 +433,13 @@ fun sheetRowShapes(index: Int, count: Int): ListItemShapes {
 }
 
 @Composable
-fun sheetRowColors(highlighted: Boolean = false, highlightSelected: Boolean = true): ListItemColors {
+fun sheetRowColors(
+  highlighted: Boolean = false,
+  highlightSelected: Boolean = true,
+  containerColor: Color = sheetRowColor(),
+): ListItemColors {
   val scheme = MaterialTheme.colorScheme
-  val container = if (highlighted) scheme.secondaryContainer else sheetRowColor()
+  val container = if (highlighted) scheme.secondaryContainer else containerColor
   val content = if (highlighted) scheme.onSecondaryContainer else scheme.onSurface
   val detail = if (highlighted) scheme.onSecondaryContainer else scheme.onSurfaceVariant
   val selectedContainer = if (highlightSelected) scheme.secondaryContainer else container

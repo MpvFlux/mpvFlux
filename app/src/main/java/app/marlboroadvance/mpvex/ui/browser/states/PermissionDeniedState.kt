@@ -1,88 +1,104 @@
 package app.marlboroadvance.mpvex.ui.browser.states
 
-import androidx.compose.ui.res.vectorResource
-import app.marlboroadvance.mpvex.ui.theme.spacing
-import android.annotation.SuppressLint
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
-import android.provider.Settings
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.semantics
-import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.marlboroadvance.mpvex.R
+import app.marlboroadvance.mpvex.presentation.components.SheetBadge
+import app.marlboroadvance.mpvex.presentation.components.SheetGroup
+import app.marlboroadvance.mpvex.presentation.components.SheetPrimaryBadge
+import app.marlboroadvance.mpvex.presentation.components.SheetPrimaryButton
+import app.marlboroadvance.mpvex.presentation.components.SheetRow
+import app.marlboroadvance.mpvex.presentation.components.SheetRowAction
+import app.marlboroadvance.mpvex.presentation.components.sheetRowColor
+import app.marlboroadvance.mpvex.ui.browser.cards.MetaTag
+import app.marlboroadvance.mpvex.ui.preferences.preferenceCardColor
+import app.marlboroadvance.mpvex.ui.theme.ComponentSize
+import app.marlboroadvance.mpvex.ui.theme.IconSize
+import app.marlboroadvance.mpvex.ui.theme.LocalAmoledMode
+import app.marlboroadvance.mpvex.ui.theme.spacing
+import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import app.marlboroadvance.mpvex.utils.permission.hasStorageAccess
 
-// ExperimentalMaterial3ExpressiveApi is already opted in project-wide via build.gradle.kts.
-@SuppressLint("UseKtx")
+private const val RowCount = 3
+private val PinnedButtonsMinHeight = 480.dp
+
+/** What the "File access" row of the welcome screen shows. */
+private enum class AccessStatus {
+  Off,
+
+  /** Access was asked for and the user came back without it. */
+  StillOff,
+  On,
+}
+
+/**
+ * First-run welcome: asks for file access, or lets the user go on with streaming only.
+ * Once access is granted the same screen updates in place and its main button becomes Continue.
+ *
+ * @param onContinue non-null once access is granted.
+ */
 @Composable
 fun PermissionDeniedState(
   onRequestPermission: () -> Unit,
+  onContinueWithoutAccess: () -> Unit,
+  onContinue: (() -> Unit)?,
   modifier: Modifier = Modifier,
-  // Non-null turns this into the welcome choice screen with a "Continue without access" option.
-  onContinueWithoutAccess: (() -> Unit)? = null,
-  // Non-null once access is granted: the welcome screen confirms it and offers Continue.
-  onContinue: (() -> Unit)? = null,
 ) {
   val context = LocalContext.current
-  var showExplanationDialog by rememberSaveable { mutableStateOf(false) }
+  var showWhyDialog by rememberSaveable { mutableStateOf(false) }
 
-  // Set on the welcome screen once access was asked for and the user came back without it.
   var accessRequested by rememberSaveable { mutableStateOf(false) }
   var accessNotGranted by rememberSaveable { mutableStateOf(false) }
   LifecycleResumeEffect(Unit) {
@@ -90,365 +106,311 @@ fun PermissionDeniedState(
     onPauseOrDispose {}
   }
 
-  // Theme roles, so the first screen a new user sees matches their chosen theme,
-  // light/dark mode and dynamic color.
-  val colors = MaterialTheme.colorScheme
+  WelcomeContent(
+    status = when {
+      onContinue != null -> AccessStatus.On
+      accessNotGranted -> AccessStatus.StillOff
+      else -> AccessStatus.Off
+    },
+    onMainClick = onContinue ?: {
+      accessRequested = true
+      onRequestPermission()
+    },
+    onStreamOnlyClick = onContinueWithoutAccess,
+    onWhyClick = { showWhyDialog = true },
+    modifier = modifier,
+  )
 
-  if (onContinueWithoutAccess != null) {
-    WelcomeChoiceContent(
-      onGrantAccess = {
-        accessRequested = true
-        onRequestPermission()
-      },
-      accessNotGranted = accessNotGranted,
-      onContinueWithoutAccess = onContinueWithoutAccess,
-      onWhyClick = { showExplanationDialog = true },
-      onContinue = onContinue,
-      modifier = modifier,
-    )
-  } else Box(
-    modifier = modifier.fillMaxSize().background(colors.surface)
+  if (showWhyDialog) WhyAccessDialog(onDismiss = { showWhyDialog = false })
+}
+
+/**
+ * The buttons stay at the bottom while the text above them scrolls. On short windows, such as a
+ * phone in landscape, there is no room for that, so everything scrolls together.
+ */
+@Composable
+private fun WelcomeContent(
+  status: AccessStatus,
+  onMainClick: () -> Unit,
+  onStreamOnlyClick: () -> Unit,
+  onWhyClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  BoxWithConstraints(
+    modifier = modifier
+      .fillMaxSize()
+      .background(MaterialTheme.colorScheme.surface)
+      .windowInsetsPadding(WindowInsets.safeDrawing),
   ) {
+    val pinButtons = maxHeight >= PinnedButtonsMinHeight
+    val scroll = Modifier.verticalScroll(rememberScrollState())
     Column(
-      modifier =
-        Modifier
-          .fillMaxSize()
-          .padding(horizontal = MaterialTheme.spacing.larger)
-          .verticalScroll(rememberScrollState()),
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.Center,
+      modifier = Modifier
+        .then(if (pinButtons) Modifier.fillMaxHeight() else scroll)
+        .readableContentWidth()
+        .padding(horizontal = MaterialTheme.spacing.medium)
+        .padding(bottom = MaterialTheme.spacing.medium),
     ) {
-      // Hero: expressive cookie shape with a large icon (static, no decorative motion)
-      Box(contentAlignment = Alignment.Center) {
-        Box(
-          modifier = Modifier
-            .size(200.dp)
-            .clip(MaterialShapes.Cookie9Sided.toShape())
-            .background(colors.primaryContainer)
-        )
-        Icon(
-          imageVector = ImageVector.vectorResource(R.drawable.ic_sym_folder_special_fill),
-          contentDescription = null,
-          modifier = Modifier.size(88.dp),
-          tint = colors.onPrimaryContainer,
-        )
-      }
-
-      Spacer(modifier = Modifier.height(MaterialTheme.spacing.extraLarge))
-
-      // Title
-      Text(
-        text = stringResource(R.string.storage_access_required_title),
-        style = MaterialTheme.typography.headlineLargeEmphasized,
-        textAlign = TextAlign.Center,
-        color = colors.onSurface
-      )
-
-      Spacer(modifier = Modifier.height(MaterialTheme.spacing.medium))
-
-      // Description
-      Text(
-        text = stringResource(R.string.storage_access_required_message),
-        style = MaterialTheme.typography.bodyLarge,
-        color = colors.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-      )
-
-      Spacer(modifier = Modifier.height(MaterialTheme.spacing.extraLarge))
-
-      // Grant Access Button (large, shape morphs on press)
-      Button(
-        onClick = {
-          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            try {
-              val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
-              intent.data = Uri.parse("package:${context.packageName}")
-              context.startActivity(intent)
-            } catch (_: Exception) {
-              val intent = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
-              context.startActivity(intent)
-            }
-          } else {
-            onRequestPermission()
-          }
-        },
-        modifier =
-          Modifier
-            .fillMaxWidth()
-            .heightIn(min = ButtonDefaults.LargeContainerHeight),
-        shapes = ButtonDefaults.shapes(),
-        contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.LargeContainerHeight),
+      Column(
+        modifier = Modifier
+          .then(if (pinButtons) Modifier.weight(1f).then(scroll) else Modifier)
+          .padding(top = MaterialTheme.spacing.extraLarge, bottom = MaterialTheme.spacing.large),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
       ) {
-        Text(
-          text = stringResource(R.string.grant_access),
-          style = MaterialTheme.typography.titleLargeEmphasized,
-        )
+        WelcomeHeader(granted = status == AccessStatus.On)
+        SheetGroup {
+          AccessRow(status)
+          SheetRow(
+            title = stringResource(R.string.perm_why_privacy_title),
+            supporting = stringResource(R.string.welcome_privacy_summary),
+            index = 1,
+            count = RowCount,
+            leading = { SheetBadge(R.drawable.ic_sym_lock_fill) },
+            containerColor = preferenceCardColor(),
+          )
+          SheetRow(
+            title = stringResource(R.string.why_is_this_needed),
+            supporting = stringResource(R.string.welcome_why_summary),
+            index = 2,
+            count = RowCount,
+            action = SheetRowAction.Click(onWhyClick),
+            leading = { SheetBadge(R.drawable.ic_sym_info_fill) },
+            containerColor = preferenceCardColor(),
+          )
+        }
       }
+      WelcomeActions(status, onMainClick, onStreamOnlyClick)
+    }
+  }
+}
 
-      Spacer(modifier = Modifier.height(MaterialTheme.spacing.small))
+@Composable
+private fun WelcomeHeader(granted: Boolean) {
+  Column(
+    modifier = Modifier
+      .fillMaxWidth()
+      .padding(horizontal = MaterialTheme.spacing.small),
+  ) {
+    Image(
+      painter = painterResource(R.drawable.ic_about_logo),
+      contentDescription = null,
+      modifier = Modifier.size(ComponentSize.illustration),
+    )
+    Text(
+      text = stringResource(R.string.welcome_title),
+      style = MaterialTheme.typography.headlineMediumEmphasized,
+      color = MaterialTheme.colorScheme.onSurface,
+      modifier = Modifier
+        .padding(top = MaterialTheme.spacing.large, bottom = MaterialTheme.spacing.smaller)
+        .semantics { heading() },
+    )
+    Crossfade(
+      targetState = granted,
+      animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+      label = "welcome_text",
+    ) { isGranted ->
+      Text(
+        text = stringResource(
+          if (isGranted) R.string.welcome_granted_subtitle else R.string.welcome_local_description,
+        ),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+  }
+}
 
-      // Why is this needed?
-      FilledTonalButton(
-        onClick = { showExplanationDialog = true },
-        modifier =
-          Modifier
-            .fillMaxWidth()
-            .heightIn(min = ButtonDefaults.MediumContainerHeight),
-        shapes = ButtonDefaults.shapes(),
-        contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
+/** Shows whether access is on, and what to do when the user came back without it. */
+@Composable
+private fun AccessRow(status: AccessStatus) {
+  val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+  SheetRow(
+    title = stringResource(R.string.welcome_access_title),
+    supporting = stringResource(
+      when (status) {
+        AccessStatus.Off -> R.string.welcome_access_summary
+        AccessStatus.On -> R.string.welcome_access_granted
+        AccessStatus.StillOff ->
+          if (opensSettings) R.string.welcome_access_still_off_settings else R.string.welcome_access_still_off
+      },
+    ),
+    supportingColor = if (status == AccessStatus.StillOff) MaterialTheme.colorScheme.error else Color.Unspecified,
+    index = 0,
+    count = RowCount,
+    // Read out the new status when the user comes back from Settings.
+    modifier = Modifier.semantics(mergeDescendants = true) {
+      if (status != AccessStatus.Off) liveRegion = LiveRegionMode.Polite
+    },
+    leading = {
+      Crossfade(targetState = status == AccessStatus.On, animationSpec = effectsSpec, label = "welcome_access_icon") {
+        if (it) SheetPrimaryBadge(R.drawable.ic_sym_check_fill) else SheetBadge(R.drawable.ic_sym_folder_open_fill)
+      }
+    },
+    trailing = {
+      MetaTag(
+        text = stringResource(
+          if (status == AccessStatus.On) R.string.welcome_access_on else R.string.welcome_access_off,
+        ),
+        isHighlighted = status == AccessStatus.On,
+        isWarning = status == AccessStatus.StillOff,
+      )
+    },
+    containerColor = preferenceCardColor(),
+  )
+}
+
+/** The hint and the streaming button keep their space once hidden, so the main button doesn't move. */
+@Composable
+private fun WelcomeActions(status: AccessStatus, onMainClick: () -> Unit, onStreamOnlyClick: () -> Unit) {
+  val granted = status == AccessStatus.On
+  val secondaryAlpha by animateFloatAsState(
+    targetValue = if (granted) 0f else 1f,
+    animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+    label = "welcome_secondary_alpha",
+  )
+  val secondaryModifier = Modifier
+    .graphicsLayer { alpha = secondaryAlpha }
+    .then(if (granted) Modifier.clearAndSetSemantics {} else Modifier)
+  val buttonModifier = Modifier
+    .fillMaxWidth()
+    .heightIn(min = ComponentSize.containerHero)
+
+  Column(
+    modifier = Modifier.padding(top = MaterialTheme.spacing.smaller),
+    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+  ) {
+    // Android 11+ leaves the app for a Settings page, so say so up front.
+    if (opensSettings) {
+      Row(
+        modifier = secondaryModifier
+          .fillMaxWidth()
+          .padding(horizontal = MaterialTheme.spacing.small)
+          .padding(bottom = MaterialTheme.spacing.smaller),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+        verticalAlignment = Alignment.CenterVertically,
       ) {
         Icon(
           imageVector = ImageVector.vectorResource(R.drawable.ic_sym_info_fill),
           contentDescription = null,
-          modifier = Modifier.size(ButtonDefaults.iconSizeFor(ButtonDefaults.MediumContainerHeight)),
+          modifier = Modifier.size(IconSize.small),
+          tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(modifier = Modifier.size(ButtonDefaults.iconSpacingFor(ButtonDefaults.MediumContainerHeight)))
         Text(
-          text = stringResource(R.string.why_is_this_needed),
-          style = MaterialTheme.typography.titleMediumEmphasized,
+          text = stringResource(R.string.welcome_access_settings_hint),
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
-
-      Spacer(modifier = Modifier.height(MaterialTheme.spacing.larger))
     }
-  }
-
-  // Explanation Dialog
-  if (showExplanationDialog) {
-    val githubUrl = "https://github.com/MpvFlux/mpvFlux"
-
-    AlertDialog(
-      onDismissRequest = { showExplanationDialog = false },
-      icon = {
-        Box(
-          modifier = Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.secondaryContainer),
-          contentAlignment = Alignment.Center,
-        ) {
-          Icon(
-            imageVector = ImageVector.vectorResource(R.drawable.ic_sym_info_fill),
-            contentDescription = null,
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-          )
-        }
-      },
-      title = {
-        Text(
-          text = stringResource(R.string.perm_why_title),
-        )
-      },
-      text = {
-        Column(
-          modifier =
-            Modifier
-              .heightIn(max = 400.dp)
-              .verticalScroll(rememberScrollState()),
-          verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-        ) {
-          Text(
-            text = stringResource(R.string.perm_why_scope),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-
-          Text(
-            text = stringResource(R.string.perm_why_privacy),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-
-          Text(
-            text = stringResource(R.string.perm_why_open_source),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-
-          // Clickable GitHub link (LinkAnnotation opens via the default UriHandler)
-          val linkColor = MaterialTheme.colorScheme.primary
-          Text(
-            text =
-              buildAnnotatedString {
-                withLink(
-                  LinkAnnotation.Url(
-                    url = githubUrl,
-                    styles =
-                      TextLinkStyles(
-                        style =
-                          SpanStyle(
-                            color = linkColor,
-                            fontWeight = FontWeight.Medium,
-                            textDecoration = TextDecoration.Underline,
-                          ),
-                      ),
-                  ),
-                ) {
-                  append(githubUrl)
-                }
-              },
-            style = MaterialTheme.typography.bodyMedium,
-          )
-        }
-      },
-      confirmButton = {
-        FilledTonalButton(
-          onClick = { showExplanationDialog = false },
-          shapes = ButtonDefaults.shapes(),
-        ) {
-          Text(stringResource(R.string.got_it))
-        }
-      },
-      shape = MaterialTheme.shapes.extraLarge,
+    Button(onClick = onMainClick, shapes = ButtonDefaults.shapes(), modifier = buttonModifier) {
+      ActionLabel(
+        when (status) {
+          AccessStatus.Off -> R.string.grant_access
+          AccessStatus.StillOff -> R.string.welcome_try_again
+          AccessStatus.On -> R.string.welcome_continue
+        },
+      )
+    }
+    // Not the sheet button color: in light themes that is the same as the screen behind it.
+    val streamColors = ButtonDefaults.filledTonalButtonColors(
+      containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+      contentColor = MaterialTheme.colorScheme.onSurface,
     )
+    FilledTonalButton(
+      onClick = onStreamOnlyClick,
+      shapes = ButtonDefaults.shapes(),
+      modifier = secondaryModifier.then(buttonModifier),
+      enabled = !granted,
+      // Same colors when disabled, so it only fades out.
+      colors = streamColors.copy(
+        disabledContainerColor = streamColors.containerColor,
+        disabledContentColor = streamColors.contentColor,
+      ),
+    ) {
+      ActionLabel(R.string.welcome_stream_title)
+    }
   }
 }
 
-/**
- * First-run welcome: one centred column with a primary and a secondary action, kept to a readable
- * width and clear of the status/navigation bars. Centred on tall screens, scrolls on short ones.
- * Once access is granted the text and icon change in place and the button becomes Continue.
- */
 @Composable
-private fun WelcomeChoiceContent(
-  onGrantAccess: () -> Unit,
-  onContinueWithoutAccess: () -> Unit,
-  onWhyClick: () -> Unit,
-  accessNotGranted: Boolean,
-  onContinue: (() -> Unit)?,
-  modifier: Modifier = Modifier,
-) {
-  val colors = MaterialTheme.colorScheme
-  val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-  val isGranted = onContinue != null
-  // The secondary actions keep their space once hidden, so the main button doesn't move.
-  val secondaryAlpha by animateFloatAsState(
-    targetValue = if (isGranted) 0f else 1f,
-    animationSpec = effectsSpec,
-    label = "welcome_secondary_alpha",
-  )
+private fun ActionLabel(@StringRes text: Int) {
+  Text(text = stringResource(text), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+}
 
-  BoxWithConstraints(
-    modifier = modifier
-      .fillMaxSize()
-      .background(colors.surface)
-      .windowInsetsPadding(WindowInsets.safeDrawing),
-  ) {
-    val minHeight = maxHeight
-    Column(
-      modifier = Modifier
-        .fillMaxWidth()
-        .verticalScroll(rememberScrollState())
-        .heightIn(min = minHeight)
-        .padding(MaterialTheme.spacing.large),
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.Center,
+/** Explains what file access is used for. */
+@Composable
+private fun WhyAccessDialog(onDismiss: () -> Unit) {
+  val uriHandler = LocalUriHandler.current
+  val repositoryUrl = stringResource(R.string.github_repo_url)
+
+  BasicAlertDialog(onDismissRequest = onDismiss) {
+    Surface(
+      shape = AlertDialogDefaults.shape,
+      color = AlertDialogDefaults.containerColor,
+      tonalElevation = AlertDialogDefaults.TonalElevation,
     ) {
       Column(
-        modifier = Modifier.readableContentWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.padding(MaterialTheme.spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
       ) {
-        // The screen's one expressive shape.
-        Box(
+        Text(
+          text = stringResource(R.string.perm_why_title),
+          style = MaterialTheme.typography.headlineSmallEmphasized,
+          color = AlertDialogDefaults.titleContentColor,
           modifier = Modifier
-            .size(MaterialTheme.spacing.largest * 2)
-            .background(colors.primaryContainer, MaterialShapes.Cookie9Sided.toShape()),
-          contentAlignment = Alignment.Center,
-        ) {
-          Crossfade(targetState = isGranted, animationSpec = effectsSpec, label = "welcome_icon") { granted ->
-            Icon(
-              imageVector = ImageVector.vectorResource(
-                if (granted) R.drawable.ic_sym_check_fill else R.drawable.ic_sym_video_library_fill,
-              ),
-              contentDescription = null,
-              modifier = Modifier.size(MaterialTheme.spacing.largest),
-              tint = colors.onPrimaryContainer,
-            )
-          }
-        }
-
-        Spacer(modifier = Modifier.height(MaterialTheme.spacing.large))
-
-        Crossfade(targetState = isGranted, animationSpec = effectsSpec, label = "welcome_text") { granted ->
-          Column(
-            modifier = Modifier
-              .fillMaxWidth()
-              .semantics(mergeDescendants = true) { if (granted) liveRegion = LiveRegionMode.Polite },
-            horizontalAlignment = Alignment.CenterHorizontally,
-          ) {
-            Text(
-              text = stringResource(if (granted) R.string.welcome_granted_title else R.string.welcome_title),
-              style = MaterialTheme.typography.headlineMediumEmphasized,
-              textAlign = TextAlign.Center,
-              color = colors.onSurface,
-            )
-            Spacer(modifier = Modifier.height(MaterialTheme.spacing.smaller))
-            Text(
-              text = stringResource(
-                if (granted) R.string.welcome_granted_subtitle else R.string.welcome_local_description,
-              ),
-              style = MaterialTheme.typography.bodyLarge,
-              textAlign = TextAlign.Center,
-              color = colors.onSurfaceVariant,
-            )
-          }
-        }
-
-        Spacer(modifier = Modifier.height(MaterialTheme.spacing.larger))
-
-        Button(
-          onClick = onContinue ?: onGrantAccess,
+            .padding(horizontal = MaterialTheme.spacing.smaller)
+            .padding(top = MaterialTheme.spacing.smaller)
+            .semantics { heading() },
+        )
+        // Only the rows scroll, so the button stays in view on short screens.
+        SheetGroup(
           modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = ButtonDefaults.LargeContainerHeight),
-          shapes = ButtonDefaults.shapes(),
-          contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.LargeContainerHeight),
+            .weight(1f, fill = false)
+            .verticalScroll(rememberScrollState()),
         ) {
-          Text(
-            text = stringResource(if (isGranted) R.string.welcome_continue else R.string.grant_access),
-            style = MaterialTheme.typography.titleLargeEmphasized,
+          WhyRow(0, R.drawable.ic_sym_folder_open_fill, R.string.perm_why_scope_title, R.string.perm_why_scope)
+          WhyRow(1, R.drawable.ic_sym_lock_fill, R.string.perm_why_privacy_title, R.string.perm_why_privacy)
+          WhyRow(
+            index = 2,
+            icon = R.drawable.ic_sym_code_fill,
+            title = R.string.perm_why_open_source_title,
+            text = R.string.perm_why_open_source,
+            onOpen = { uriHandler.openUri(repositoryUrl) },
           )
         }
-
-        Column(
-          modifier = Modifier
-            .fillMaxWidth()
-            .graphicsLayer { alpha = secondaryAlpha }
-            .then(if (isGranted) Modifier.clearAndSetSemantics {} else Modifier),
-          horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-          // Android 11+ leaves the app for a Settings page, so say so up front.
-          if (accessNotGranted || Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            Text(
-              text = stringResource(
-                if (accessNotGranted) R.string.welcome_access_denied else R.string.welcome_access_settings_hint,
-              ),
-              style = MaterialTheme.typography.bodyMedium,
-              textAlign = TextAlign.Center,
-              color = if (accessNotGranted) colors.error else colors.onSurfaceVariant,
-              modifier = Modifier
-                .padding(top = MaterialTheme.spacing.smaller)
-                .semantics { if (accessNotGranted) liveRegion = LiveRegionMode.Polite },
-            )
-          }
-
-          Spacer(modifier = Modifier.height(MaterialTheme.spacing.small))
-
-          TextButton(onClick = onContinueWithoutAccess, enabled = !isGranted, shapes = ButtonDefaults.shapes()) {
-            Text(stringResource(R.string.welcome_stream_title))
-          }
-          TextButton(onClick = onWhyClick, enabled = !isGranted, shapes = ButtonDefaults.shapes()) {
-            Icon(
-              imageVector = ImageVector.vectorResource(R.drawable.ic_sym_info_fill),
-              contentDescription = null,
-              modifier = Modifier.size(ButtonDefaults.IconSize),
-            )
-            Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
-            Text(stringResource(R.string.why_is_this_needed))
-          }
-        }
+        SheetPrimaryButton(
+          text = stringResource(R.string.got_it),
+          onClick = onDismiss,
+          modifier = Modifier.fillMaxWidth(),
+        )
       }
     }
   }
 }
+
+@Composable
+private fun WhyRow(index: Int, @DrawableRes icon: Int, @StringRes title: Int, @StringRes text: Int, onOpen: (() -> Unit)? = null) {
+  SheetRow(
+    title = stringResource(title),
+    supporting = stringResource(text),
+    index = index,
+    count = RowCount,
+    action = onOpen?.let { SheetRowAction.Click(it) },
+    leading = { SheetBadge(icon) },
+    trailing = onOpen?.let {
+      {
+        Icon(
+          imageVector = ImageVector.vectorResource(R.drawable.ic_sym_open_in_new),
+          contentDescription = null,
+          modifier = Modifier.size(IconSize.small),
+        )
+      }
+    },
+    // The dialog is dark grey in AMOLED mode, so black rows would show as boxes on it.
+    containerColor = if (LocalAmoledMode.current) Color.Transparent else sheetRowColor(),
+  )
+}
+
+/** Android 11+ grants file access on a Settings page, older versions in a system dialog. */
+private val opensSettings: Boolean
+  get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R

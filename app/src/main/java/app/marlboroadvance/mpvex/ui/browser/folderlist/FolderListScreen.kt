@@ -112,7 +112,6 @@ import app.marlboroadvance.mpvex.ui.browser.sheets.rememberSortOrderLabels
 import app.marlboroadvance.mpvex.ui.browser.states.EmptyState
 import app.marlboroadvance.mpvex.ui.browser.states.ErrorState
 import app.marlboroadvance.mpvex.ui.browser.states.LoadingState
-import app.marlboroadvance.mpvex.ui.browser.states.PermissionDeniedState
 import app.marlboroadvance.mpvex.ui.browser.videolist.VideoListScreen
 import app.marlboroadvance.mpvex.ui.preferences.FoldersPreferencesScreen
 import app.marlboroadvance.mpvex.ui.preferences.PreferencesScreen
@@ -120,7 +119,6 @@ import app.marlboroadvance.mpvex.ui.preferences.openSetting
 import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
 import app.marlboroadvance.mpvex.ui.utils.readableContentWidth
 import app.marlboroadvance.mpvex.utils.permission.PermissionUtils
-import app.marlboroadvance.mpvex.utils.permission.rememberStorageAccessRequest
 import app.marlboroadvance.mpvex.utils.sort.SortUtils
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionStatus
@@ -296,7 +294,6 @@ data object FolderListScreen : Screen {
     }
 
     // Bar visibility per storage mode, and the welcome screen, are handled by MainScreen.
-    val requestStorageAccess = rememberStorageAccessRequest()
 
     // Granting counts as a choice, so a later revoke lands in streaming-only mode.
     SideEffect(permissionState.status) {
@@ -448,10 +445,8 @@ data object FolderListScreen : Screen {
               isCheckingFolders = isCheckingFolders,
             )
           }
-          is PermissionStatus.Denied -> {
-            // Shared request: also handles "denied permanently" on Android 10 and below.
-            PermissionDeniedState(onRequestPermission = requestStorageAccess)
-          }
+          // MainScreen shows the welcome screen, or the streaming tabs, instead of this one.
+          is PermissionStatus.Denied -> Unit
         }
 
         val markAsLabel = stringResource(R.string.mark_as_title)
