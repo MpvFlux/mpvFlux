@@ -2,13 +2,13 @@ package app.marlboroadvance.mpvex.ui.utils
 
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -26,9 +26,7 @@ import app.marlboroadvance.mpvex.presentation.Screen
  * Push: the old screen shifts a little to the left and fades out, then the new one fades in while
  * settling from the right. The two are never drawn on top of each other.
  * Pop: the reverse.
- * Predictive back: the leaving screen shrinks and fades as the finger moves, and the previous one
- * settles from slightly larger (Android's full-screen predictive back values). NavDisplay seeks
- * the timeline with gesture progress, so the fades switch at 35% of the gesture.
+ * Back gesture: see PredictiveBackMotion.kt.
  */
 private val AXIS_SHIFT = 30.dp
 
@@ -36,15 +34,6 @@ private val AXIS_SHIFT = 30.dp
 private const val SHARED_AXIS_MS = 300
 private const val FADE_OUT_MS = 90
 private val EMPHASIZED = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-
-/** Length of the predictive-back timeline that the gesture progress seeks through. */
-private const val PREDICTIVE_BACK_MS = 300
-
-/** The point on that timeline (35%) where one screen has faded out and the other starts. */
-private const val PREDICTIVE_SWITCH_MS = 105
-private const val PREDICTIVE_EXIT_SCALE = 0.9f
-private const val PREDICTIVE_ENTER_SCALE = 1.1f
-private val PREDICTIVE_DECELERATE = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
 
 @Immutable
 class NavMotionSpecs internal constructor(private val shiftPx: Int) {
@@ -54,22 +43,12 @@ class NavMotionSpecs internal constructor(private val shiftPx: Int) {
   /** Back navigation (button or non-gesture). */
   val pop: (AnimatedContentTransitionScope<Scene<Screen>>) -> ContentTransform = { sharedAxis(direction = -1) }
 
-  /** Predictive back. The same for both swipe edges: nothing moves sideways. */
-  val predictivePop: (AnimatedContentTransitionScope<Scene<Screen>>, Int) -> ContentTransform = { _, _ ->
-    (
-      scaleIn(tween(PREDICTIVE_BACK_MS, easing = PREDICTIVE_DECELERATE), initialScale = PREDICTIVE_ENTER_SCALE) +
-        fadeIn(
-          tween(
-            durationMillis = PREDICTIVE_BACK_MS - PREDICTIVE_SWITCH_MS,
-            delayMillis = PREDICTIVE_SWITCH_MS,
-            easing = LinearEasing,
-          ),
-        )
-    ).togetherWith(
-      scaleOut(tween(PREDICTIVE_BACK_MS, easing = PREDICTIVE_DECELERATE), targetScale = PREDICTIVE_EXIT_SCALE) +
-        fadeOut(tween(PREDICTIVE_SWITCH_MS, easing = LinearEasing)),
-    )
-  }
+  /**
+   * Back gesture. Moves nothing itself: it shows the previous screen at once and keeps the leaving
+   * one until [PredictiveBackMotion] has finished its ending.
+   */
+  val gesturePop: ContentTransform =
+    EnterTransition.None togetherWith fadeOut(snap(delayMillis = BACK_COMMIT_MS))
 
   /** [direction] is 1 going forward and -1 going back. */
   private fun sharedAxis(direction: Int): ContentTransform {

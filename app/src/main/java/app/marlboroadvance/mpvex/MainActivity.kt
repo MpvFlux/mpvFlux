@@ -34,8 +34,10 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavBackStack
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.rememberSceneState
 import androidx.navigation3.ui.NavDisplay
 import app.marlboroadvance.mpvex.preferences.AppearancePreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
@@ -48,6 +50,10 @@ import app.marlboroadvance.mpvex.ui.theme.MpvexTheme
 import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
 import app.marlboroadvance.mpvex.ui.utils.rememberNavMotionSpecs
 import app.marlboroadvance.mpvex.ui.utils.rememberNavigator
+import app.marlboroadvance.mpvex.ui.utils.rememberPredictiveBackEntryDecorator
+import app.marlboroadvance.mpvex.ui.utils.rememberPredictiveBackMotion
+import app.marlboroadvance.mpvex.ui.utils.rememberPredictiveBackSceneDecorator
+import app.marlboroadvance.mpvex.ui.utils.rememberPredictiveBackState
 import app.marlboroadvance.mpvex.utils.permission.PermissionUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -172,7 +178,7 @@ class MainActivity : ComponentActivity() {
       typedBackstack.add(MainScreen)
     }
 
-    // At root NavDisplay's own handler is disabled. Before Android 12 system back would then
+    // At root the back handler for screens is disabled. Before Android 12 system back would then
     // finish the activity; from 12 the system moves a launcher task to the back itself, and leaving
     // it alone keeps the predictive back-to-home animation. Selection BackHandlers on screens are
     // composed deeper and keep priority.
@@ -181,8 +187,9 @@ class MainActivity : ComponentActivity() {
     }
 
     // Shared-axis motion (see NavMotion.kt): a short sideways shift with a fade, reversed on pop;
-    // predictive back scales and fades with the finger.
+    // the back gesture has its own animation (see PredictiveBackMotion.kt).
     val navMotion = rememberNavMotionSpecs()
+    val backMotion = rememberPredictiveBackMotion()
 
     // Two-pane settings: on wide windows the settings list and the open screen sit side by side.
     // Phones stay single-pane. Only screens that carry pane metadata (see settingsPaneMetadata)
@@ -199,25 +206,37 @@ class MainActivity : ComponentActivity() {
     CompositionLocalProvider(
       LocalBackStack provides typedBackstack,
     ) {
-      NavDisplay(
+      // Not debounced: a completed back gesture must always pop, so the stack matches the
+      // animation. The root always stays.
+      val pop: () -> Unit = { if (typedBackstack.size > 1) typedBackstack.removeLastOrNull() }
+      val entries = rememberDecoratedNavEntries(
         backStack = typedBackstack,
-        // Not debounced: a completed back gesture must always pop, so the stack matches the
-        // animation. NavDisplay only calls this when there is more than one entry.
-        onBack = { typedBackstack.removeLastOrNull() },
-        sceneStrategies = listOf(listDetailStrategy),
         // ViewModels belong to their back-stack entry and are cleared when it is popped.
         entryDecorators = listOf(
           rememberSaveableStateHolderNavEntryDecorator(),
           rememberViewModelStoreNavEntryDecorator(),
+          rememberPredictiveBackEntryDecorator(backMotion),
         ),
         entryProvider = { route ->
           NavEntry(route, metadata = settingsPaneMetadata(route, twoPane)) {
             Box(Modifier.settingsPaneInsets(route, twoPane), propagateMinConstraints = true) { route.Content() }
           }
         },
-        popTransitionSpec = navMotion.pop,
+      )
+      val sceneState = rememberSceneState(
+        entries = entries,
+        sceneStrategies = listOf(listDetailStrategy),
+        sceneDecoratorStrategies = listOf(rememberPredictiveBackSceneDecorator(backMotion)),
+        onBack = pop,
+      )
+      NavDisplay(
+        sceneState = sceneState,
+        navigationEventState = rememberPredictiveBackState(backMotion, sceneState, pop),
         transitionSpec = navMotion.push,
-        predictivePopTransitionSpec = navMotion.predictivePop,
+        popTransitionSpec = {
+          if (backMotion.isLeavingByGesture(initialState)) navMotion.gesturePop else navMotion.pop(this)
+        },
+        predictivePopTransitionSpec = { navMotion.gesturePop },
       )
       UpdatePrompt(typedBackstack)
     }
